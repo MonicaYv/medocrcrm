@@ -29,7 +29,7 @@
           <button type="button" data-period="This Month" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">This Month</button>
           <button type="button" data-period="Last 30 Days" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Last 30 Days</button>
           <button type="button" data-period="Last 90 Days" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Last 90 Days</button>
-          <button type="button" data-period="This Financial Year" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg  hover:text-shazam-blue">This Financial Year</button>
+          <button type="button" data-period="This Financial Year" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">This Financial Year</button>
         </div>
       </div>
 
@@ -108,7 +108,7 @@
   <div id="erTabs" class="flex gap-6 overflow-x-auto mt-6">
     <button type="button" data-tab="overview" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-shazam-blue border-shazam-blue font-medium">Overview</button>
     <button type="button" data-tab="transactions" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-slate-600 border-transparent font-normal">Transactions</button>
-    <button type="button" data-tab="payment" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-slate-600 border-transparent font-normal">Payment Method</button>
+    <button type="button" data-tab="payment" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-slate-600 border-transparent font-normal">Payment Methods</button>
   </div>
 
   <!-- ============ OVERVIEW ============ -->
@@ -263,6 +263,57 @@
       <button type="button" data-close="m-txn" class="flex-1 text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Close</button>
       <button id="txReceiptBtn" type="button" class="flex-[1.6] text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Download Receipt</button>
     </div>
+  </div>
+</div>
+
+<!-- ============ ADD / EDIT PAYMENT METHOD POPUP ============ -->
+<div id="m-method" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[440px]">
+    <div class="flex justify-between items-center px-7 pt-[22px] pb-4 border-b border-slate-100">
+      <h3 id="pmTitle" class="text-[22px] font-bold text-dark-inky-blue">Add payout method</h3>
+      <button type="button" data-close="m-method" class="w-[28px] h-[28px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
+      </button>
+    </div>
+
+    <form id="pmForm" novalidate autocomplete="off">
+      <div class="px-7 py-5 space-y-4 text-[14px]">
+        <div>
+          <label for="pmHolder" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account holder name</label>
+          <input id="pmHolder" type="text" maxlength="80" placeholder="e.g. Dr. Rahul Sharma" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmBank" class="block text-[13px] text-grayish-blue-slate mb-1.5">Bank name</label>
+          <input id="pmBank" type="text" maxlength="60" placeholder="e.g. HDFC Bank" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmAccount" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account number</label>
+          <input id="pmAccount" type="password" inputmode="numeric" maxlength="18" placeholder="9 to 18 digits" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmConfirm" class="block text-[13px] text-grayish-blue-slate mb-1.5">Confirm account number</label>
+          <input id="pmConfirm" type="text" inputmode="numeric" maxlength="18" placeholder="Re-enter account number" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          <p id="pmAccountHint" class="hidden text-[12px] text-slate-400 mt-1.5">Leave both account fields blank to keep the current account number.</p>
+        </div>
+        <div>
+          <label for="pmIfsc" class="block text-[13px] text-grayish-blue-slate mb-1.5">IFSC code</label>
+          <input id="pmIfsc" type="text" maxlength="11" placeholder="e.g. HDFC0001234" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white uppercase outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmType" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account type</label>
+          <select id="pmType" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+            <option>Savings</option><option>Current</option><option>NRI</option>
+          </select>
+        </div>
+        <p class="text-[12px] leading-relaxed text-grayish-blue-slate bg-slate-50 rounded-lg px-3.5 py-3">Account details are encrypted and stored securely. Verification may take 1–2 business days.</p>
+        <p id="pmError" class="hidden text-[13px] text-red-500 bg-red-50 rounded-lg px-3.5 py-2.5"></p>
+      </div>
+
+      <div class="flex gap-3 px-7 py-4 border-t border-slate-100">
+        <button type="button" data-close="m-method" class="flex-1 text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
+        <button id="pmSave" type="submit" class="flex-[1.6] text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed">Save &amp; Verify</button>
+      </div>
+    </form>
   </div>
 </div>
 {% endblock %}

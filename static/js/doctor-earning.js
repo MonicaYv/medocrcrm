@@ -29,6 +29,12 @@
   }
   function inr(n) { return "₹" + n.toLocaleString("en-IN"); }
   function ini(n) { return n.split(" ").map(function (w) { return w[0]; }).join("").slice(0, 2); }
+  /* escape user-typed text before putting it into innerHTML */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
   function toast(msg) {
     var t = $("#erToast");
     t.textContent = msg;
@@ -274,33 +280,140 @@
 
   /* ---------- payment method ---------- */
   var METHODS = [
-    { id: "pm1", bank: "HDFC Bank", last4: "4821", holder: "Lifecare Multispeciality Hospital", verified: true, def: true }
+    { id: "pm1", bank: "HDFC Bank", last4: "4821", holder: "Lifecare Multispeciality Hospital", ifsc: "HDFC0001234", type: "Savings", verified: true, def: true }
   ];
   var SHIELD = '<svg class="text-kyc-green mt-1 shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
+  var SHIELD_PENDING = '<svg class="text-instant-orange mt-1 shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>';
+
   function renderMethods() {
     $("#erMethods").innerHTML = METHODS.length ? METHODS.map(function (m) {
       return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
-        '<div class="flex items-start gap-3">' + SHIELD + "<div>" +
-        '<div class="flex flex-wrap items-center gap-3"><b class="text-[14px] font-semibold text-dark-inky-blue">' + m.bank + " ···· " + m.last4 + "</b>" +
-        (m.verified ? '<span class="text-[12px] px-3 py-0.5 rounded-full bg-green-50 text-kyc-green">✓ Verified</span>' : "") + "</div>" +
-        '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' + m.holder + "</p>" +
-        '<p class="text-[14px] font-semibold text-dark-inky-blue mt-4">···· ' + m.last4 + "</p>" +
+        '<div class="flex items-start gap-3">' + (m.verified ? SHIELD : SHIELD_PENDING) + "<div>" +
+        '<div class="flex flex-wrap items-center gap-3"><b class="text-[14px] font-semibold text-dark-inky-blue">' + esc(m.bank) + " ···· " + esc(m.last4) + "</b>" +
+        (m.verified
+          ? '<span class="text-[12px] px-3 py-0.5 rounded-full bg-green-50 text-kyc-green">✓ Verified</span>'
+          : '<span class="text-[12px] px-3 py-0.5 rounded-full bg-orange-50 text-instant-orange">Pending verification</span>') + "</div>" +
+        '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' + esc(m.holder) + "</p>" +
+        '<p class="text-[14px] font-semibold text-dark-inky-blue mt-4">···· ' + esc(m.last4) + "</p>" +
         (m.def ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-2">Default payout method</span>' : "") +
         "</div></div>" +
         '<div class="flex items-center gap-3"><button type="button" data-edit="' + m.id + '" class="text-[13px] font-medium px-5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 cursor-pointer hover:bg-slate-50">Edit Details</button>' +
         '<button type="button" data-remove="' + m.id + '" class="text-[13px] font-medium px-5 py-2 rounded-lg border border-red-500 bg-white text-red-500 cursor-pointer hover:bg-red-50">Remove</button></div></div>';
     }).join("") : '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-[14px] text-grayish-blue-slate">No payment method added yet.</div>';
   }
+
+  /* --- add / edit modal --- */
+  var editingId = null;
+
+  function pmShowError(msg) {
+    var el = $("#pmError");
+    el.textContent = msg;
+    el.classList.toggle("hidden", !msg);
+  }
+  function openMethodModal(method) {
+    editingId = method ? method.id : null;
+    $("#pmTitle").textContent = method ? "Edit payout method" : "Add payout method";
+    $("#pmHolder").value = method ? method.holder : "";
+    $("#pmBank").value = method ? method.bank : "";
+    $("#pmAccount").value = "";
+    $("#pmConfirm").value = "";
+    $("#pmIfsc").value = method ? (method.ifsc || "") : "";
+    $("#pmType").value = method && method.type ? method.type : "Savings";
+    $("#pmAccountHint").classList.toggle("hidden", !method);
+    pmShowError("");
+    open("m-method");
+    $("#pmHolder").focus();
+  }
+
+  /* Replace the body of this function with your real API call.
+     Example:
+       return fetch("/api/doctor/payment-methods" + (id ? "/" + id : ""), {
+         method: id ? "PUT" : "POST",
+         headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+         body: JSON.stringify(payload)
+       }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
+     Send the full account number only to your server (over HTTPS) - never store it in the browser. */
+  function saveMethodToServer(payload, id) {
+    return Promise.resolve({ id: id || "pm" + Date.now() });
+  }
+
+  $("#erAddMethod").addEventListener("click", function () { openMethodModal(null); });
+
+  $("#pmIfsc").addEventListener("input", function (e) { e.target.value = e.target.value.toUpperCase(); });
+  ["#pmAccount", "#pmConfirm"].forEach(function (s) {
+    $(s).addEventListener("input", function (e) { e.target.value = e.target.value.replace(/\D/g, ""); });
+  });
+
+  $("#pmForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var holder = $("#pmHolder").value.trim();
+    var bank = $("#pmBank").value.trim();
+    var acct = $("#pmAccount").value.trim();
+    var conf = $("#pmConfirm").value.trim();
+    var ifsc = $("#pmIfsc").value.trim().toUpperCase();
+    var type = $("#pmType").value;
+    var existing = editingId ? METHODS.filter(function (m) { return m.id === editingId; })[0] : null;
+    var makeDefault = existing ? existing.def : METHODS.length === 0; /* first method is the default */
+    var needsAccount = !existing || acct || conf;
+
+    if (!holder || !bank) return pmShowError("Enter the account holder name and bank name.");
+    if (needsAccount) {
+      if (!/^\d{9,18}$/.test(acct)) return pmShowError("Account number must be 9 to 18 digits.");
+      if (acct !== conf) return pmShowError("Account numbers do not match.");
+    }
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return pmShowError("Enter a valid IFSC code (e.g. HDFC0001234).");
+    pmShowError("");
+
+    var payload = { holder: holder, bank: bank, ifsc: ifsc, accountType: type, isDefault: makeDefault };
+    if (needsAccount) payload.accountNumber = acct;
+
+    var btn = $("#pmSave");
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+
+    saveMethodToServer(payload, editingId).then(function (res) {
+      if (makeDefault || METHODS.length === 0) {
+        METHODS.forEach(function (m) { m.def = false; });
+      }
+      if (existing) {
+        existing.holder = holder;
+        existing.bank = bank;
+        existing.ifsc = ifsc;
+        existing.type = type;
+        if (needsAccount) { existing.last4 = acct.slice(-4); existing.verified = false; }
+        existing.def = makeDefault || METHODS.length === 1;
+      } else {
+        METHODS.push({
+          id: res.id, bank: bank, last4: acct.slice(-4), holder: holder, ifsc: ifsc, type: type,
+          verified: false, def: makeDefault || METHODS.length === 0
+        });
+      }
+      /* keep exactly one default */
+      if (!METHODS.some(function (m) { return m.def; }) && METHODS.length) METHODS[0].def = true;
+      renderMethods();
+      hide("m-method");
+      toast(existing ? "Payout method updated" : "Payout method added");
+    }).catch(function () {
+      pmShowError("Could not save payment method. Please try again.");
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = "Save & Verify";
+    });
+  });
+
   $("#erMethods").addEventListener("click", function (e) {
     var ed = e.target.closest("[data-edit]"), rm = e.target.closest("[data-remove]");
-    if (ed) toast("Edit details - connect to your backend form");
+    if (ed) {
+      openMethodModal(METHODS.filter(function (m) { return m.id === ed.dataset.edit; })[0]);
+    }
     if (rm) {
+      var wasDefault = METHODS.some(function (m) { return m.id === rm.dataset.remove && m.def; });
       METHODS = METHODS.filter(function (m) { return m.id !== rm.dataset.remove; });
+      if (wasDefault && METHODS.length) METHODS[0].def = true;
       renderMethods();
       toast("Payment method removed");
     }
   });
-  $("#erAddMethod").addEventListener("click", function () { toast("Add payment method - connect to your backend flow"); });
 
   /* ---------- export CSV ---------- */
   function exportCsv() {
