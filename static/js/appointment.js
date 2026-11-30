@@ -197,6 +197,7 @@ loadAppointments("all", 1, "");
         $dropdown.find(".filterDropdown").addClass("hidden").css("display", "");
 
         loadAppointments(currentStatus, 1, currentSearch);
+        renderLabOrdersTable();
       },
     });
   }
@@ -251,6 +252,7 @@ loadAppointments("all", 1, "");
 
     $dropdown.find(".filterDropdown").addClass("hidden").css("display", "");
     loadAppointments(currentStatus, 1, currentSearch);
+    renderLabOrdersTable();
   });
 
   $(document).on("click", function (event) {
@@ -1152,4 +1154,563 @@ $(document).on("keyup", "#appointmentSearch", function () {
 
     loadAppointments(currentStatus, 1, currentSearch);
 
+});
+
+const labOrdersDemoData = [
+  { id: "LAB-2401", name: "Rahul Verma", meta: "42 y · Platform request", phone: "+91 98262 22134", address: "12 Demo Residency, Andheri East, Mumbai 400069", tests: "CBC", testItems: [{ name: "CBC", specimen: "EDTA blood · 6 hours" }, { name: "HbA1c", specimen: "EDTA blood · 12 hours" }, { name: "Lipid Profile", specimen: "Serum · 24 hours" }], extra: "+ 2 more", visit: "Home Collection", collector: "Amit Sharma", date: "2026-10-29", time: "10:30 AM", event: "Assigned", stage: "scheduled", action: "Manage Collection" },
+  { id: "LAB-2402", name: "Neha Shah", meta: "30 y · Platform request", tests: "Thyroid Profile", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "11:00 AM", event: "Awaiting collection", stage: "scheduled", action: "Record Collection" },
+  { id: "LAB-2403", name: "Rohan Mehta", meta: "36 y · Platform request", tests: "CBC", extra: "View test details", visit: "Home Collection", collector: "Sana Khan", date: "2026-10-29", time: "11:30 AM", event: "Assigned", stage: "scheduled", action: "Manage Collection" },
+  { id: "LAB-2404", name: "Anjali Rao", meta: "45 y · Platform request", tests: "Lipid Profile", extra: "View test details", visit: "Home Collection", collector: "Amit Sharma", date: "2026-10-29", time: "12:00 PM", event: "En route", stage: "scheduled", action: "Manage Collection" },
+  { id: "LAB-2405", name: "Priya Nair", meta: "28 y · Platform request", tests: "Thyroid Profile", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "12:30 PM", event: "Awaiting collection", stage: "scheduled", action: "Record Collection" },
+  { id: "LAB-2398", name: "Vikram Joshi", meta: "51 y · Platform request", tests: "CBC", extra: "View test details", visit: "Home Collection", collector: "Riya Kapoor", date: "2026-10-29", time: "8:30 AM", event: "SMP-2398 · Received", stage: "sample-collected", action: "Start Processing" },
+  { id: "LAB-2399", name: "Meera Shah", meta: "47 y · Platform request", tests: "HbA1c", extra: "View test details", visit: "Home Collection", collector: "Sana Khan", date: "2026-10-29", time: "8:45 AM", event: "SMP-2399 · In transit", stage: "sample-collected", action: "Record Receipt" },
+  { id: "LAB-2400", name: "Arjun Patel", meta: "33 y · Platform request", tests: "Lipid Profile", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "9:00 AM", event: "SMP-2400 · Received", stage: "sample-collected", action: "Start Processing" },
+  { id: "LAB-2396", name: "Kavita Desai", meta: "54 y · Platform request", tests: "Thyroid Profile", extra: "View test details", visit: "Home Collection", collector: "Sana Khan", date: "2026-10-29", time: "7:30 AM", event: "SMP-2396 · Received", stage: "processing", stageDetail: "Report preparation", action: "Upload Report" },
+  { id: "LAB-2397", name: "Sameer Khan", meta: "40 y · Platform request", tests: "CBC", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "8:00 AM", event: "SMP-2397 · Received", stage: "processing", stageDetail: "Awaiting review", action: "Review Report" },
+  { id: "LAB-2394", name: "Pooja Iyer", meta: "31 y · Platform request", tests: "HbA1c", extra: "View test details", visit: "Home Collection", collector: "Sana Khan", date: "2026-10-29", time: "8:00 AM", event: "Report approved", stage: "completed", action: "View Report" },
+  { id: "LAB-2395", name: "Aarav Kulkarni", meta: "44 y · Platform request", tests: "Lipid Profile", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "8:15 AM", event: "Report shared", stage: "completed", action: "View Report" },
+  { id: "LAB-2392", name: "Nisha Kapoor", meta: "29 y · Platform request", tests: "CBC", extra: "View test details", visit: "Home Collection", collector: "Amit Sharma", date: "2026-10-29", time: "7:45 AM", event: "Cancelled by patient", stage: "cancelled", action: "View Details" },
+  { id: "LAB-2393", name: "Dev Malhotra", meta: "48 y · Platform request", tests: "Thyroid Profile", extra: "View test details", visit: "Lab Visit", collector: "Front Desk 1", date: "2026-10-29", time: "7:50 AM", event: "Rescheduled", stage: "cancelled", action: "View Details" }
+];
+
+let activeLabOrdersStage = "all";
+let activeLabOrdersVisit = "all";
+let labOrdersPage = 1;
+let labOrdersPageSize = 10;
+let filteredLabOrders = [];
+
+function labOrderDateIso(card) {
+  const value = card.dataset.date || "";
+  const isoDate = value.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoDate) return isoDate[1];
+  const match = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (!match) return "";
+  return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+}
+
+function renderLabOrdersTable() {
+  const body = document.getElementById("labOrdersTableBody");
+  if (!body) return;
+
+  const search = ($("#appointmentSearch").val() || "").trim().toLowerCase();
+  const test = $("#labOrdersTestFilter").val() || "all";
+  const collector = $("#labOrdersCollectorFilter").val() || "all";
+  const selectedStage = $("#labOrdersStageFilter").val() || "all";
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  let dateStart = "";
+  let dateEnd = "";
+
+  if (currentDateFilter === "week") {
+    const weekStart = new Date(now);
+    weekStart.setDate(weekStart.getDate() - 6);
+    dateStart = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, "0")}-${String(weekStart.getDate()).padStart(2, "0")}`;
+    dateEnd = today;
+  } else if (currentDateFilter === "month") {
+    dateStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    dateEnd = today;
+  } else if (currentDateFilter === "year") {
+    dateStart = `${now.getFullYear()}-01-01`;
+    dateEnd = today;
+  } else if (currentDateFilter === "custom") {
+    dateStart = currentStartDate;
+    dateEnd = currentEndDate;
+  }
+
+  const counts = labOrdersDemoData.reduce(function (result, order) {
+    result[order.stage] = (result[order.stage] || 0) + 1;
+    return result;
+  }, {});
+  const allCount = labOrdersDemoData.filter(function (order) {
+    return order.stage !== "cancelled";
+  }).length;
+  $("[data-stage-count='all']").text(allCount);
+  Object.keys(counts).forEach(function (stage) {
+    $(`[data-stage-count='${stage}']`).text(counts[stage]);
+  });
+
+  const rows = labOrdersDemoData.filter(function (order) {
+    const matchesStage = activeLabOrdersStage === "all"
+      ? selectedStage !== "all" || order.stage !== "cancelled"
+      : order.stage === activeLabOrdersStage;
+    const matchesDropdownStage = selectedStage === "all" || order.stage === selectedStage;
+    const matchesVisit = activeLabOrdersVisit === "all" ||
+      (activeLabOrdersVisit === "home" ? order.visit === "Home Collection" : order.visit === "Lab Visit");
+    const matchesTest = test === "all" || order.tests.toLowerCase() === test;
+    const matchesCollector = collector === "all" || order.collector.toLowerCase() === collector;
+    const matchesDate = (!dateStart || order.date >= dateStart) && (!dateEnd || order.date <= dateEnd);
+    const searchText = `${order.id} ${order.name} ${order.meta} ${order.tests} ${order.extra} ${order.visit} ${order.collector} ${order.event} ${order.stage}`.toLowerCase();
+    return matchesStage && matchesDropdownStage && matchesVisit && matchesTest &&
+      matchesCollector && matchesDate && (!search || searchText.includes(search));
+  });
+  filteredLabOrders = rows;
+  const pageCount = Math.max(1, Math.ceil(rows.length / labOrdersPageSize));
+  labOrdersPage = Math.min(labOrdersPage, pageCount);
+  const firstItem = rows.length ? (labOrdersPage - 1) * labOrdersPageSize : 0;
+  const pageRows = rows.slice(firstItem, firstItem + labOrdersPageSize);
+
+  const stagePresentation = {
+    scheduled: ["Scheduled", "bg-[#edf4ff] text-[#3774d8]"],
+    "sample-collected": ["Sample Collected", "bg-[#fff4df] text-[#bd7b18]"],
+    processing: ["Processing", "bg-[#f2ecff] text-[#7854c5]"],
+    completed: ["Completed", "bg-[#eaf8f0] text-[#318455]"],
+    cancelled: ["Cancelled", "bg-[#fff0f0] text-[#c95e5e]"]
+  };
+  body.innerHTML = pageRows.length ? pageRows.map(function (order) {
+    const [stageLabel, stageClasses] = stagePresentation[order.stage];
+    const visitIcon = order.visit === "Lab Visit" ? "location_on" : "local_shipping";
+    return `
+      <tr class="text-[10px] text-[#344054]" data-order-id="${order.id}" data-name="${order.name}" data-date="${order.date}" data-time="${order.time}" data-assignment="${order.collector}" data-visit-type="${order.visit}" data-tests="${order.tests}${order.extra ? ` · ${order.extra}` : ""}" data-status="${stageLabel}">
+        <td class="whitespace-nowrap px-4 py-3">
+          <div class="font-medium text-[#2868e8]">${order.id}</div>
+          <div class="mt-1 font-semibold text-[#263246]">${order.name}</div>
+          <div class="mt-1 text-[9px] text-[#98a1b1]">${order.meta}</div>
+        </td>
+        <td class="px-3 py-3">
+          <div class="font-medium text-[#344054]">${order.tests}</div>
+          <div class="mt-1 text-[9px] text-[#2868e8]">${order.extra}</div>
+        </td>
+        <td class="px-3 py-3">
+          <span class="inline-flex items-center gap-1 rounded bg-[#f0f5fc] px-2 py-1 text-[9px] text-[#6d7f99]">
+            <span class="material-symbols-outlined !text-[13px]">${visitIcon}</span>${order.visit}
+          </span>
+          <div class="mt-1 text-[9px] text-[#8794a8]">${order.collector}</div>
+        </td>
+        <td class="whitespace-nowrap px-3 py-3">
+          <div class="font-medium text-[#344054]">29 Oct 2026 · ${order.time}</div>
+          <div class="mt-1 text-[9px] text-[#8794a8]">${order.event}</div>
+        </td>
+        <td class="px-3 py-3">
+          <span class="whitespace-nowrap rounded-md px-2 py-1 text-[9px] ${stageClasses}">${stageLabel}</span>
+          ${order.stageDetail ? `<div class="mt-1 text-[9px] text-[#8794a8]">${order.stageDetail}</div>` : ""}
+        </td>
+        <td class="whitespace-nowrap px-4 py-3">
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="rounded-md border border-[#dfe5ec] px-2.5 py-1.5 text-[9px] font-medium text-[#344054] hover:bg-[#f8fafc]">${order.action}</button>
+            <button type="button" data-order-actions class="flex h-7 w-7 items-center justify-center rounded-md border border-[#e7edf5] text-[#8794a8] hover:bg-[#f8fafc]" aria-label="More actions for ${order.id}" aria-haspopup="menu" aria-expanded="false">
+              <span class="material-symbols-outlined !text-[15px]">more_horiz</span>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join("") : `<tr><td colspan="6" class="px-4 py-10 text-center text-[10px] text-[#98a1b1]">No orders match the selected filters.</td></tr>`;
+
+  const total = selectedStage !== "all"
+    ? (counts[selectedStage] || 0)
+    : activeLabOrdersStage === "all" ? allCount : (counts[activeLabOrdersStage] || 0);
+  $("#labOrdersResultCount").text(`Showing ${rows.length} of ${total} orders`);
+  const lastItem = Math.min(firstItem + labOrdersPageSize, rows.length);
+  $("#labOrdersPaginationSummary").text(`${rows.length ? firstItem + 1 : 0}-${lastItem} of ${rows.length}`);
+  $("#labOrdersPreviousPage").prop("disabled", labOrdersPage <= 1);
+  $("#labOrdersNextPage").prop("disabled", labOrdersPage >= pageCount);
+}
+
+function setLabOrderDetailsTab(tabName) {
+  $("#labOrderDetailsTabs [data-details-tab]").each(function () {
+    const active = $(this).data("details-tab") === tabName;
+    $(this)
+      .toggleClass("border-[#2868e8] text-[#2868e8] font-semibold", active)
+      .toggleClass("border-transparent text-[#8794a8]", !active)
+      .attr("aria-selected", active ? "true" : "false");
+  });
+  $("[data-details-pane]").each(function () {
+    $(this).toggleClass("hidden", $(this).data("details-pane") !== tabName);
+  });
+}
+
+function populateLabOrderDetails(order) {
+  if (!order) return;
+
+  const stagePresentation = {
+    scheduled: ["Scheduled", "bg-[#edf4ff] text-[#3774d8]"],
+    "sample-collected": ["Sample Collected", "bg-[#fff4df] text-[#bd7b18]"],
+    processing: ["Processing", "bg-[#f2ecff] text-[#7854c5]"],
+    completed: ["Completed", "bg-[#eaf8f0] text-[#318455]"],
+    cancelled: ["Cancelled", "bg-[#fff0f0] text-[#c95e5e]"]
+  };
+  const [stageLabel, stageClasses] = stagePresentation[order.stage];
+  const dateParts = order.date.split("-").map(Number);
+  const dateLabel = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  }).format(new Date(dateParts[0], dateParts[1] - 1, dateParts[2]));
+  const testItems = order.testItems || [{ name: order.tests, specimen: "Specimen details pending" }];
+  const age = (order.meta.match(/^\d+/) || [""])[0];
+  const initials = order.name.split(/\s+/).map(function (part) {
+    return part.charAt(0);
+  }).slice(0, 2).join("").toUpperCase();
+  const collectionState = {
+    scheduled: ["Assigned", "Sample collection not yet recorded."],
+    "sample-collected": ["Received", "Sample collected and transferred to the lab."],
+    processing: [order.stageDetail || "Received", order.event],
+    completed: ["Complete", "Sample processing and collection are complete."],
+    cancelled: ["Cancelled", order.event]
+  }[order.stage];
+  const reportState = {
+    scheduled: ["Not uploaded", "No report has been uploaded yet."],
+    "sample-collected": ["Not uploaded", "The sample is received; report is not uploaded yet."],
+    processing: ["In progress", order.stageDetail || "Report preparation is underway."],
+    completed: ["Uploaded", "The final report has been shared."],
+    cancelled: ["Not applicable", "This order was cancelled."]
+  }[order.stage];
+  const detailAction = {
+    scheduled: "Record Collection",
+    "sample-collected": "Record Receipt",
+    processing: "Upload Report",
+    completed: "View Report",
+    cancelled: "Close"
+  }[order.stage];
+
+  $("#labOrderDetailsTitle").text(order.id);
+  $("#labOrderDetailsStatus")
+    .text(stageLabel)
+    .attr("class", `rounded-md px-2 py-1 text-[9px] ${stageClasses}`);
+  $("#labOrderDetailsVisit").text(order.visit);
+  $("#labOrderDetailsInitials").text(initials);
+  $("#labOrderDetailsPatient").text(order.name);
+  $("#labOrderDetailsPatientMeta").text(`${age} years · ${order.phone || "+91 98262 22134"} · Demo patient`);
+  $("#labOrderDetailsPatientSource").text("Platform request · Andheri East branch");
+  $("#labOrderDetailsTests").html(testItems.map(function (item) {
+    return `
+      <div class="flex items-center justify-between gap-3 py-2">
+        <span class="flex items-center gap-1.5 text-[#344054]">
+          <span class="material-symbols-outlined !text-[13px]">science</span>${item.name}
+        </span>
+        <span class="text-[8px] text-[#98a1b1]">${item.specimen}</span>
+      </div>`;
+  }).join(""));
+  $("#labOrderDetailsAppointment").text(`${dateLabel} · ${order.time}`);
+  $("#labOrderDetailsVisitType").text(order.visit);
+  $("#labOrderDetailsBranch").text("Sunrise Diagnostics · Andheri East");
+  $("#labOrderDetailsAssignment").text(order.collector);
+  $("#labOrderDetailsAddress").text(order.address || "12 Demo Residency, Andheri East, Mumbai 400069");
+  $("#labOrderDetailsAddressBlock").toggleClass("hidden", order.visit !== "Home Collection");
+  $("#labOrderDetailsCollectionStatus").text(collectionState[0]);
+  $("#labOrderDetailsCollectionMessage").text(collectionState[1]);
+  $("#labOrderDetailsReportStatus").text(reportState[0]);
+  $("#labOrderDetailsReportMessage").text(reportState[1]);
+  $("#labOrderCollectionTabMessage").text(collectionState[1]);
+  $("#labOrderCollectionTabCollector").text(order.collector);
+  $("#labOrderCollectionTabTime").text(`${dateLabel} · ${order.time}`);
+  $("#labOrderReportsTabMessage").text(reportState[1]);
+  $("#labOrderDetailsSampleId").text(order.id.replace("LAB-", "SMP-"));
+  $("#labOrderDetailsFooterAction").text(detailAction);
+  $("#labOrderActivityList").html([
+    { title: "Order received", time: `${dateLabel} · ${order.time}` },
+    { title: order.event, time: `${dateLabel} · ${order.time}` },
+    { title: stageLabel, time: order.stageDetail || "Current status" }
+  ].map(function (item) {
+    return `<li class="border-l-2 border-[#dbe7f8] pl-3"><p class="font-medium text-[#344054]">${item.title}</p><p class="mt-1 text-[8px] text-[#98a1b1]">${item.time}</p></li>`;
+  }).join(""));
+  setLabOrderDetailsTab("order");
+}
+
+$(document).ready(function () {
+  let lastOrderMenuTrigger = null;
+  const $orderActionMenu = $("#labOrderActionMenu");
+  const $orderDetailsModal = $("#labOrderDetailsModal");
+
+  function closeOrderActionMenu() {
+    $orderActionMenu.addClass("hidden");
+    $("#labOrdersTableBody [data-order-actions]").attr("aria-expanded", "false");
+  }
+
+  function closeOrderDetails() {
+    $orderDetailsModal.addClass("hidden").removeClass("flex");
+    document.body.classList.remove("overflow-hidden");
+    if (lastOrderMenuTrigger) lastOrderMenuTrigger.focus();
+  }
+
+  $("#labOrdersTableBody").on("click", "[data-order-actions]", function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const menuButton = this;
+    if (!$orderActionMenu.hasClass("hidden") && $orderActionMenu.data("opened-for") === menuButton) {
+      closeOrderActionMenu();
+      return;
+    }
+
+    closeOrderActionMenu();
+    const rect = menuButton.getBoundingClientRect();
+    const menuWidth = 160;
+    const menuHeight = 120;
+    let top = rect.bottom + 4;
+    if (top + menuHeight > window.innerHeight) top = Math.max(8, rect.top - menuHeight - 4);
+    const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+    $orderActionMenu.css({ top: `${top}px`, left: `${left}px` }).removeClass("hidden").data("opened-for", menuButton);
+    $(menuButton).attr("aria-expanded", "true");
+  });
+
+  $orderActionMenu.on("click", "[data-order-menu-action]", function () {
+    const menuTrigger = $orderActionMenu.data("opened-for");
+    const orderId = menuTrigger?.closest("tr")?.dataset.orderId;
+    const order = labOrdersDemoData.find(function (item) {
+      return item.id === orderId;
+    });
+    const action = $(this).data("order-menu-action");
+    closeOrderActionMenu();
+    if (action === "details") {
+      populateLabOrderDetails(order);
+      $orderDetailsModal.removeClass("hidden").addClass("flex");
+      document.body.classList.add("overflow-hidden");
+      lastOrderMenuTrigger = menuTrigger || null;
+      $("#closeLabOrderDetails").trigger("focus");
+      return;
+    }
+
+    if (window.toastr) {
+      window.toastr.info(`${action === "reschedule" ? "Rescheduling" : "Cancellation"} is a demo action for ${orderId}.`);
+    } else {
+      window.alert(`${action === "reschedule" ? "Rescheduling" : "Cancellation"} is a demo action for ${orderId}.`);
+    }
+  });
+
+  $(document).on("click.labOrderMenu", function (event) {
+    if (!$(event.target).closest("#labOrderActionMenu, [data-order-actions]").length) {
+      closeOrderActionMenu();
+    }
+  });
+
+  $("#closeLabOrderDetails, #closeLabOrderDetailsFooter").on("click", closeOrderDetails);
+  $("#labOrderDetailsFooterAction").on("click", function () {
+    const label = $(this).text();
+    if (label === "Close") {
+      closeOrderDetails();
+      return;
+    }
+    const message = `${label} is a demo action for ${$("#labOrderDetailsTitle").text()}.`;
+    if (window.toastr) window.toastr.info(message);
+    else window.alert(message);
+  });
+  $orderDetailsModal.on("click", function (event) {
+    if (event.target === this) closeOrderDetails();
+  });
+  $("#labOrderDetailsTabs").on("click", "[data-details-tab]", function () {
+    setLabOrderDetailsTab($(this).data("details-tab"));
+  });
+  $orderDetailsModal.on("click", "[data-open-details-tab]", function () {
+    setLabOrderDetailsTab($(this).data("open-details-tab"));
+  });
+  $(document).on("keydown.labOrderDetails", function (event) {
+    if (event.key !== "Escape") return;
+    if (!$orderDetailsModal.hasClass("hidden")) closeOrderDetails();
+    else closeOrderActionMenu();
+  });
+
+  $("#labOrdersStatusTabs").on("click", "[data-stage-filter]", function () {
+    activeLabOrdersStage = $(this).data("stage-filter");
+    labOrdersPage = 1;
+    $("#labOrdersStageFilter").val("all");
+    $(".lab-orders-tab").removeClass("active border-[#2868e8] text-[#2868e8]").addClass("border-transparent text-[#8794a8]");
+    $(this).removeClass("border-transparent text-[#8794a8]").addClass("active border-[#2868e8] text-[#2868e8]");
+    renderLabOrdersTable();
+  });
+
+  $("#labOrdersStageFilter, #labOrdersTestFilter, #labOrdersCollectorFilter").on("change", function () {
+    labOrdersPage = 1;
+    if ($(this).is("#labOrdersStageFilter")) {
+      activeLabOrdersStage = "all";
+      $(".lab-orders-tab").removeClass("active border-[#2868e8] text-[#2868e8]").addClass("border-transparent text-[#8794a8]");
+      $("[data-stage-filter='all']").removeClass("border-transparent text-[#8794a8]").addClass("active border-[#2868e8] text-[#2868e8]");
+    }
+    renderLabOrdersTable();
+  });
+  $(".lab-visit-filter").on("click", function () {
+    activeLabOrdersVisit = $(this).data("visit-filter");
+    labOrdersPage = 1;
+    $(".lab-visit-filter").removeClass("bg-white font-medium text-[#2868e8] shadow-sm").addClass("text-[#8794a8]");
+    $(this).removeClass("text-[#8794a8]").addClass("bg-white font-medium text-[#2868e8] shadow-sm");
+    renderLabOrdersTable();
+  });
+
+  $("#appointmentSearch").on("input", function () {
+    labOrdersPage = 1;
+    renderLabOrdersTable();
+  });
+  $("#labOrdersRowsPerPage").on("change", function () {
+    labOrdersPageSize = Number($(this).val()) || 10;
+    labOrdersPage = 1;
+    renderLabOrdersTable();
+  });
+  $("#labOrdersPreviousPage").on("click", function () {
+    if (labOrdersPage > 1) {
+      labOrdersPage -= 1;
+      renderLabOrdersTable();
+    }
+  });
+  $("#labOrdersNextPage").on("click", function () {
+    if (labOrdersPage * labOrdersPageSize < filteredLabOrders.length) {
+      labOrdersPage += 1;
+      renderLabOrdersTable();
+    }
+  });
+
+  renderLabOrdersTable();
+});
+
+$(document).ready(function () {
+  const exportModal = document.getElementById("labOrdersExportModal");
+
+  function closeLabOrdersExport() {
+    if (!exportModal) return;
+    exportModal.classList.add("hidden");
+    exportModal.classList.remove("flex");
+    document.body.classList.remove("overflow-hidden");
+  }
+
+  function localDateValue(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  $("#openLabOrdersExport").on("click", function () {
+    if (!exportModal) return;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let start = currentStartDate || currentFilterDate;
+    let end = currentEndDate || currentFilterDate;
+    const availableDates = filteredLabOrders.map(function (order) {
+      return order.date;
+    }).filter(Boolean).sort();
+    if (!start && currentDateFilter === "week") {
+      const weekStart = new Date(today);
+      weekStart.setDate(weekStart.getDate() - 6);
+      start = localDateValue(weekStart);
+    } else if (!start && currentDateFilter === "month") {
+      start = localDateValue(new Date(today.getFullYear(), today.getMonth(), 1));
+    } else if (!start && currentDateFilter === "year") {
+      start = localDateValue(new Date(today.getFullYear(), 0, 1));
+    }
+    if (!end && ["week", "month", "year"].includes(currentDateFilter)) {
+      end = localDateValue(today);
+    }
+    $("#labOrdersExportStart").val(start || availableDates[0] || localDateValue(today));
+    $("#labOrdersExportEnd").val(end || availableDates[availableDates.length - 1] || localDateValue(today));
+    exportModal.classList.remove("hidden");
+    exportModal.classList.add("flex");
+    document.body.classList.add("overflow-hidden");
+    $("#closeLabOrdersExport").trigger("focus");
+  });
+
+  $("#closeLabOrdersExport, #cancelLabOrdersExport").on("click", closeLabOrdersExport);
+  $("#labOrdersExportModal").on("click", function (event) {
+    if (event.target === this) closeLabOrdersExport();
+  });
+  $(document).on("keydown.labOrdersExport", function (event) {
+    if (event.key === "Escape" && exportModal && !exportModal.classList.contains("hidden")) {
+      closeLabOrdersExport();
+    }
+  });
+
+  $("#generateLabOrdersExport").on("click", function () {
+    const jsPdf = window.jspdf && window.jspdf.jsPDF;
+    if (!jsPdf) {
+      if (window.toastr) window.toastr.error("The PDF export library is unavailable.");
+      else window.alert("The PDF export library is unavailable.");
+      return;
+    }
+
+    const selectedColumns = Array.from(
+      document.querySelectorAll("[data-export-column]:checked")
+    ).map(function (input) {
+      return input.dataset.exportColumn;
+    });
+    if (!selectedColumns.length) {
+      if (window.toastr) window.toastr.error("Select at least one column to export.");
+      else window.alert("Select at least one column to export.");
+      return;
+    }
+
+    const startDate = $("#labOrdersExportStart").val();
+    const endDate = $("#labOrdersExportEnd").val();
+    if (startDate && endDate && startDate > endDate) {
+      if (window.toastr) window.toastr.error("The start date must be on or before the end date.");
+      else window.alert("The start date must be on or before the end date.");
+      return;
+    }
+
+    const dataKeys = {
+      "Order ID": function (card) { return card.dataset.orderId || ""; },
+      Assignment: function (card) { return card.dataset.assignment || card.dataset.serviceType || "Lab"; },
+      "Visit type": function (card) { return card.dataset.visitType || ""; },
+      Tests: function (card) { return card.dataset.tests || card.dataset.details || ""; },
+      Status: function (card) { return card.dataset.status || ""; },
+      "Time (IST)": function (card) { return card.dataset.time || (card.dataset.date || "").split(",")[1]?.trim() || ""; },
+      "Appointment date": function (card) { return card.dataset.date || ""; },
+      Patient: function (card) { return card.dataset.name || ""; }
+    };
+    const tableBody = document.getElementById("labOrdersTableBody");
+    const exportRows = tableBody
+      ? filteredLabOrders.map(function (order) {
+        const status = order.stage.replace(/(^|-)([a-z])/g, function (_, separator, letter) {
+          return (separator ? " " : "") + letter.toUpperCase();
+        });
+        return {
+          dataset: {
+            orderId: order.id,
+            assignment: order.collector,
+            visitType: order.visit,
+            tests: `${order.tests}${order.extra ? ` · ${order.extra}` : ""}`,
+            status: status,
+            time: order.time,
+            date: order.date,
+            name: order.name
+          }
+        };
+      })
+      : Array.from(document.querySelectorAll(
+        "#cards-container .card-all-pending, #cards-container .card-all-accepted, " +
+        "#cards-container .card-all-completed, #cards-container .card-all-cancelled, " +
+        "#cards-container .card-all-missed"
+      ));
+    const cards = exportRows.filter(function (card) {
+      const date = labOrderDateIso(card);
+      if (!date) return false;
+      return (!startDate || date >= startDate) && (!endDate || date <= endDate);
+    });
+
+    try {
+      const pdf = new jsPdf("l", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      let y = 16;
+
+      pdf.setFontSize(15);
+      pdf.text("Lab Orders Report", 14, y);
+      y += 8;
+      pdf.setFontSize(9);
+      pdf.text(`Date range: ${startDate || "Any"} to ${endDate || "Any"}`, 14, y);
+      pdf.text(`Orders in current results: ${cards.length}`, pageWidth - 70, y);
+      y += 9;
+      pdf.setFont("helvetica", "bold");
+      pdf.text(selectedColumns.join(" | "), 14, y);
+      y += 6;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+
+      cards.forEach(function (card) {
+        const row = selectedColumns.map(function (column) {
+          return `${column}: ${dataKeys[column](card)}`;
+        }).join("   |   ");
+        const lines = pdf.splitTextToSize(row, pageWidth - 28);
+        const rowHeight = lines.length * 4.5;
+        if (y + rowHeight > pageHeight - 14) {
+          pdf.addPage();
+          y = 16;
+        }
+        pdf.text(lines, 14, y);
+        y += rowHeight + 3;
+      });
+
+      pdf.save("lab-orders-report.pdf");
+      closeLabOrdersExport();
+    } catch (error) {
+      console.error("Lab orders PDF export failed:", error);
+      if (window.toastr) window.toastr.error("Unable to generate the orders report.");
+      else window.alert("Unable to generate the orders report.");
+    }
+  });
 });
