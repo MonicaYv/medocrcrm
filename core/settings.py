@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'offers',
     'payout',
     'inventory',
+    'consult',
 ]
 
 MIDDLEWARE = [
