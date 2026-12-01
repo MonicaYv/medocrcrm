@@ -920,6 +920,9 @@
       page: 1,
       size: 8,
       date: TODAY,
+      view: "calendar",
+      cm: "month",
+      cd: TODAY,
       f: {
         mode: "All mode",
         status: "All Status",
@@ -1273,9 +1276,9 @@
             })
             .join("")
         : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
-    $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
-$("#aptDateWrap").classList.toggle("hidden",S.cd = S.date);
-applyView();
+      $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
+      $("#aptDateWrap").classList.toggle("hidden", S.view === "calendar");
+      applyView();
       $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
       saveRows();
@@ -1330,7 +1333,6 @@ applyView();
       }
     });
     var FORMS = {
-      bookForm: "m-book",
       rxForm: "m-rx",
       completeForm: "m-complete",
       reschForm: "m-resch",
@@ -1377,6 +1379,7 @@ applyView();
     });
     $("#aptDate").addEventListener("change", function (e) {
       S.date = e.target.value || TODAY;
+      S.cd = S.date;
       S.tab = "today";
       S.page = 1;
       render();
@@ -1410,17 +1413,15 @@ applyView();
       S.rows = seed();
       S.tab = "today";
       S.date = TODAY;
+      S.cd = TODAY;
       $("#aptDate").value = TODAY;
       render();
       toast("Sample data reset");
     });
 
     /* ================= CALENDAR VIEW ================= */
-S.view = "table";
-S.cm = "month"; /* month | week | day */
-S.cd = TODAY; /* anchor date */
 var MFULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-var VON = "bg-shazam-blue text-white font-semibold";
+var VON = "bg-primary-blue text-white font-semibold";
 var VOFF = "bg-white text-slate-700";
 var CK = {
   clinic: ["bg-blue-50 text-blue-600", "bg-blue-500"],
@@ -1456,6 +1457,7 @@ function chip(a) {
 }
 function applyView() {
   var cal = S.view === "calendar";
+  if (cal) renderCal();
   $("#aptCalView").classList.toggle("hidden", !cal);
   ["aptSearchRow", "aptTableBox", "aptPager"].forEach(function (id) {
     $("#" + id).classList.toggle("hidden", cal);
@@ -1463,7 +1465,6 @@ function applyView() {
   $$(".apt-view").forEach(function (b) {
     setCls(b, b.dataset.view === S.view, VON, VOFF);
   });
-  if (cal) renderCal();
 }
 function renderCal() {
   var anchor = toD(S.cd), days = [], i, title;
@@ -1693,96 +1694,6 @@ document.addEventListener("click", function (e) {
       l.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
       l.download = "appointments.csv";
       l.click();
-    });
-
-    /* ---------- Book Appointment -> Review -> Confirm ---------- */
-    $("#aptBookBtn").addEventListener("click", function () {
-      ["bk-name", "bk-age", "bk-reason"].forEach(function (i) {
-        $("#" + i).value = "";
-        unerr($("#" + i));
-      });
-      $("#bk-pid").value = "PAT-" + Date.now();
-      $("#bk-mode").value = "Clinic Visit";
-      $("#bk-loc").value = LOC["Clinic Visit"];
-      dirty["m-book"] = false;
-      open("m-book");
-    });
-    $("#bk-mode").addEventListener("change", function (e) {
-      $("#bk-loc").value = LOC[e.target.value];
-    });
-    function bookData() {
-      return {
-        name: $("#bk-name").value.trim(),
-        pid: $("#bk-pid").value.trim(),
-        age: $("#bk-age").value,
-        gender: $("#bk-gender").value,
-        mode: $("#bk-mode").value,
-        date: $("#bk-date").value,
-        time: $("#bk-time").value,
-        dur: +$("#bk-dur").value,
-        fee: +$("#bk-fee").value,
-        loc: $("#bk-loc").value,
-        reason: $("#bk-reason").value.trim(),
-      };
-    }
-    $("#bookReviewBtn").addEventListener("click", function () {
-      if (
-        !require([
-          "bk-name",
-          "bk-pid",
-          "bk-age",
-          "bk-date",
-          "bk-time",
-          "bk-dur",
-          "bk-fee",
-          "bk-reason",
-        ])
-      )
-        return;
-      var d = bookData();
-      $("#bookReviewBody").innerHTML = kv([
-        ["Patient", d.name],
-        ["Patient ID", d.pid],
-        ["Age / Gender", d.age + " / " + d.gender],
-        ["Mode", d.mode],
-        ["Date / Time", fmtDate(d.date) + " · " + fmtTime(d.time)],
-        ["Duration", d.dur + " minutes"],
-        ["Fee", "₹" + d.fee],
-        ["Location", d.loc || "-"],
-        ["Reason", d.reason],
-      ]);
-      open("m-bookreview");
-    });
-    $("#bookConfirmBtn").addEventListener("click", function () {
-      var d = bookData(),
-        n = String(Date.now()).slice(-5);
-      S.rows.unshift({
-        id: "APT-" + n,
-        pid: d.pid,
-        name: d.name,
-        age: d.age,
-        gender: d.gender,
-        issue: d.reason,
-        urgency: "Normal",
-        date: d.date,
-        time: d.time,
-        dur: d.dur,
-        mode: d.mode,
-        fee: d.fee,
-        status: "confirmed",
-        loc: d.loc,
-        reason: d.reason,
-        summary: "",
-        rating: "",
-        rx: null,
-        activity: [],
-      });
-      hide("m-bookreview");
-      hide("m-book");
-      S.tab = d.date === S.date ? "today" : "upcoming";
-      S.page = 1;
-      render();
-      toast("Appointment booked for " + fmtDate(d.date));
     });
 
     /* ---------- Details modal (layout depends on status) ---------- */
@@ -2403,7 +2314,13 @@ document.addEventListener("click", function (e) {
       return true;
     }
     $("#startConfirmBtn").addEventListener("click", function () {
-      if (begin(S.cur)) hide("m-start");
+      var a = S.cur;
+      if (a.mode === "Video Call" || a.mode === "Voice Call") {
+        hide("m-start");
+        openCall(a);
+        return;
+      }
+      if (begin(a)) hide("m-start");
     });
 
     function openCall(a) {
