@@ -13,8 +13,10 @@ document.addEventListener("DOMContentLoaded", () => {
     panels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
     tabs.forEach((t) => {
       const on = t.dataset.tab === name;
+      t.dataset.on = on ? "true" : "false"; // drives the count-badge colours via group-data-[on=true]
       t.dataset.active.split(" ").forEach((c) => t.classList.toggle(c, on));
       t.classList.toggle("border-transparent", !on);
+      t.classList.toggle("text-slate-600", !on);
     });
     controls.classList.toggle("hidden", name === "auto-bid");
     // urgency filter only exists on New Requests
@@ -24,16 +26,17 @@ document.addEventListener("DOMContentLoaded", () => {
   tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
   $$("[data-tab-jump]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabJump)));
 
-  /* =====================  FILTERS  ===================== */
+  /* =====================  FILTERS + PAGINATION  ===================== */
   const searchInput = $("#ob-search");
   const filterBar = $("#filter-bar");
   const DEFAULTS = { mode: "All Modes", urgency: "All Urgency", from: "", to: "", min: "", max: "" };
   let F = { ...DEFAULTS };
+  const pageState = {}; // per tab: { page, size }
 
   const fmt = (iso) => {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
-    const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     return `${+d} ${M[+m - 1]} ${y}`;
   };
 
@@ -43,12 +46,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function applyFilters() {
+  function getState(tab) {
+    if (!pageState[tab]) pageState[tab] = { page: 1, size: 8 };
+    return pageState[tab];
+  }
+
+  // keepPage = true when only the page number / size changed (not the filters)
+  function applyFilters(keepPage) {
     const panel = $(`#tab-${currentTab}`);
     if (!panel || currentTab === "auto-bid") return;
+    const st = getState(currentTab);
+    if (!keepPage) st.page = 1;
+
     const q = searchInput.value.trim().toLowerCase();
     const rows = $$("tbody tr[data-row]", panel);
-    let shown = 0;
+    const matched = [];
+
     rows.forEach((tr) => {
       const d = tr.dataset;
       let ok = true;
@@ -59,17 +72,53 @@ document.addEventListener("DOMContentLoaded", () => {
       if (F.to && d.date > F.to) ok = false;
       if (F.min !== "" && +d.price < +F.min) ok = false;
       if (F.max !== "" && +d.price > +F.max) ok = false;
-      tr.classList.toggle("hidden", !ok);
-      if (ok) shown++;
+      if (ok) matched.push(tr);
     });
+
+    const pages = Math.max(1, Math.ceil(matched.length / st.size));
+    st.page = Math.min(st.page, pages);
+    const start = (st.page - 1) * st.size;
+    const end = start + st.size;
+
+    rows.forEach((tr) => {
+      const idx = matched.indexOf(tr);
+      tr.classList.toggle("hidden", idx < start || idx >= end); // idx -1 (no match) is hidden too
+    });
+
     const empty = $("tr[data-empty]", panel);
-    if (empty) empty.classList.toggle("hidden", shown !== 0);
+    if (empty) empty.classList.toggle("hidden", matched.length !== 0);
+
     const label = $(".ob-showing", panel);
     if (label) {
-      const active = q || JSON.stringify(F) !== JSON.stringify(DEFAULTS);
-      label.textContent = active ? `Showing ${shown} of ${rows.length}` : label.dataset.default;
+      label.textContent = matched.length
+        ? `Showing ${start + 1}-${Math.min(end, matched.length)} of ${matched.length}`
+        : "Showing 0 of 0";
     }
+    const pageLabel = $(".ob-page", panel);
+    if (pageLabel) pageLabel.textContent = `${st.page}/${pages}`;
+    const prev = $(".ob-prev", panel);
+    const next = $(".ob-next", panel);
+    if (prev) prev.disabled = st.page <= 1;
+    if (next) next.disabled = st.page >= pages;
+    const sizeSel = $(".ob-size", panel);
+    if (sizeSel) sizeSel.value = String(st.size);
   }
+
+  // pagination controls
+  $$(".ob-panel").forEach((panel) => {
+    const tab = panel.id.replace("tab-", "");
+    const prev = $(".ob-prev", panel);
+    const next = $(".ob-next", panel);
+    const size = $(".ob-size", panel);
+    if (prev) prev.addEventListener("click", () => { getState(tab).page--; applyFilters(true); });
+    if (next) next.addEventListener("click", () => { getState(tab).page++; applyFilters(true); });
+    if (size) size.addEventListener("change", () => {
+      const st = getState(tab);
+      st.size = +size.value;
+      st.page = 1;
+      applyFilters(true);
+    });
+  });
 
   function markSelected(menu, value) {
     const sel = (menu.dataset.sel || "").split(" ");
@@ -165,7 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
   );
 
   $("#filter-reset").addEventListener("click", resetFilters);
-  searchInput.addEventListener("input", applyFilters);
+  searchInput.addEventListener("input", () => applyFilters());
   $$("[data-dd-menu]").forEach((m) => m.addEventListener("click", (e) => e.stopPropagation()));
   document.addEventListener("click", () => closeMenus());
 

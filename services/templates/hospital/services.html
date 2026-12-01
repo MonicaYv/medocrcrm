@@ -14,13 +14,16 @@
           <span class="material-symbols-outlined text-shazam-blue !text-[32px]">bed</span>
           Beds &amp; Facilities
         </h1>
-        <p class="text-base text-ashy-blue mt-1">Monitor bed capacity and confirm facility availability</p>
-        <p class="text-[17px] text-ashy-blue"><span id="bfFullDate"></span> {{ hospital_profile.name|default:"Lifecare Multispeciality Hospital" }}</p>
+        <p class="text-base text-ashy-blue mt-1 italic">Monitor bed capacity and confirm facility availability</p>
+        <p class="text-[17px] text-ashy-blue italic"><span id="bfFullDate"></span> {{ hospital_profile.name|default:"Lifecare Multispeciality Hospital" }}</p>
       </div>
 
-      <div class="flex gap-3">
+      <div class="flex flex-wrap gap-3">
         <button id="bfSnapshotBtn" type="button" class="flex items-center gap-2 text-[17px] font-semibold px-5 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 whitespace-nowrap">
-          <span class="material-symbols-outlined !text-[21px]">sync</span>Update Snapshot
+          <span class="material-symbols-outlined !text-[21px]">sync</span>Update Bed Status
+        </button>
+        <button id="bfAddBedBtn" type="button" class="flex items-center gap-2 text-[17px] font-semibold px-5 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 whitespace-nowrap">
+          <span class="material-symbols-outlined !text-[21px]">add</span>Add Bed
         </button>
         <div class="relative">
           <button id="bfExportBtn" type="button" class="flex items-center gap-2 text-[17px] font-semibold px-5 py-[12px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50 whitespace-nowrap">
@@ -57,38 +60,38 @@
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4 mt-5">
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex justify-between items-start gap-2">
-          <span class="w-11 h-11 rounded-lg border flex items-center justify-center border-slate-200 bg-slate-100"><span class="material-symbols-outlined text-dark-inky-blue">bed</span></span>
+          <span class="material-symbols-outlined text-dark-inky-blue !text-[30px]">bed</span>
           <span class="text-[17px] text-grayish-blue-slate">Total</span>
         </div>
-        <p id="bfStatTotal" class="text-[46px] font-bold mt-4 text-dark-inky-blue leading-none"></p>
+        <p id="bfStatTotal" class="text-[40px] font-bold mt-3 text-dark-inky-blue leading-none"></p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex justify-between items-start gap-2">
-          <span class="w-11 h-11 rounded-lg border flex items-center justify-center border-blue-300 bg-blue-50"><span class="material-symbols-outlined text-shazam-blue">person_edit</span></span>
+          <span class="material-symbols-outlined text-shazam-blue !text-[30px]">person_edit</span>
           <span class="text-[17px] text-grayish-blue-slate">Occupied</span>
         </div>
-        <p id="bfStatOccupied" class="text-[46px] font-bold mt-4 text-dark-inky-blue leading-none"></p>
+        <p id="bfStatOccupied" class="text-[40px] font-bold mt-3 text-dark-inky-blue leading-none"></p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex justify-between items-start gap-2">
-          <span class="w-11 h-11 rounded-lg border flex items-center justify-center border-green-400 bg-green-50"><span class="material-symbols-outlined text-kyc-green">check_circle</span></span>
+          <span class="material-symbols-outlined text-kyc-green !text-[30px]">check_circle</span>
           <span class="text-[17px] text-grayish-blue-slate">Available</span>
         </div>
-        <p id="bfStatAvailable" class="text-[46px] font-bold mt-4 text-dark-inky-blue leading-none"></p>
+        <p id="bfStatAvailable" class="text-[40px] font-bold mt-3 text-dark-inky-blue leading-none"></p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex justify-between items-start gap-2">
-          <span class="w-11 h-11 rounded-lg border flex items-center justify-center border-yellow-300 bg-yellow-50"><span class="material-symbols-outlined text-yellow-500">star</span></span>
+          <span class="material-symbols-outlined text-yellow-500 !text-[30px]">star</span>
           <span class="text-[17px] text-grayish-blue-slate">Cleaning</span>
         </div>
-        <p id="bfStatCleaning" class="text-[46px] font-bold mt-4 text-dark-inky-blue leading-none"></p>
+        <p id="bfStatCleaning" class="text-[40px] font-bold mt-3 text-dark-inky-blue leading-none"></p>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
         <div class="flex justify-between items-start gap-2">
-          <span class="w-11 h-11 rounded-lg border flex items-center justify-center border-red-300 bg-red-50"><span class="material-symbols-outlined text-red-500">build</span></span>
+          <span class="material-symbols-outlined text-red-500 !text-[30px]">build</span>
           <span class="text-[17px] text-grayish-blue-slate">Maint</span>
         </div>
-        <p id="bfStatMaint" class="text-[46px] font-bold mt-4 text-dark-inky-blue leading-none"></p>
+        <p id="bfStatMaint" class="text-[40px] font-bold mt-3 text-dark-inky-blue leading-none"></p>
       </div>
     </div>
 
@@ -97,7 +100,7 @@
       <div class="flex justify-between items-start">
         <div>
           <p class="text-[18px] font-bold text-dark-inky-blue">Overall occupancy</p>
-          <p id="bfOccText" class="text-[16px] text-grayish-blue-slate mt-0.5"></p>
+          <p id="bfOccText" class="text-[14px] text-grayish-blue-slate mt-0.5"></p>
         </div>
         <p id="bfOccPercent" class="text-[18px] font-bold text-dark-inky-blue"></p>
       </div>
@@ -109,19 +112,19 @@
     <!-- ============ TABS ============ -->
     <div id="bfTabs" class="flex gap-8 overflow-x-auto border-b border-slate-100 mt-6 px-4"></div>
 
-    <!-- ============ OVERVIEW ============ -->
+    <!-- ============ OVER VIEW ============ -->
     <div id="bfPane-overview" data-bfpane class="mt-5">
       <div class="flex flex-wrap items-center gap-3">
         <div class="relative flex-1 min-w-[240px]">
           <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 !text-[24px]">search</span>
           <input data-bfsearch type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-11 pr-3.5 py-2.5 text-[18px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
         </div>
-        <button type="button" class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
+        <button type="button" data-openfilter class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
       </div>
 
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mt-4">
         <p class="text-[20px] font-bold text-dark-inky-blue">Bed Availability by Category</p>
-        <p class="text-[16px] text-grayish-blue-slate mt-0.5">Live operational capacity by unit</p>
+        <p class="text-[14px] text-grayish-blue-slate mt-0.5">Live operational capacity by unit</p>
         <div class="overflow-x-auto mt-4 rounded-lg">
           <table class="w-full min-w-[840px] text-center">
             <thead>
@@ -147,7 +150,7 @@
             <span class="material-symbols-outlined text-kyc-green mt-0.5">history</span>
             <div>
               <p class="text-[20px] font-bold text-dark-inky-blue">Recent Activity</p>
-              <p class="text-[16px] text-grayish-blue-slate mt-0.5">Latest updates across beds and facilities</p>
+              <p class="text-[14px] text-grayish-blue-slate mt-0.5">Latest updates across beds and facilities</p>
             </div>
           </div>
           <button id="bfViewAll" type="button" class="flex items-center gap-1 text-[16px] text-kyc-green hover:underline">View all<span class="material-symbols-outlined !text-[18px]">arrow_forward</span></button>
@@ -158,29 +161,33 @@
 
     <!-- ============ BED INVENTORY ============ -->
     <div id="bfPane-inventory" data-bfpane class="hidden mt-5">
-      <p class="flex items-center gap-2 text-[20px] font-bold text-dark-inky-blue"><span class="material-symbols-outlined">bed</span>Bed Availability</p>
+      <p class="flex items-center gap-2 text-[18px] font-bold text-dark-inky-blue"><span class="material-symbols-outlined">bed</span>Bed Availability</p>
       <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
-        <div class="relative w-full max-w-[420px]">
+        <div class="relative flex-1 min-w-[240px] max-w-[560px]">
           <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 !text-[24px]">search</span>
           <input id="bfInvSearch" type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-11 pr-3.5 py-2.5 text-[18px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
         </div>
-        <button type="button" class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
+        <div class="flex items-center gap-3">
+          <button type="button" data-openfilter class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
+          <button type="button" data-addbed class="flex items-center gap-2 text-[17px] font-semibold px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 whitespace-nowrap"><span class="material-symbols-outlined !text-[21px]">add</span>Add Bed</button>
+        </div>
       </div>
       <div id="bfChips" class="flex flex-wrap gap-3 mt-4"></div>
 
-      <div class="overflow-x-auto mt-4 rounded-lg bg-white border border-slate-200 shadow-sm">
-        <table class="w-full min-w-[840px] text-center">
+      <div class="overflow-x-auto lg:overflow-visible mt-4 rounded-lg bg-white border border-slate-200 shadow-sm">
+        <table class="w-full min-w-[900px] text-center">
           <thead>
             <tr class="text-white text-[16px] uppercase tracking-wide bg-shazam-blue">
-              <th class="font-medium px-4 py-4">Bed ID</th>
+              <th class="font-medium px-4 py-4 rounded-tl-lg">Bed ID</th>
               <th class="font-medium px-4 py-4">Category</th>
               <th class="font-medium px-4 py-4">Ward/Location</th>
+              <th class="font-medium px-4 py-4">Price/Day</th>
               <th class="font-medium px-4 py-4">Status</th>
               <th class="font-medium px-4 py-4">Last Updated</th>
-              <th class="font-medium px-4 py-4">Types</th>
+              <th class="font-medium px-4 py-4 rounded-tr-lg">Action</th>
             </tr>
           </thead>
-          <tbody id="bfInvRows" class="text-[17px]"></tbody>
+          <tbody id="bfInvRows" class="text-[16px]"></tbody>
         </table>
         <p id="bfInvEmpty" class="hidden text-[17px] text-grayish-blue-slate text-center py-10">No beds match your filters.</p>
       </div>
@@ -193,7 +200,7 @@
           <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 !text-[24px]">search</span>
           <input id="bfActSearch" data-bfsearch type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-11 pr-3.5 py-2.5 text-[18px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
         </div>
-        <button type="button" class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
+        <button type="button" data-openfilter class="flex items-center gap-2 text-[17px] text-slate-700 bg-white border border-slate-200 rounded-lg px-5 py-2.5 hover:bg-slate-50">Filter<span class="material-symbols-outlined !text-[21px]">filter_alt</span></button>
       </div>
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 mt-4">
         <div id="bfActivityFull" class="space-y-3"></div>
@@ -204,198 +211,480 @@
 
 <div id="bfToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-dark-inky-blue text-white text-[18px] px-[18px] py-2.5 rounded-[10px] z-[1100] hidden"></div>
 
-<!-- ============ UPDATE BED SNAPSHOT POPUP ============ -->
+<datalist id="bfPatients"></datalist>
+
+<!-- ============ UPDATE BED STATUS POPUP ============ -->
 <div id="m-snapshot" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
-  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]">
-    <div class="flex justify-between items-start px-6 pt-5 pb-4 border-b border-slate-100">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] flex flex-col shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[720px]">
+    <div class="flex justify-between items-start px-6 pt-5 pb-4 border-b border-slate-100 shrink-0">
       <div>
-        <h3 class="text-[24px] font-bold text-dark-inky-blue">Update Bed Snapshot</h3>
-        <p class="text-[16px] text-grayish-blue-slate mt-1">Update the current operational status. The total capacity is fixed at <span id="snCap">40</span> beds</p>
+        <h3 class="text-[24px] font-bold text-dark-inky-blue">Update Bed Status</h3>
+        <p class="text-[15px] text-grayish-blue-slate mt-1">Update operational bed counts by category. Changes are applied to the individual bed records.</p>
       </div>
       <button type="button" data-close="m-snapshot" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
     </div>
-    <div class="px-6 py-5">
-      <p class="text-[16px] text-grayish-blue-slate">Last Saved Today <span id="snSaved">9:55 AM</span></p>
+    <div class="px-6 py-5 overflow-y-auto flex-1">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><p class="text-[13px] text-grayish-blue-slate">Total Capacity</p><p id="snTotal" class="text-[18px] font-bold text-dark-inky-blue mt-1"></p></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><p class="text-[13px] text-grayish-blue-slate">Occupied</p><p id="snOcc" class="text-[18px] font-bold text-dark-inky-blue mt-1"></p></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><p class="text-[13px] text-grayish-blue-slate">Available</p><p id="snAvail" class="text-[18px] font-bold text-dark-inky-blue mt-1"></p></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><p class="text-[13px] text-grayish-blue-slate">Cleaning</p><p id="snClean" class="text-[18px] font-bold text-dark-inky-blue mt-1"></p></div>
+        <div class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-3"><p class="text-[13px] text-grayish-blue-slate">Maintenance</p><p id="snMaint" class="text-[18px] font-bold text-dark-inky-blue mt-1"></p></div>
+      </div>
+      <div class="rounded-lg border border-blue-100 bg-blue-50 text-shazam-blue text-[13px] leading-5 px-4 py-3 mt-4">
+        Occupied beds linked to active admissions are protected and cannot be changed here. To discharge an occupied bed, complete the discharge workflow from its Bed Details. For every category, Available + Cleaning + Maintenance must equal the remaining non-occupied capacity.
+      </div>
       <div id="snGroups" class="space-y-4 mt-4"></div>
     </div>
-    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-      <button type="button" data-close="m-snapshot" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
-      <button id="snSave" type="button" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Save Snapshot</button>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100 shrink-0">
+      <button type="button" data-close="m-snapshot" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="snSave" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">Update Bed Status</button>
     </div>
   </div>
 </div>
 
-<!-- ============ BED DETAIL RIGHT SIDEBAR (DRAWER) ============ -->
-<div id="m-bed" data-modal class="fixed inset-0 bg-black/60 hidden justify-end z-[1010]">
-  <aside class="bg-white h-full w-full max-w-[600px] overflow-y-auto shadow-[-10px_0_40px_rgba(15,23,42,.25)] flex flex-col">
-    <div class="flex justify-between items-start px-7 pt-6 pb-5 border-b border-slate-100">
+<!-- ============ ADD / EDIT BED POPUP ============ -->
+<div id="m-bedform" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
+  <div class="bg-white rounded-2xl w-full max-h-[94vh] flex flex-col shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[560px]">
+    <div class="flex justify-between items-start px-6 pt-5 pb-4 border-b border-slate-100 shrink-0">
       <div>
-        <p id="bd-title" class="text-[26px] font-bold text-dark-inky-blue"></p>
-        <span id="bd-status" class="inline-block mt-2"></span>
+        <h3 id="afTitle" class="text-[24px] font-bold text-dark-inky-blue">Add New bed</h3>
+        <p id="afSub" class="text-[15px] text-grayish-blue-slate mt-1">Register a bed or room in the hospital inventory</p>
+      </div>
+      <button type="button" data-close="m-bedform" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5 overflow-y-auto flex-1">
+      <p class="text-[17px] font-bold text-dark-inky-blue">Bed Information</p>
+
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Bed ID *</label>
+      <input id="afId" type="text" placeholder="e.g. GEN-104" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100 read-only:bg-slate-100 read-only:text-slate-500" />
+      <p id="afIdErr" class="hidden text-[14px] text-red-500 mt-1"></p>
+
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Bed Category*</label>
+      <select id="afCat" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></select>
+
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Bed Type*</label>
+      <select id="afType" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></select>
+
+      <div class="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Building/Wing*</label>
+          <select id="afWing" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></select>
+        </div>
+        <div>
+          <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Floor*</label>
+          <select id="afFloor" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+            <option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option><option value="4">Floor 4</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Room number</label>
+      <input id="afRoom" type="text" placeholder="e.g. 101" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+
+      <div class="border-t border-slate-100 mt-6 pt-5">
+        <p class="text-[17px] font-bold text-dark-inky-blue">Pricing Information</p>
+        <div class="grid grid-cols-2 gap-4 mt-4">
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Bed Charges (₹) *</label>
+            <div class="flex items-center border border-slate-200 rounded-lg bg-white focus-within:border-shazam-blue focus-within:ring-[3px] focus-within:ring-blue-100">
+              <span class="pl-3 text-[16px] text-slate-500">₹</span>
+              <input id="afCharges" type="number" min="0" step="1" class="w-full px-2 py-2.5 text-[16px] text-slate-800 bg-transparent outline-none" />
+            </div>
+            <p id="afChargesErr" class="hidden text-[14px] text-red-500 mt-1">Enter the bed charges.</p>
+          </div>
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Pricing Unit</label>
+            <select id="afUnit" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"><option>Per day</option></select>
+          </div>
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Applicable tax (%)</label>
+            <input id="afTax" type="number" min="0" max="100" step="0.5" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          </div>
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Additional daily charges (%)</label>
+            <input id="afExtra" type="number" min="0" max="100" step="0.5" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          </div>
+        </div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Note (optional)</label>
+        <textarea id="afNote" rows="3" maxlength="120" placeholder="Add facility details or internal notes...." class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none resize-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></textarea>
+        <p class="text-right text-[12px] text-grayish-blue-slate mt-1"><span id="afNoteCount">0</span>/120</p>
+      </div>
+
+      <div id="afStatusWrap" class="border-t border-slate-100 mt-4 pt-5">
+        <p class="text-[17px] font-bold text-dark-inky-blue">Initial operational status</p>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Status</label>
+        <select id="afStatus" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+          <option>Available</option><option>Cleaning</option><option>Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex gap-4 px-6 py-4 border-t border-slate-100 shrink-0">
+      <button type="button" data-close="m-bedform" class="flex-1 text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50">Cancel</button>
+      <button id="afSubmit" type="button" class="flex-1 text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Add Bed</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FILTER BED INVENTORY POPUP ============ -->
+<div id="m-filter" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[620px]">
+    <div class="flex justify-between items-start px-6 pt-5 pb-4 border-b border-slate-100">
+      <div>
+        <h3 class="text-[24px] font-bold text-dark-inky-blue">Filter bed inventory</h3>
+        <p class="text-[15px] text-grayish-blue-slate mt-1">Refine the beds shown in the inventory and overview.</p>
+      </div>
+      <button type="button" data-close="m-filter" class="text-slate-500 hover:text-dark-inky-blue cursor-pointer shrink-0" title="Close"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="px-6 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Operational status</label>
+        <select id="flStatus" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+          <option value="">All statuses</option><option>Available</option><option>Occupied</option><option>Cleaning</option><option>Maintenance</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Bed category</label>
+        <select id="flCat" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></select>
+      </div>
+      <div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Floor</label>
+        <select id="flFloor" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+          <option value="">All floors</option><option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option><option value="4">Floor 4</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Record visibility</label>
+        <select id="flVis" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+          <option value="active">Active beds only</option><option value="all">Include deleted beds</option>
+        </select>
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+      <button id="flReset" type="button" class="text-[16px] font-semibold px-5 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Reset filters</button>
+      <button type="button" data-close="m-filter" class="text-[16px] font-semibold px-5 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="flApply" type="button" class="text-[16px] font-semibold px-5 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Apply filters</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BED DETAILS POPUP ============ -->
+<div id="m-bed" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1010]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] flex flex-col shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[640px]">
+    <div class="flex justify-between items-start px-7 pt-5 pb-4 shrink-0">
+      <div>
+        <p id="bd-title" class="text-[20px] font-bold text-dark-inky-blue"></p>
+        <span id="bd-status" class="inline-block mt-1.5"></span>
       </div>
       <div class="flex items-center gap-4">
-        <span class="material-symbols-outlined text-dark-inky-blue cursor-pointer">more_vert</span>
-        <button type="button" data-close="m-bed" class="w-[30px] h-[30px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="11" height="11" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+        <span class="material-symbols-outlined text-dark-inky-blue">more_vert</span>
+        <button type="button" data-close="m-bed" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
       </div>
     </div>
+    <div id="bd-body" class="px-7 pb-5 overflow-y-auto flex-1"></div>
+    <div id="bd-actions" class="flex flex-wrap justify-end gap-3 px-7 py-4 border-t border-slate-100 shrink-0"></div>
+  </div>
+</div>
 
-    <div class="flex-1 px-7">
-      <div id="bd-assign" class="hidden pt-5">
-        <p class="text-[24px] font-bold text-dark-inky-blue">Select Patient</p>
-        <div class="relative mt-3">
-          <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 !text-[24px]">search</span>
-          <input id="bdPatient" type="text" placeholder="Search patient" class="w-full border border-slate-200 rounded-lg pl-12 pr-3.5 py-3 text-[18px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+<!-- ============ ASSIGN BED POPUP ============ -->
+<div id="m-assign" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
+  <div class="bg-white rounded-2xl w-full max-h-[94vh] flex flex-col shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[560px]">
+    <div class="flex justify-between items-start px-6 pt-5 pb-4 border-b border-slate-100 shrink-0">
+      <div>
+        <h3 id="asTitle" class="text-[22px] font-bold text-dark-inky-blue">Assign Bed</h3>
+        <p class="text-[15px] text-grayish-blue-slate mt-1">Review the patient and admission information before confirming.</p>
+      </div>
+      <button type="button" data-close="m-assign" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5 overflow-y-auto flex-1">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p id="asLoc" class="text-[16px] font-bold text-dark-inky-blue"></p>
+        <p class="text-[13px] text-grayish-blue-slate mt-1">Bed tariff: <span id="asTariff"></span></p>
+        <p class="text-[13px] text-grayish-blue-slate">Status: Available</p>
+      </div>
+
+      <p class="text-[17px] font-bold text-dark-inky-blue mt-5">Patient Information</p>
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-3 mb-1.5">Select Patient*</label>
+      <input id="asPatient" list="bfPatients" type="text" placeholder="Search patient name" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+      <div class="grid grid-cols-2 gap-4 mt-4">
+        <div>
+          <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Patient ID*</label>
+          <input id="asPid" type="text" placeholder="PAT-0000" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
         </div>
-        <button id="bdAssign" type="button" class="mt-3 text-[17px] font-semibold px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Assign bed</button>
-      </div>
-
-      <div class="mt-2">
-        <div class="flex justify-between items-center py-5 border-b border-slate-100"><span class="text-[17px] text-grayish-blue-slate">Bed ID</span><span id="bd-id" class="text-[19px] font-bold text-dark-inky-blue"></span></div>
-        <div class="flex justify-between items-center py-5 border-b border-slate-100"><span class="text-[17px] text-grayish-blue-slate">Category</span><span id="bd-cat" class="text-[19px] font-bold text-dark-inky-blue"></span></div>
-        <div class="flex justify-between items-center py-5 border-b border-slate-100"><span class="text-[17px] text-grayish-blue-slate">Location</span><span id="bd-loc" class="text-[19px] font-bold text-dark-inky-blue"></span></div>
-        <div class="flex justify-between items-center py-5 border-b border-slate-100"><span class="text-[17px] text-grayish-blue-slate">Last update</span><span id="bd-upd" class="text-[19px] font-bold text-dark-inky-blue"></span></div>
-      </div>
-
-      <div class="py-6">
-        <p class="text-[24px] font-bold text-dark-inky-blue">Admission Details</p>
-        <ul class="mt-5 space-y-5">
-          <li class="flex gap-4"><span class="w-4 h-4 rounded-full bg-shazam-blue mt-1.5 shrink-0"></span><div><p class="text-[19px] font-bold text-dark-inky-blue">Bed Created</p><p class="text-[16px] text-grayish-blue-slate">Initial capacity record</p></div></li>
-          <li class="flex gap-4"><span class="w-4 h-4 rounded-full bg-kyc-green mt-1.5 shrink-0"></span><div><p class="text-[19px] font-bold text-dark-inky-blue">Marked available</p><p class="text-[16px] text-grayish-blue-slate">Operational status confirmed</p></div></li>
-          <li class="flex gap-4"><span class="w-4 h-4 rounded-full bg-instant-orange mt-1.5 shrink-0"></span><div><p class="text-[19px] font-bold text-dark-inky-blue">Marked for cleaning</p><p class="text-[16px] text-grayish-blue-slate">Today 9:15 AM</p></div></li>
-        </ul>
-        <div id="bd-occ-actions" class="hidden flex-wrap gap-3 mt-5">
-          <button type="button" id="bdLinked" class="text-[17px] px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">View linked booking</button>
-          <button type="button" id="bdCleaning" class="text-[17px] px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Mark for cleaning</button>
+        <div>
+          <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Age</label>
+          <input id="asAge" type="number" min="0" placeholder="Years" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
         </div>
       </div>
-    </div>
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Admission type</label>
+      <select id="asType" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+        <option>Planned Admission</option><option>Emergency Admission</option><option>Transfer</option>
+      </select>
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Billing mode</label>
+      <select id="asBilling" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+        <option>Self Pay</option><option>Insurance</option><option>Corporate</option>
+      </select>
 
-    <div class="flex gap-3 px-7 py-5 border-t border-slate-100">
-      <button id="bdAvail" type="button" class="text-[18px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Mark Available</button>
-      <button id="bdMaint" type="button" class="text-[18px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Mark Maintenance</button>
+      <div class="border-t border-slate-100 mt-5 pt-5">
+        <p class="text-[17px] font-bold text-dark-inky-blue">Admission Schedule</p>
+        <div class="grid grid-cols-2 gap-4 mt-3">
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Admission date*</label>
+            <input id="asDate" type="datetime-local" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[15px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          </div>
+          <div>
+            <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Exp. length of stay (days)*</label>
+            <input id="asDays" type="number" min="1" value="3" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          </div>
+        </div>
+        <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Clinical &amp; nursing instruction (optional)</label>
+        <textarea id="asNote" rows="3" maxlength="120" placeholder="Add monitoring schedule or nursing notes..." class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none resize-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></textarea>
+        <p class="text-right text-[12px] text-grayish-blue-slate mt-1"><span id="asNoteCount">0</span>/120</p>
+      </div>
+
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 mt-3">
+        <p class="text-[13px] text-grayish-blue-slate">Estimated bed charges</p>
+        <p id="asEst" class="text-[18px] font-bold text-dark-inky-blue mt-0.5"></p>
+        <p class="text-[12px] text-grayish-blue-slate mt-1">Estimate only · taxes and other hospital services may be additional</p>
+      </div>
+      <p id="asErr" class="hidden text-[14px] text-red-500 mt-3"></p>
     </div>
-  </aside>
+    <div class="flex gap-4 px-6 py-4 border-t border-slate-100 shrink-0">
+      <button type="button" data-close="m-assign" class="flex-1 text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50">Cancel</button>
+      <button id="asConfirm" type="button" class="flex-1 text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Confirm Assignment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DISCHARGE PATIENT POPUP ============ -->
+<div id="m-discharge" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[620px]">
+    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-xl bg-blue-50 text-shazam-blue flex items-center justify-center"><span class="material-symbols-outlined">check_circle</span></span>
+        <h3 class="text-[22px] font-bold text-dark-inky-blue">Discharge patient</h3>
+      </div>
+      <button type="button" data-close="m-discharge" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p class="text-[16px] text-grayish-blue-slate"><b id="dsId" class="text-dark-inky-blue mr-2"></b><span id="dsCat"></span></p>
+        <p class="text-[14px] text-grayish-blue-slate mt-1">Patient: <span id="dsPatient"></span></p>
+        <p class="text-[14px] text-grayish-blue-slate mt-1"><span id="dsLoc"></span> · Current status <span id="dsStatus"></span></p>
+      </div>
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Discharge date &amp; time*</label>
+      <input id="dsDate" type="datetime-local" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Note (optional)</label>
+      <textarea id="dsNote" rows="3" maxlength="120" placeholder="Add facility details or internal notes...." class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none resize-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></textarea>
+      <p class="text-right text-[12px] text-grayish-blue-slate mt-1"><span id="dsNoteCount">0</span>/120</p>
+      <label class="flex items-start gap-3 mt-3 text-[14px] text-slate-600 cursor-pointer">
+        <input id="dsCheck" type="checkbox" class="w-5 h-5 mt-0.5 rounded border-slate-300 accent-shazam-blue" />
+        I confirm the patient has been discharged and the bed must now be cleaned before reuse.
+      </label>
+      <p id="dsErr" class="hidden text-[14px] text-red-500 mt-2"></p>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+      <button type="button" data-close="m-discharge" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="dsConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Confirm discharge</button>
+    </div>
+  </div>
 </div>
 
 <!-- ============ MARK AVAILABLE: CONFIRM (CLEANING BEDS) ============ -->
 <div id="m-avail-confirm" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
-  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[620px]">
     <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
       <div class="flex items-center gap-3">
         <span class="w-11 h-11 rounded-xl bg-blue-50 text-shazam-blue flex items-center justify-center"><span class="material-symbols-outlined">check_circle</span></span>
-        <h3 class="text-[24px] font-bold text-dark-inky-blue">Mark bed available ?</h3>
+        <h3 class="text-[22px] font-bold text-dark-inky-blue">Mark bed available ?</h3>
       </div>
       <button type="button" data-close="m-avail-confirm" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
     </div>
     <div class="px-6 py-5">
-      <p class="text-[17px] text-grayish-blue-slate"><b id="acId" class="text-[18px] text-dark-inky-blue mr-3"></b><span id="acCat"></span></p>
-      <p class="text-[16px] text-grayish-blue-slate mt-2"><span id="acLoc"></span> Current status <span id="acStatus"></span></p>
-      <label class="flex items-center gap-3 mt-5 text-[16px] text-slate-600 cursor-pointer">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p class="text-[16px] text-grayish-blue-slate"><b id="acId" class="text-dark-inky-blue mr-2"></b><span id="acCat"></span></p>
+        <p class="text-[14px] text-grayish-blue-slate mt-1"><span id="acLoc"></span> · Current status <span id="acStatus"></span></p>
+      </div>
+      <label class="flex items-center gap-3 mt-4 text-[15px] text-slate-600 cursor-pointer">
         <input id="acCheck" type="checkbox" class="w-5 h-5 rounded border-slate-300 accent-shazam-blue" />
-        I confirm this bed is ready for use
+        Confirm this bed is ready for use
       </label>
-      <p id="acError" class="hidden text-[16px] text-red-500 mt-2">Please confirm the bed is ready for use.</p>
+      <p id="acError" class="hidden text-[14px] text-red-500 mt-2">Please confirm the bed is ready for use.</p>
     </div>
     <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-      <button type="button" data-close="m-avail-confirm" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
-      <button id="acConfirm" type="button" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Mark Available</button>
-    </div>
-  </div>
-</div>
-
-<!-- ============ MARK AVAILABLE: WITH COMMENT (OTHER BEDS) ============ -->
-<div id="m-avail-comment" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
-  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]">
-    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
-      <div class="flex items-center gap-3">
-        <span class="w-11 h-11 rounded-xl bg-blue-50 text-shazam-blue flex items-center justify-center"><span class="material-symbols-outlined">bed</span></span>
-        <div>
-          <h3 class="text-[24px] font-bold text-dark-inky-blue">Mark bed available ?</h3>
-          <p class="text-[15px] text-grayish-blue-slate">This bed will be marked as available for new admissions</p>
-        </div>
-      </div>
-      <button type="button" data-close="m-avail-comment" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
-    </div>
-    <div class="px-6 py-5">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-[17px] text-slate-700 mb-1.5">Bed ID</label>
-          <input id="amId" type="text" readonly class="w-full border border-slate-200 rounded-lg px-3 py-3 text-[18px] text-slate-800 bg-white outline-none" />
-        </div>
-        <div>
-          <label class="block text-[17px] text-slate-700 mb-1.5">Status</label>
-          <div class="w-full border border-slate-200 rounded-lg px-3 py-2.5 bg-white"><span class="inline-block text-[15px] px-3 py-1 rounded-full border border-kyc-green text-kyc-green bg-green-50">Available</span></div>
-        </div>
-      </div>
-      <label class="block text-[17px] text-slate-700 mt-4 mb-1.5">Add Comment(optional)</label>
-      <input id="amNote" type="text" placeholder="Enter reason or notes" class="w-full border border-slate-200 rounded-lg px-3 py-3 text-[18px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
-    </div>
-    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-      <button type="button" data-close="m-avail-comment" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
-      <button id="amConfirm" type="button" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Mark Available</button>
+      <button type="button" data-close="m-avail-confirm" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="acConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Mark Available</button>
     </div>
   </div>
 </div>
 
 <!-- ============ REPORT MAINTENANCE POPUP ============ -->
 <div id="m-maint" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
-  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[620px]">
     <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
       <div class="flex items-center gap-3">
         <span class="w-11 h-11 rounded-xl bg-blue-50 text-shazam-blue flex items-center justify-center"><span class="material-symbols-outlined">build</span></span>
-        <h3 class="text-[24px] font-bold text-dark-inky-blue">Report maintenance</h3>
+        <h3 class="text-[22px] font-bold text-dark-inky-blue">Report maintenance</h3>
       </div>
       <button type="button" data-close="m-maint" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
     </div>
     <div class="px-6 py-5">
-      <p class="text-[17px] text-grayish-blue-slate"><b id="mtId" class="text-[18px] text-dark-inky-blue mr-3"></b><span id="mtCat"></span></p>
-      <p class="text-[16px] text-grayish-blue-slate mt-2"><span id="mtLoc"></span> Current status <span id="mtStatus"></span></p>
-      <label class="block text-[17px] text-slate-700 mt-5 mb-1.5">Maintenance type</label>
-      <select id="mtType" class="w-full border border-slate-200 rounded-lg px-3 py-3 text-[17px] font-semibold text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p class="text-[16px] text-grayish-blue-slate"><b id="mtId" class="text-dark-inky-blue mr-2"></b><span id="mtCat"></span></p>
+        <p class="text-[14px] text-grayish-blue-slate mt-1"><span id="mtLoc"></span> · Current status <span id="mtStatus"></span></p>
+      </div>
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Maintenance type</label>
+      <select id="mtType" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
         <option>General repairs</option><option>Electrical</option><option>Plumbing</option><option>Equipment fault</option>
       </select>
-      <label class="block text-[17px] text-slate-700 mt-4 mb-1.5">Describe the maintenance needed <span class="text-[15px] text-grayish-blue-slate">No patient information</span></label>
-      <input id="mtDesc" type="text" placeholder="General repairs" class="w-full border border-slate-200 rounded-lg px-3 py-3 text-[17px] font-semibold text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+      <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">Describe the maintenance needed <span class="text-[13px] text-grayish-blue-slate font-normal">No patient information</span></label>
+      <input id="mtDesc" type="text" placeholder="General repairs" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
     </div>
     <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
-      <button type="button" data-close="m-maint" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
-      <button id="mtConfirm" type="button" class="text-[17px] font-semibold px-6 py-[12px] rounded-lg border cursor-pointer transition-colors border-red-500 bg-red-500 text-white hover:opacity-90">Make Under Maintenance</button>
+      <button type="button" data-close="m-maint" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="mtConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-red-500 bg-red-500 text-white hover:opacity-90">Make Under Maintenance</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CLOSE MAINTENANCE TASK POPUP ============ -->
+<div id="m-closemaint" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[620px]">
+    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
+      <h3 class="text-[22px] font-bold text-dark-inky-blue">Close maintenance task</h3>
+      <button type="button" data-close="m-closemaint" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p class="text-[16px] text-grayish-blue-slate"><b id="cmId" class="text-dark-inky-blue mr-2"></b>Maintenance</p>
+        <p id="cmTask" class="text-[14px] text-grayish-blue-slate mt-1">Maintenance task recorded.</p>
+      </div>
+      <label class="flex items-center gap-3 mt-4 text-[15px] text-slate-600 cursor-pointer">
+        <input id="cmCheck1" type="checkbox" class="w-5 h-5 rounded border-slate-300 accent-shazam-blue" />
+        I confirm the bed maintenance work is completed.
+      </label>
+      <label class="flex items-center gap-3 mt-3 text-[15px] text-slate-600 cursor-pointer">
+        <input id="cmCheck2" type="checkbox" class="w-5 h-5 rounded border-slate-300 accent-shazam-blue" />
+        Bed has been inspected and cleaned.
+      </label>
+      <p id="cmErr" class="hidden text-[14px] text-red-500 mt-3">Please confirm both checks to continue.</p>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+      <button type="button" data-close="m-closemaint" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="cmConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Mark Available</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CHANGE STATUS POPUP ============ -->
+<div id="m-status" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[520px]">
+    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
+      <h3 class="text-[22px] font-bold text-dark-inky-blue">Change status</h3>
+      <button type="button" data-close="m-status" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5">
+      <div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p class="text-[16px] text-grayish-blue-slate"><b id="csId" class="text-dark-inky-blue mr-2"></b><span id="csCat"></span></p>
+        <p class="text-[14px] text-grayish-blue-slate mt-1">Current status <span id="csCur"></span></p>
+      </div>
+      <div id="csSelectWrap">
+        <label class="block text-[15px] font-medium text-dark-inky-blue mt-4 mb-1.5">New status</label>
+        <select id="csNew" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"></select>
+      </div>
+      <p id="csOccNote" class="hidden text-[14px] text-grayish-blue-slate mt-4">This bed is linked to an active admission. Discharge the patient to release it.</p>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+      <button type="button" data-close="m-status" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="csConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DELETE BED POPUP ============ -->
+<div id="m-delete" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1020]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[480px]">
+    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
+      <h3 class="text-[22px] font-bold text-dark-inky-blue">Delete bed ?</h3>
+      <button type="button" data-close="m-delete" class="w-[26px] h-[26px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close"><svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg></button>
+    </div>
+    <div class="px-6 py-5">
+      <p class="text-[16px] text-grayish-blue-slate"><b id="dlId" class="text-dark-inky-blue"></b> will be removed from the active inventory and the total capacity will reduce by one bed.</p>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-slate-100">
+      <button type="button" data-close="m-delete" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">Cancel</button>
+      <button id="dlConfirm" type="button" class="text-[16px] font-semibold px-6 py-[11px] rounded-lg border cursor-pointer transition-colors border-red-500 bg-red-500 text-white hover:opacity-90">Delete bed</button>
     </div>
   </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="/static/js/beds-facilities.js"></script>
 <script>
-    /* Beds & Facilities page — static/js/beds-facilities.js
+/* Beds & Facilities page
    Sample data below; replace with backend data and wire the TODO calls. */
 (function () {
   'use strict';
 
   /* ---------- DATA ---------- */
-  var stats = { total: 40, occupied: 28, available: 8, cleaning: 3, maintenance: 1 };
+  var stats = { total: 0, occupied: 0, available: 0, cleaning: 0, maintenance: 0 };
+
+  var CAT_META = {
+    'General Ward':  { icon: 'bed',          wing: 'North Wing',    floor: 1, types: ['Standard Bed', 'Semi-Private Bed'], tariff: 1800 },
+    'Private Rooms': { icon: 'meeting_room', wing: 'Private Wing',  floor: 2, types: ['Private Room', 'Deluxe Room'],      tariff: 3200 },
+    'ICU':           { icon: 'show_chart',   wing: 'Critical Care', floor: 3, types: ['ICU Bed', 'Ventilator Bed'],        tariff: 8500 }
+  };
+  var WINGS = ['North Wing', 'South Wing', 'East Wing', 'West Wing', 'Private Wing', 'Critical Care'];
 
   var categories = [
-    { name: 'General Ward', icon: 'bed', total: 20, occupied: 14, available: 4, cleaning: 2, maintenance: 0, percent: 70 },
-    { name: 'Private Rooms', icon: 'meeting_room', total: 8, occupied: 9, available: 2, cleaning: 0, maintenance: 1, percent: 75 },
-    { name: 'ICU', icon: 'show_chart', total: 8, occupied: 9, available: 2, cleaning: 0, maintenance: 1, percent: 75 }
+    { name: 'General Ward',  total: 20, occupied: 14, available: 4, cleaning: 2, maintenance: 0, percent: 0 },
+    { name: 'Private Rooms', total: 12, occupied: 9,  available: 2, cleaning: 0, maintenance: 1, percent: 0 },
+    { name: 'ICU',           total: 8,  occupied: 5,  available: 2, cleaning: 1, maintenance: 0, percent: 0 }
   ];
 
-  var beds = [
-    { id: 'GEN-101', category: 'General Ward', location: 'North Wing Floor 1', status: 'Occupied', updated: 'Today 9:30 AM' },
-    { id: 'GEN-102', category: 'General Ward', location: 'North Wing Floor 1', status: 'Available', updated: 'Today 9:30 AM' },
-    { id: 'GEN-103', category: 'General Ward', location: 'North Wing Floor 1', status: 'Cleaning', updated: 'Today 9:15 AM' },
-    { id: 'GEN-104', category: 'General Ward', location: 'North Wing Floor 1', status: 'Occupied', updated: 'Today 9:30 AM' },
-    { id: 'GEN-105', category: 'General Ward', location: 'North Wing Floor 1', status: 'Available', updated: 'Today 9:30 AM' },
-    { id: 'GEN-106', category: 'General Ward', location: 'North Wing Floor 1', status: 'Maintenance', updated: 'Today 9:30 AM' },
-    { id: 'GEN-107', category: 'General Ward', location: 'North Wing · Floor 1', status: 'Occupied', updated: 'Today 9:30 AM' },
-    { id: 'GEN-108', category: 'General Ward', location: 'South Wing · Floor 1', status: 'Occupied', updated: 'Today 9:30 AM' },
-    { id: 'PR-018', category: 'Private Rooms', location: 'East Wing Floor 2', status: 'Cleaning', updated: 'Today 9:22 AM' },
-    { id: 'PR-019', category: 'Private Rooms', location: 'East Wing Floor 2', status: 'Occupied', updated: 'Today 9:10 AM' },
-    { id: 'ICU-301', category: 'ICU', location: 'Critical Care Floor 3', status: 'Occupied', updated: 'Today 9:15 AM' },
-    { id: 'ICU-304', category: 'ICU', location: 'Critical Care Floor 3', status: 'Available', updated: 'Just now' }
+  var PATIENTS = [
+    { name: 'Priya Sharma', id: 'PAT-4401', age: 34 },
+    { name: 'Vikram Singh', id: 'PAT-4402', age: 52 },
+    { name: 'Neha Joshi', id: 'PAT-4403', age: 28 },
+    { name: 'Amit Verma', id: 'PAT-4404', age: 61 },
+    { name: 'Sunita Bhosale', id: 'PAT-4405', age: 45 }
   ];
+
+  function seedTimeline(status) {
+    var t = [
+      { c: 'blue', t: 'Bed Created', s: 'Initial capacity record' },
+      { c: 'green', t: 'Marked available', s: 'Operational status confirmed' }
+    ];
+    if (status === 'Cleaning') t.push({ c: 'orange', t: 'Marked for cleaning', s: 'Today 9:15 AM' });
+    if (status === 'Occupied') t.push({ c: 'blue', t: 'Occupied', s: 'Patient admitted · Today 8:15 AM' });
+    if (status === 'Maintenance') t.push({ c: 'red', t: 'Marked for maintenance', s: 'Today 9:30 AM' });
+    return t;
+  }
+
+  function mk(id, cat, wing, floor, room, status, updated, patient) {
+    var m = CAT_META[cat];
+    return {
+      id: id, category: cat, type: m.types[0], wing: wing, floor: floor, room: room,
+      tariff: m.tariff, tax: 5, extra: 0, note: '', status: status, updated: updated,
+      patient: patient || null, archived: false, maintNote: '', timeline: seedTimeline(status)
+    };
+  }
+
+  var beds = [
+    mk('GEN-101', 'General Ward', 'North Wing', 1, '101', 'Occupied', 'Today 9:30 AM', { name: 'Meera Kapoor', id: 'PAT-8948', age: 38, type: 'Planned Admission', billing: 'Self Pay', admitted: 'Today 8:15 AM', days: 3 }),
+    mk('GEN-102', 'General Ward', 'North Wing', 1, '102', 'Available', 'Today 9:30 AM'),
+    mk('GEN-103', 'General Ward', 'North Wing', 1, '103', 'Cleaning', 'Today 9:15 AM'),
+    mk('GEN-104', 'General Ward', 'North Wing', 1, '104', 'Occupied', 'Today 9:30 AM', { name: 'Rohan Mehta', id: 'PAT-7721', age: 47, type: 'Emergency Admission', billing: 'Insurance', admitted: 'Yesterday 6:40 PM', days: 4 }),
+    mk('GEN-105', 'General Ward', 'North Wing', 1, '105', 'Available', 'Today 9:30 AM'),
+    mk('GEN-106', 'General Ward', 'North Wing', 1, '106', 'Maintenance', 'Today 9:30 AM'),
+    mk('GEN-107', 'General Ward', 'North Wing', 1, '107', 'Occupied', 'Today 9:30 AM', { name: 'Anita Deshmukh', id: 'PAT-6532', age: 56, type: 'Planned Admission', billing: 'Corporate', admitted: 'Yesterday 11:00 AM', days: 5 }),
+    mk('GEN-108', 'General Ward', 'South Wing', 1, '108', 'Occupied', 'Today 9:30 AM', { name: 'Sanjay Patil', id: 'PAT-5410', age: 63, type: 'Transfer', billing: 'Insurance', admitted: 'Today 7:20 AM', days: 2 }),
+    mk('PR-018', 'Private Rooms', 'Private Wing', 2, '218', 'Cleaning', 'Today 9:22 AM'),
+    mk('PR-019', 'Private Rooms', 'Private Wing', 2, '219', 'Occupied', 'Today 9:10 AM', { name: 'Kavita Rao', id: 'PAT-9103', age: 41, type: 'Planned Admission', billing: 'Self Pay', admitted: 'Today 9:10 AM', days: 3 }),
+    mk('ICU-301', 'ICU', 'Critical Care', 3, '301', 'Occupied', 'Today 9:15 AM', { name: 'Arjun Nair', id: 'PAT-8820', age: 58, type: 'Emergency Admission', billing: 'Insurance', admitted: 'Today 5:45 AM', days: 6 }),
+    mk('ICU-304', 'ICU', 'Critical Care', 3, '304', 'Available', 'Just now')
+  ];
+  beds.forEach(function (b) { if (b.category === 'Private Rooms') b.type = 'Private Room'; if (b.category === 'ICU') b.type = 'ICU Bed'; });
 
   var activities = [
     { title: 'ICU -04', sub: 'Bed Status changed to available', unit: 'Intensive Care Unit Just now', status: 'Available', icon: 'bed', color: 'text-shazam-blue' },
@@ -407,33 +696,55 @@
 
   var STATUS_KEY = { Occupied: 'occupied', Available: 'available', Cleaning: 'cleaning', Maintenance: 'maintenance' };
   var PILL = {
-    Available: 'border-kyc-green text-kyc-green bg-white',
-    Occupied: 'border-shazam-blue text-shazam-blue bg-white',
+    Available: 'border-kyc-green text-kyc-green bg-green-50',
+    Occupied: 'border-shazam-blue text-shazam-blue bg-blue-50',
     Cleaning: 'border-yellow-400 text-yellow-600 bg-yellow-50',
     Maintenance: 'border-red-400 text-red-500 bg-red-50',
-    Open: 'border-kyc-green text-kyc-green bg-white',
+    Open: 'border-kyc-green text-kyc-green bg-green-50',
     Scheduled: 'border-purple-400 text-purple-600 bg-purple-50'
   };
+  var DOT = { blue: 'bg-shazam-blue', green: 'bg-kyc-green', orange: 'bg-instant-orange', red: 'bg-red-500' };
   var TABS = [
-    { key: 'overview', label: 'Overview' },
+    { key: 'overview', label: 'Over View' },
     { key: 'inventory', label: 'Bed Inventory' },
     { key: 'activity', label: 'Recent Activity' }
   ];
 
-  var state = { tab: 'overview', filter: '', search: '', bed: null, category: '' };
+  var state = { tab: 'overview', filter: '', category: '', floor: '', visibility: 'active', search: '', bed: null, menuBed: null, formMode: 'add' };
 
   /* ---------- HELPERS ---------- */
   function $(id) { return document.getElementById(id); }
   function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function text(id, v) { var el = $(id); if (el) el.textContent = v; }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
   function pill(status) {
-    return '<span class="inline-block text-[15px] px-3 py-0.5 rounded-full border ' + (PILL[status] || '') + '">' + status + '</span>';
+    return '<span class="inline-block text-[14px] px-3 py-0.5 rounded-full border ' + (PILL[status] || '') + '">' + esc(status) + '</span>';
   }
   function findBed(id) { return beds.filter(function (b) { return b.id === id; })[0]; }
+  function findCat(name) { return categories.filter(function (c) { return c.name === name; })[0]; }
+  function loc(b) { return b.wing + ' Floor ' + b.floor; }
+  function extraAmount(b) { return Math.round(b.tariff * (b.extra || 0) / 100); }
+  function dailyTotal(b) { return b.tariff + extraAmount(b); }
+  function nowLocal() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtDT(v) {
+    var d = new Date(v);
+    if (isNaN(d.getTime())) return v;
+    return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+  }
 
   function openModal(id) { var m = $(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
   function closeModal(id) { var m = $(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
   function closeAll() { all('[data-modal]').forEach(function (m) { closeModal(m.id); }); }
+  function isOpen(id) { return $(id).classList.contains('flex'); }
 
   var toastTimer;
   function toast(msg) {
@@ -443,6 +754,14 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2400);
   }
+
+  function showErr(id, msg) {
+    var el = $(id);
+    if (!el) return;
+    if (msg) el.textContent = msg;
+    el.classList.remove('hidden');
+  }
+  function hideErr(id) { var el = $(id); if (el) el.classList.add('hidden'); }
 
   /* ---------- DATES ---------- */
   var selectedBedDate = new Date();
@@ -489,19 +808,31 @@
           ? 'text-slate-300 hover:bg-slate-50'
           : 'text-slate-700 hover:bg-blue-50';
       var todayRing = isToday && !isSelected ? ' ring-1 ring-shazam-blue' : '';
-      markup += '<button type="button" data-bf-date="' + date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0') + '" aria-pressed="' + isSelected + '" class="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm transition-colors ' + tone + todayRing + '">' + date.getDate() + '</button>';
+      markup += '<button type="button" data-bf-date="' + date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + '" aria-pressed="' + isSelected + '" class="mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm transition-colors ' + tone + todayRing + '">' + date.getDate() + '</button>';
     }
     $('bfCalendarDays').innerHTML = markup;
   }
 
   /* ---------- STATS ---------- */
+  function recompute() {
+    stats = { total: 0, occupied: 0, available: 0, cleaning: 0, maintenance: 0 };
+    categories.forEach(function (c) {
+      c.percent = c.total ? Math.round((c.occupied / c.total) * 100) : 0;
+      stats.total += c.total;
+      stats.occupied += c.occupied;
+      stats.available += c.available;
+      stats.cleaning += c.cleaning;
+      stats.maintenance += c.maintenance;
+    });
+  }
+
   function renderStats() {
     text('bfStatTotal', stats.total);
     text('bfStatOccupied', stats.occupied);
     text('bfStatAvailable', stats.available);
     text('bfStatCleaning', stats.cleaning);
     text('bfStatMaint', stats.maintenance);
-    var pct = Math.round((stats.occupied / stats.total) * 100);
+    var pct = stats.total ? Math.round((stats.occupied / stats.total) * 100) : 0;
     text('bfOccText', stats.occupied + ' of ' + stats.total + ' beds occupied');
     text('bfOccPercent', pct + '%');
     $('bfOccBar').style.width = Math.min(pct, 100) + '%';
@@ -519,11 +850,12 @@
   }
   function setTab(key) { state.tab = key; renderTabs(); }
 
-  /* ---------- OVERVIEW ---------- */
+  /* ---------- OVER VIEW ---------- */
   function renderCategories() {
     $('bfCategoryRows').innerHTML = categories.map(function (c) {
+      var icon = CAT_META[c.name] ? CAT_META[c.name].icon : 'bed';
       return '<tr class="border-b border-slate-100 last:border-0">' +
-        '<td class="text-left px-5 py-6"><span class="flex items-center gap-3 font-medium text-dark-inky-blue"><span class="material-symbols-outlined">' + c.icon + '</span>' + c.name + '</span></td>' +
+        '<td class="text-left px-5 py-6"><span class="flex items-center gap-3 font-medium text-dark-inky-blue"><span class="material-symbols-outlined">' + icon + '</span>' + esc(c.name) + '</span></td>' +
         '<td class="px-4 py-6 text-grayish-blue-slate">' + c.total + '</td>' +
         '<td class="px-4 py-6 font-bold text-dark-inky-blue">' + c.occupied + '</td>' +
         '<td class="px-4 py-6 text-kyc-green">' + c.available + '</td>' +
@@ -531,7 +863,7 @@
         '<td class="px-4 py-6 text-red-500">' + c.maintenance + '</td>' +
         '<td class="px-4 py-6"><div class="w-28 mx-auto text-left"><div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="bf-bar h-full rounded-full bg-shazam-blue" data-w="' + c.percent + '"></div></div>' +
         '<p class="text-[15px] text-slate-600 mt-1">' + c.percent + '%</p></div></td>' +
-        '<td class="px-4 py-6"><button type="button" data-viewbeds="' + c.name + '" class="text-[16px] px-4 py-2 rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">View beds</button></td>' +
+        '<td class="px-4 py-6"><button type="button" data-viewbeds="' + esc(c.name) + '" class="text-[16px] px-4 py-2 rounded-lg border cursor-pointer transition-colors border-slate-300 text-slate-700 bg-white hover:bg-slate-50">View beds</button></td>' +
         '</tr>';
     }).join('');
     all('.bf-bar').forEach(function (b) { b.style.width = Math.min(+b.getAttribute('data-w'), 100) + '%'; });
@@ -540,8 +872,8 @@
   function activityRow(a) {
     return '<div class="grid grid-cols-[1.2fr_1fr_auto] items-center gap-4 rounded-lg bg-slate-100 px-4 py-3.5">' +
       '<div class="flex items-center gap-3 min-w-0"><span class="material-symbols-outlined ' + a.color + '">' + a.icon + '</span>' +
-      '<div class="min-w-0"><p class="text-[17px] font-medium text-dark-inky-blue">' + a.title + '</p><p class="text-[15px] text-grayish-blue-slate">' + a.sub + '</p></div></div>' +
-      '<p class="text-[16px] text-slate-600 text-center">' + a.unit + '</p>' +
+      '<div class="min-w-0"><p class="text-[17px] font-medium text-dark-inky-blue">' + esc(a.title) + '</p><p class="text-[14px] text-grayish-blue-slate">' + esc(a.sub) + '</p></div></div>' +
+      '<p class="text-[15px] text-slate-600 text-center">' + esc(a.unit) + '</p>' +
       '<div class="min-w-[96px] flex justify-end">' + pill(a.status) + '</div></div>';
   }
   function renderActivity() {
@@ -551,21 +883,27 @@
     $('bfActivityFull').innerHTML = list.length ? list.map(activityRow).join('') :
       '<p class="text-[17px] text-grayish-blue-slate text-center py-8">No activity found.</p>';
   }
+  function logActivity(title, sub, unit, status, icon, color) {
+    activities.unshift({ title: title, sub: sub, unit: unit + ' Just now', status: status, icon: icon || 'bed', color: color || 'text-shazam-blue' });
+  }
 
   /* ---------- INVENTORY ---------- */
   function renderChips() {
     var defs = [
-      ['Available', 'border-kyc-green text-kyc-green bg-white'],
-      ['Occupied', 'border-shazam-blue text-shazam-blue bg-white'],
+      ['Available', 'border-kyc-green text-kyc-green bg-green-50'],
+      ['Occupied', 'border-shazam-blue text-shazam-blue bg-blue-50'],
       ['Maintenance', 'border-red-400 text-red-500 bg-red-50'],
       ['Cleaning', 'border-yellow-400 text-yellow-600 bg-yellow-50']
     ];
     var html = defs.map(function (d) {
       var on = state.filter === d[0];
-      return '<button type="button" data-chip="' + d[0] + '" class="text-[16px] px-5 py-1.5 rounded-full border cursor-pointer ' + d[1] + (on ? ' ring-2 ring-slate-300' : '') + '">' + d[0] + '</button>';
+      return '<button type="button" data-chip="' + d[0] + '" class="text-[15px] px-5 py-1 rounded-full border cursor-pointer ' + d[1] + (on ? ' ring-2 ring-slate-300' : '') + '">' + d[0] + '</button>';
     }).join('');
     if (state.category) {
-      html += '<button type="button" data-clearcat class="flex items-center gap-1 text-[16px] px-5 py-1.5 rounded-full border border-slate-300 text-slate-700 bg-white cursor-pointer">' + state.category + '<span class="material-symbols-outlined !text-[18px]">close</span></button>';
+      html += '<button type="button" data-clearcat class="flex items-center gap-1 text-[15px] px-5 py-1 rounded-full border border-slate-300 text-slate-700 bg-white cursor-pointer">' + esc(state.category) + '<span class="material-symbols-outlined !text-[18px]">close</span></button>';
+    }
+    if (state.floor) {
+      html += '<button type="button" data-clearfloor class="flex items-center gap-1 text-[15px] px-5 py-1 rounded-full border border-slate-300 text-slate-700 bg-white cursor-pointer">Floor ' + esc(state.floor) + '<span class="material-symbols-outlined !text-[18px]">close</span></button>';
     }
     $('bfChips').innerHTML = html;
   }
@@ -573,113 +911,499 @@
   function renderInventory() {
     var q = (state.search || '').toLowerCase();
     var rows = beds.filter(function (b) {
-      return (!state.filter || b.status === state.filter) && (!state.category || b.category === state.category) &&
-        (!q || (b.id + ' ' + b.category + ' ' + b.location + ' ' + b.status).toLowerCase().indexOf(q) > -1);
+      if (b.archived && state.visibility !== 'all') return false;
+      var hay = (b.id + ' ' + b.category + ' ' + loc(b) + ' ' + b.status + ' ' + (b.patient ? b.patient.name + ' ' + b.patient.id : '')).toLowerCase();
+      return (!state.filter || b.status === state.filter) &&
+        (!state.category || b.category === state.category) &&
+        (!state.floor || String(b.floor) === String(state.floor)) &&
+        (!q || hay.indexOf(q) > -1);
     });
-    $('bfInvRows').innerHTML = rows.map(function (b) {
-      return '<tr class="border-b border-slate-100 last:border-0">' +
-        '<td class="px-4 py-6 font-bold text-shazam-blue">' + b.id + '</td>' +
-        '<td class="px-4 py-6 text-dark-inky-blue">' + b.category + '</td>' +
-        '<td class="px-4 py-6 text-dark-inky-blue">' + b.location + '</td>' +
-        '<td class="px-4 py-6">' + pill(b.status) + '</td>' +
-        '<td class="px-4 py-6 text-dark-inky-blue">' + b.updated + '</td>' +
-        '<td class="px-4 py-6"><button type="button" data-bed="' + b.id + '" class="text-[16px] text-shazam-blue hover:underline">View details</button></td></tr>';
+    $('bfInvRows').innerHTML = rows.map(function (b, idx) {
+      var openUp = rows.length > 3 && idx >= rows.length - 2;
+      return '<tr class="border-b border-slate-100 last:border-0 hover:bg-slate-50' + (b.archived ? ' opacity-60' : '') + '">' +
+        '<td class="px-4 py-5"><button type="button" data-bed="' + esc(b.id) + '" class="font-bold text-shazam-blue hover:underline">' + esc(b.id) + '</button></td>' +
+        '<td class="px-4 py-5 text-dark-inky-blue">' + esc(b.category) + '</td>' +
+        '<td class="px-4 py-5 text-dark-inky-blue">' + esc(loc(b)) + '</td>' +
+        '<td class="px-4 py-5 text-dark-inky-blue">' + money(b.tariff) + '</td>' +
+        '<td class="px-4 py-5">' + pill(b.status) + (b.archived ? '<span class="block text-[12px] text-slate-500 mt-1">Deleted</span>' : '') + '</td>' +
+        '<td class="px-4 py-5 text-dark-inky-blue">' + esc(b.updated) + '</td>' +
+        '<td class="px-4 py-5">' + (b.archived ? '' : rowMenuHtml(b, openUp)) + '</td></tr>';
     }).join('');
     $('bfInvEmpty').classList.toggle('hidden', rows.length > 0);
   }
 
-  /* ---------- SNAPSHOT POPUP ---------- */
-  function renderSnapshot() {
-    var groups = [
-      { name: 'General Ward', n: 20 }, { name: 'Private Rooms', n: 12 },
-      { name: 'ICU', n: 8 }, { name: 'Overall totals', n: 8 }
-    ];
-    var fields = ['Occupied', 'Available', 'Cleaning', 'Maintenance'];
-    $('snGroups').innerHTML = groups.map(function (g) {
-      var opts = '';
-      for (var i = 0; i <= g.n; i++) opts += '<option value="' + i + '">' + i + '</option>';
-      return '<div class="rounded-xl border border-slate-200 bg-slate-50 p-4">' +
-        '<div class="flex justify-between items-center"><p class="text-[21px] font-bold text-dark-inky-blue">' + g.name + '</p><p class="text-[16px] text-grayish-blue-slate">Today ' + g.n + '</p></div>' +
-        '<div class="grid grid-cols-2 gap-x-4 gap-y-3 mt-3">' +
-        fields.map(function (f) {
-          return '<div><label class="block text-[16px] text-slate-700 mb-1.5">' + f + '</label>' +
-            '<select data-snap="' + g.name + '|' + f + '" class="w-full border border-slate-200 rounded-lg px-3 py-3 text-[16px] text-slate-700 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">' +
-            '<option value="">' + f + '</option>' + opts + '</select></div>';
-        }).join('') + '</div></div>';
-    }).join('');
+  function renderAll() {
+    recompute();
+    renderStats(); renderCategories(); renderActivity(); renderChips(); renderInventory();
   }
 
-  /* ---------- BED DETAIL POPUP ---------- */
+  /* ---------- ROW MENU (opens inside the Action cell) ---------- */
+  function rowMenuHtml(b, openUp) {
+    var id = esc(b.id);
+    var item = 'block w-full text-left px-5 py-2 text-[16px] hover:bg-slate-50 ';
+    return '<div class="relative inline-block">' +
+      '<button type="button" data-rowmenu="' + id + '" aria-haspopup="menu" aria-label="Actions for ' + id + '" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-slate-600 hover:bg-slate-100"><span class="material-symbols-outlined">more_vert</span></button>' +
+      '<div data-rowmenu-panel role="menu" class="hidden absolute right-0 ' + (openUp ? 'bottom-full mb-1' : 'top-full mt-1') + ' z-40 w-[180px] bg-white border border-slate-200 rounded-xl shadow-[0_10px_30px_rgba(15,23,42,.15)] py-2 text-left">' +
+      '<button type="button" role="menuitem" data-menuact="view" data-id="' + id + '" class="' + item + 'text-dark-inky-blue">View details</button>' +
+      '<button type="button" role="menuitem" data-menuact="edit" data-id="' + id + '" class="' + item + 'text-dark-inky-blue">Edit bed</button>' +
+      '<button type="button" role="menuitem" data-menuact="status" data-id="' + id + '" class="' + item + 'text-dark-inky-blue">Change Status</button>' +
+      '<button type="button" role="menuitem" data-menuact="delete" data-id="' + id + '" class="' + item + 'text-red-500 hover:bg-red-50">Delete bed</button>' +
+      '</div></div>';
+  }
+  function hideRowMenu() {
+    all('[data-rowmenu-panel]').forEach(function (m) { m.classList.add('hidden'); });
+  }
+  function toggleRowMenu(btn) {
+    var panel = btn.parentNode.querySelector('[data-rowmenu-panel]');
+    var wasHidden = panel.classList.contains('hidden');
+    hideRowMenu();
+    if (wasHidden) panel.classList.remove('hidden');
+  }
+
+  function runMenuAct(act, id) {
+    var b = findBed(id);
+    if (!b) return;
+    state.menuBed = id;
+    state.bed = b;
+    if (act === 'view') openBed(b.id);
+    else if (act === 'edit') openBedForm(b);
+    else if (act === 'status') openChangeStatus();
+    else if (act === 'delete') openDelete();
+  }
+
+  /* ---------- UPDATE BED STATUS ---------- */
+  var SNAP_FIELDS = [['available', 'Available'], ['cleaning', 'Cleaning'], ['maintenance', 'Maintenance']];
+
+  function renderSnapshot() {
+    $('snGroups').innerHTML = categories.map(function (c, i) {
+      var meta = CAT_META[c.name] || { wing: '', floor: '' };
+      var inputs = SNAP_FIELDS.map(function (f) {
+        return '<div><label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">' + f[1] + '</label>' +
+          '<input type="number" min="0" max="' + c.total + '" data-snap="' + i + '|' + f[0] + '" value="' + c[f[0]] + '" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" /></div>';
+      });
+      return '<div data-snapcard="' + i + '" class="rounded-xl border border-slate-200 bg-white p-4">' +
+        '<div class="flex justify-between items-start gap-3"><div><p class="text-[20px] font-bold text-dark-inky-blue">' + esc(c.name) + '</p>' +
+        '<p class="text-[14px] text-grayish-blue-slate mt-0.5">' + c.total + ' active beds, ' + esc(meta.wing) + ', Floor ' + esc(meta.floor) + '</p></div>' +
+        '<span class="text-[13px] text-slate-600 border border-slate-200 rounded-full px-3 py-1 whitespace-nowrap">Capacity: ' + c.total + '</span></div>' +
+        '<div class="grid grid-cols-2 gap-x-4 gap-y-3 mt-4 rounded-lg border border-slate-100 bg-slate-50/60 p-4">' +
+        '<div><div class="flex justify-between items-center mb-1.5"><label class="text-[15px] font-medium text-dark-inky-blue">Occupied</label><span class="text-[12px] text-grayish-blue-slate">Active admission</span></div>' +
+        '<div class="relative"><input type="text" readonly value="' + c.occupied + '" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-500 bg-slate-200/70 outline-none" />' +
+        '<span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] text-grayish-blue-slate">Managed by admission</span></div></div>' +
+        inputs[0] + inputs[1] + inputs[2] + '</div>' +
+        '<p data-snapmsg="' + i + '" class="text-[14px] mt-3"></p></div>';
+    }).join('');
+    validateSnapshot();
+  }
+
+  function snapValues(i) {
+    var out = {};
+    SNAP_FIELDS.forEach(function (f) {
+      var el = document.querySelector('[data-snap="' + i + '|' + f[0] + '"]');
+      var v = parseInt(el && el.value, 10);
+      out[f[0]] = isNaN(v) || v < 0 ? 0 : v;
+    });
+    return out;
+  }
+
+  function validateSnapshot() {
+    var ok = true;
+    var sum = { total: 0, occupied: 0, available: 0, cleaning: 0, maintenance: 0 };
+    categories.forEach(function (c, i) {
+      var v = snapValues(i);
+      var need = c.total - c.occupied;
+      var have = v.available + v.cleaning + v.maintenance;
+      var card = document.querySelector('[data-snapcard="' + i + '"]');
+      var msg = document.querySelector('[data-snapmsg="' + i + '"]');
+      var good = have === need;
+      if (!good) ok = false;
+      card.classList.toggle('border-red-300', !good);
+      card.classList.toggle('border-slate-200', good);
+      msg.className = 'text-[14px] mt-3 ' + (good ? 'text-kyc-green' : 'text-red-500');
+      msg.textContent = good ? '✓ ' + need + ' non-occupied beds accounted for' : 'Adjust counts to equal ' + need + ' (Currently ' + have + ')';
+      sum.total += c.total; sum.occupied += c.occupied;
+      sum.available += v.available; sum.cleaning += v.cleaning; sum.maintenance += v.maintenance;
+    });
+    text('snTotal', sum.total); text('snOcc', sum.occupied); text('snAvail', sum.available);
+    text('snClean', sum.cleaning); text('snMaint', sum.maintenance);
+    $('snSave').disabled = !ok;
+  }
+
+  function saveSnapshot() {
+    var changed = [];
+    categories.forEach(function (c, i) {
+      var v = snapValues(i);
+      if (v.available !== c.available || v.cleaning !== c.cleaning || v.maintenance !== c.maintenance) changed.push(c.name);
+      c.available = v.available; c.cleaning = v.cleaning; c.maintenance = v.maintenance;
+    });
+    changed.forEach(function (name) { logActivity(name, 'Bed counts updated', name, 'Available', 'sync'); });
+    // TODO: collect [data-snap] values and POST to backend, then refresh from the server response.
+    renderAll();
+    closeModal('m-snapshot');
+    toast(changed.length ? 'Bed status updated' : 'No changes to save');
+  }
+
+  /* ---------- ADD / EDIT BED ---------- */
+  function fillSelect(id, items, selected) {
+    $(id).innerHTML = items.map(function (v) { return '<option' + (v === selected ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
+  }
+
+  function populateCategoryDependents(cat, keepType) {
+    var meta = CAT_META[cat] || CAT_META['General Ward'];
+    fillSelect('afType', meta.types, keepType);
+  }
+
+  function openBedForm(bed) {
+    state.formMode = bed ? 'edit' : 'add';
+    state.bed = bed || null;
+    hideErr('afIdErr'); hideErr('afChargesErr');
+    fillSelect('afCat', Object.keys(CAT_META), bed ? bed.category : 'General Ward');
+    var cat = bed ? bed.category : 'General Ward';
+    populateCategoryDependents(cat, bed ? bed.type : null);
+    fillSelect('afWing', WINGS, bed ? bed.wing : CAT_META[cat].wing);
+    $('afFloor').value = String(bed ? bed.floor : CAT_META[cat].floor);
+    $('afId').value = bed ? bed.id : '';
+    $('afId').readOnly = !!bed;
+    $('afRoom').value = bed ? bed.room : '';
+    $('afCharges').value = bed ? bed.tariff : CAT_META[cat].tariff;
+    $('afTax').value = bed ? bed.tax : 5;
+    $('afExtra').value = bed ? bed.extra : 0;
+    $('afNote').value = bed ? bed.note : '';
+    text('afNoteCount', $('afNote').value.length);
+    $('afStatus').value = 'Available';
+    $('afStatusWrap').classList.toggle('hidden', !!bed);
+    text('afTitle', bed ? 'Edit bed' : 'Add New bed');
+    text('afSub', bed ? 'Update the details for ' + bed.id : 'Register a bed or room in the hospital inventory');
+    text('afSubmit', bed ? 'Save changes' : 'Add Bed');
+    openModal('m-bedform');
+  }
+
+  function saveBedForm() {
+    var id = $('afId').value.trim().toUpperCase();
+    var charges = parseFloat($('afCharges').value);
+    var valid = true;
+    hideErr('afIdErr'); hideErr('afChargesErr');
+
+    if (!id) { showErr('afIdErr', 'Enter a bed ID.'); valid = false; }
+    else if (state.formMode === 'add' && findBed(id)) { showErr('afIdErr', 'A bed with this ID already exists.'); valid = false; }
+    if (isNaN(charges) || charges <= 0) { showErr('afChargesErr'); valid = false; }
+    if (!valid) return;
+
+    var cat = $('afCat').value;
+    var fields = {
+      category: cat,
+      type: $('afType').value,
+      wing: $('afWing').value,
+      floor: parseInt($('afFloor').value, 10),
+      room: $('afRoom').value.trim(),
+      tariff: charges,
+      tax: parseFloat($('afTax').value) || 0,
+      extra: parseFloat($('afExtra').value) || 0,
+      note: $('afNote').value.trim()
+    };
+
+    if (state.formMode === 'edit') {
+      var b = state.bed;
+      if (b.category !== fields.category) {
+        var from = findCat(b.category), to = findCat(fields.category), k = STATUS_KEY[b.status];
+        if (from) { from.total--; if (from[k] > 0) from[k]--; }
+        if (to) { to.total++; to[k]++; }
+      }
+      Object.keys(fields).forEach(function (key) { b[key] = fields[key]; });
+      b.updated = 'Just now';
+      logActivity(b.id, 'Bed details updated', b.category, b.status);
+      // TODO: PUT bed changes to backend.
+      renderAll();
+      if (isOpen('m-bed')) renderDetail();
+      closeModal('m-bedform');
+      toast('Bed updated');
+      return;
+    }
+
+    var status = $('afStatus').value;
+    var bed = {
+      id: id, category: fields.category, type: fields.type, wing: fields.wing, floor: fields.floor, room: fields.room,
+      tariff: fields.tariff, tax: fields.tax, extra: fields.extra, note: fields.note,
+      status: status, updated: 'Just now', patient: null, archived: false, maintNote: '', timeline: seedTimeline(status)
+    };
+    bed.timeline[bed.timeline.length - 1].s = status === 'Available' ? 'Operational status confirmed' : 'Just now';
+    beds.unshift(bed);
+    var c = findCat(cat);
+    if (c) { c.total++; c[STATUS_KEY[status]]++; }
+    logActivity(id, 'New bed added to inventory', cat, status);
+    // TODO: POST new bed to backend.
+    renderAll();
+    closeModal('m-bedform');
+    toast('Bed added');
+  }
+
+  /* ---------- FILTER ---------- */
+  function openFilter() {
+    fillSelect('flCat', ['All categories'].concat(Object.keys(CAT_META)), state.category || 'All categories');
+    $('flStatus').value = state.filter;
+    $('flFloor').value = state.floor;
+    $('flVis').value = state.visibility;
+    openModal('m-filter');
+  }
+  function applyFilter() {
+    state.filter = $('flStatus').value;
+    var cat = $('flCat').value;
+    state.category = cat === 'All categories' ? '' : cat;
+    state.floor = $('flFloor').value;
+    state.visibility = $('flVis').value;
+    renderChips(); renderInventory();
+    closeModal('m-filter');
+    setTab('inventory');
+  }
+  function resetFilter() {
+    state.filter = ''; state.category = ''; state.floor = ''; state.visibility = 'active';
+    openFilter();
+    renderChips(); renderInventory();
+  }
+
+  /* ---------- BED DETAILS ---------- */
+  function infoRow(label, value) {
+    return '<div class="flex justify-between items-center py-4 border-b border-slate-100"><span class="text-[15px] text-grayish-blue-slate">' + label + '</span><span class="text-[16px] font-bold text-dark-inky-blue text-right">' + esc(value) + '</span></div>';
+  }
+  function box(label, value) {
+    return '<div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"><p class="text-[13px] text-grayish-blue-slate">' + label + '</p><p class="text-[16px] font-bold text-dark-inky-blue mt-1">' + esc(value) + '</p></div>';
+  }
+  function btnPrimary(act, label) {
+    return '<button type="button" data-bdact="' + act + '" class="text-[15px] font-semibold px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">' + label + '</button>';
+  }
+  function btnGhost(act, label) {
+    return '<button type="button" data-bdact="' + act + '" class="text-[15px] px-5 py-2.5 rounded-lg border cursor-pointer transition-colors border-slate-200 text-slate-700 bg-white hover:bg-slate-50">' + label + '</button>';
+  }
+
+  function renderDetail() {
+    var b = state.bed;
+    if (!b) return;
+    text('bd-title', b.id);
+    $('bd-status').innerHTML = pill(b.status);
+
+    var html = '<div class="border-t border-slate-100">' +
+      infoRow('Bed ID', b.id) + infoRow('Category', b.category) + infoRow('Bed type', b.type) +
+      infoRow('Location', loc(b)) + infoRow('Room number', b.room || '—') + infoRow('Last update', b.updated) + '</div>';
+
+    html += '<p class="text-[19px] font-bold text-dark-inky-blue mt-6">Pricing information</p>' +
+      '<div class="grid grid-cols-2 gap-3 mt-3">' +
+      box('Bed tariff', money(b.tariff) + ' / per day') + box('Additional Charges', money(extraAmount(b))) +
+      box('Tax Configuration', b.tax + '%') + box('Estimated daily total', money(dailyTotal(b))) + '</div>';
+
+    if (b.status === 'Occupied' && b.patient) {
+      var p = b.patient;
+      html += '<p class="text-[19px] font-bold text-dark-inky-blue mt-6">Current admission</p>' +
+        '<div class="grid grid-cols-2 gap-3 mt-3">' +
+        box('Patient', p.name) + box('Patient ID', p.id) +
+        box('Admission type', p.type) + box('Billing mode', p.billing) +
+        box('Admitted on', p.admitted) + box('Exp. length of stay', p.days + ' days') + '</div>';
+    } else {
+      html += '<div class="rounded-lg border border-blue-100 bg-blue-50 text-shazam-blue text-[13px] px-4 py-3 mt-3">No active admission is linked to this bed.</div>';
+    }
+
+    html += '<p class="text-[19px] font-bold text-dark-inky-blue mt-6">Bed activity timeline</p>' +
+      '<ul class="mt-4 ml-2 border-l-2 border-slate-200 space-y-5">' +
+      b.timeline.map(function (t) {
+        return '<li class="relative pl-6"><span class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ' + (DOT[t.c] || 'bg-shazam-blue') + '"></span>' +
+          '<p class="text-[16px] font-bold text-dark-inky-blue">' + esc(t.t) + '</p><p class="text-[14px] text-grayish-blue-slate">' + esc(t.s) + '</p></li>';
+      }).join('') + '</ul>';
+    $('bd-body').innerHTML = html;
+
+    var actions = '';
+    if (b.status === 'Available') actions = btnPrimary('assign', 'Assign bed') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
+    else if (b.status === 'Occupied') actions = btnPrimary('discharge', 'Discharge patient') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
+    else if (b.status === 'Cleaning') actions = btnPrimary('markavail', 'Mark Available') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
+    else if (b.status === 'Maintenance') actions = btnPrimary('closemaint', 'Complete maintenance') + btnGhost('edit', 'Edit bed');
+    $('bd-actions').innerHTML = actions;
+  }
+
   function openBed(id) {
     var b = findBed(id);
     if (!b) return;
     state.bed = b;
-    text('bd-title', b.id);
-    text('bd-id', b.id);
-    text('bd-cat', b.category);
-    text('bd-loc', b.location);
-    text('bd-upd', b.updated);
-    $('bd-status').innerHTML = pill(b.status);
-    $('bd-assign').classList.toggle('hidden', b.status !== 'Available');
-    var occ = $('bd-occ-actions');
-    occ.classList.toggle('hidden', b.status !== 'Occupied');
-    occ.classList.toggle('flex', b.status === 'Occupied');
-    $('bdAvail').classList.toggle('hidden', b.status === 'Available');
-    $('bdPatient').value = '';
+    renderDetail();
     openModal('m-bed');
   }
 
+  function runBedAction(act) {
+    if (act === 'assign') openAssign();
+    else if (act === 'discharge') openDischarge();
+    else if (act === 'markavail') openAvailable();
+    else if (act === 'closemaint') openCloseMaint();
+    else if (act === 'edit') openBedForm(state.bed);
+    else if (act === 'maint') openMaintenance();
+  }
+
+  /* ---------- ASSIGN BED ---------- */
+  function updateEstimate() {
+    var b = state.bed;
+    if (!b) return;
+    var days = Math.max(parseInt($('asDays').value, 10) || 0, 0);
+    text('asEst', money(dailyTotal(b) * days));
+  }
+
+  function openAssign() {
+    var b = state.bed;
+    text('asTitle', 'Assign Bed ' + b.id);
+    text('asLoc', b.category + ' . ' + b.wing + ' . Floor ' + b.floor);
+    text('asTariff', money(b.tariff) + '/ per day');
+    ['asPatient', 'asPid', 'asAge', 'asNote'].forEach(function (id) { $(id).value = ''; });
+    $('asType').selectedIndex = 0;
+    $('asBilling').selectedIndex = 0;
+    $('asDate').value = nowLocal();
+    $('asDays').value = 3;
+    text('asNoteCount', 0);
+    hideErr('asErr');
+    updateEstimate();
+    openModal('m-assign');
+  }
+
+  function confirmAssign() {
+    var name = $('asPatient').value.trim();
+    var pid = $('asPid').value.trim();
+    var days = parseInt($('asDays').value, 10);
+    if (!name) { showErr('asErr', 'Select a patient to continue.'); return; }
+    if (!pid) { showErr('asErr', 'Enter the patient ID.'); return; }
+    if (!$('asDate').value) { showErr('asErr', 'Choose the admission date.'); return; }
+    if (isNaN(days) || days < 1) { showErr('asErr', 'Expected length of stay must be at least 1 day.'); return; }
+
+    var b = state.bed;
+    b.patient = {
+      name: name, id: pid, age: $('asAge').value, type: $('asType').value, billing: $('asBilling').value,
+      admitted: fmtDT($('asDate').value), days: days, note: $('asNote').value.trim()
+    };
+    changeStatus(b, 'Occupied', 'Bed marked as occupied', { c: 'blue', t: 'Occupied', s: 'Patient admitted · ' + b.patient.admitted });
+    // TODO: POST admission to backend.
+    closeModal('m-assign'); closeModal('m-bed');
+    toast('Bed assigned to ' + name);
+  }
+
+  /* ---------- DISCHARGE ---------- */
+  function openDischarge() {
+    var b = state.bed;
+    text('dsId', b.id); text('dsCat', b.category);
+    text('dsPatient', b.patient ? b.patient.name + ' (' + b.patient.id + ')' : '—');
+    text('dsLoc', loc(b)); text('dsStatus', b.status);
+    $('dsDate').value = nowLocal();
+    $('dsNote').value = '';
+    text('dsNoteCount', 0);
+    $('dsCheck').checked = false;
+    hideErr('dsErr');
+    openModal('m-discharge');
+  }
+
+  function confirmDischarge() {
+    if (!$('dsDate').value) { showErr('dsErr', 'Choose the discharge date and time.'); return; }
+    if (!$('dsCheck').checked) { showErr('dsErr', 'Please confirm the discharge to continue.'); return; }
+    var b = state.bed;
+    var when = fmtDT($('dsDate').value);
+    b.patient = null;
+    changeStatus(b, 'Cleaning', 'Patient discharged, cleaning initiated', { c: 'orange', t: 'Marked for cleaning', s: 'Discharged · ' + when });
+    // TODO: POST discharge to backend.
+    closeModal('m-discharge'); closeModal('m-bed');
+    toast('Patient discharged');
+  }
+
+  /* ---------- MARK AVAILABLE / MAINTENANCE ---------- */
   function openAvailable() {
     var b = state.bed;
-    if (b.status === 'Cleaning') {
-      text('acId', b.id); text('acCat', b.category); text('acLoc', b.location); text('acStatus', b.status);
-      $('acCheck').checked = false;
-      $('acError').classList.add('hidden');
-      openModal('m-avail-confirm');
-    } else {
-      $('amId').value = b.id;
-      $('amNote').value = '';
-      openModal('m-avail-comment');
-    }
+    text('acId', b.id); text('acCat', b.category); text('acLoc', loc(b)); text('acStatus', b.status);
+    $('acCheck').checked = false;
+    hideErr('acError');
+    openModal('m-avail-confirm');
   }
 
   function openMaintenance() {
     var b = state.bed;
-    text('mtId', b.id); text('mtCat', b.category); text('mtLoc', b.location); text('mtStatus', b.status);
+    text('mtId', b.id); text('mtCat', b.category); text('mtLoc', loc(b)); text('mtStatus', b.status);
     $('mtDesc').value = '';
     openModal('m-maint');
   }
 
+  function openCloseMaint() {
+    var b = state.bed;
+    text('cmId', b.id);
+    text('cmTask', b.maintNote ? 'Maintenance task recorded: ' + b.maintNote : 'Maintenance task recorded.');
+    $('cmCheck1').checked = false; $('cmCheck2').checked = false;
+    hideErr('cmErr');
+    openModal('m-closemaint');
+  }
+
+  /* ---------- CHANGE STATUS ---------- */
+  function openChangeStatus() {
+    var b = state.bed;
+    text('csId', b.id); text('csCat', b.category); text('csCur', b.status);
+    var occupied = b.status === 'Occupied';
+    $('csSelectWrap').classList.toggle('hidden', occupied);
+    $('csOccNote').classList.toggle('hidden', !occupied);
+    text('csConfirm', occupied ? 'Discharge patient' : 'Continue');
+    var options = ['Available', 'Cleaning', 'Maintenance'].filter(function (s) { return s !== b.status; });
+    fillSelect('csNew', options);
+    openModal('m-status');
+  }
+
+  function confirmChangeStatus() {
+    var b = state.bed;
+    closeModal('m-status');
+    if (b.status === 'Occupied') { openDischarge(); return; }
+    var next = $('csNew').value;
+    if (next === 'Available') { if (b.status === 'Maintenance') openCloseMaint(); else openAvailable(); }
+    else if (next === 'Cleaning') {
+      changeStatus(b, 'Cleaning', 'Bed marked for cleaning', { c: 'orange', t: 'Marked for cleaning', s: 'Just now' });
+      toast('Bed marked for cleaning');
+    }
+    else if (next === 'Maintenance') openMaintenance();
+  }
+
+  /* ---------- DELETE ---------- */
+  function openDelete() {
+    var b = state.bed;
+    if (b.status === 'Occupied') { toast('Discharge the patient before deleting this bed'); return; }
+    text('dlId', b.id);
+    openModal('m-delete');
+  }
+
+  function confirmDelete() {
+    var b = state.bed;
+    var c = findCat(b.category);
+    if (c) { c.total--; if (c[STATUS_KEY[b.status]] > 0) c[STATUS_KEY[b.status]]--; }
+    b.archived = true;
+    b.updated = 'Just now';
+    logActivity(b.id, 'Bed removed from inventory', b.category, b.status, 'delete', 'text-red-500');
+    // TODO: DELETE bed on backend.
+    renderAll();
+    closeModal('m-delete'); closeModal('m-bed');
+    toast('Bed deleted');
+  }
+
   /* ---------- STATUS CHANGE ---------- */
-  function changeStatus(bed, next, activityText) {
+  function changeStatus(bed, next, activityText, timelineEntry) {
     var prev = bed.status;
     if (prev === next) return;
     var pk = STATUS_KEY[prev], nk = STATUS_KEY[next];
-    if (stats[pk] > 0) stats[pk]--;
-    stats[nk]++;
-    categories.forEach(function (c) {
-      if (c.name === bed.category) {
-        if (c[pk] > 0) c[pk]--;
-        c[nk]++;
-        c.percent = Math.round((c.occupied / c.total) * 100);
-      }
-    });
+    var c = findCat(bed.category);
+    if (c) {
+      if (c[pk] > 0) c[pk]--;
+      c[nk]++;
+    }
     bed.status = next;
     bed.updated = 'Just now';
-    activities.unshift({
-      title: bed.id, sub: activityText, unit: bed.category + ' Just now', status: next,
-      icon: next === 'Maintenance' ? 'build' : (next === 'Cleaning' ? 'cleaning_services' : 'bed'),
-      color: next === 'Cleaning' ? 'text-yellow-500' : 'text-shazam-blue'
-    });
+    if (timelineEntry) bed.timeline.push(timelineEntry);
+    logActivity(bed.id, activityText, bed.category, next,
+      next === 'Maintenance' ? 'build' : (next === 'Cleaning' ? 'cleaning_services' : 'bed'),
+      next === 'Cleaning' ? 'text-yellow-500' : 'text-shazam-blue');
     // TODO: POST status change to backend, then refresh from server response.
-    renderStats(); renderCategories(); renderActivity(); renderInventory();
+    renderAll();
   }
 
   /* ---------- EXPORT ---------- */
   function exportCsv() {
-    var rows = [['Bed ID', 'Category', 'Location', 'Status', 'Last Updated']].concat(
-      beds.map(function (b) { return [b.id, b.category, b.location, b.status, b.updated]; }));
-    var csv = rows.map(function (r) { return r.map(function (c) { return '"' + c + '"'; }).join(','); }).join('\n');
+    var rows = [['Bed ID', 'Category', 'Bed Type', 'Location', 'Room', 'Price/Day', 'Status', 'Last Updated']].concat(
+      beds.filter(function (b) { return !b.archived; }).map(function (b) {
+        return [b.id, b.category, b.type, loc(b), b.room, b.tariff, b.status, b.updated];
+      }));
+    var csv = rows.map(function (r) {
+      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
+    }).join('\n');
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
     a.download = 'beds-facilities.csv';
@@ -729,13 +1453,24 @@
       $('bfDatePicker').classList.add('hidden');
       $('bfDateBtn').setAttribute('aria-expanded', 'false');
 
+      /* row action menu */
+      if ((el = t.closest('[data-rowmenu]'))) { toggleRowMenu(el); return; }
+      if ((el = t.closest('[data-menuact]'))) {
+        hideRowMenu();
+        runMenuAct(el.getAttribute('data-menuact'), el.getAttribute('data-id'));
+        return;
+      }
+      hideRowMenu();
+
       if ((el = t.closest('[data-tab]'))) { setTab(el.getAttribute('data-tab')); return; }
       if (t.closest('#bfViewAll')) { setTab('activity'); return; }
 
       if ((el = t.closest('[data-close]'))) { closeModal(el.getAttribute('data-close')); return; }
       if (t.hasAttribute && t.hasAttribute('data-modal')) { closeModal(t.id); return; }
 
-      if (t.closest('#bfSnapshotBtn')) { openModal('m-snapshot'); return; }
+      if (t.closest('#bfSnapshotBtn')) { renderSnapshot(); openModal('m-snapshot'); return; }
+      if (t.closest('#bfAddBedBtn') || t.closest('[data-addbed]')) { openBedForm(null); return; }
+      if (t.closest('[data-openfilter]')) { openFilter(); return; }
 
       if ((el = t.closest('[data-viewbeds]'))) {
         state.category = el.getAttribute('data-viewbeds');
@@ -744,7 +1479,9 @@
         return;
       }
       if (t.closest('[data-clearcat]')) { state.category = ''; renderChips(); renderInventory(); return; }
+      if (t.closest('[data-clearfloor]')) { state.floor = ''; renderChips(); renderInventory(); return; }
       if ((el = t.closest('[data-bed]'))) { openBed(el.getAttribute('data-bed')); return; }
+      if ((el = t.closest('[data-bdact]'))) { runBedAction(el.getAttribute('data-bdact')); return; }
 
       if ((el = t.closest('[data-chip]'))) {
         var f = el.getAttribute('data-chip');
@@ -765,6 +1502,7 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         closeAll();
+        hideRowMenu();
         $('bfDatePicker').classList.add('hidden');
         $('bfDateBtn').setAttribute('aria-expanded', 'false');
       }
@@ -779,54 +1517,75 @@
       });
     });
 
-    $('snSave').addEventListener('click', function () {
-      text('snSaved', new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }));
-      // TODO: collect [data-snap] selects and POST to backend.
-      closeModal('m-snapshot');
-      toast('Snapshot saved');
-    });
+    /* update bed status */
+    $('snGroups').addEventListener('input', validateSnapshot);
+    $('snSave').addEventListener('click', saveSnapshot);
 
-    $('bdAvail').addEventListener('click', openAvailable);
-    $('bdMaint').addEventListener('click', openMaintenance);
-    $('bdCleaning').addEventListener('click', function () {
-      changeStatus(state.bed, 'Cleaning', 'Bed marked for cleaning');
-      closeModal('m-bed'); toast('Bed marked for cleaning');
+    /* add / edit bed */
+    $('afSubmit').addEventListener('click', saveBedForm);
+    $('afCat').addEventListener('change', function () {
+      var cat = $('afCat').value;
+      populateCategoryDependents(cat, null);
+      if (state.formMode === 'add') {
+        var m = CAT_META[cat];
+        $('afWing').value = m.wing;
+        $('afFloor').value = String(m.floor);
+        $('afCharges').value = m.tariff;
+      }
     });
-    $('bdLinked').addEventListener('click', function () { toast('Opening linked booking…'); /* TODO: link to booking */ });
+    $('afNote').addEventListener('input', function () { text('afNoteCount', $('afNote').value.length); });
 
-    $('bdAssign').addEventListener('click', function () {
-      if (!$('bdPatient').value.trim()) { toast('Select a patient first'); return; }
-      changeStatus(state.bed, 'Occupied', 'Bed marked as occupied');
-      closeModal('m-bed'); toast('Bed assigned');
+    /* filter */
+    $('flApply').addEventListener('click', applyFilter);
+    $('flReset').addEventListener('click', resetFilter);
+
+    /* assign */
+    $('asPatient').addEventListener('input', function () {
+      var v = $('asPatient').value.trim().toLowerCase();
+      var p = PATIENTS.filter(function (x) { return x.name.toLowerCase() === v; })[0];
+      if (p) { $('asPid').value = p.id; $('asAge').value = p.age; }
     });
+    $('asDays').addEventListener('input', updateEstimate);
+    $('asNote').addEventListener('input', function () { text('asNoteCount', $('asNote').value.length); });
+    $('asConfirm').addEventListener('click', confirmAssign);
 
+    /* discharge */
+    $('dsNote').addEventListener('input', function () { text('dsNoteCount', $('dsNote').value.length); });
+    $('dsConfirm').addEventListener('click', confirmDischarge);
+
+    /* mark available (from cleaning) */
     $('acConfirm').addEventListener('click', function () {
-      if (!$('acCheck').checked) { $('acError').classList.remove('hidden'); return; }
-      changeStatus(state.bed, 'Available', 'Bed Status changed to available');
+      if (!$('acCheck').checked) { showErr('acError'); return; }
+      changeStatus(state.bed, 'Available', 'Bed Status changed to available', { c: 'green', t: 'Marked available', s: 'Just now' });
       closeModal('m-avail-confirm'); closeModal('m-bed'); toast('Bed marked available');
     });
 
-    $('amConfirm').addEventListener('click', function () {
-      changeStatus(state.bed, 'Available', 'Bed Status changed to available');
-      closeModal('m-avail-comment'); closeModal('m-bed'); toast('Bed marked available');
-    });
-
+    /* maintenance */
     $('mtConfirm').addEventListener('click', function () {
-      changeStatus(state.bed, 'Maintenance', 'Maintenance reported: ' + $('mtType').value);
+      var desc = $('mtDesc').value.trim();
+      var note = $('mtType').value + (desc ? ' - ' + desc : '');
+      state.bed.maintNote = note;
+      changeStatus(state.bed, 'Maintenance', 'Maintenance reported: ' + $('mtType').value, { c: 'red', t: 'Marked for maintenance', s: 'Just now' });
       closeModal('m-maint'); closeModal('m-bed'); toast('Bed moved to maintenance');
     });
+    $('cmConfirm').addEventListener('click', function () {
+      if (!$('cmCheck1').checked || !$('cmCheck2').checked) { showErr('cmErr'); return; }
+      state.bed.maintNote = '';
+      changeStatus(state.bed, 'Available', 'Maintenance completed, bed available', { c: 'green', t: 'Maintenance completed', s: 'Just now' });
+      closeModal('m-closemaint'); closeModal('m-bed'); toast('Bed marked available');
+    });
+
+    /* change status / delete */
+    $('csConfirm').addEventListener('click', confirmChangeStatus);
+    $('dlConfirm').addEventListener('click', confirmDelete);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    $('bfPatients').innerHTML = PATIENTS.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     renderDates();
     renderDateCalendar();
-    renderStats();
     renderTabs();
-    renderCategories();
-    renderActivity();
-    renderChips();
-    renderInventory();
-    renderSnapshot();
+    renderAll();
     bind();
   });
 })();
