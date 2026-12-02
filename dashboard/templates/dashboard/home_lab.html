@@ -4,9 +4,27 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
+<!-- Font: Nunito. Type scale matches the Settings / Tests pages:
+     page title 32 · big numbers 32 · modal title 24 · card/section title 20 · inputs 18 · buttons/labels/tabs 17 · sub text 16 · pills/notes 15 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Plain CSS helpers (no JS, no Tailwind build needed) -->
+<style>
+  .lh-root{display:contents;font-family:'Nunito',sans-serif;font-size:16px;}
+  .lh-root button,.lh-root input,.lh-root select,.lh-root textarea{font-family:inherit;}
+  .lh-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
+  @media (min-width:1100px){.lh-split{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);}}
+  .lh-split > *{min-width:0;}
+  .lh-popup button{font-size:17px;}
+  #pharmacy-page-skeleton{display:none!important;}
+</style>
+
+<div class="lh-root">
+
 <!-- Page skeleton (kept hidden, same as before) -->
 <div id="pharmacy-page-skeleton" class="flex flex-col gap-5 p-6 animate-pulse" aria-hidden="true">
-  <style>#pharmacy-page-skeleton{display:none!important;}</style>
   <div class="bg-white rounded-[10px] p-5 space-y-6">
     <div class="h-5 w-24 rounded bg-gray-200"></div>
     <div class="flex gap-3"><div class="h-[200px] w-[70%] rounded-lg bg-gray-200"></div><div class="h-[200px] w-[30%] rounded-lg bg-gray-200"></div></div>
@@ -15,7 +33,7 @@
 </div>
 
 <!--Main Content-->
-<div class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-6 overflow-y-auto scroll bg-[#F8FAFD]">
+<div class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-3 sm:p-5 lg:p-7 overflow-y-auto scroll bg-[#F8FAFD]">
 
   <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-light-sky-blue-tint items-center justify-center rounded-r-md cursor-pointer">
     <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
@@ -25,186 +43,130 @@
 
     <!-- ===== Page header ===== -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <div class="flex items-center gap-2.5">
-          <span class="material-symbols-outlined !text-[22px] text-[#111827]">home</span>
-          <h1 class="text-[22px] font-semibold text-[#111827] leading-none">Home</h1>
-        </div>
-        <p id="date" class="text-[11px] font-normal text-[#8A94A6] mt-3">{% now "l, d F Y" %}</p>
-        <p class="text-[11px] font-normal text-[#8A94A6] mt-1">Welcome back, {{ contact_person.name|default:"there"|truncatewords:1 }}.</p>
+      <div class="min-w-0">
+        <h1 class="flex items-center gap-2 text-[26px] sm:text-[32px] leading-[1.25] font-bold text-[#0F172A]">
+          <span class="material-symbols-outlined !text-[28px] sm:!text-[32px]">home</span>
+          <span>Home</span>
+        </h1>
+        <p id="date" class="text-[16px] font-medium text-slate-500 mt-1">{% now "l, d F Y" %}</p>
+        <p class="text-[16px] font-medium text-slate-500">Welcome back, {{ contact_person.name|default:"there"|truncatewords:1 }}.</p>
       </div>
 
-      <div id="infoSection" class="flex items-center gap-4 text-[11px] text-[#4B5563]">
+      <div id="infoSection" class="flex flex-wrap items-center gap-5 text-[16px] font-medium text-slate-600">
         <div id="location" class="flex items-center gap-1.5">
-          <span class="material-symbols-outlined !text-[14px]">location_on</span>
+          <span class="material-symbols-outlined !text-[20px]">location_on</span>
           <span id="location-text">Fetching location...</span>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
           <span>Auto Bid</span>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" id="autobid-toggle" class="sr-only peer" aria-label="Enable Auto Bid">
-            <div class="w-8 h-[18px] rounded-full bg-[#D5DAE3] peer-checked:bg-[#2F6FED] transition-colors"></div>
-            <div class="absolute left-0.5 top-0.5 w-[14px] h-[14px] bg-white rounded-full shadow transition-transform peer-checked:translate-x-[14px]"></div>
+            <div class="w-10 h-[22px] rounded-full bg-[#D5DAE3] peer-checked:bg-[#1A8CF5] transition-colors"></div>
+            <div class="absolute left-0.5 top-0.5 w-[18px] h-[18px] bg-white rounded-full shadow transition-transform peer-checked:translate-x-[18px]"></div>
           </label>
-          <a href="#" class="text-[#2F6FED]">Configure</a>
+          <a href="#" class="text-[17px] font-semibold text-[#1A8CF5]">Configure</a>
         </div>
       </div>
     </div>
 
-    <!-- ===== Hero + Profile card ===== -->
-    <div class="grid grid-cols-1 xl:grid-cols-[1fr_400px] gap-4">
+    <!-- ===== Hero (full width, solid blue) ===== -->
+    <div class="relative overflow-hidden rounded-xl text-white px-6 py-6 min-h-[230px] flex flex-col justify-between bg-[#0C8CFA]"
+         {% if lab_profile.lab_photo_path %}style="background-image:linear-gradient(rgba(12,140,250,.94),rgba(12,140,250,.94)),url('/document/{{ lab_profile.lab_photo_path }}');background-size:cover;background-position:center;"{% endif %}>
+      <div>
+        <span class="material-symbols-outlined !text-[24px] text-white/90">science</span>
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-1">
+          <h2 class="text-[20px] font-bold leading-tight">{{ lab_profile.lab_name|default:"Your Lab Name" }}</h2>
+          <span class="text-[15px] font-medium text-white/80">Lab ID {{ lab_profile.lab_id|default:"—" }}</span>
+        </div>
+        <p class="text-[16px] font-medium text-white mt-2.5">{{ contact_person.name|default:"N/A" }} · {{ contact_person.role|default:"Lab Administrator" }}</p>
+        <div class="flex flex-wrap items-center gap-3 mt-0.5">
+          <p class="text-[16px] font-medium text-white">{{ user.phone_country_code|default:"+91" }} {{ lab_profile.contact_number|default:user.phone_number|default:"N/A" }}{% if lab_profile.lab_id %} · {{ lab_profile.lab_id }}{% endif %}</p>
+          <span class="px-2.5 py-1 rounded-md bg-[#E3F5EC] text-[#1F9D6B] text-[15px] font-semibold leading-none">{{ lab_open_status|default:"Open" }}</span>
+        </div>
+        <p class="text-[16px] font-medium text-white mt-3">
+          {{ lab_profile.address|default:"Address not available" }}{% if lab_profile.city %}, {{ lab_profile.city }}{% endif %}{% if lab_profile.state %}, {{ lab_profile.state }}{% endif %}{% if lab_profile.pincode %} — {{ lab_profile.pincode }}{% endif %}
+        </p>
+      </div>
 
-      <!-- Hero -->
-      <div class="relative overflow-hidden rounded-2xl text-white p-6 min-h-[172px] flex flex-col justify-between bg-gradient-to-br from-[#1F7A7A] via-[#1A5666] to-[#131D3A]"
-           {% if lab_profile.lab_photo_path %}style="background-image:linear-gradient(135deg,rgba(31,122,122,.93),rgba(19,29,58,.96)),url('/document/{{ lab_profile.lab_photo_path }}');background-size:cover;background-position:center;"{% endif %}>
+      <div class="flex flex-wrap items-end justify-between gap-4 mt-6">
         <div>
-          <span class="material-symbols-outlined !text-[18px] text-white/90">science</span>
-          <h2 class="text-[15px] font-semibold mt-2">{{ lab_profile.lab_name|default:"Your Lab Name" }}</h2>
-          <p class="text-[11px] text-white/80 mt-2">
-            {{ lab_profile.address|default:"Address not available" }}{% if lab_profile.city %}, {{ lab_profile.city }}{% endif %}{% if lab_profile.state %}, {{ lab_profile.state }}{% endif %}{% if lab_profile.pincode %} — {{ lab_profile.pincode }}{% endif %}
-          </p>
-          <p class="text-[10px] text-white/60 mt-1.5">Lab ID {{ lab_profile.lab_id|default:"—" }} &nbsp;·&nbsp; {{ lab_profile.services_summary|default:"Pathology & diagnostic services" }}</p>
-        </div>
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mt-6">
           <div class="flex flex-wrap gap-2">
-            <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-[9px]">Home collection</span>
-            <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-[9px]">Lab visits</span>
-            <span class="px-2.5 py-1 rounded-md bg-white/10 border border-white/15 text-[9px]">Digital reports</span>
+            {% for tag in lab_tags|default:"" %}
+              <span class="px-3 py-1 rounded-full bg-[#EAF0FB] text-[#1A8CF5] text-[15px] font-semibold leading-none">{{ tag }}</span>
+            {% empty %}
+              <span class="px-3 py-1 rounded-full bg-[#EAF0FB] text-[#1A8CF5] text-[15px] font-semibold leading-none">Pathology</span>
+              <span class="px-3 py-1 rounded-full bg-[#F1E9FD] text-[#8B3FE0] text-[15px] font-semibold leading-none">Biochemistry</span>
+              <span class="px-3 py-1 rounded-full bg-[#E3F5EC] text-[#1F9D6B] text-[15px] font-semibold leading-none">Haematology</span>
+              <span class="px-3 py-1 rounded-full bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-semibold leading-none">+2 more</span>
+            {% endfor %}
           </div>
-          <div class="flex gap-2">
-            <a href="#" class="px-3.5 py-2 rounded-lg border border-white/60 text-[10px] leading-none hover:bg-white/10 transition">View Lab Profile</a>
-            <a href="#" class="px-3.5 py-2 rounded-lg border border-white/60 text-[10px] leading-none hover:bg-white/10 transition">Edit Profile</a>
-          </div>
+          <p class="text-[15px] font-medium text-white/90 mt-2.5">
+            Lab <b class="font-bold text-white">{{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</b>
+            <span class="ml-4">Home collection <b class="font-bold text-white">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</b></span>
+          </p>
         </div>
-      </div>
-
-      <!-- Profile card -->
-      <div class="bg-white border border-[#E5ECF4] rounded-2xl p-5 flex flex-col">
-        <div class="flex items-start gap-3">
-          <div class="relative shrink-0">
-            <img id="admin-profile-photo"
-                 src="{% if admin_profile_photo_path %}/document/{{ admin_profile_photo_path }}{% else %}/static/images/admin-profile.svg{% endif %}"
-                 alt="Admin profile picture" class="w-11 h-11 rounded-xl object-cover bg-[#EAF0FB] border border-[#C9D8F5]">
-            <label for="admin-profile-photo-input" title="Change profile picture"
-                   class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#2F6FED] text-white flex items-center justify-center cursor-pointer shadow">
-              <span class="material-symbols-outlined !text-[12px]">edit</span>
-            </label>
-            <input id="admin-profile-photo-input" type="file" accept="image/jpeg,image/png" class="hidden"
-                   data-upload-url="{% url 'upload_admin_profile_photo' %}">
-          </div>
-          <div class="min-w-0 leading-snug">
-            <p class="text-xs font-semibold text-[#111827] truncate">{{ lab_profile.lab_name|default:"Your Lab Name" }}</p>
-            <p class="text-[10px] text-[#8A94A6] mt-0.5">{{ contact_person.name|default:"N/A" }} · {{ contact_person.role|default:"Lab Administrator" }}</p>
-            <p class="text-[10px] text-[#8A94A6]">{{ user.phone_country_code|default:"+91" }} {{ lab_profile.contact_number|default:user.phone_number|default:"N/A" }}{% if lab_profile.lab_id %} · {{ lab_profile.lab_id }}{% endif %}</p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap gap-1.5 mt-4">
-          {% for tag in lab_tags|default:"" %}
-            <span class="px-2 py-0.5 rounded-full bg-[#EAF0FB] text-[#2F6FED] text-[9px]">{{ tag }}</span>
-          {% empty %}
-            <span class="px-2 py-0.5 rounded-full bg-[#EAF0FB] text-[#2F6FED] text-[9px]">Pathology</span>
-            <span class="px-2 py-0.5 rounded-full bg-[#F1E9FD] text-[#8B3FE0] text-[9px]">Biochemistry</span>
-            <span class="px-2 py-0.5 rounded-full bg-[#E3F5EC] text-[#1F9D6B] text-[9px]">Haematology</span>
-          {% endfor %}
-        </div>
-
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-[#8A94A6] mt-4">
-          <span>Lab <b class="text-[#111827] font-semibold">{{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</b></span>
-          <span>Home collection <b class="text-[#111827] font-semibold">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</b></span>
-          <span class="px-2 py-0.5 rounded-md bg-[#E3F5EC] text-[#1F9D6B] text-[9px]">Open</span>
-        </div>
-
-        <div class="flex gap-5 text-[10px] text-[#2F6FED] mt-auto pt-4">
-          <a href="#">View Lab Profile →</a>
-          <a href="#">Manage hours →</a>
-        </div>
+        <a href="#" class="inline-flex h-12 items-center px-5 rounded-[10px] border border-white/70 text-[17px] font-semibold hover:bg-white/10 transition whitespace-nowrap">View Lab Profile</a>
       </div>
     </div>
 
-    <!-- ===== KPI strip ===== -->
-    <div class="bg-white border border-[#E5ECF4] rounded-2xl grid grid-cols-2 lg:grid-cols-5 divide-x divide-[#EEF1F6]">
-      <div class="px-5 py-4">
-        <p class="flex items-center gap-2 text-[10px] text-[#8A94A6]"><span class="material-symbols-outlined !text-[15px] text-[#2F6FED]">account_balance_wallet</span>Earnings This Month</p>
-        <p class="text-[22px] font-semibold text-[#111827] mt-2 leading-none">&#8377;{{ earnings_this_month|default:"0" }}</p>
-        <p class="text-[9px] text-[#8A94A6] mt-2">Recorded revenue · View details</p>
-      </div>
-      <div class="px-5 py-4">
-        <p class="flex items-center gap-2 text-[10px] text-[#8A94A6]"><span class="material-symbols-outlined !text-[15px] text-[#2F6FED]">sell</span>Active Bids</p>
-        <p class="text-[22px] font-semibold text-[#111827] mt-2 leading-none">{{ active_bids|default:0 }}</p>
-        <p class="text-[9px] text-[#8A94A6] mt-2">Awaiting customer response</p>
-      </div>
-      <div class="px-5 py-4">
-        <p class="flex items-center gap-2 text-[10px] text-[#8A94A6]"><span class="material-symbols-outlined !text-[15px] text-[#2F6FED]">event</span>Today's Orders</p>
-        <p id="lab-home-total-appointments" class="text-[22px] font-semibold text-[#111827] mt-2 leading-none">{{ today_appointments|default:0 }}</p>
-        <p class="text-[9px] text-[#8A94A6] mt-2"><span id="lab-home-confirmed-count">{{ confirmed_count|default:0 }}</span> confirmed · <span id="lab-home-pending-count">{{ pending_count|default:0 }}</span> pending</p>
-      </div>
-      <div class="px-5 py-4">
-        <p class="flex items-center gap-2 text-[10px] text-[#8A94A6]"><span class="material-symbols-outlined !text-[15px] text-[#2F6FED]">description</span>Reports Due Today</p>
-        <p class="text-[22px] font-semibold text-[#111827] mt-2 leading-none">{{ reports_due|length }}</p>
-        <p class="text-[9px] text-[#8A94A6] mt-2">Processing · review · ready</p>
-      </div>
-      <div class="px-5 py-4 col-span-2 lg:col-span-1">
-        <p class="flex items-center gap-2 text-[10px] text-[#8A94A6]"><span class="material-symbols-outlined !text-[15px] text-[#2F6FED]">schedule</span>Avg Bid Response</p>
-        <p class="text-[22px] font-semibold text-[#111827] mt-2 leading-none">{{ avg_bid_response|default:"—" }}</p>
-        <p class="text-[9px] text-[#8A94A6] mt-2">Based on answered bids</p>
-      </div>
+    <!-- Hidden hooks kept for existing JS (profile photo upload + order counters) -->
+    <div class="hidden" aria-hidden="true">
+      <img id="admin-profile-photo"
+           src="{% if admin_profile_photo_path %}/document/{{ admin_profile_photo_path }}{% else %}/static/images/admin-profile.svg{% endif %}"
+           alt="Admin profile picture">
+      <input id="admin-profile-photo-input" type="file" accept="image/jpeg,image/png"
+             data-upload-url="{% url 'upload_admin_profile_photo' %}">
+      <span id="lab-home-total-appointments">{{ today_appointments|default:0 }}</span>
+      <span id="lab-home-confirmed-count">{{ confirmed_count|default:0 }}</span>
+      <span id="lab-home-pending-count">{{ pending_count|default:0 }}</span>
     </div>
 
     <!-- ===== Overview ===== -->
     <div class="flex flex-col gap-3">
-      <div class="flex justify-between items-center">
-        <p class="text-xs font-medium text-[#111827]">Overview</p>
-        <div class="flex items-center gap-2">
-          <p id="lab-home-filter-label" class="text-[10px] px-3 py-1.5 rounded-full bg-[#EAF0FB] text-[#2F6FED] font-normal leading-none"
-             data-endpoint="{% url 'lab_overview_data' %}">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <p class="text-[20px] font-bold text-[#0F172A]">Overview</p>
+
+        <!-- Inline date pills (Figma) - use the original filter hooks, no inline JS -->
+        <div class="lab-home-filter flex items-center gap-1">
+          <div data-filter="today" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'today' or not date_filter %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">Today</div>
+          <div data-filter="week" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'week' %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">Last 7 Days</div>
+          <div data-filter="month" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'month' %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">This Month</div>
+        </div>
+
+        <!-- Hidden hooks kept for the existing external JS -->
+        <div class="hidden">
+          <p id="lab-home-filter-label" data-endpoint="{% url 'lab_overview_data' %}">
             {% if date_filter == "week" %}Last 7 Days
             {% elif date_filter == "month" %}This Month
             {% elif date_filter == "custom" and start_date and end_date %}{{ start_date|date:"d/m/Y" }} - {{ end_date|date:"d/m/Y" }}
             {% elif date_filter == "custom" %}Custom
             {% else %}Today{% endif %}
           </p>
-          <div class="relative dropdown">
-            <button id="lab-home-filter-toggle" type="button" aria-label="Open overview date filters" aria-expanded="false"
-                    class="filterToggle flex items-center justify-center border border-[#E5ECF4] bg-white rounded-full w-7 h-7 cursor-pointer">
-              <span class="material-symbols-outlined !text-[16px] text-[#8A94A6]">tune</span>
-            </button>
-            <div class="filterDropdown lab-home-filter absolute right-0 mt-1 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10">
-              <div data-filter="today" class="p-2 pl-4 hover:bg-pale-azure rounded cursor-pointer flex items-center gap-2 text-sm"><span class="material-symbols-outlined !text-lg text-dodger-blue">check</span>Today</div>
-              <div data-filter="week" class="p-2 pl-4 hover:bg-pale-azure rounded cursor-pointer flex items-center gap-2 text-sm"><span class="material-symbols-outlined !text-lg text-light-gray">check</span>Last 7 Days</div>
-              <div data-filter="month" class="p-2 pl-4 hover:bg-pale-azure rounded cursor-pointer flex items-center gap-2 text-sm"><span class="material-symbols-outlined !text-lg text-light-gray">check</span>This Month</div>
-              <div data-filter="custom" class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-pale-azure rounded text-sm">
-                <div class="flex items-center gap-2"><span class="material-symbols-outlined !text-lg text-light-gray">check</span>Custom</div>
-                <span class="material-symbols-outlined calendar-icon">calendar_today</span>
-              </div>
-            </div>
-            <div class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 lg:right-[180px] z-50 bg-white shadow-md rounded">
-              <div class="datepicker-inline"></div>
-            </div>
-          </div>
+          <button id="lab-home-filter-toggle" type="button" aria-label="Open overview date filters" aria-expanded="false" class="filterToggle"></button>
+          <div class="datepicker-container hidden"><div class="datepicker-inline"></div></div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white border border-[#E5ECF4] rounded-2xl px-5 py-5 flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-[#EAF0FB] text-[#2F6FED] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[18px]">local_shipping</span></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Home Collections</p><p class="text-[22px] font-semibold text-[#111827] leading-none mt-2">{{ home_collections|default:0 }}</p><p class="text-[9px] text-[#8A94A6] mt-3">{{ total_technicians|default:0 }} collectors available today</p></div>
+        <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
+          <div class="w-11 h-11 rounded-[10px] bg-[#EAF0FB] text-[#1A8CF5] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">local_shipping</span></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Home Collections</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ home_collections|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ total_technicians|default:0 }} collectors available today</p></div>
         </div>
-        <div class="bg-white border border-[#E5ECF4] rounded-2xl px-5 py-5 flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-[#E3F5EC] text-[#1F9D6B] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[18px]">location_on</span></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Lab Visits</p><p class="text-[22px] font-semibold text-[#111827] leading-none mt-2">{{ lab_visits|default:0 }}</p><p class="text-[9px] text-[#8A94A6] mt-3">{{ lab_profile.city|default:"Your location" }} · {{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</p></div>
+        <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
+          <div class="w-11 h-11 rounded-[10px] bg-[#E3F5EC] text-[#1F9D6B] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">location_on</span></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Lab Visits</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ lab_visits|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ lab_profile.city|default:"Your location" }} · {{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</p></div>
         </div>
-        <div class="bg-white border border-[#E5ECF4] rounded-2xl px-5 py-5 flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-[#F1E9FD] text-[#8B3FE0] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[18px]">verified_user</span></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Awaiting Review</p><p class="text-[22px] font-semibold text-[#111827] leading-none mt-2">{{ awaiting_review|default:0 }}</p><p class="text-[9px] text-[#8A94A6] mt-3">Reports requiring lab verification</p></div>
+        <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
+          <div class="w-11 h-11 rounded-[10px] bg-[#F1E9FD] text-[#8B3FE0] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">verified_user</span></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Awaiting Review</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ awaiting_review|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">Reports requiring lab verification</p></div>
         </div>
-        <div class="bg-white border border-[#E5ECF4] rounded-2xl px-5 py-5 flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-[#FFF4D6] text-[#E8A317] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[18px]">star</span></div>
-          <div>
-            <p class="text-[10px] text-[#8A94A6]">Customer Rating</p>
-            <p class="text-[22px] font-semibold text-[#111827] leading-none mt-2">{{ customer_rating|default:"—" }}{% if customer_rating %}/5{% endif %}</p>
-            <p class="text-[9px] text-[#8A94A6] mt-3 flex items-center gap-1.5">
-              <span class="relative inline-block text-[#D9DEE8] tracking-widest leading-none">★★★★★<span class="absolute left-0 top-0 overflow-hidden whitespace-nowrap text-[#F5B731]" style="width: {% widthratio customer_rating 5 100 %}%">★★★★★</span></span>
+        <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
+          <div class="w-11 h-11 rounded-[10px] bg-[#FFF4D6] text-[#E8A317] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">star</span></div>
+          <div class="min-w-0">
+            <p class="text-[16px] font-medium text-slate-500">Customer Rating</p>
+            <p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ customer_rating|default:"—" }}{% if customer_rating %}/5{% endif %}</p>
+            <p class="text-[15px] font-medium text-slate-500 mt-1 flex items-center gap-1.5">
+              <span class="relative inline-block text-[#D9DEE8] tracking-widest leading-none">★★★★★<span class="absolute left-0 top-0 overflow-hidden whitespace-nowrap text-slate-500" style="width: {% widthratio customer_rating 5 100 %}%">★★★★★</span></span>
               <span>{{ review_count|default:0 }} sample reviews</span>
             </p>
           </div>
@@ -213,191 +175,191 @@
     </div>
 
     <!-- ===== Attention banner ===== -->
-    <div class="flex flex-wrap items-center gap-3 rounded-xl border border-[#F6E3A6] bg-[#FFF9E6] px-4 py-3 text-[10px]">
-      <span class="material-symbols-outlined !text-[16px] text-[#C98A00]">warning</span>
-      <span class="font-semibold text-[#111827]">{{ pending_count|default:0 }} items need attention</span>
-      <span class="px-2.5 py-1 rounded-full bg-[#FFE1E6] text-[#D6455D] leading-none">{{ pending_count|default:0 }} requests expire within 15 min</span>
+    <div class="flex flex-wrap items-center gap-3 rounded-xl border border-[#F6E3A6] bg-[#FEF8DF] px-5 py-3 text-[16px] font-medium">
+      <span class="material-symbols-outlined !text-[22px] text-[#C98A00]">warning</span>
+      <span class="font-bold text-[#0F172A]">{{ pending_count|default:0 }} items need attention</span>
+      <span class="px-3 py-1 rounded-full bg-[#FFE1E6] text-[#D6455D] text-[15px] font-semibold leading-none">{{ pending_count|default:0 }} requests expire within 15 min</span>
       <span class="text-[#B7791F]">{{ awaiting_review|default:0 }} report awaiting lab verification</span>
-      <a href="{% url 'appointment' %}" class="ml-auto text-[#2F6FED]">Review →</a>
+      <a href="{% url 'appointment' %}" class="ml-auto text-[17px] font-semibold text-[#1A8CF5]">Review →</a>
     </div>
 
     <!-- ===== Schedule + Weekly performance ===== -->
-    <div class="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4">
+    <div class="lh-split">
 
       <!-- Today's Schedule -->
-      <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5 flex flex-col">
-        <div class="flex justify-between items-start">
+      <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5 flex flex-col">
+        <div class="flex justify-between items-start gap-3">
           <div>
-            <h2 class="text-[15px] font-medium text-[#111827] leading-tight">Today’s Schedule</h2>
-            <p class="text-[11px] font-normal text-[#8A94A6] mt-2">{% now "d M Y" %} · {{ today_appointments|default:0 }} orders</p>
+            <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Today’s Schedule</h2>
+            <p class="text-[16px] font-medium text-slate-500 mt-1.5">{% now "d M Y" %} · {{ today_appointments|default:0 }} orders</p>
           </div>
-          <a href="{% url 'history' %}" class="text-[11px] font-normal text-[#2F6FED]">View All Orders →</a>
+          <a href="{% url 'history' %}" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View All Orders →</a>
         </div>
 
-        <div class="hs-tabs flex justify-start gap-5 mt-6 border-b border-[#E5ECF4] flex-wrap" data-row=".sched-row" data-empty="#sched-empty">
-          <span data-filter="all" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-medium border-b-2 border-[#2F6FED] text-[#2F6FED]">All <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-          <span data-filter="scheduled" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Scheduled <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-          <span data-filter="sample" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Sample Collected <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-          <span data-filter="processing" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Processing <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-          <span data-filter="completed" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Completed <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
+        <div class="hs-tabs flex justify-start gap-6 mt-5 border-b border-[#E5ECF4] flex-wrap" data-row=".sched-row" data-empty="#sched-empty">
+          <span data-filter="all" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-semibold border-b-2 border-[#1A8CF5] text-[#1A8CF5]">All <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+          <span data-filter="scheduled" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Scheduled <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+          <span data-filter="sample" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Sample Collected <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+          <span data-filter="processing" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Processing <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+          <span data-filter="completed" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Completed <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
         </div>
 
-        <div id="schedule-list" class="divide-y divide-[#E5ECF4] flex-1">
+        <div id="schedule-list" class="divide-y divide-[#EEF1F6] flex-1">
           {% for appointment in scheduled_appointments %}
           <div class="sched-row flex items-center py-4" data-status="{{ appointment.status|default:'scheduled'|lower }}">
-            <div class="w-[106px] shrink-0 text-[11px] font-normal text-[#8A94A6] leading-5">
-              <span class="block text-[#8A94A6]">{{ appointment.preferred_date_time|date:"h:i A" }}</span>
-              <span class="block text-[#8A94A6]">{% if appointment.order_id %}{{ appointment.order_id }}{% else %}LAB-{{ appointment.id }}{% endif %}</span>
+            <div class="w-[104px] shrink-0 text-[16px] font-medium text-slate-500 leading-5">
+              <span class="block">{{ appointment.preferred_date_time|date:"h:i A" }}</span>
+              <span class="block">{% if appointment.order_id %}{{ appointment.order_id }}{% else %}LAB-{{ appointment.id }}{% endif %}</span>
             </div>
-            <div class="w-8 h-8 mr-3.5 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-semibold {% cycle 'bg-[#2F6FED]' 'bg-[#13857F]' 'bg-[#8B3FE0]' 'bg-[#E8932F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</div>
+            <div class="w-10 h-10 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[15px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#13857F]' 'bg-[#8B3FE0]' 'bg-[#E8932F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</div>
             <div class="min-w-0 flex-1 leading-5">
-              <p class="text-xs font-semibold text-[#111827] truncate">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</p>
-              <p class="text-[10px] font-normal text-[#8A94A6] truncate">{{ appointment.test_type.name|default:"" }}</p>
-              <p class="text-[10px] font-normal text-[#8A94A6] truncate">{{ appointment.service_type }}{% if appointment.technician %} · {{ appointment.technician }}{% else %} · {{ appointment.preferred_date_time|date:"d/m/Y" }}{% endif %}</p>
+              <p class="text-[17px] font-bold text-[#0F172A] truncate">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</p>
+              <p class="text-[16px] font-medium text-slate-500 truncate">{{ appointment.test_type.name|default:"" }}</p>
+              <p class="text-[16px] font-medium text-slate-500 truncate">{{ appointment.service_type }}{% if appointment.technician %} · {{ appointment.technician }}{% else %} · {{ appointment.preferred_date_time|date:"d/m/Y" }}{% endif %}</p>
             </div>
-            <span class="px-2.5 py-1.5 rounded-md bg-[#EAF0FB] text-[#2F6FED] text-[10px] font-normal leading-none">{{ appointment.status|default:"Scheduled" }}</span>
+            <span class="px-3 py-1.5 rounded-md bg-[#EAF0FB] text-[#1A8CF5] text-[15px] font-semibold leading-none">{{ appointment.status|default:"Scheduled" }}</span>
             <button type="button" class="appointment-detail-btn ml-3 flex items-center" data-id="{{ appointment.id }}" aria-label="View details">
-              <span class="material-symbols-outlined !text-[18px] text-[#2F6FED]">visibility</span>
+              <span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span>
             </button>
           </div>
           {% empty %}
-          <div class="text-center text-sm text-[#8A94A6] py-8">No Scheduled Appointments Found</div>
+          <div class="text-center text-[16px] font-medium text-slate-500 py-8">No Scheduled Appointments Found</div>
           {% endfor %}
-          <div id="sched-empty" class="hidden text-center text-sm text-[#8A94A6] py-8">No orders in this status</div>
+          <div id="sched-empty" class="hidden text-center text-[16px] font-medium text-slate-500 py-8">No orders in this status</div>
         </div>
 
-        <div class="flex justify-between items-center mt-3 text-[11px] font-normal">
-          <a href="{% url 'history' %}" class="text-[#2F6FED]">View all orders →</a>
-          <span class="text-[#8A94A6]">Showing up to 4 orders</span>
+        <div class="flex justify-between items-center mt-3">
+          <a href="{% url 'history' %}" class="text-[17px] font-semibold text-[#1A8CF5]">View all orders →</a>
+          <span class="text-[15px] font-medium text-slate-500">Showing up to 4 orders</span>
         </div>
       </div>
 
       <!-- This Week's Performance -->
-      <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5 flex flex-col">
+      <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5 flex flex-col">
         <div class="flex justify-between items-start">
           <div>
-            <h2 class="text-[15px] font-medium text-[#111827] leading-tight">This Week’s Performance</h2>
-            <p class="text-[11px] font-normal text-[#8A94A6] mt-2">{{ week_range|default:"Last 7 days" }}</p>
+            <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">This Week’s Performance</h2>
+            <p class="text-[16px] font-medium text-slate-500 mt-1.5">{{ week_range|default:"Last 7 days" }}</p>
           </div>
-          <span class="material-symbols-outlined !text-[18px] text-[#2F6FED]">ssid_chart</span>
+          <span class="material-symbols-outlined !text-[24px] text-[#1A8CF5]">ssid_chart</span>
         </div>
 
         <div class="grid grid-cols-2 gap-3 mt-5">
-          <div class="rounded-xl bg-[#F8F9FD] px-4 py-5"><p class="text-[22px] font-semibold text-[#1F9D6B] leading-none">{{ bids_won|default:0 }}</p><p class="text-[10px] text-[#8A94A6] mt-3">Bids Won</p></div>
-          <div class="rounded-xl bg-[#F8F9FD] px-4 py-5"><p class="text-[22px] font-semibold text-[#D6455D] leading-none">{{ bids_lost|default:0 }}</p><p class="text-[10px] text-[#8A94A6] mt-3">Bids Lost</p></div>
-          <div class="rounded-xl bg-[#F8F9FD] px-4 py-5"><p class="text-[22px] font-semibold text-[#111827] leading-none">{{ bids_answered|default:0 }}</p><p class="text-[10px] text-[#8A94A6] mt-3">Bids Answered</p></div>
-          <div class="rounded-xl bg-[#F8F9FD] px-4 py-5"><p class="text-[22px] font-semibold text-[#111827] leading-none">{{ orders_completed_today|default:0 }}</p><p class="text-[10px] text-[#8A94A6] mt-3">Orders Completed Today</p></div>
+          <div class="rounded-[10px] bg-[#F6F8FC] px-4 py-4"><p class="text-[32px] font-extrabold text-[#1F9D6B] leading-tight">{{ bids_won|default:0 }}</p><p class="text-[16px] font-medium text-slate-500 mt-1">Bids Won</p></div>
+          <div class="rounded-[10px] bg-[#F6F8FC] px-4 py-4"><p class="text-[32px] font-extrabold text-[#D6455D] leading-tight">{{ bids_lost|default:0 }}</p><p class="text-[16px] font-medium text-slate-500 mt-1">Bids Lost</p></div>
+          <div class="rounded-[10px] bg-[#F6F8FC] px-4 py-4"><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight">{{ bids_answered|default:0 }}</p><p class="text-[16px] font-medium text-slate-500 mt-1">Bids Answered</p></div>
+          <div class="rounded-[10px] bg-[#F6F8FC] px-4 py-4"><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight">{{ orders_completed_today|default:0 }}</p><p class="text-[16px] font-medium text-slate-500 mt-1">Orders Completed Today</p></div>
         </div>
 
         <div class="mt-6">
-          <div class="flex justify-between text-[11px]"><span class="text-[#111827]">Resolved Bid Win Rate</span><b class="font-semibold text-[#111827]">{{ win_rate|default:0 }}%</b></div>
-          <div class="h-1.5 mt-2.5 rounded-full bg-[#EEF1F6] overflow-hidden"><div class="h-full bg-[#1F9D6B] rounded-full" style="width: {{ win_rate|default:0 }}%"></div></div>
-          <p class="text-[9px] text-[#8A94A6] mt-3">{{ bids_won|default:0 }} wins from {{ bids_answered|default:0 }} resolved bids. Active bids are excluded.</p>
-          <p class="text-[9px] text-[#8A94A6] mt-1">Average response time <b class="font-semibold text-[#111827]">{{ avg_bid_response|default:"—" }}</b></p>
+          <div class="flex justify-between text-[17px] font-semibold"><span class="text-[#0F172A]">Resolved Bid Win Rate</span><b class="font-bold text-[#0F172A]">{{ win_rate|default:0 }}%</b></div>
+          <div class="h-2 mt-2.5 rounded-full bg-[#EEF1F6] overflow-hidden"><div class="h-full bg-[#1F9D6B] rounded-full" style="width: {{ win_rate|default:0 }}%"></div></div>
+          <p class="text-[15px] font-medium text-slate-500 mt-3">{{ bids_won|default:0 }} wins from {{ bids_answered|default:0 }} resolved bids. Active bids are excluded.</p>
+          <p class="text-[15px] font-medium text-slate-500 mt-1">Average response time <b class="font-bold text-[#0F172A]">{{ avg_bid_response|default:"—" }}</b></p>
         </div>
 
-        <div class="mt-auto pt-4 border-t border-[#EEF1F6] flex justify-between text-[9px] text-[#8A94A6]">
-          <span>Previous 7 days</span><span class="text-[#111827]">{{ week_trend|default:"—" }}</span>
+        <div class="mt-auto pt-4 border-t border-[#EEF1F6] flex justify-between text-[16px] font-medium text-slate-500">
+          <span>Previous 7 days</span><span class="text-[#0F172A] font-semibold">{{ week_trend|default:"—" }}</span>
         </div>
       </div>
     </div>
 
     <!-- ===== Reports Due Today ===== -->
-    <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5">
-      <div class="flex justify-between items-start">
+    <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5">
+      <div class="flex justify-between items-start gap-3">
         <div>
-          <h2 class="text-[15px] font-medium text-[#111827] leading-tight">Reports Due Today</h2>
-          <p class="text-[11px] font-normal text-[#8A94A6] mt-2">{{ reports_due|length }} reports from current and earlier orders</p>
+          <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Reports Due Today</h2>
+          <p class="text-[16px] font-medium text-slate-500 mt-1.5">{{ reports_due|length }} reports from current and earlier orders</p>
         </div>
-        <a href="#" class="text-[11px] font-normal text-[#2F6FED]">View All Lab Reports →</a>
+        <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View All Lab Reports →</a>
       </div>
 
       <div class="hs-pills flex flex-wrap justify-start gap-2 mt-5" data-row=".report-row" data-empty="#report-empty">
-        <span data-filter="all" class="hs-pill px-3 py-1.5 rounded-full cursor-pointer select-none text-[11px] bg-[#EAF0FB] text-[#2F6FED] font-medium">All reports (<span class="tab-count">0</span>)</span>
-        <span data-filter="processing" class="hs-pill px-3 py-1.5 rounded-full cursor-pointer select-none text-[11px] bg-[#F1F4F9] text-[#8A94A6] font-normal">Processing (<span class="tab-count">0</span>)</span>
-        <span data-filter="awaiting" class="hs-pill px-3 py-1.5 rounded-full cursor-pointer select-none text-[11px] bg-[#F1F4F9] text-[#8A94A6] font-normal">Awaiting review (<span class="tab-count">0</span>)</span>
-        <span data-filter="ready" class="hs-pill px-3 py-1.5 rounded-full cursor-pointer select-none text-[11px] bg-[#F1F4F9] text-[#8A94A6] font-normal">Ready to share (<span class="tab-count">0</span>)</span>
+        <span data-filter="all" class="hs-pill px-4 py-2 rounded-full cursor-pointer select-none text-[15px] bg-[#EAF0FB] text-[#1A8CF5] font-semibold">All reports (<span class="tab-count">0</span>)</span>
+        <span data-filter="processing" class="hs-pill px-4 py-2 rounded-full cursor-pointer select-none text-[15px] bg-[#F1F4F9] text-slate-500 font-medium">Processing (<span class="tab-count">0</span>)</span>
+        <span data-filter="awaiting" class="hs-pill px-4 py-2 rounded-full cursor-pointer select-none text-[15px] bg-[#F1F4F9] text-slate-500 font-medium">Awaiting review (<span class="tab-count">0</span>)</span>
+        <span data-filter="ready" class="hs-pill px-4 py-2 rounded-full cursor-pointer select-none text-[15px] bg-[#F1F4F9] text-slate-500 font-medium">Ready to share (<span class="tab-count">0</span>)</span>
       </div>
 
       <div class="overflow-x-auto mt-5">
-        <table class="w-full min-w-[680px] text-[11px] text-[#111827]">
+        <table class="w-full min-w-[820px] border-collapse text-[16px] text-[#0F172A]">
           <thead>
-            <tr class="bg-[#F8F9FD] text-[10px] uppercase tracking-wide text-[#8A94A6] text-left">
-              <th class="px-4 py-3.5 font-normal rounded-l-lg">Order ID</th>
-              <th class="px-4 py-3.5 font-normal">Patient</th>
-              <th class="px-4 py-3.5 font-normal">Test / Package</th>
-              <th class="px-4 py-3.5 font-normal">Due By</th>
-              <th class="px-4 py-3.5 font-normal">Status</th>
-              <th class="px-4 py-3.5 font-normal rounded-r-lg">Action</th>
+            <tr class="bg-[#F6F8FC] text-[15px] font-bold uppercase tracking-wide text-slate-500 text-left">
+              <th class="px-4 py-3.5 rounded-l-lg">Order ID</th>
+              <th class="px-4 py-3.5">Patient</th>
+              <th class="px-4 py-3.5">Test / Package</th>
+              <th class="px-4 py-3.5">Due By</th>
+              <th class="px-4 py-3.5">Status</th>
+              <th class="px-4 py-3.5 rounded-r-lg">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#EEF1F6]">
             {% for r in reports_due %}
             <tr class="report-row" data-status="{{ r.status|lower }}">
-              <td class="px-4 py-5 text-[10px] text-[#8A94A6]">{{ r.order_id }}</td>
-              <td class="px-4 py-5">{{ r.patient_name }}</td>
-              <td class="px-4 py-5">{{ r.test_name }}</td>
-              <td class="px-4 py-5">{{ r.due_by }}</td>
-              <td class="px-4 py-5"><span class="inline-block px-2.5 py-1 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[10px] leading-none">{{ r.status }}</span></td>
-              <td class="px-4 py-5"><a href="{{ r.url|default:'#' }}" class="text-[#2F6FED]">{% if r.status == "Awaiting review" %}Upload Report{% else %}View Order{% endif %}</a></td>
+              <td class="px-4 py-4 text-[15px] font-medium text-slate-500">{{ r.order_id }}</td>
+              <td class="px-4 py-4 font-medium">{{ r.patient_name }}</td>
+              <td class="px-4 py-4 font-medium">{{ r.test_name }}</td>
+              <td class="px-4 py-4 font-medium">{{ r.due_by }}</td>
+              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[15px] font-semibold leading-none">{{ r.status }}</span></td>
+              <td class="px-4 py-4"><a href="{{ r.url|default:'#' }}" class="text-[16px] font-semibold text-[#1A8CF5]">{% if r.status == "Awaiting review" %}Upload Report{% else %}View Order{% endif %}</a></td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="px-4 py-8 text-center text-[#8A94A6]">No reports due today</td></tr>
+            <tr><td colspan="6" class="px-4 py-8 text-center text-[16px] font-medium text-slate-500">No reports due today</td></tr>
             {% endfor %}
-            <tr id="report-empty" class="hidden"><td colspan="6" class="px-4 py-8 text-center text-[#8A94A6]">No reports in this status</td></tr>
+            <tr id="report-empty" class="hidden"><td colspan="6" class="px-4 py-8 text-center text-[16px] font-medium text-slate-500">No reports in this status</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <!-- ===== New Test Requests ===== -->
-    <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5">
-      <div class="flex justify-between items-start">
+    <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5">
+      <div class="flex justify-between items-start gap-3">
         <div>
-          <h2 class="text-[15px] font-medium text-[#111827] leading-tight">New Test Requests</h2>
-          <p class="text-[11px] font-normal text-[#8A94A6] mt-2">Nearby customers looking for diagnostic services</p>
+          <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">New Test Requests</h2>
+          <p class="text-[16px] font-medium text-slate-500 mt-1.5">Nearby customers looking for diagnostic services</p>
         </div>
-        <a href="{% url 'appointment' %}" class="text-[11px] font-normal text-[#2F6FED]">View All Offers &amp; Bids →</a>
+        <a href="{% url 'appointment' %}" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View All Offers &amp; Bids →</a>
       </div>
 
-      <div class="hs-tabs flex justify-start gap-5 mt-6 border-b border-[#E5ECF4] flex-wrap" data-row=".req-row" data-empty="#req-empty">
-        <span data-filter="all" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-medium border-b-2 border-[#2F6FED] text-[#2F6FED]">All <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-        <span data-filter="new" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">New <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-        <span data-filter="draft" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Draft <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
-        <span data-filter="bid" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[11px] font-normal border-b-2 border-transparent text-[#8A94A6]">Bid Submitted <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[9px] font-normal">0</span></span>
+      <div class="hs-tabs flex justify-start gap-6 mt-5 border-b border-[#E5ECF4] flex-wrap" data-row=".req-row" data-empty="#req-empty">
+        <span data-filter="all" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-semibold border-b-2 border-[#1A8CF5] text-[#1A8CF5]">All <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+        <span data-filter="new" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">New <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+        <span data-filter="draft" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Draft <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
+        <span data-filter="bid" class="hs-tab pb-2.5 -mb-px whitespace-nowrap cursor-pointer select-none text-[17px] font-medium border-b-2 border-transparent text-slate-500">Bid Submitted <span class="tab-count ml-1 px-1.5 py-px rounded bg-[#EAF0FB] text-[#5B6B84] text-[15px] font-medium">0</span></span>
       </div>
 
       <!-- Search + filters -->
       <div class="flex flex-wrap items-center gap-3 mt-5">
-        <div class="relative flex-1 min-w-[220px]">
-          <span class="material-symbols-outlined !text-base text-[#8A94A6] absolute left-3 top-1/2 -translate-y-1/2">search</span>
+        <label class="relative flex items-center gap-2 h-12 px-3.5 border border-gray-200 rounded-[10px] bg-white flex-1 min-w-[240px]">
+          <span class="material-symbols-outlined !text-[24px] text-slate-400">search</span>
           <input id="req-search" type="text" placeholder="Search request ID, customer or test"
-                 class="w-full h-10 pl-9 pr-3 rounded-lg border border-[#E5ECF4] bg-white text-[11px] text-[#111827] placeholder:text-[#8A94A6] outline-none focus:border-[#2F6FED]">
-        </div>
-        <select id="req-visit" class="h-10 px-3 rounded-lg border border-[#E5ECF4] bg-white text-[11px] text-[#4B5563] outline-none">
+                 class="w-full border-0 outline-none text-[18px] bg-transparent placeholder:text-slate-400">
+        </label>
+        <select id="req-visit" class="h-12 px-3 rounded-[10px] border border-gray-200 bg-white text-[18px] text-gray-700 outline-none">
           <option value="">All visit types</option>
           <option value="home collection">Home Collection</option>
           <option value="lab visit">Lab Visit</option>
           <option value="lab walk-in">Lab Walk-in</option>
         </select>
-        <select id="req-test" class="h-10 px-3 rounded-lg border border-[#E5ECF4] bg-white text-[11px] text-[#4B5563] outline-none">
+        <select id="req-test" class="h-12 px-3 rounded-[10px] border border-gray-200 bg-white text-[18px] text-gray-700 outline-none">
           <option value="">All tests</option>
         </select>
-        <button type="button" id="req-reset" class="text-[11px] text-[#2F6FED]">Reset filters</button>
+        <button type="button" id="req-reset" class="text-[17px] font-semibold text-slate-500 px-1 cursor-pointer">Reset filters</button>
       </div>
 
       <div class="overflow-x-auto mt-4">
-        <table class="w-full min-w-[860px] text-[11px] text-[#111827]">
+        <table class="w-full min-w-[1100px] border-collapse text-[16px] text-[#0F172A]">
           <thead>
-            <tr class="bg-[#F8F9FD] text-[10px] uppercase tracking-wide text-[#8A94A6] text-left">
-              <th class="px-4 py-3.5 font-normal rounded-l-lg">Request / Customer</th>
-              <th class="px-4 py-3.5 font-normal">Test / Package</th>
-              <th class="px-4 py-3.5 font-normal">Visit Type</th>
-              <th class="px-4 py-3.5 font-normal">Preferred Slot</th>
-              <th class="px-4 py-3.5 font-normal">Budget</th>
-              <th class="px-4 py-3.5 font-normal">Time Left</th>
-              <th class="px-4 py-3.5 font-normal">Bid Status</th>
-              <th class="px-4 py-3.5 font-normal rounded-r-lg">Action</th>
+            <tr class="bg-[#F6F8FC] text-[15px] font-bold uppercase tracking-wide text-slate-500 text-left">
+              <th class="px-4 py-3.5 rounded-l-lg">Request / Customer</th>
+              <th class="px-4 py-3.5">Test / Package</th>
+              <th class="px-4 py-3.5">Visit Type</th>
+              <th class="px-4 py-3.5">Preferred Slot</th>
+              <th class="px-4 py-3.5">Budget</th>
+              <th class="px-4 py-3.5">Time Left</th>
+              <th class="px-4 py-3.5">Bid Status</th>
+              <th class="px-4 py-3.5 rounded-r-lg">Action</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#EEF1F6]">
@@ -406,110 +368,110 @@
                 data-search="req-{{ appointment.id }} {{ appointment.user.userprofile.first_name|lower }} {{ appointment.user.userprofile.last_name|lower }} {{ appointment.test_type.name|lower }}"
                 data-visit="{{ appointment.service_type|lower }}" data-test="{{ appointment.test_type.name }}">
               <td class="px-4 py-4">
-                <span class="appointment-detail-btn block text-[10px] text-[#2F6FED] cursor-pointer" data-id="{{ appointment.id }}">REQ-{{ appointment.id }}</span>
+                <span class="appointment-detail-btn block text-[15px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="{{ appointment.id }}">REQ-{{ appointment.id }}</span>
                 <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-5 h-5 rounded-full flex items-center justify-center text-white text-[8px] font-semibold {% cycle 'bg-[#2F6FED]' 'bg-[#E8932F]' 'bg-[#8B3FE0]' 'bg-[#13857F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</span>
-                  <span>{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
+                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[15px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#E8932F]' 'bg-[#8B3FE0]' 'bg-[#13857F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</span>
+                  <span class="font-medium">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
                 </span>
               </td>
-              <td class="px-4 py-4">{{ appointment.test_type.name }}</td>
-              <td class="px-4 py-4">{{ appointment.service_type|default:"Lab Visit" }}</td>
+              <td class="px-4 py-4 font-medium">{{ appointment.test_type.name }}</td>
+              <td class="px-4 py-4 font-medium">{{ appointment.service_type|default:"Lab Visit" }}</td>
               <td class="px-4 py-4">
-                <span class="block">{{ appointment.preferred_date_time|date:"d/m/Y" }}</span>
-                <span class="block text-[9px] text-[#8A94A6] mt-0.5">{{ appointment.preferred_date_time|date:"h:i A" }}</span>
+                <span class="block font-medium">{{ appointment.preferred_date_time|date:"d/m/Y" }}</span>
+                <span class="block text-[15px] font-medium text-slate-500 mt-0.5">{{ appointment.preferred_date_time|date:"h:i A" }}</span>
               </td>
-              <td class="px-4 py-4 font-semibold text-[#2F6FED]">{% if appointment.budget %}&#8377;{{ appointment.budget }}{% else %}—{% endif %}</td>
-              <td class="px-4 py-4 text-[#1F9D6B]">{{ appointment.time_left|default:"—" }}</td>
-              <td class="px-4 py-4"><span class="inline-block px-2 py-1 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[9px] leading-none">{% if appointment.status == "Pending" %}New{% else %}{{ appointment.status|default:"New" }}{% endif %}</span></td>
+              <td class="px-4 py-4 font-bold text-[#1A8CF5]">{% if appointment.budget %}&#8377;{{ appointment.budget }}{% else %}—{% endif %}</td>
+              <td class="px-4 py-4 font-semibold {% if appointment.time_left_minutes and appointment.time_left_minutes <= 15 %}text-[#D6455D]{% else %}text-[#1F9D6B]{% endif %}">{{ appointment.time_left|default:"—" }}</td>
+              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[15px] font-semibold leading-none">{% if appointment.status == "Pending" %}New{% else %}{{ appointment.status|default:"New" }}{% endif %}</span></td>
               <td class="px-4 py-4">
                 {% if appointment.status == "Pending" %}
-                <button type="button" class="accept-button px-3.5 py-2 rounded-md bg-[#2F63D6] text-white text-[10px] font-normal leading-none whitespace-nowrap" data-id="{{ appointment.id }}">Submit Bid</button>
+                <button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[17px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="{{ appointment.id }}">Submit Bid</button>
                 {% else %}
-                <button type="button" class="appointment-detail-btn flex items-center" data-id="{{ appointment.id }}" aria-label="View details"><span class="material-symbols-outlined !text-[18px] text-[#2F6FED]">visibility</span></button>
+                <button type="button" class="appointment-detail-btn flex items-center" data-id="{{ appointment.id }}" aria-label="View details"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span></button>
                 {% endif %}
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="8" class="px-4 py-10 text-center text-[#8A94A6]">No Appointment Requests Found</td></tr>
+            <tr><td colspan="8" class="px-4 py-10 text-center text-[16px] font-medium text-slate-500">No Appointment Requests Found</td></tr>
             {% endfor %}
-            <tr id="req-empty" class="hidden"><td colspan="8" class="px-4 py-10 text-center text-[#8A94A6]">No requests match</td></tr>
+            <tr id="req-empty" class="hidden"><td colspan="8" class="px-4 py-10 text-center text-[16px] font-medium text-slate-500">No requests match</td></tr>
           </tbody>
         </table>
       </div>
 
-      <div class="flex justify-between items-center mt-4 text-[11px] font-normal">
-        <span class="text-[#8A94A6]">Showing {{ appointment_requests|length }} requests</span>
-        <a href="{% url 'appointment' %}" class="text-[#2F6FED]">View all requests →</a>
+      <div class="flex justify-between items-center mt-4">
+        <span class="text-[16px] font-medium text-slate-500">Showing {{ appointment_requests|length }} requests</span>
+        <a href="{% url 'appointment' %}" class="text-[17px] font-semibold text-[#1A8CF5]">View all requests →</a>
       </div>
     </div>
 
     <!-- ===== Readiness + Insights ===== -->
-    <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] gap-4">
+    <div class="lh-split">
 
       <!-- Test & Collection Readiness -->
-      <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5 flex flex-col">
-        <div class="flex justify-between items-start">
+      <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5 flex flex-col">
+        <div class="flex justify-between items-start gap-3">
           <div>
-            <h2 class="text-[15px] font-medium text-[#111827] leading-tight">Test &amp; Collection Readiness</h2>
-            <p class="text-[11px] font-normal text-[#8A94A6] mt-2">Operational availability · {{ lab_profile.city|default:"Your" }} branch</p>
+            <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Test &amp; Collection Readiness</h2>
+            <p class="text-[16px] font-medium text-slate-500 mt-1.5">Operational availability · {{ lab_profile.city|default:"Your" }} branch</p>
           </div>
-          <a href="#" class="text-[11px] font-normal text-[#2F6FED]">Manage →</a>
+          <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">Manage →</a>
         </div>
 
-        <div class="grid grid-cols-4 gap-4 mt-6">
-          <div><p class="text-[10px] text-[#8A94A6]">Published tests</p><p class="text-2xl font-semibold text-[#111827] mt-1">{{ total_tests|default:0 }}</p></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Accepting</p><p class="text-2xl font-semibold text-[#1F9D6B] mt-1">{{ accepting_tests|default:0 }}</p></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Unavailable</p><p class="text-2xl font-semibold text-[#E8932F] mt-1">{{ unavailable_tests|default:0 }}</p></div>
-          <div><p class="text-[10px] text-[#8A94A6]">Coverage</p><p class="text-2xl font-semibold text-[#111827] mt-1">{{ coverage_km|default:"—" }}{% if coverage_km %} km{% endif %}</p></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
+          <div><p class="text-[16px] font-medium text-slate-500">Published tests</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-1">{{ total_tests|default:0 }}</p></div>
+          <div><p class="text-[16px] font-medium text-slate-500">Accepting</p><p class="text-[32px] font-extrabold text-[#1F9D6B] leading-tight mt-1">{{ accepting_tests|default:0 }}</p></div>
+          <div><p class="text-[16px] font-medium text-slate-500">Unavailable</p><p class="text-[32px] font-extrabold text-[#E8932F] leading-tight mt-1">{{ unavailable_tests|default:0 }}</p></div>
+          <div><p class="text-[16px] font-medium text-slate-500">Coverage</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-1">{{ coverage_km|default:"—" }}{% if coverage_km %} km{% endif %}</p></div>
         </div>
 
-        <div class="mt-5 pt-4 border-t border-[#EEF1F6] flex flex-col gap-4 text-[11px]">
-          <div class="flex justify-between items-center">
-            <span class="flex items-center gap-2 text-[#8A94A6]"><span class="material-symbols-outlined !text-base text-[#2F6FED]">local_shipping</span>Home collection</span>
-            <span class="font-semibold text-[#111827]">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</span>
+        <div class="mt-5 pt-4 border-t border-[#EEF1F6] flex flex-col gap-3 text-[16px]">
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-2 font-medium text-slate-500"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">local_shipping</span>Home collection</span>
+            <span class="font-bold text-[#0F172A]">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</span>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="flex items-center gap-2 text-[#8A94A6]"><span class="material-symbols-outlined !text-base text-[#2F6FED]">person</span>Collectors available</span>
-            <span class="font-semibold text-[#111827]">{{ available_collectors|default:0 }} of {{ total_technicians|default:0 }}</span>
+          <div class="flex justify-between items-center gap-3">
+            <span class="flex items-center gap-2 font-medium text-slate-500"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">person</span>Collectors available</span>
+            <span class="font-bold text-[#0F172A]">{{ available_collectors|default:0 }} of {{ total_technicians|default:0 }}</span>
           </div>
         </div>
 
         <div class="mt-5">
-          <a href="#" class="inline-block px-3.5 py-2 rounded-lg border border-[#E5ECF4] text-[11px] font-medium text-[#111827] hover:bg-[#F8F9FD] transition">Manage Tests &amp; Packages</a>
+          <a href="#" class="inline-flex h-12 items-center px-5 rounded-[10px] border border-gray-200 text-[17px] font-semibold text-[#0F172A] hover:bg-[#F8F9FD] transition">Manage Tests &amp; Packages</a>
         </div>
       </div>
 
       <!-- Lab Insights -->
-      <div class="bg-white border border-[#E5ECF4] rounded-2xl px-6 pt-6 pb-5 flex flex-col">
-        <div class="flex justify-between items-start">
-          <h2 class="text-[15px] font-medium text-[#111827] leading-tight">Lab Insights</h2>
-          <a href="#" class="text-[11px] font-normal text-[#2F6FED]">View Analytics →</a>
+      <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5 flex flex-col">
+        <div class="flex justify-between items-start gap-3">
+          <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Lab Insights</h2>
+          <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View Analytics →</a>
         </div>
 
-        <div class="mt-6 flex flex-col gap-5">
+        <div class="mt-5 flex flex-col gap-5">
           <div class="flex gap-3">
-            <span class="material-symbols-outlined !text-base text-[#1F9D6B]">check</span>
-            <div><p class="text-[10px] text-[#8A94A6]">Most requested test this week</p><p class="text-[11px] font-semibold text-[#111827] mt-1">{{ most_requested_test|default:"—" }}</p></div>
+            <span class="material-symbols-outlined !text-[22px] text-[#1F9D6B]">check</span>
+            <div><p class="text-[16px] font-medium text-slate-500">Most requested test this week</p><p class="text-[17px] font-bold text-[#0F172A] mt-0.5">{{ most_requested_test|default:"—" }}</p></div>
           </div>
           <div class="flex gap-3">
-            <span class="material-symbols-outlined !text-base text-[#1F9D6B]">schedule</span>
-            <div><p class="text-[10px] text-[#8A94A6]">Preferred collection window</p><p class="text-[11px] font-semibold text-[#111827] mt-1">{{ collection_window|default:"7:00 AM–10:00 AM" }}</p></div>
+            <span class="material-symbols-outlined !text-[22px] text-[#1F9D6B]">schedule</span>
+            <div><p class="text-[16px] font-medium text-slate-500">Preferred collection window</p><p class="text-[17px] font-bold text-[#0F172A] mt-0.5">{{ collection_window|default:"7:00 AM–10:00 AM" }}</p></div>
           </div>
           <div class="flex gap-3">
-            <span class="material-symbols-outlined !text-base text-[#1F9D6B]">ssid_chart</span>
-            <div><p class="text-[10px] text-[#8A94A6]">Resolved bid win rate</p><p class="text-[11px] font-semibold text-[#111827] mt-1">{{ win_rate|default:0 }}% · {{ bids_won|default:0 }} of {{ bids_answered|default:0 }} bids</p></div>
+            <span class="material-symbols-outlined !text-[22px] text-[#1F9D6B]">ssid_chart</span>
+            <div><p class="text-[16px] font-medium text-slate-500">Resolved bid win rate</p><p class="text-[17px] font-bold text-[#0F172A] mt-0.5">{{ win_rate|default:0 }}% · {{ bids_won|default:0 }} of {{ bids_answered|default:0 }} bids</p></div>
           </div>
         </div>
 
-        <p class="mt-auto pt-4 border-t border-[#EEF1F6] text-[10px] text-[#8A94A6]">Updated {% now "d M Y" %}</p>
+        <p class="mt-auto pt-4 border-t border-[#EEF1F6] text-[15px] font-medium text-slate-500">Updated {% now "d M Y" %}</p>
       </div>
     </div>
 
     <!-- ===== Appointment Request Detail Popup (unchanged hooks) ===== -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center bg-semi-transparent-black appointmentRequestDetail hidden">
+    <div class="lh-popup fixed inset-0 z-50 flex items-center justify-center bg-semi-transparent-black appointmentRequestDetail hidden">
       <div class="bg-white h-[500px] md:h-[650px] lg:h-[720px] mx-2 md:mx-0 overflow-y-auto no-scrollbar p-4 rounded-lg">
         <div class="flex items-center justify-between">
-          <p class="font-semibold text-sm">Appointment Details</p>
+          <p class="font-bold text-[24px] text-[#0F172A]">Appointment Details</p>
           <div class="flex items-center gap-4">
             <button type="button" class="cursor-pointer lab-appointment-share"><span class="material-symbols-outlined !text-xl">share</span></button>
             <button class="close-popup cursor-pointer" data-popup="appointmentRequestDetail"><span class="material-symbols-outlined !text-2xl">close</span></button>
@@ -523,27 +485,27 @@
             <p id="popup-name"></p>
           </div>
           <div class="flex flex-col gap-4 w-[180px]">
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">female</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Gender</p><p id="popup-gender"></p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">hourglass</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Age</p><p id="popup-age"></p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/visit-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Visit Type</p><p id="popup-service"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">female</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Gender</p><p id="popup-gender"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">hourglass</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Age</p><p id="popup-age"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/visit-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Visit Type</p><p id="popup-service"></p></div></div>
           </div>
           <div class="grid grid-cols-3 gap-4">
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">call</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Phone no.</p><p id="popup-phone"></p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">calendar_today</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Appointment date</p><p id="popup-date"></p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/address-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Address</p><p id="popup-address"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">call</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Phone no.</p><p id="popup-phone"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">calendar_today</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Appointment date</p><p id="popup-date"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/address-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Address</p><p id="popup-address"></p></div></div>
           </div>
         </div>
         <hr class="mt-4 text-blue-haze">
 
         <div class="pt-4">
-          <p class="font-semibold text-sm">Medical Information</p>
+          <p class="font-bold text-[20px] text-[#0F172A]">Medical Information</p>
           <div class="pt-4 flex gap-4">
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray whitespace-nowrap">Medical Requirement</p><p class="text-sm">RT-PCR</p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">details</span></div><div class="flex flex-col gap-2"><p class="text-xs text-spanish-gray">Details</p><p class="text-sm">Experiencing mild fever, sore throat, and body ache — requesting RT-PCR to rule out viral infection.</p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray whitespace-nowrap">Medical Requirement</p><p class="text-[17px]">RT-PCR</p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">details</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Details</p><p class="text-[17px]">Experiencing mild fever, sore throat, and body ache — requesting RT-PCR to rule out viral infection.</p></div></div>
           </div>
         </div>
         <div class="my-6 flex items-center justify-between">
-          <p class="text-sm">Attachment</p>
+          <p class="text-[17px]">Attachment</p>
           <div class="flex items-center gap-2 text-dodger-blue"><p>image.pdf</p><span class="material-symbols-outlined cursor-pointer view-attachment">visibility</span></div>
         </div>
 
@@ -557,11 +519,11 @@
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div><div class="w-[138px] h-0.5 bg-blue-haze"></div>
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div>
             </div>
-            <div class="flex items-center justify-between mx-10 text-sm">
+            <div class="flex items-center justify-between mx-10 text-[17px]">
               <p class="pl-6">Enquiry</p><p class="pl-2 text-spanish-gray">Appointment</p><p class="text-spanish-gray">Completed</p><p class="text-spanish-gray">Cancel/Expired</p>
             </div>
           </div>
-          <div class="pt-4 flex flex-col gap-2 text-sm">
+          <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Budget</p></div>
             <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-dodger-blue">&#8377;500</p></div>
           </div>
@@ -579,19 +541,19 @@
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div><div class="w-[138px] h-0.5 bg-blue-haze"></div>
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div>
             </div>
-            <div class="flex items-center justify-between mx-10 text-sm">
+            <div class="flex items-center justify-between mx-10 text-[17px]">
               <p class="pl-6">Enquiry</p><p class="pl-2">Appointment</p><p class="text-spanish-gray">Completed</p><p class="text-spanish-gray">Cancel/Expired</p>
             </div>
           </div>
-          <div class="pt-4 flex flex-col gap-2 text-sm">
+          <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>6 km</p></div>
             <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p>20 mins away</p></div>
           </div>
-          <div class="pt-4 flex justify-between items-center text-sm">
+          <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>No Show</p><input type="checkbox" class="w-4 h-4 border-2"></div>
             <p class="text-spanish-gray">Patient didn’t show up</p>
           </div>
-          <div class="pt-4 flex justify-between items-center text-sm">
+          <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>Home Visit</p><p class="text-dodger-blue">&#8377;500</p></div>
             <div class="border border-dodger-blue bg-pale-azure px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer"><p>Proforma Bill</p><span class="material-symbols-outlined !text-lg">visibility</span></div>
           </div>
@@ -603,7 +565,7 @@
             <div class="bg-white w-[452px] h-[213px] p-5 rounded-[10px] flex flex-col gap-4 relative items-center">
               <button class="close-popup absolute right-4 top-8 cursor-pointer" data-popup="cancelAppointmentPopup"><span class="material-symbols-outlined">close</span></button>
               <div class="w-15 h-15 rounded-full bg-rosewater p-3 flex items-center justify-center"><img src="/static/images/appointment.svg" alt=""></div>
-              <p class="text-base">Are you sure you want to cancel this appointment ?</p>
+              <p class="text-[17px]">Are you sure you want to cancel this appointment ?</p>
               <div class="bg-rosewater text-error w-[198px] h-12 rounded-md p-2.5 cursor-pointer cancelAppointmentBtn flex items-center justify-center font-semibold">Cancel Appointment</div>
             </div>
           </div>
@@ -618,19 +580,19 @@
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div><div class="w-[138px] h-0.5 bg-blue-haze"></div>
               <div class="w-2 h-2 bg-blue-haze rounded-full"></div>
             </div>
-            <div class="flex items-center justify-between mx-10 text-sm">
+            <div class="flex items-center justify-between mx-10 text-[17px]">
               <p class="pl-6">Enquiry</p><p class="pl-2">Appointment</p><p class="text-spanish-gray">Completed</p><p class="text-spanish-gray">Cancel/Expired</p>
             </div>
           </div>
-          <div class="pt-4 flex flex-col gap-2 text-sm">
+          <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>6 km</p></div>
             <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p>20 mins away</p></div>
           </div>
-          <div class="pt-4 flex justify-between items-center text-sm">
+          <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>No Show</p><input type="checkbox" class="w-4 h-4 border-2" checked></div>
             <p class="text-strong-red">Patient didn’t show up</p>
           </div>
-          <div class="pt-4 flex justify-between items-center text-sm">
+          <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>Home Visit</p><p class="text-dodger-blue">&#8377;500</p></div>
             <div class="border border-dodger-blue bg-pale-azure px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer"><p>Proforma Bill</p><span class="material-symbols-outlined !text-lg">visibility</span></div>
           </div>
@@ -648,9 +610,9 @@
               <div class="w-2 h-2 bg-dodger-blue rounded-full"></div><div class="w-[192px] h-0.5 bg-dodger-blue"></div>
               <div class="w-2 h-2 bg-dodger-blue rounded-full"></div>
             </div>
-            <div class="flex items-center justify-between mx-20 text-sm"><p>Enquiry</p><p>Appointment</p><p>No Show</p></div>
+            <div class="flex items-center justify-between mx-20 text-[17px]"><p>Enquiry</p><p>Appointment</p><p>No Show</p></div>
           </div>
-          <div class="pt-4 flex flex-col gap-2 text-sm">
+          <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Missing Reason</p></div>
             <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-strong-red">Patient didn’t show up</p></div>
           </div>
@@ -664,9 +626,9 @@
               <div class="w-2 h-2 bg-dodger-blue rounded-full"></div><div class="w-[192px] h-0.5 bg-dodger-blue"></div>
               <div class="w-2 h-2 bg-dodger-blue rounded-full"></div>
             </div>
-            <div class="flex items-center justify-between mx-20 text-sm"><p>Enquiry</p><p>Appointment</p><p>Cancelled</p></div>
+            <div class="flex items-center justify-between mx-20 text-[17px]"><p>Enquiry</p><p>Appointment</p><p>Cancelled</p></div>
           </div>
-          <div class="pt-4 flex flex-col gap-2 text-sm">
+          <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Cancelled by</p></div>
             <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-strong-red">Technician</p></div>
           </div>
@@ -677,7 +639,7 @@
       <div class="attachmentPopup hidden fixed inset-0 flex items-center justify-center bg-semi-transparent-black">
         <div class="bg-white p-5 rounded-[10px] w-[600px] h-[699px]">
           <div class="flex items-center justify-between">
-            <p class="text-sm">Attachment</p>
+            <p class="text-[17px]">Attachment</p>
             <span class="material-symbols-outlined cursor-pointer close-attachment">close</span>
           </div>
           <img src="/static/images/attachment.png" alt="attachment" class="w-full h-full">
@@ -685,7 +647,10 @@
       </div>
     </div>
 
+
   </div>
+</div>
+
 </div>
 {% endblock %}
 
