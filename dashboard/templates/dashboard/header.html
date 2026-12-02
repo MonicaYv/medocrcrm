@@ -91,11 +91,11 @@
             </div>
           </div>
       <!-- Icons -->
-      <a href="{% url 'map_view' %}" class="relative">
-        <img src="{% static 'images/map.svg' %}" alt="map" class="cursor-pointer has-tooltip" />
+      <a href="#">
+        <img src="{% static 'images/wallet-icon.webp' %}" alt="map" class="w-10 h-10 object-contain cursor-pointer has-tooltip" />
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
-          Map
+         Wallet
         </div>
       </a>
       {% if user.user_type == 'advertiser' or user.user_type == 'ngo' or user.user_type == 'client' %}
@@ -108,11 +108,11 @@
       </a>
       {% endif %}
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
-      <a href="{% url 'advance' %}" class="relative">
-        <img src="{% static 'images/walleticon.svg' %}" alt="star" class="cursor-pointer has-tooltip" />
+      <a href="#" class="relative">
+        <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" />
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
-          Wallet
+          Messages
         </div>
       </a>
       {% endif %}
@@ -126,7 +126,7 @@
       </a>
       {% endif %}
       <div class="relative">
-        <img src="{% static 'images/bell.svg' %}" alt="bell" class="cursor-pointer has-tooltip" id="bell-icon" />
+        <img src="{% static 'images/notification-icon.webp' %}" alt="bell" class="w-10 h-10 object-contain cursor-pointer has-tooltip" id="bell-icon" />
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
           Notifications

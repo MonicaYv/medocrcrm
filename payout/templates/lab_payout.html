@@ -1,2 +1,298 @@
 {% extends "dashboard/layout.html" %}
 {% block title %}Earnings{% endblock %}
+
+{% block content %}
+<div id="earningsPage" class="px-4 py-5 md:px-6 text-slate-800">
+
+  <!-- Breadcrumb + header -->
+  <nav class="text-[14px] text-ashy-blue mb-3">Home / Earnings &amp; Payouts</nav>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="flex items-center gap-2 text-[26px] font-regular text-dark-inky-blue">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-shazam-blue">
+          <rect x="3" y="6" width="18" height="14" rx="2" /><path d="M3 10h18M7 6V4h8v2" />
+        </svg>
+        Earnings
+      </h1>
+      <p class="text-[14px] text-ashy-blue mt-1">Review your lab earnings, customer payments, refunds, and payment-provider settlements.</p>
+      <p class="text-[12px] text-ashy-blue mt-0.5">Sunrise Diagnostics</p>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <!-- Period -->
+      <div class="relative">
+        <button id="erPeriodBtn" type="button" class="flex items-center gap-2 text-[13px] font-medium px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 cursor-pointer hover:bg-slate-50">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
+          <span id="erPeriodLabel">This Month · 1–29 Sep 2026</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="erPeriodMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 min-w-[220px] bg-white border border-slate-200 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">
+          <button type="button" data-period="This Month" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">This Month</button>
+          <button type="button" data-period="Last 30 Days" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Last 30 Days</button>
+          <button type="button" data-period="Last 90 Days" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Last 90 Days</button>
+          <button type="button" data-period="This Financial Year" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">This Financial Year</button>
+        </div>
+      </div>
+
+      <!-- Export statement -->
+      <div class="relative">
+        <button id="erExportBtn" type="button" class="flex items-center gap-2 text-[13px] font-medium px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-800 cursor-pointer hover:bg-slate-50">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>
+          Export Statement
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div id="erExportMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 min-w-[200px] bg-white border border-slate-200 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">
+          <button type="button" data-export="csv" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Download CSV</button>
+          <button type="button" data-export="pdf" class="block w-full text-left text-[13px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue">Download PDF Statement</button>
+        </div>
+      </div>
+
+      <!-- Refresh -->
+      <button id="erRefresh" type="button" title="Refresh" class="w-10 h-10 rounded-lg border border-slate-200 bg-white text-slate-700 flex items-center justify-center cursor-pointer hover:bg-slate-50">
+        <svg id="erRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 01-15.5 6.2M3 12a9 9 0 0115.5-6.2M18 3v4h-4M6 21v-4h4" /></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Notice -->
+  <div class="flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 text-slate-700 text-[13px] px-4 py-2.5 mt-4">
+    <svg class="text-shazam-blue shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v5h1" /></svg>
+    <span>Gross service revenue and available payout balance are different figures. <a href="#" class="text-shazam-blue font-semibold">View Reports</a></span>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 md:gap-4 mt-4">
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex justify-between items-start gap-2">
+        <svg class="text-shazam-blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8" /></svg>
+        <span class="text-[12px] font-semibold text-shazam-blue whitespace-nowrap">Gross Collected</span>
+      </div>
+      <p class="text-[28px] font-medium mt-3 text-dark-inky-blue">₹2,46,800</p>
+      <p class="text-[13px] text-grayish-blue-slate mt-1">Before settlement · 23–29 Sep 2026</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex justify-between items-start gap-2">
+        <svg class="text-instant-orange" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        <span class="text-[12px] font-semibold text-instant-orange whitespace-nowrap">Awaiting Customer Payment</span>
+      </div>
+      <p class="text-[28px] font-medium mt-3 text-dark-inky-blue">₹12,600</p>
+      <p class="text-[13px] text-grayish-blue-slate mt-1">12 orders awaiting payment<br>Pending customer payments</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex justify-between items-start gap-2">
+        <svg class="text-kyc-green" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /></svg>
+        <span class="text-[12px] font-semibold text-kyc-green whitespace-nowrap">Net Recorded Earnings</span>
+      </div>
+      <p class="text-[28px] font-medium mt-3 text-dark-inky-blue">₹1,82,400</p>
+      <p class="text-[13px] text-grayish-blue-slate mt-1">After refunds, fees and adjustments</p>
+    </div>
+  </div>
+
+  <!-- Revenue trend -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mt-4 p-5">
+    <h3 class="text-[18px] font-semibold text-dark-inky-blue">Revenue trend</h3>
+    <p class="text-[12px] text-grayish-blue-slate mt-1">23–29 Sep 2026 · Total ₹2,46,800</p>
+    <div id="erRevenueChart" class="mt-4"></div>
+  </div>
+
+  <!-- Tabs -->
+  <div id="erTabs" class="flex gap-6 overflow-x-auto mt-6">
+    <button type="button" data-tab="overview" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-shazam-blue border-shazam-blue font-medium">Overview</button>
+    <button type="button" data-tab="transactions" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-slate-600 border-transparent font-normal">Transactions</button>
+    <button type="button" data-tab="payment" class="er-tab text-[16px] py-3 px-1 border-b-2 whitespace-nowrap text-slate-600 border-transparent font-normal">Payment Methods</button>
+  </div>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section id="er-overview" data-pane class="mt-4">
+    <!-- Line chart + top tests -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <h3 class="text-[18px] font-semibold text-dark-inky-blue">Revenue vs Customer Payments</h3>
+          <div class="flex items-center gap-4 text-[12px] text-grayish-blue-slate">
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-shazam-blue"></i>Revenue</span>
+            <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full bg-kyc-green"></i>Customer Payments</span>
+          </div>
+        </div>
+        <div id="erLineChart" class="mt-4"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-[18px] font-semibold text-dark-inky-blue">Top Performing Tests</h3>
+        <ul id="erTopTests" class="mt-5 space-y-4 text-[14px]"></ul>
+      </div>
+    </div>
+
+    <!-- Donuts -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-[18px] font-semibold text-dark-inky-blue">Revenue by Test Category</h3>
+        <div id="erCommDonut" class="flex flex-wrap items-center gap-6 mt-4"></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h3 class="text-[18px] font-semibold text-dark-inky-blue">Payment Status Overview</h3>
+        <div id="erStatusDonut" class="flex flex-wrap items-center gap-6 mt-4"></div>
+      </div>
+    </div>
+
+    <!-- Payment history -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mt-4 p-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[18px] font-semibold text-dark-inky-blue">Payment History</h3>
+        <button id="erViewAll" type="button" class="text-[13px] font-semibold text-shazam-blue cursor-pointer">View All History →</button>
+      </div>
+      <div id="erHistoryChart" class="mt-4"></div>
+    </div>
+
+    <!-- Recent transactions -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm mt-4 p-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[18px] font-semibold text-dark-inky-blue">Recent Transactions</h3>
+        <button id="erViewAllTxn" type="button" class="text-[13px] font-semibold text-shazam-blue cursor-pointer">View all transactions →</button>
+      </div>
+      <div class="overflow-x-auto mt-3">
+        <table class="w-full min-w-[860px] text-left">
+          <thead>
+            <tr class="bg-slate-50 text-slate-500 text-[12px] uppercase tracking-wide border-b border-slate-200">
+              <th class="px-4 py-3 font-medium">Date</th>
+              <th class="px-3 py-3 font-medium">Reference</th>
+              <th class="px-3 py-3 font-medium">Test Type</th>
+              <th class="px-3 py-3 font-medium">Description</th>
+              <th class="px-3 py-3 font-medium">Amount</th>
+              <th class="px-3 py-3 font-medium">Status</th>
+              <th class="px-3 py-3 font-medium">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="erRecentRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRANSACTIONS ============ -->
+  <section id="er-transactions" data-pane class="hidden mt-4">
+    <div class="flex items-center gap-3">
+      <div class="relative flex-1">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input id="erTxnSearch" type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-10 pr-3.5 py-2.5 text-[14px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+      </div>
+      <button id="erFilterBtn" type="button" class="flex items-center gap-2 text-[13px] font-medium px-4 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 cursor-pointer hover:bg-slate-50">
+        Filter
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
+      </button>
+    </div>
+
+    <div id="erFilters" class="hidden flex-wrap items-center gap-3 mt-3">
+      <select id="erFRange" class="border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-700 bg-white outline-none focus:border-shazam-blue">
+        <option value="all">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+      </select>
+      <select id="erFTest" class="border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-700 bg-white outline-none focus:border-shazam-blue">
+        <option value="all">All Services</option>
+        <option>Blood Test</option><option>Pathology Test</option><option>Health Packages</option><option>Radiology Services</option>
+      </select>
+      <select id="erFStatus" class="border border-slate-200 rounded-lg px-3 py-2 text-[14px] text-slate-700 bg-white outline-none focus:border-shazam-blue">
+        <option value="all">All Status</option>
+        <option>Cleared</option><option>Pending clearance</option><option>Processing</option><option>Failed</option>
+      </select>
+      <button id="erFReset" type="button" class="text-[14px] text-slate-600 px-2 hover:text-shazam-blue">Reset Filters</button>
+    </div>
+
+    <div class="overflow-x-auto mt-4 rounded-lg bg-white border border-slate-200 shadow-sm">
+      <table class="w-full min-w-[960px] text-left">
+        <thead>
+          <tr class="bg-slate-50 text-slate-500 text-[13px] uppercase tracking-wide border-b border-slate-200">
+            <th class="px-4 py-3.5 font-medium">Date</th>
+            <th class="px-3 py-3.5 font-medium">Reference</th>
+            <th class="px-3 py-3.5 font-medium">Test Type</th>
+            <th class="px-3 py-3.5 font-medium">Description</th>
+            <th class="px-3 py-3.5 font-medium">Amount</th>
+            <th class="px-3 py-3.5 font-medium">Status</th>
+            <th class="px-3 py-3.5 font-medium">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="erTxnRows"></tbody>
+      </table>
+    </div>
+    <p id="erTxnCount" class="text-[13px] text-grayish-blue-slate mt-3"></p>
+  </section>
+
+  <!-- ============ PAYMENT METHODS ============ -->
+  <section id="er-payment" data-pane class="hidden mt-4">
+    <div id="erMethods" class="space-y-3"></div>
+    <button id="erAddMethod" type="button" class="mt-4 text-[14px] font-medium px-5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 cursor-pointer hover:bg-slate-50">+ Add payment method</button>
+  </section>
+</div>
+
+<div id="erToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-dark-inky-blue text-white text-[14px] px-[18px] py-2.5 rounded-[10px] z-[1100] hidden"></div>
+
+<!-- ============ TRANSACTION DETAILS POPUP ============ -->
+<div id="m-txn" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[520px]">
+    <div class="flex justify-between items-center px-6 pt-5 pb-4 border-b border-slate-100">
+      <h3 class="text-[20px] font-bold text-dark-inky-blue">Transaction Details</h3>
+      <button type="button" data-close="m-txn" class="w-[28px] h-[28px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
+      </button>
+    </div>
+    <div id="txBody" class="px-6 py-5 text-[14px]"></div>
+    <div class="flex gap-3 px-6 py-4 border-t border-slate-100">
+      <button type="button" data-close="m-txn" class="flex-1 text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
+      <button id="txDownloadBtn" type="button" class="flex-1 text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90">Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADD / EDIT PAYOUT METHOD POPUP ============ -->
+<div id="m-method" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[440px]">
+    <div class="flex justify-between items-center px-7 pt-[22px] pb-4 border-b border-slate-100">
+      <h3 id="pmTitle" class="text-[22px] font-bold text-dark-inky-blue">Add payout method</h3>
+      <button type="button" data-close="m-method" class="w-[28px] h-[28px] rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0" title="Close">
+        <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
+      </button>
+    </div>
+
+    <form id="pmForm" novalidate autocomplete="off">
+      <div class="px-7 py-5 space-y-4 text-[14px]">
+        <div>
+          <label for="pmHolder" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account holder name</label>
+          <input id="pmHolder" type="text" maxlength="80" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmBank" class="block text-[13px] text-grayish-blue-slate mb-1.5">Bank name</label>
+          <input id="pmBank" type="text" maxlength="60" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmAccount" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account number</label>
+          <input id="pmAccount" type="password" inputmode="numeric" maxlength="18" placeholder="9 to 18 digits" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmConfirm" class="block text-[13px] text-grayish-blue-slate mb-1.5">Confirm account number</label>
+          <input id="pmConfirm" type="password" inputmode="numeric" maxlength="18" placeholder="Re-enter account number" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+          <p id="pmAccountHint" class="hidden text-[12px] text-slate-400 mt-1.5">Leave both account fields blank to keep the current account number.</p>
+        </div>
+        <div>
+          <label for="pmIfsc" class="block text-[13px] text-grayish-blue-slate mb-1.5">IFSC code</label>
+          <input id="pmIfsc" type="text" maxlength="11" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white uppercase outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+        </div>
+        <div>
+          <label for="pmType" class="block text-[13px] text-grayish-blue-slate mb-1.5">Account type</label>
+          <select id="pmType" class="w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
+            <option>Savings</option><option>Current</option><option>NRI</option>
+          </select>
+        </div>
+        <p class="text-[12px] leading-relaxed text-grayish-blue-slate bg-slate-50 rounded-lg px-3.5 py-3">Account details are encrypted and stored securely. Verification may take 1–2 business days.</p>
+        <p id="pmError" class="hidden text-[13px] text-red-500 bg-red-50 rounded-lg px-3.5 py-2.5"></p>
+      </div>
+
+      <div class="flex gap-3 px-7 py-4 border-t border-slate-100">
+        <button type="button" data-close="m-method" class="flex-1 text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100">Cancel</button>
+        <button id="pmSave" type="submit" class="flex-[1.6] text-[14px] font-semibold px-[18px] py-[10px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90 disabled:opacity-60 disabled:cursor-not-allowed">Save &amp; Verify</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/lab-earnings.js"></script>
+{% endblock %}

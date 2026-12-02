@@ -1,472 +1,524 @@
 {% extends "dashboard/layout.html" %}
 {% load static %}
-{% block title %}Reports{% endblock %}
-
+{% block title %}Lab Reports{% endblock %}
 
 {% block content %}
-      <div class="flex-grow flex flex-col gap-6 p-4 md:p-8 overflow-y-auto scroll">
-        <div class="flex gap-2 items-center">
-         <span class="material-symbols-outlined !font-semibold">patient_list</span>
-          <h1 class="font-semibold">Reports</h1>
-        </div>
+<style>
+  .lab-reports-page {
+    min-height: 100%;
+    background: #f7f9fb;
+    color: #172033;
+    font-family: Inter, Arial, sans-serif;
+  }
+  .lab-reports-page .report-card {
+    border: 1px solid #e5ebf2;
+    border-radius: 10px;
+    background: #fff;
+  }
+  .lab-reports-page .report-control {
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid #dfe5ec;
+    border-radius: 7px;
+    background: #fff;
+    padding: 0 11px;
+    color: #344054;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .lab-reports-page .report-popover {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + 7px);
+    right: 0;
+    min-width: 190px;
+    border: 1px solid #e5ebf2;
+    border-radius: 8px;
+    background: #fff;
+    padding: 5px;
+    box-shadow: 0 8px 24px rgba(30, 41, 59, .14);
+  }
+  .lab-reports-page .report-popover button {
+    display: block;
+    width: 100%;
+    border-radius: 5px;
+    padding: 8px 10px;
+    text-align: left;
+    color: #344054;
+    font-size: 14px;
+  }
+  .lab-reports-page .report-popover button:hover { background: #f3f7fb; }
+  .lab-reports-page .metric-card {
+    min-height: 136px;
+    border: 1px solid #e5ebf2;
+    border-radius: 10px;
+    background: #fff;
+    padding: 16px;
+  }
+  .lab-reports-page .chart-card { min-height: 315px; }
+  .lab-reports-page canvas { max-width: 100%; }
+  .lab-reports-page .payment-method-chart { height: 226px; }
+  .lab-reports-page .revenue-comparison-chart { height: 226px; }
+  .lab-reports-page .transaction-table th,
+  .lab-reports-page .transaction-table td { white-space: nowrap; }
+  @media (min-width: 1024px) {
+    .lab-reports-page { margin: -8px -16px 0; padding: 18px 16px 28px; }
+  }
+</style>
 
-        <div class="flex flex-col sm:flex-row justify-between gap-2 sm:items-center">
-          <div class="relative">
-            <span class="material-symbols-outlined absolute top-1 left-2 !text-xl">search</span>
-            <input type="text" placeholder="Search by name or categories" class="py-1.5 pl-8 pr-2 w-full sm:w-[17rem] text-sm rounded-md border border-blue-haze placeholder:text-medium-gray focus:outline-none"/>
+<main class="lab-reports-page px-4 py-5 md:px-6" id="labReportsRoot">
+  <div class="mb-4 text-[12px] text-[#697386]">Home / Reports &amp; Analytics</div>
+
+  <header class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[20px] text-[#1683ff]">bar_chart</span>
+        <h1 class="text-[24px] font-semibold leading-none text-[#172033]">Reports</h1>
+      </div>
+      <p class="mt-2 text-[12px] text-[#697386]">Track lab performance, revenue, bids, popular tests, and turnaround time.</p>
+      <p class="mt-1 text-[12px] text-[#697386]">Sunrise Diagnostics &amp; Pathology · Andheri East, Mumbai</p>
+      <p class="mt-1 text-[12px] text-[#8794a8]" id="labReportTimestamp">Tuesday, 29 September 2026 · 10:00 AM IST</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="relative">
+        <button type="button" id="labReportDateToggle" class="report-control shadow-sm">
+          <span class="material-symbols-outlined !text-[14px]">calendar_month</span>
+          <span id="labReportDateLabel">Last 30 days</span>
+          <span id="labReportDateRangeLabel">31 Aug - 29 Sep 2026</span>
+          <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
+        </button>
+        <div id="labReportDatePopover" class="report-popover hidden w-[270px]">
+          <p class="px-2 py-1 text-[14px] font-semibold text-[#263246]">Date filter</p>
+          <div class="mb-2 rounded-md bg-white">
+            <button type="button" data-report-period="today">Today</button>
+            <button type="button" data-report-period="week">Last 7 days</button>
+            <button type="button" data-report-period="month">Last 30 days</button>
+            <button type="button" data-report-period="custom">Custom range</button>
           </div>
-          <div class="flex items-center justify-end gap-2.5">
-            <!-- <p class="font-normal text-xs text-dodger-blue">Data shown: Jan 12, 2025 – Mar 14, 2025</p> -->
-              <p
-                id="reportRange"
-                class="font-normal text-xs text-dodger-blue">
-                Data shown: Loading…
-              </p>
-            <div class="relative dropdown">
-              <div class="lab-report-filter">
-              <button
-                class="filterToggle  flex items-center border border-blue-haze rounded-md p-1 w-8 h-8 cursor-pointer">
-                <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-              </button>
-              <div
-                class="filterDropdown absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10">
-                <div class="px-4 py-2">
-                  <p class="text-sm font-medium text-gray-500 mb-2">Visit Type</p>
-                  <select id="labVisitTypeFilter" class="w-full border border-blue-haze rounded-md px-2 py-1 text-sm">
-                    <option value="">All visit types</option>
-                    <option value="home">Home</option>
-                    <option value="lab">Lab</option>
-                  </select>
-                </div>
-                <div class="px-4 py-2 border-b border-blue-haze">
-                  <p class="text-sm text-medium-gray">Date</p>
-                </div>
-                <div
-                  class="p-2 pl-4 hover:bg-pale-azure  rounded cursor-pointer flex items-center gap-2 font-normal text-base text-dark-gray"
-                  data-filter="today"
-                >
-                  <span class="material-symbols-outlined !text-lg text-dodger-blue">
-                     check
-                  </span>
-                  Today
-                </div>
-                <div
-                  class="p-2 pl-4 hover:bg-pale-azure rounded cursor-pointer flex items-center gap-2 font-normal text-base text-dark-gray"
-                  data-filter="all"
-                >
-                  <span class="material-symbols-outlined !text-lg text-light-gray">check</span>
-                  All dates
-                </div>
-                <div
-                  class="p-2 pl-4 hover:bg-pale-azure  rounded cursor-pointer flex items-center gap-2 font-normal text-base text-dark-gray"
-                  data-filter="week"
-                >
-                  <span class="material-symbols-outlined !text-lg text-light-gray">
-                      check
-                  </span>
-                  Week
-                </div>
-                <div
-                  class="p-2 pl-4 hover:bg-pale-azure  rounded cursor-pointer flex items-center gap-2 font-normal text-base text-dark-gray" 
-                  data-filter="month"
-                >
-                  <span class="material-symbols-outlined !text-lg text-light-gray">
-                    check
-                  </span>
-                  Month
-                </div>
-                <div
-                  class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-pale-azure  rounded font-normal text-base text-dark-gray"
-                  data-filter="custom"
-                >
-                  <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined !text-lg text-light-gray">
-                      check
-                    </span>
-                    Custom
-                  </div>
-                  <span class="material-symbols-outlined calendar-icon">calendar_today</span>
-                </div>
-              </div>
-              <div
-                class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 lg:right-[180px] z-50 bg-white shadow-md rounded">
-                <div class="flex items-center justify-between gap-4 border-b border-gray-200 py-2">
-                  <p id="labReportDateStatus" class="rounded bg-blue-50 px-2 py-1 text-xs font-medium text-dark-gray" aria-live="polite">Select start date</p>
-                  <button type="button" id="labReportDatepickerBack" class="flex shrink-0 items-center gap-1 text-xs text-dark-gray hover:text-blue-600">
-                    <span class="material-symbols-outlined text-sm">arrow_back</span>Back
-                  </button>
-                </div>
-                <div class="datepicker-inline"></div>
-              </div>
-              </div>
+          <div id="labReportCustomRange" class="hidden border-t border-[#edf0f4] px-2 pt-2">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="text-[12px] text-[#697386]">From<input id="labReportStartDate" type="date" class="mt-1 h-8 w-full rounded border border-[#dfe5ec] px-1.5 text-[14px]"></label>
+              <label class="text-[12px] text-[#697386]">To<input id="labReportEndDate" type="date" class="mt-1 h-8 w-full rounded border border-[#dfe5ec] px-1.5 text-[14px]"></label>
             </div>
-          </div>
-        </div>
-
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div class="bg-ghost-white p-4 rounded-lg flex justify-between items-center">
-            <div class="flex flex-col justify-between gap-1">
-              <h2 class="text-sm">Total Revenue</h2>
-              <p class="text-lg font-semibold">₹1.2 Cr</p>
-            </div>
-            <div class="bg-light-dodger-blue flex justify-center items-center w-14 h-14 rounded-full text-dodger-blue">
-              <span class="material-symbols-outlined !font-semibold">currency_rupee_circle</span>
-            </div>
-          </div>
-          <div class="bg-ghost-white p-4 rounded-lg flex justify-between items-center">
-            <div class="flex flex-col justify-between gap-1">
-              <h2 class="text-sm">Ratings</h2>
-              <p class="text-lg font-semibold">92.2%</p>
-            </div>
-            <div class="bg-light-dodger-blue flex justify-center items-center w-14 h-14 rounded-full text-dodger-blue">
-              <span class="material-symbols-outlined !font-semibold">star</span>
-            </div>
-          </div>
-          <div class="bg-ghost-white p-4 rounded-lg flex justify-between items-center">
-            <div class="flex flex-col justify-between gap-1">
-              <h2 class="text-sm">Total Bookings</h2>
-              <p class="text-lg font-semibold">12k</p>
-            </div>
-            <div class="bg-light-dodger-blue flex justify-center items-center w-14 h-14 rounded-full text-dodger-blue">
-              <span class="material-symbols-outlined !font-semibold">paid</span>
-            </div>
-          </div>
-          <div class="bg-ghost-white p-4 rounded-lg flex justify-between items-center">
-            <div class="flex flex-col justify-between gap-1">
-              <h2 class="text-sm">Avg Bid</h2>
-              <p class="text-lg font-semibold">49</p>
-            </div>
-            <div class="bg-light-dodger-blue flex justify-center items-center w-14 h-14 rounded-full text-dodger-blue">
-              <span class="material-symbols-outlined !font-semibold">money_range</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Charts Section -->
-        <!-- <div class="grid grid-cols-1 lg:grid-cols-2 gap-6"> -->
-        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch">
-          <div class="bg-white p-4 rounded-xl lab-report-shadow">
-            <div class="flex justify-between items-center dropdown relative mb-2">
-              <h3 class="font-semibold">Most Requested Test</h3>
-              <div class="flex items-center gap-2">
-                <span class="text-sm text-medium-gray lab-report-range-label">Loading…</span>
-                <span class="material-symbols-outlined calendar-icon lab-report-chart-calendar cursor-pointer" data-chart-id="most_requested_test">calendar_today</span>
-              </div>
-              <div
-                class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
-                <p class="labReportDateStatus mb-2 border-b border-gray-200 py-2 text-xs text-dark-gray" aria-live="polite">Start date: — | End date: —</p>
-                <div class="datepicker-inline"></div>
-              </div>
-            </div>
-            <div class="flex flex-col justify-center items-center gap-2 h-full">
-            <div class="relative w-full h-[350px]">
-                <canvas id="barChart"></canvas>
-            </div>
-              <p id="mostRequestedTestCaption" class="text-dodger-blue text-sm">Requests in selected period</p>
-              <button class=" bg-dodger-blue text-white w-72 py-2 rounded-lg download-btn cursor-pointer" data-target="barChart">Download PDF</button>
-            </div>
-          </div>
-            
-          <div class="bg-white p-4 rounded-xl lab-report-shadow">
-            <div class="flex justify-between items-center dropdown relative mb-2">
-              <h3 class="font-semibold">Revenue by Test Type</h3>
-              <div class="flex items-center gap-2">
-                <span class="text-sm text-medium-gray lab-report-range-label">Loading…</span>
-                <span class="material-symbols-outlined calendar-icon lab-report-chart-calendar cursor-pointer" data-chart-id="revenue_by_test">calendar_today</span>
-              </div>
-              <div
-                class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
-                <p class="labReportDateStatus mb-2 border-b border-gray-200 py-2 text-xs text-dark-gray" aria-live="polite">Start date: — | End date: —</p>
-                <div class="datepicker-inline"></div>
-              </div>
-            </div>
-            <div class="flex flex-col justify-center items-center gap-2">
-              <!-- <canvas id="pieChart" class="!h-[50%] !w-[55%]"></canvas> -->
-              
-              
-              
-              <div class="relative w-full h-[350px] flex justify-center items-center">
-                  <canvas id="pieChart"></canvas>
-
-              </div>
-              <p id="revenueByTestCaption" class="text-strong-red text-sm">Revenue distribution in selected period</p>
-              <button class=" bg-dodger-blue text-white w-72 py-2 rounded-lg download-btn cursor-pointer" data-target="pieChart">Download PDF</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Heatmap & Trends -->
-        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-stretch">
-          <div class="bg-cloud-gray p-4 rounded-xl lab-report-shadow flex flex-col justify-between">
-            <div class="flex justify-between items-center dropdown relative mb-2">
-              <h3 class="font-semibold">Heatmap</h3>
-              <div class="flex items-center gap-2">
-                <span class="text-sm text-medium-gray lab-report-range-label">Loading…</span>
-                <span class="material-symbols-outlined calendar-icon lab-report-chart-calendar cursor-pointer" data-chart-id="heatmap">calendar_today</span>
-              </div>
-              <div
-                class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
-                <p class="labReportDateStatus mb-2 border-b border-gray-200 py-2 text-xs text-dark-gray" aria-live="polite">Start date: — | End date: —</p>
-                <div class="datepicker-inline"></div>
-              </div>
-            </div>
-            <div class="dropdown relative inline-block w-full">
-              <button
-                class="dropdown-btn cursor-pointer w-full bg-white rounded-md lab-report-shadow px-4 py-2 flex justify-between items-center focus:outline-none">
-                <span class="dropdown-value">10-12 AM</span>
-                <span class="material-symbols-outlined">keyboard_arrow_down</span>
-              </button>
-
-              <ul
-                class="dropdown-menu absolute hidden mt-1 w-full bg-white rounded-md lab-report-shadow  z-10">
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">8-9 AM</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">10-12 AM</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">5-6 PM</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">9-10 PM</li>
-              </ul>
-            </div>
-            <!-- <div id="heatmap" class="!h-[60%]"></div> -->
-            <!-- <div id="heatmap" class="h-[320px] mt-4"></div> -->
-             <div
-                id="heatmap"
-                class="h-[320px] mt-4 overflow-y-auto pr-2 space-y-3"
-              ></div>
-            <button class=" bg-dodger-blue text-white w-full text-center mt-4 py-2 rounded-lg download-btn cursor-pointer" data-target="heatmap">Download Report</button>
-          </div>
-
-          <div class="bg-white p-4 rounded-xl lab-report-shadow flex flex-col justify-between">
-            <div class="flex justify-between items-center dropdown relative mb-2">
-              <h3 class="font-semibold">Bid Trend Price</h3>
-              <div class="flex items-center gap-2">
-                <span class="text-sm text-medium-gray lab-report-range-label">Loading…</span>
-                <span class="material-symbols-outlined calendar-icon lab-report-chart-calendar cursor-pointer" data-chart-id="bid_trend">calendar_today</span>
-              </div>
-              <div
-                class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
-                <p class="labReportDateStatus mb-2 border-b border-gray-200 py-2 text-xs text-dark-gray" aria-live="polite">Start date: — | End date: —</p>
-                <div class="datepicker-inline"></div>
-              </div>
-            </div>
-            <div class="dropdown relative inline-block w-full">
-              <button
-                class="dropdown-btn cursor-pointer w-full bg-white rounded-md lab-report-shadow px-4 py-2 flex justify-between items-center focus:outline-none">
-                <span class="dropdown-value">Week</span>
-                <span class="material-symbols-outlined">keyboard_arrow_down</span>
-              </button>
-
-              <ul
-                class="dropdown-menu absolute hidden mt-1 w-full bg-white rounded-md lab-report-shadow  z-10">
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">Day</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">Week</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">Month</li>
-                <li class="px-4 py-2 hover:bg-blue-haze cursor-pointer">Year</li>
-              </ul>
-            </div>
-            <!-- <canvas id="lineChart" class="!h-[60%]"></canvas> -->
-            <div class="relative w-full h-[320px]">
-                <canvas id="lineChart"></canvas>
-            </div>
-            <button class=" bg-dodger-blue text-white w-full text-center mt-4 py-2 rounded-lg download-btn cursor-pointer" data-target="lineChart">Download Report</button>
-          </div>
-
-          <div class="space-y-4">
-            <div class="bg-white p-4 rounded-xl lab-report-shadow space-y-4">
-              <div class="flex items-center justify-between">
-                <h2 class="font-semibold">Bid Win vs. Loss</h2>
-                <!-- <div class="flex items-center space-x-4 text-sm">
-                  <div class="flex items-center space-x-1">
-                    <span class="w-3 h-3 bg-mint-leaf rounded-full"></span>
-                    <span>win</span>
-                  </div>
-                  <div class="flex items-center space-x-1">
-                    <span class="w-3 h-3 bg-bright-red rounded-full"></span>
-                    <span>Loss</span>
-                  </div>
-                </div> -->
-              </div>
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex-1 h-5 rounded-full overflow-hidden">
-                  <div class="flex h-full">
-                    <div class="bg-mint-leaf text-white text-xs font-semibold flex items-center justify-center" id="winBar1"style="width: 81%;">
-                      88
-                    </div>
-                    <div class="bg-bright-red text-white text-xs font-semibold flex items-center justify-center"id="lossBar1" style="width: 19%;">
-                      20
-                    </div>
-                  </div>
-                </div>
-                <!-- <span class="text-xs">Jul 8–14</span> -->
-                  <!-- <span
-                     class="text-xs"
-                     id="date1"
-                  >
-                     Current
-                  </span> -->
-              </div>
-              <!-- <div class="flex items-center justify-between gap-4">
-                <div class="flex-1 h-5 rounded-full overflow-hidden">
-                  <div class="flex h-full">
-                    <div class="bg-mint-leaf text-white text-xs font-semibold flex items-center justify-center"id="winBar2" style="width: 85%;">
-                      100
-                    </div>
-                    <div class="bg-bright-red text-white text-xs font-semibold flex items-center justify-center" id="lossBar2" style="width: 15%;">
-                      15
-                    </div>
-                  </div>
-                </div>
-                <span class="text-xs">Jul 1-7</span>
-              </div>
-              <div class="flex items-center justify-between gap-4">
-                <div class="flex-1 h-5 rounded-full overflow-hidden">
-                  <div class="flex h-full">
-                    <div class="bg-mint-leaf text-white text-xs font-semibold flex items-center justify-center" id="winBar3"style="width: 60%;">
-                      60
-                    </div>
-                    <div class="bg-bright-red text-white text-xs font-semibold flex items-center justify-center" id="lossBar3" style="width: 40%;">
-                      25
-                    </div>
-                  </div>
-                </div>
-                <span class="text-xs">Jun 24-23</span>
-              </div>
-            </div>
-            <div class="bg-white p-4 rounded-xl lab-report-shadow"> -->
-
-            <!-- <div class="bg-white p-4 rounded-xl lab-report-shadow space-y-4">
-
-               <div class="flex items-center justify-between">
-
-                  <h2 class="font-semibold">
-                    Bid Win vs. Loss
-                  </h2>
-
-                <div class="flex items-center gap-4 text-sm">
-
-                <div class="flex items-center gap-1">
-                   <span class="w-3 h-3 rounded-full bg-mint-leaf"></span>
-                   <span>Win</span>
-                </div>
-
-               <div class="flex items-center gap-1">
-                  <span class="w-3 h-3 rounded-full bg-bright-red"></span>
-                  <span>Loss</span>
-               </div>
-
-        </div>
-
-    </div> -->
-
-          <!-- DYNAMIC DATA WILL COME HERE -->
-          <div id="bidWinLossPdf">
-
-          <div
-             id="bidWinLossContainer"
-             class="space-y-4"
-          >
-          </div>
-          <button
-              class="bg-dodger-blue text-white w-full text-center mt-4 py-2 rounded-lg download-btn cursor-pointer"
-              data-target="bidWinLossPdf"
-            >
-              Download PDF
-            </button>
-
-       </div>
-              <div class="flex justify-between items-center dropdown relative mb-2">
-                <h3 class="font-semibold">User Rating ⭐</h3>
-                <div class="flex items-center gap-2">
-                  <span class="text-sm text-medium-gray lab-report-range-label">Loading…</span>
-                  <span class="material-symbols-outlined calendar-icon lab-report-chart-calendar cursor-pointer" data-chart-id="ratings">calendar_today</span>
-                </div>
-                <div
-                  class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
-                  <p class="labReportDateStatus mb-2 border-b border-gray-200 py-2 text-xs text-dark-gray" aria-live="polite">Start date: — | End date: —</p>
-                  <div class="datepicker-inline"></div>
-                </div>
-              </div>
-              <div id="ratings" class="space-y-2"></div>
-              <button class=" bg-dodger-blue text-white w-full text-center mt-4 py-2 rounded-lg download-btn cursor-pointer" data-target="ratings">Download PDF</button>
+            <div class="mt-2 flex justify-end gap-2 pb-2">
+              <button type="button" id="labReportDateCancel" class="w-auto px-3 text-[#697386]">Cancel</button>
+              <button type="button" id="labReportDateApply" class="w-auto bg-[#1683ff] px-3 text-white hover:bg-[#126fd8]">Apply</button>
             </div>
           </div>
         </div>
       </div>
-<style>
-    /* Calendar header */
-    .ui-datepicker .ui-datepicker-header {
-        position: relative !important;
-        min-height: 35px;
-    }
 
-    /* Previous and Next month arrows */
-    .ui-datepicker .ui-datepicker-prev,
-    .ui-datepicker .ui-datepicker-next {
-        position: absolute !important;
-        top: 2px !important;
-        display: block !important;
-        width: 2em !important;
-        height: 2em !important;
-        cursor: pointer !important;
-        z-index: 10 !important;
-    }
+      <label class="flex items-center gap-1.5 whitespace-nowrap text-[14px] text-[#697386]">
+        <input id="labReportCompare" type="checkbox" checked class="accent-[#1683ff]">
+        Compare with previous period
+      </label>
 
-    .ui-datepicker .ui-datepicker-prev {
-        left: 2px !important;
-    }
+      <div class="relative">
+        <button type="button" id="labReportExportToggle" class="report-control border-[#1683ff] text-[#1683ff]">
+          <span class="material-symbols-outlined !text-[14px]">download</span>Export
+        </button>
+      </div>
+    </div>
+  </header>
 
-    .ui-datepicker .ui-datepicker-next {
-        right: 2px !important;
-    }
+  <div class="mt-4 flex flex-wrap items-center gap-3">
+    <div class="relative">
+      <button type="button" class="lab-report-filter-toggle report-control">
+        Branch: <span id="labReportBranchValue">All branches</span>
+        <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
+      </button>
+      <div class="lab-report-filter-menu report-popover hidden left-0 right-auto min-w-[150px]">
+        <button type="button" data-filter-value="All branches">All branches</button>
+        <button type="button" data-filter-value="Andheri East">Andheri East</button>
+      </div>
+    </div>
+    <div class="relative">
+      <button type="button" class="lab-report-filter-toggle report-control">
+        Collection type: <span id="labReportCollectionValue">All collection types</span>
+        <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
+      </button>
+      <div class="lab-report-filter-menu report-popover hidden left-0 right-auto min-w-[180px]">
+        <button type="button" data-filter-value="All collection types">All collection types</button>
+        <button type="button" data-filter-value="Home Collection">Home Collection</button>
+        <button type="button" data-filter-value="Lab Visit">Lab Visit</button>
+      </div>
+    </div>
+    <div class="relative">
+      <button type="button" class="lab-report-filter-toggle flex min-h-[34px] items-center gap-2 rounded-md bg-[#1683ff] px-3 text-[14px] font-medium text-white">
+        <span id="labReportViewValue">Revenue view</span>
+        <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
+      </button>
+      <div class="lab-report-filter-menu report-popover hidden left-0 right-auto min-w-[140px]">
+        <button type="button" data-filter-value="Revenue view">Revenue view</button>
+        <button type="button" data-filter-value="Order View">Order View</button>
+        <button type="button" data-filter-value="Bids View">Bids View</button>
+      </div>
+    </div>
+  </div>
 
-    /* Calendar dates clickable */
-    .ui-datepicker td a {
-        cursor: pointer !important;
-        text-align: center !important;
-    }
+  <div id="labRevenueViewContent">
+  <section class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Revenue summary">
+    <article class="metric-card">
+      <div class="flex items-center justify-between gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">currency_rupee</span></span>
+        <p class="text-right text-[14px] text-[#172033]">Gross Revenue</p>
+      </div>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labGrossRevenue">₹4,82,600</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span id="labPreviousRange">1-30 Aug 2026</span></p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labGrossChange">+12.8%</p>
+    </article>
+    <article class="metric-card">
+      <div class="flex items-center justify-between gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">trending_up</span></span>
+        <p class="text-right text-[14px] text-[#172033]">Net Recorded Earnings</p>
+      </div>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labNetEarnings">₹4,31,000</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labNetChange">+9.4%</p>
+    </article>
+    <article class="metric-card">
+      <div class="flex items-center justify-between gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span>
+        <p class="text-right text-[14px] text-[#172033]">Awaiting Customer Payment</p>
+      </div>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labAwaitingPayment">₹18,500</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labPaymentChange">-3.1%</p>
+    </article>
+    <article class="metric-card">
+      <div class="flex items-center justify-between gap-2">
+        <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">undo</span></span>
+        <p class="text-right text-[14px] text-[#172033]">Completed Refunds</p>
+      </div>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labCompletedRefunds">₹12,600</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
+      <p class="mt-1 text-[12px] text-[#ef4444]" id="labRefundChange">+4.2%</p>
+    </article>
+  </section>
 
-    /* Dates between start and end date */
-    .ui-datepicker td.lab-date-range a {
-        background: #dbeafe !important;
-        border: 1px solid #93c5fd !important;
-        color: #1d4ed8 !important;
-    }
+  <section class="mt-4 grid grid-cols-1 gap-3 xl:grid-cols-2" aria-label="Revenue charts">
+    <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 class="text-[16px] font-semibold text-[#344054]">Revenue Trend</h2>
+          <p class="mt-1 text-[12px] text-[#8794a8]">Completed order revenue over time</p>
+        </div>
+        <div class="flex items-center gap-1 text-[14px]">
+          <button type="button" class="lab-revenue-period rounded-t border-b-2 border-[#1683ff] px-2 py-1.5 font-semibold text-[#1683ff]" data-period="daily">Daily</button>
+          <button type="button" class="lab-revenue-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="weekly">Weekly</button>
+          <button type="button" class="lab-revenue-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="monthly">Monthly</button>
+        </div>
+      </div>
+      <div class="mt-2 min-h-[190px] flex-1"><canvas id="labRevenueTrendChart" aria-label="Revenue trend line chart"></canvas></div>
+      <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]">
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span>
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span>
+      </div>
+    </article>
 
-    /* Start date and end date */
-    .ui-datepicker td.lab-date-range-endpoint a {
-        background: #007bff !important;
-        border: 1px solid #007bff !important;
-        color: #ffffff !important;
-        font-weight: bold !important;
-    }
-</style>
+    <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+      <div>
+        <h2 class="text-[16px] font-semibold text-[#344054]">Revenue by Category</h2>
+        <p class="mt-1 text-[12px] text-[#8794a8]">Revenue contribution by test category</p>
+      </div>
+      <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
+        <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labRevenueCategoryChart" aria-label="Revenue by category doughnut chart"></canvas></div>
+        <div id="labRevenueCategoryLegend" class="w-full space-y-2 sm:w-[52%]"></div>
+      </div>
+      <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]">
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span>
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2" aria-label="Payment and revenue comparisons">
+    <article class="report-card flex flex-col p-3 sm:p-4">
+      <div>
+        <h2 class="text-[16px] font-semibold text-[#344054]">Revenue by payment method</h2>
+        <p class="mt-1 text-[12px] text-[#8794a8]">UPI, card, net banking and cash</p>
+      </div>
+      <div class="payment-method-chart mt-2"><canvas id="labPaymentMethodChart" aria-label="Payment method bar chart"></canvas></div>
+    </article>
+
+    <article class="report-card flex flex-col p-3 sm:p-4">
+      <div>
+        <h2 class="text-[16px] font-semibold text-[#344054]">Revenue comparison</h2>
+        <p class="mt-1 text-[12px] text-[#8794a8]">Current vs previous period, by week</p>
+      </div>
+      <div class="revenue-comparison-chart mt-2"><canvas id="labRevenueComparisonChart" aria-label="Weekly revenue comparison line chart"></canvas></div>
+      <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]">
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span>
+        <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span>
+      </div>
+    </article>
+  </section>
+
+  <section id="labRecentTransactions" class="report-card mt-3 overflow-hidden" aria-label="Recent transactions">
+    <header class="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
+      <h2 class="text-[16px] font-semibold text-[#263246]">Recent Transactions</h2>
+      <button type="button" id="labViewAllTransactions" class="inline-flex items-center gap-1 whitespace-nowrap text-[14px] font-medium text-[#1683ff] hover:text-[#126fd8]">
+        View all transactions <span class="material-symbols-outlined !text-[14px]">arrow_forward</span>
+      </button>
+    </header>
+    <div class="overflow-x-auto">
+      <table class="transaction-table w-full min-w-[760px] text-left text-[12px]">
+        <thead class="bg-[#f5f8fb] text-[12px] uppercase tracking-[0.03em] text-[#697386]">
+          <tr>
+            <th class="px-3 py-2.5 font-medium">Date</th>
+            <th class="px-3 py-2.5 font-medium">Reference</th>
+            <th class="px-3 py-2.5 font-medium">Test Type</th>
+            <th class="px-3 py-2.5 font-medium">Description</th>
+            <th class="px-3 py-2.5 font-medium">Amount</th>
+            <th class="px-3 py-2.5 font-medium">Status</th>
+            <th class="px-3 py-2.5 text-center font-medium">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#edf0f4] text-[#53627a]">
+          <tr>
+            <td class="px-3 py-3">30 Sep 2026</td><td class="px-3 py-3">TXN-29091</td><td class="px-3 py-3">Bloods Test</td><td class="px-3 py-3">Online Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹450</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29091">View details</button></td>
+          </tr>
+          <tr>
+            <td class="px-3 py-3">25 Sep 2025</td><td class="px-3 py-3">TXN-29092</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">Provider Settlement completed</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#f1cd63] bg-[#fff8e4] px-2 py-1 text-[12px] text-[#bd8315]">Pending</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29092">View details</button></td>
+          </tr>
+          <tr>
+            <td class="px-3 py-3">28 Sep 2026</td><td class="px-3 py-3">TXN-29093</td><td class="px-3 py-3">Health Services</td><td class="px-3 py-3">Refund Completed Thyroid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29093">View details</button></td>
+          </tr>
+          <tr>
+            <td class="px-3 py-3">26 Sep 2026</td><td class="px-3 py-3">TXN-2994</td><td class="px-3 py-3">Radiology Services</td><td class="px-3 py-3">Direct Payment Recorded Lipid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹8,000</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-2994">View details</button></td>
+          </tr>
+          <tr class="hidden lab-extra-transaction">
+            <td class="px-3 py-3">22 Sep 2026</td><td class="px-3 py-3">TXN-29095</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">UPI Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹1,250</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29095">View details</button></td>
+          </tr>
+          <tr class="hidden lab-extra-transaction">
+            <td class="px-3 py-3">19 Sep 2026</td><td class="px-3 py-3">TXN-29096</td><td class="px-3 py-3">Health Packages</td><td class="px-3 py-3">Settlement for preventive health package</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹2,800</td>
+            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29096">View details</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  </div>
+
+  <section id="labOrderViewContent" class="mt-4 hidden" aria-label="Order analytics">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">inventory_2</span></span><p class="text-right text-[14px] text-[#172033]">Total Orders</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">520</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+8.1%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">check_circle</span></span><p class="text-right text-[14px] text-[#172033]">Completed Orders</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">428</p><p class="mt-1 text-[12px] text-[#98a1b1]">82.3% of total orders</p><p class="mt-1 text-[12px] text-[#22b45d]">+5.4%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span><p class="text-right text-[14px] text-[#172033]">Pending Orders</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">52</p><p class="mt-1 text-[12px] text-[#98a1b1]">10% of total orders</p><p class="mt-1 text-[12px] text-[#22b45d]">-2.4%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">cancel</span></span><p class="text-right text-[14px] text-[#172033]">Cancelled Orders</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">40</p><p class="mt-1 text-[12px] text-[#98a1b1]">7.7% of total orders</p><p class="mt-1 text-[12px] text-[#ef4444]">+1.5%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#8b7cf6] bg-[#f3f1ff] text-[#7866e8]"><span class="material-symbols-outlined !text-[18px]">timer</span></span><p class="text-right text-[14px] text-[#172033]">Avg Turnaround Time</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">7.4 hrs</p><p class="mt-1 text-[12px] text-[#98a1b1]">Faster than previous period</p><p class="mt-1 text-[12px] text-[#22b45d]">-0.8 hrs</p>
+      </article>
+    </div>
+
+    <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div><h2 class="text-[16px] font-semibold text-[#344054]">Order trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Aug 2026 orders per day</p></div>
+          <div class="flex items-center gap-1 text-[12px]">
+            <button type="button" class="lab-order-trend-period border-b-2 border-[#1683ff] px-2 py-1.5 font-semibold text-[#1683ff]" data-period="daily">Daily</button>
+            <button type="button" class="lab-order-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="weekly">Weekly</button>
+            <button type="button" class="lab-order-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="monthly">Monthly</button>
+          </div>
+        </div>
+        <div class="mt-2 min-h-[190px] flex-1"><canvas id="labOrderTrendChart" aria-label="Order trend line chart"></canvas></div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]">
+          <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span>
+          <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span>
+        </div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Order by Category</h2><p class="mt-1 text-[12px] text-[#8794a8]">Revenue contribution by test category</p></div>
+        <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
+          <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labOrderCategoryChart" aria-label="Orders by category doughnut chart"></canvas></div>
+          <div id="labOrderCategoryLegend" class="w-full space-y-2 sm:w-[52%]"></div>
+        </div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Order Status Distribution</h2><p class="mt-1 text-[12px] text-[#8794a8]">Scheduled, sample collected, processing, completed and cancelled</p></div>
+        <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-3 sm:flex-row">
+          <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labOrderStatusChart" aria-label="Order status doughnut chart"></canvas></div>
+          <div id="labOrderStatusLegend" class="w-full space-y-2 sm:w-[52%]"></div>
+        </div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Most Requested Test</h2><p class="mt-1 text-[12px] text-[#8794a8]">Ranked by number of requests</p></div>
+        <div class="mt-2 min-h-[220px] flex-1"><canvas id="labMostRequestedTestChart" aria-label="Most requested tests horizontal bar chart"></canvas></div>
+      </article>
+    </div>
+
+    <article class="report-card mt-3 p-3 sm:p-4">
+      <div>
+        <h2 class="text-[16px] font-semibold text-[#344054]">Turnaround Time <span class="material-symbols-outlined align-middle !text-[14px] text-[#8794a8]" title="Time from sample collection to report completion">info</span></h2>
+        <p class="mt-1 text-[12px] text-[#8794a8]">Completed orders by report completion time</p>
+      </div>
+      <div class="mt-3 flex flex-wrap gap-2 text-[12px]">
+        <span class="rounded-md bg-[#eff7ff] px-2 py-1 text-[#1683ff]">Avg TAT: 7.4 hours</span>
+        <span class="rounded-md bg-[#effcf4] px-2 py-1 text-[#18a66a]">With SLA: 91.6%</span>
+        <span class="rounded-md bg-[#fff2f2] px-2 py-1 text-[#ef4444]">Overdue: 39 orders</span>
+      </div>
+      <div class="mt-3 flex min-h-[48px] overflow-hidden rounded-md text-white">
+        <div class="flex flex-col justify-center bg-[#2ec65b] px-2 py-1" style="width:30%"><strong class="text-[12px]">0-4 hrs</strong><span class="text-[12px]">126 orders</span></div>
+        <div class="flex flex-col justify-center bg-[#1683ff] px-2 py-1" style="width:41%"><strong class="text-[12px]">4-8 hrs</strong><span class="text-[12px]">176 orders</span></div>
+        <div class="flex flex-col justify-center bg-[#ff922e] px-2 py-1" style="width:24%"><strong class="text-[12px]">8-24 hrs</strong><span class="text-[12px]">102 orders</span></div>
+        <div class="flex flex-col justify-center bg-[#ff3e42] px-2 py-1" style="width:5%"><strong class="whitespace-nowrap text-[12px]">24+ hrs</strong><span class="whitespace-nowrap text-[12px]">24</span></div>
+      </div>
+      <p class="mt-2 text-[12px] text-[#8794a8]"><span class="material-symbols-outlined align-middle !text-[13px]">schedule</span> SLA target varies by test and package</p>
+    </article>
+  </section>
+
+  <section id="labBidsViewContent" class="mt-4 hidden" aria-label="Bid analytics">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">sell</span></span><p class="text-right text-[14px] text-[#172033]">Total Bids Received</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">320</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+11.5%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">check_circle</span></span><p class="text-right text-[14px] text-[#172033]">Accepted Bids</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">182</p><p class="mt-1 text-[12px] text-[#98a1b1]">58.1% of total bids</p><p class="mt-1 text-[12px] text-[#22b45d]">+14.2%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span><p class="text-right text-[14px] text-[#172033]">Pending Orders</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">82</p><p class="mt-1 text-[12px] text-[#98a1b1]">26.3% of total bids</p><p class="mt-1 text-[12px] text-[#22b45d]">-5.6%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">cancel</span></span><p class="text-right text-[14px] text-[#172033]">Rejected Expired Bids</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">50</p><p class="mt-1 text-[12px] text-[#98a1b1]">15.6% of total bids</p><p class="mt-1 text-[12px] text-[#ef4444]">+2.0%</p>
+      </article>
+      <article class="metric-card">
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#8b7cf6] bg-[#f3f1ff] text-[#7866e8]"><span class="material-symbols-outlined !text-[18px]">paid</span></span><p class="text-right text-[14px] text-[#172033]">Average Accepted Bid</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">₹3842</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+4.2%</p>
+      </article>
+    </div>
+
+    <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Aug 2026 orders per day</p></div>
+          <div class="flex items-center gap-1 text-[12px]">
+            <button type="button" class="lab-bid-trend-period border-b-2 border-[#1683ff] px-2 py-1.5 font-semibold text-[#1683ff]" data-period="daily">Daily</button>
+            <button type="button" class="lab-bid-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="weekly">Weekly</button>
+            <button type="button" class="lab-bid-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="monthly">Monthly</button>
+          </div>
+        </div>
+        <div class="mt-2 min-h-[190px] flex-1"><canvas id="labBidTrendChart" aria-label="Bid trend line chart"></canvas></div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]">
+          <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span>
+          <span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span>
+        </div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid Acceptance Rate</h2><p class="mt-1 text-[12px] text-[#8794a8]">Accepted versus rejected and expired bids</p></div>
+        <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
+          <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labBidAcceptanceChart" aria-label="Bid acceptance rate doughnut chart"></canvas></div>
+          <div class="w-full space-y-2 sm:w-[52%]">
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Accepted</span><span class="text-[#172033]">72%</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#b9eee2]"></i>Rejected</span><span class="text-[#172033]">16%</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#ddd5f7]"></i>Expired</span><span class="text-[#172033]">12%</span></div>
+          </div>
+        </div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid by Category</h2><p class="mt-1 text-[12px] text-[#8794a8]">Share of bids across categories</p></div>
+        <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
+          <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labBidCategoryChart" aria-label="Bids by category doughnut chart"></canvas></div>
+          <div class="w-full space-y-2 sm:w-[52%]">
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Hematology</span><span class="text-[#172033]">32%</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#b9eee2]"></i>Diabetes</span><span class="text-[#172033]">28%</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#ffe9c7]"></i>Thyroid</span><span class="text-[#172033]">24%</span></div>
+            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#dfe3e8]"></i>Biochemistry</span><span class="text-[#172033]">16%</span></div>
+          </div>
+        </div>
+        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
+      </article>
+
+      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
+        <div class="flex items-start justify-between gap-2">
+          <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid Conversion Rate</h2></div>
+          <div class="flex items-center gap-3 text-[12px] text-[#53627a]"><span><i class="mr-1 inline-block h-2 w-2 rounded-full border border-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2 w-2 rounded-full border border-[#18a66a]"></i>Previous Period</span></div>
+        </div>
+        <div class="mt-2 min-h-[220px] flex-1"><canvas id="labBidConversionChart" aria-label="Bid conversion rate line chart"></canvas></div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<div id="labReportExportModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#00000066] p-4" role="dialog" aria-modal="true" aria-labelledby="labReportExportTitle">
+  <div class="w-full max-w-[350px] rounded-xl border border-[#e5ebf2] bg-white shadow-2xl">
+    <div class="flex items-center justify-between px-5 pt-4">
+      <h2 id="labReportExportTitle" class="text-[16px] font-semibold text-[#172033]">Export Lab Reports</h2>
+      <button type="button" id="closeLabReportExport" class="flex h-7 w-7 items-center justify-center rounded-md text-[#697386] hover:bg-[#f3f7fb]" aria-label="Close export dialog"><span class="material-symbols-outlined !text-[17px]">close</span></button>
+    </div>
+    <div class="space-y-4 px-5 py-3">
+      <fieldset>
+        <legend class="mb-2 text-[14px] font-medium text-[#172033]">Date range</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="text-[12px] text-[#344054]">From<input id="labReportExportStartDate" type="date" class="mt-1 h-9 w-full rounded-lg border border-[#dfe5ec] px-2 text-[12px] text-[#172033]"></label>
+          <label class="text-[12px] text-[#344054]">To<input id="labReportExportEndDate" type="date" class="mt-1 h-9 w-full rounded-lg border border-[#dfe5ec] px-2 text-[12px] text-[#172033]"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="mb-2 text-[14px] font-medium text-[#172033]">Format</legend>
+        <div class="flex gap-5 text-[14px] text-[#344054]">
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportFormat" value="pdf" checked class="accent-[#1683ff]">PDF</label>
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportFormat" value="csv" class="accent-[#1683ff]">CSV</label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="mb-2 text-[14px] font-medium text-[#172033]">Scope</legend>
+        <div class="space-y-2 text-[12px] text-[#344054]">
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportScope" value="current" checked class="accent-[#1683ff]"><span id="labReportExportCurrentScope">Current tab — Revenue View</span></label>
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportScope" value="bids" class="accent-[#1683ff]">Bids View</label>
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportScope" value="revenue" class="accent-[#1683ff]">Revenue View</label>
+          <label class="flex items-center gap-2"><input type="radio" name="labReportExportScope" value="orders" class="accent-[#1683ff]">Orders View</label>
+        </div>
+      </fieldset>
+    </div>
+    <div class="flex gap-2 px-5 pb-5 pt-1">
+      <button type="button" id="cancelLabReportExport" class="h-9 flex-1 rounded-lg border border-[#dfe5ec] px-3 text-[12px] text-[#697386]">Close</button>
+      <button type="button" id="generateLabReportExport" class="h-9 flex-1 rounded-lg bg-[#1683ff] px-3 text-[12px] font-medium text-white hover:bg-[#126fd8]">Export</button>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
-
 {% block extra_js %}
-  <script src="/static/js/tabs.js"></script>
-  
-<!-- <script src="/static/js/lab-reports.js"></script> -->
-  <script src="/static/js/table-pagination.js"></script>
-
-<!-- AMCHARTS -->
-<script src="https://cdn.amcharts.com/lib/4/core.js"></script>
-
-<script src="https://cdn.amcharts.com/lib/4/maps.js"></script>
-
-<script src="https://cdn.amcharts.com/lib/4/geodata/india2019High.js"></script>
-
-<script src="https://cdn.amcharts.com/lib/4/themes/animated.js"></script>
-
-<!-- HTML2CANVAS -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-<!-- JSPDF -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-<!-- <script src="/static/js/lab-reports.js?v=20261021-1"></script> -->
-<script src="/static/js/lab-reports.js?v=20261029-per-chart-range-3"></script>
-
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261129"></script>
 {% endblock %}
