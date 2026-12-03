@@ -261,14 +261,15 @@
 
   function donut(items, big, small, valFmt) {
     var total = sum(items.map(function (i) { return i.v; })), R = 60, C = 2 * Math.PI * R, off = 0;
-    var s = '<div class="hr-donut"><div class="ring"><svg width="160" height="160" viewBox="0 0 160 160" role="img">';
+    var centerClass = String(big).length > 8 ? ' class="compact"' : '';
+    var s = '<div class="hr-donut"><div class="hr-donut-ring"><svg width="160" height="160" viewBox="0 0 160 160" role="img">';
     if (!total) s += '<circle cx="80" cy="80" r="60" fill="none" stroke="#eef2f7" stroke-width="24"/>';
     items.forEach(function (it) {
       var len = total ? C * it.v / total : 0;
       s += '<circle cx="80" cy="80" r="60" fill="none" stroke="' + it.c + '" stroke-width="24" stroke-dasharray="' + len.toFixed(2) + ' ' + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '"><title>' + esc(it.n) + '</title></circle>';
       off += len;
     });
-    s += '</svg><div class="ctr"><b>' + big + '</b><span>' + small + '</span></div></div><ul class="hr-legend">';
+    s += '</svg><div class="ctr"><b' + centerClass + '>' + big + '</b><span>' + small + '</span></div></div><ul class="hr-legend">';
     items.forEach(function (it) { s += '<li><i style="background:' + it.c + '"></i><span>' + esc(it.n) + '</span><b>' + valFmt(it.v) + '</b></li>'; });
     return s + '</ul></div>';
   }
@@ -276,7 +277,7 @@
   function hbars(rows, o) {
     if (!rows.length) return '<p class="hr-sub" style="margin-top:24px">No data for this selection.</p>';
     var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
-    return '<div class="hr-hbars">' + rows.map(function (r, i) {
+    return '<div class="hr-hbars' + (o.service ? ' hr-service-bars' : '') + '">' + rows.map(function (r, i) {
       var col = o.alt ? (i % 2 ? '#8bb8f7' : '#2f80ed') : '#0b8bff';
       return '<div class="hr-hrow"><span class="nm">' + esc(r[0]) + '</span><span class="tr"><i style="width:' + Math.max(r[1] / max * 100, 2).toFixed(1) + '%;background:' + col + '"></i></span><b>' + (o.money ? fmtS(r[1]) : r[1]) + '</b></div>';
     }).join('') + '</div>';
@@ -307,7 +308,7 @@
     return card('Offers &amp; Bids Performance', 'Answered bids · selected period', body, { right: '<a class="hr-link" data-go="bids">View Offers &amp; Bids →</a>' });
   }
   function servicesCard(title, sub, M) {
-    return card(title, sub, hbars(M.services, { alt: true }), {});
+    return card(title, sub, hbars(M.services, { alt: true, service: true }), {});
   }
 
   /* ================= views ================= */
