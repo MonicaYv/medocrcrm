@@ -1,0 +1,1942 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Settings - Doctor Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+  .doctor-settings-scope .doc-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--color-light-dodger-blue, #eef6ff);
+    color: var(--st-blue, #007bff);
+    flex-shrink: 0;
+  }
+  .doctor-settings-scope .doc-tile-icon.rose {
+    background: var(--color-soft-pink, #fbe7e8);
+    color: var(--color-crimson-red, #fb2c36);
+  }
+  .doctor-settings-scope .doc-choice-card {
+    border: 1px solid var(--st-border, #e2e8f0);
+    border-radius: 12px;
+    padding: 14px 16px;
+    background: var(--color-white, #ffffff);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+    text-align: left;
+  }
+  .doctor-settings-scope .doc-choice-card:hover {
+    border-color: var(--st-blue, #007bff);
+  }
+  .doctor-settings-scope .doc-choice-card.is-selected {
+    border-color: var(--st-blue, #007bff);
+    background: var(--color-light-dodger-blue, #eef6ff);
+  }
+  .doctor-settings-scope .doc-day-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 78px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    border: 1px solid var(--st-border, #e2e8f0);
+    background: var(--color-white, #ffffff);
+    color: var(--st-muted, #64748b);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .doctor-settings-scope .doc-day-pill:hover {
+    border-color: var(--st-blue, #007bff);
+    color: var(--st-blue, #007bff);
+  }
+  .doctor-settings-scope .doc-day-pill.is-active {
+    background: var(--st-blue, #007bff);
+    border-color: var(--st-blue, #007bff);
+    color: var(--color-white, #ffffff);
+  }
+  .doctor-settings-scope .doc-day-pill.is-closed-active {
+    background: var(--st-blue, #007bff);
+    border-color: var(--st-blue, #007bff);
+    color: var(--color-white, #ffffff);
+  }
+  .doctor-settings-scope .doc-delivery-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--st-border, #e2e8f0);
+    background: var(--color-white, #ffffff);
+    color: var(--st-text, #0f172a);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .doctor-settings-scope .doc-delivery-pill.is-selected {
+    border-color: var(--st-blue, #007bff);
+    background: var(--color-light-dodger-blue, #eef6ff);
+    color: var(--st-blue, #007bff);
+  }
+  .doctor-settings-scope .doc-map-preview {
+    position: relative;
+    height: 140px;
+    border: 1px solid var(--st-border, #e2e8f0);
+    border-radius: 12px;
+    background: var(--color-white, #ffffff);
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+  .doctor-settings-scope .doc-map-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    cursor: grab;
+    z-index: 2;
+    transition: transform 0.1s ease;
+  }
+  .doctor-settings-scope .doc-map-pin:active {
+    cursor: grabbing;
+    transform: translate(-50%, -108%) scale(1.06);
+  }
+  .doctor-settings-scope .doc-table-minimal {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+  }
+  .doctor-settings-scope .doc-table-minimal th {
+    padding: 10px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--st-muted, #64748b);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--st-border, #e2e8f0);
+    text-align: center;
+  }
+  .doctor-settings-scope .doc-table-minimal th:first-child {
+    text-align: left;
+  }
+  .doctor-settings-scope .doc-table-minimal td {
+    padding: 16px 12px;
+    border-bottom: 1px solid #edf1f5;
+    text-align: center;
+    color: var(--st-text, #0f172a);
+    vertical-align: middle;
+  }
+  .doctor-settings-scope .doc-table-minimal td:first-child {
+    text-align: left;
+    font-weight: 700;
+  }
+  .doctor-settings-scope .doc-table-minimal tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .doctor-settings-scope .doc-info-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #dff0fb;
+    border: 1px solid #bfdbfe;
+    color: #0b78c9;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .doctor-settings-scope .doc-info-banner .material-symbols-outlined {
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+  @media (max-width: 640px) {
+    .doctor-settings-scope .doc-day-pill {
+      min-width: 58px;
+      padding: 0 10px;
+      font-size: 13px;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<div class="settings-scope doctor-settings-scope relative transition-all duration-300 main-content min-h-full flex-1 flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 lg:p-7" data-settings-user="{{ user.id }}">
+
+    <!-- PAGE HEADER -->
+    <div class="px-1 flex items-start justify-between gap-3">
+        <div class="min-w-0">
+            <h1 class="flex items-center gap-2 text-[26px] sm:text-[32px] leading-[1.25] font-bold text-dark-inky-blue">
+                <span class="material-symbols-outlined text-[28px] sm:text-[32px]">settings</span>
+                <span>Settings</span>
+            </h1>
+            <p class="text-[16px] text-ashy-blue font-medium mt-1">Manage your doctor profile, operations, practice, and account preferences.</p>
+        </div>
+        <div id="header-icons" class="hidden flex items-center gap-3 shrink-0 pt-1">
+            <button type="button" data-open-modal="modal-signout" class="st-head-icon" aria-label="Sign out" title="Sign out">
+                <span class="material-symbols-outlined text-[24px]">logout</span>
+            </button>
+            <button type="button" data-open-modal="modal-delete-account" class="st-head-icon" aria-label="Delete account" title="Delete account">
+                <span class="material-symbols-outlined text-[24px]">delete</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- IDENTITY STRIP -->
+    <div id="identity-strip" class="px-1 py-1 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+            <div id="identity-avatar-wrap" class="w-14 h-14 rounded-full bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+                {% if profile_photo_path %}
+                <img id="identity-avatar-img" src="{% url 'serve_document' profile_photo_path %}" alt="Doctor photo" class="w-full h-full object-cover" />
+                {% else %}
+                <img id="identity-avatar-img" src="{% static 'images/doctor-2.jpg' %}" alt="Doctor photo" class="w-full h-full object-cover" />
+                {% endif %}
+            </div>
+            <div class="min-w-0">
+                <h2 id="identity-name" class="text-[20px] sm:text-[22px] leading-7 font-bold text-[#0F172A] truncate">{{ full_name|default:"Dr Rahul" }}</h2>
+                <p id="identity-sub" class="text-[15px] font-medium text-slate-500 truncate">{% if specialty %}{{ specialty.name }}{% else %}General Physician{% endif %} {{ registration_number|default:"DRMH -30111" }}</p>
+            </div>
+        </div>
+        <span class="st-pill blue">Verified</span>
+    </div>
+
+    <!-- SEARCH -->
+    <div id="settings-search-wrap" class="relative w-full">
+        <span class="material-symbols-outlined absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400 text-[22px] pointer-events-none">search</span>
+        <input type="text" id="settings-search-input" placeholder="Search settings..." aria-label="Search settings" class="st-input" style="padding-left:46px;height:46px;border-radius:10px;" />
+    </div>
+
+    <!-- TABS (8) -->
+    <div id="doctor-tabs-bar" class="st-tabs px-1" role="tablist" aria-label="Doctor settings sections">
+        <button type="button" role="tab" id="tab-btn-doc_profile" aria-controls="panel-doc_profile" aria-selected="true" class="settings-tab-btn is-active" data-tab="doc_profile">
+            <span class="material-symbols-outlined">person</span><span>Doctor Profile</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_practice" aria-controls="panel-doc_practice" aria-selected="false" class="settings-tab-btn" data-tab="doc_practice">
+            <span class="material-symbols-outlined">location_on</span><span>Practice Location &amp; Hours</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_appointments" aria-controls="panel-doc_appointments" aria-selected="false" class="settings-tab-btn" data-tab="doc_appointments">
+            <span class="material-symbols-outlined">calendar_month</span><span>Appointments Preferences</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_consultation" aria-controls="panel-doc_consultation" aria-selected="false" class="settings-tab-btn" data-tab="doc_consultation">
+            <span class="material-symbols-outlined">videocam</span><span>Consultation Preference</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_notifications" aria-controls="panel-doc_notifications" aria-selected="false" class="settings-tab-btn" data-tab="doc_notifications">
+            <span class="material-symbols-outlined">notifications</span><span>Notification Settings</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_prescription" aria-controls="panel-doc_prescription" aria-selected="false" class="settings-tab-btn" data-tab="doc_prescription">
+            <span class="material-symbols-outlined">description</span><span>Prescription &amp; Document Preference</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_security" aria-controls="panel-doc_security" aria-selected="false" class="settings-tab-btn" data-tab="doc_security">
+            <span class="material-symbols-outlined">verified_user</span><span>Security &amp; Access</span>
+        </button>
+        <button type="button" role="tab" id="tab-btn-doc_app_pref" aria-controls="panel-doc_app_pref" aria-selected="false" class="settings-tab-btn" data-tab="doc_app_pref">
+            <span class="material-symbols-outlined">tune</span><span>App Preferences</span>
+        </button>
+    </div>
+
+    <div id="settings-search-empty" class="hidden st-card text-center py-8">
+        <span class="material-symbols-outlined text-[34px] text-slate-400">search_off</span>
+        <p class="text-[16px] font-semibold text-slate-600 mt-1">No matching settings found in this section.</p>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 1: DOCTOR PROFILE                                             -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_profile" role="tabpanel" aria-labelledby="tab-btn-doc_profile" class="settings-tab-panel" data-tab-panel="doc_profile">
+
+        <!-- 1a: Main View -->
+        <div class="sub-view-screen" data-view-name="main">
+
+            <!-- Photo & Public Identity -->
+            <div class="st-card" data-edit-card="photo_identity">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Photo &amp; Public Identity</h3>
+                        <p class="st-sub">Your Photo and info are shown to patients on HEALTH2025</p>
+                    </div>
+                    <button type="button" data-edit-toggle="photo_identity" class="st-btn">Edit Details</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 mb-5">
+                    <div id="doc-logo-preview" class="w-14 h-14 rounded-full bg-[#007bff] text-white font-bold text-[18px] flex items-center justify-center overflow-hidden shrink-0">
+                        SD
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <button type="button" data-open-modal="modal-upload-logo" class="st-btn" style="height:36px;padding:0 14px;font-size:14px;">
+                                <span class="material-symbols-outlined text-[18px]">upload</span>
+                                <span>Upload Logo</span>
+                            </button>
+                            <button type="button" data-open-modal="modal-remove-logo" class="text-[14px] font-semibold text-red-500 hover:text-red-600 cursor-pointer">Remove Logo</button>
+                        </div>
+                        <span class="text-[13px] text-slate-400">PNG or JPG, up to 2 MB</span>
+                    </div>
+                </div>
+
+                <div class="st-grid-2 mb-4">
+                    <div>
+                        <label class="st-label" for="doc_display_name">Dr Name</label>
+                        <input type="text" id="doc_display_name" name="doc_display_name"
+                               value="{{ full_name|default:'Dr Priya Sharma' }}"
+                               data-validate="name" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_specialization">Specialization</label>
+                        <input type="text" id="doc_specialization" name="doc_specialization"
+                               value="{% if specialty %}{{ specialty.name }}{% else %}General Physician{% endif %}"
+                               data-validate="name" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="st-label" for="doc_short_bio">Short bio</label>
+                    <textarea id="doc_short_bio" name="doc_short_bio" rows="3" maxlength="200" data-counter="doc-bio-count"
+                              disabled class="st-textarea settings-field">General physician with 10+ years of experience in preventive care, chronic disease management and family health.</textarea>
+                    <div class="text-right text-[12px] text-slate-400 mt-1"><span id="doc-bio-count">109</span>/200</div>
+                </div>
+            </div>
+
+            <!-- Professional Information -->
+            <div class="st-card" data-edit-card="professional_info">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Professional Information</h3>
+                        <p class="st-sub">Your qualifications and contact details</p>
+                    </div>
+                    <button type="button" data-edit-toggle="professional_info" class="st-btn">Edit Details</button>
+                </div>
+
+                <div class="st-grid-2">
+                    <div>
+                        <label class="st-label" for="doc_full_name">Full name</label>
+                        <input type="text" id="doc_full_name" name="doc_full_name"
+                               value="{{ full_name|default:'Dr Priya Sharma' }}"
+                               data-validate="name" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_qualification">Qualification</label>
+                        <input type="text" id="doc_qualification" name="doc_qualification"
+                               value="{% if education %}{{ education.name }}{% else %}MBBS,MD{% endif %}"
+                               required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_gender">Gender</label>
+                        <select id="doc_gender" name="doc_gender" disabled class="st-select settings-field">
+                            <option value="Female" {% if not gender or gender == 'Female' %}selected{% endif %}>Female</option>
+                            <option value="Male" {% if gender == 'Male' %}selected{% endif %}>Male</option>
+                            <option value="Other" {% if gender == 'Other' %}selected{% endif %}>Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_dob">Date of birth</label>
+                        <input type="text" id="doc_dob" name="doc_dob"
+                               value="12/04/1988" placeholder="DD/MM/YYYY"
+                               data-validate="dob" disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_reg_number">Registration number</label>
+                        <input type="text" id="doc_reg_number" name="doc_reg_number"
+                               value="{{ registration_number|default:'MCI-12345' }}"
+                               data-validate="reg" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_year_est">Year established</label>
+                        <input type="text" id="doc_year_est" name="doc_year_est"
+                               value="2015" inputmode="numeric" maxlength="4"
+                               data-validate="year" disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_phone">Phone number</label>
+                        <input type="tel" id="doc_phone" name="doc_phone"
+                               value="{% if phone_no %}{{ country_code|default:'+91' }} {{ phone_no }}{% else %}+ 91 8547563321{% endif %}"
+                               data-validate="phone" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_email">Email address</label>
+                        <input type="email" id="doc_email" name="doc_email"
+                               value="{{ email|default:'Priya@clinic.com' }}"
+                               data-validate="email" required disabled
+                               class="st-input settings-field" />
+                    </div>
+                    <div class="col-span-full">
+                        <label class="st-label" for="doc_website">Website</label>
+                        <input type="url" id="doc_website" name="doc_website"
+                               value="https://www.drpriyasharma.com"
+                               data-validate="url" disabled
+                               class="st-input settings-field" />
+                    </div>
+                </div>
+
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <label class="text-[15px] font-semibold text-slate-700" for="doc_business_ref">Business registration ref</label>
+                    <input type="text" id="doc_business_ref" name="doc_business_ref"
+                           value="REG-MH-2011-04821" disabled
+                           class="st-input settings-field !w-auto min-w-[210px] !py-2 !text-[15px]" />
+                </div>
+            </div>
+
+            <!-- Primary Address -->
+            <div class="st-card" data-edit-card="primary_address">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Primary Address</h3>
+                        <p class="st-sub">Your main practice location for patients</p>
+                    </div>
+                    <button type="button" id="btn-use-current-location" class="st-btn" style="height:38px;padding:0 14px;font-size:14px;">
+                        Use current location
+                    </button>
+                </div>
+
+                <div class="st-stack mb-4">
+                    <div>
+                        <label class="st-label" for="doc_addr_name">Full name</label>
+                        <input type="text" id="doc_addr_name" name="doc_addr_name"
+                               value="{% firstof clinic_name full_name 'Dr Priya Sharma' %}"
+                               data-validate="name" required
+                               class="st-input" />
+                    </div>
+                </div>
+
+                <div class="st-grid-2 mb-5">
+                    <div>
+                        <label class="st-label" for="doc_addr_area">Area</label>
+                        <input type="text" id="doc_addr_area" name="doc_addr_area"
+                               value="{{ address|default:'Andheri East' }}"
+                               required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_addr_city">City</label>
+                        <input type="text" id="doc_addr_city" name="doc_addr_city"
+                               value="{{ city|default:'Mumbai' }}"
+                               data-validate="name" required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_addr_state">State</label>
+                        <input type="text" id="doc_addr_state" name="doc_addr_state"
+                               value="{{ state|default:'Maharashtra' }}"
+                               data-validate="name" required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="doc_addr_pin">PIN</label>
+                        <input type="text" id="doc_addr_pin" name="doc_addr_pin"
+                               value="{{ pincode|default:'400062' }}"
+                               inputmode="numeric" maxlength="6"
+                               data-validate="pin" required class="st-input" />
+                    </div>
+                </div>
+
+                <!-- Map Preview -->
+                <div id="doc-map-preview" class="doc-map-preview">
+                    <svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" aria-hidden="true" class="absolute inset-0 w-full h-full opacity-40">
+                        <rect width="600" height="160" fill="#f8fafc" />
+                        <path d="M0 115 Q160 85 320 100 T600 70" fill="none" stroke="#cbd5e1" stroke-width="5" />
+                        <path d="M130 0 Q150 80 135 160" fill="none" stroke="#cbd5e1" stroke-width="4" />
+                        <path d="M410 0 Q395 75 435 160" fill="none" stroke="#cbd5e1" stroke-width="4" />
+                    </svg>
+                    <div id="doc-map-pin" class="doc-map-pin" style="left: 50%; top: 44%;" title="Drag pin to set exact location">
+                        <span class="material-symbols-outlined text-[#007bff] text-[30px] drop-shadow-sm">location_on</span>
+                    </div>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 pt-5 text-center">
+                        <span id="doc-map-caption" class="text-[14px] font-medium text-slate-700">Map preview drag pin to set exact location</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Verification Documents -->
+            <div class="st-card">
+                <div class="st-card-head" style="margin-bottom:10px;">
+                    <div>
+                        <h3 class="st-card-title">Verification Documents</h3>
+                        <p class="st-sub">Keep your seller verification current.</p>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="doc-table-minimal" style="min-width:560px;">
+                        <thead>
+                            <tr>
+                                <th>DOCUMENT</th>
+                                <th>UPLOADED</th>
+                                <th>STATUS</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr data-doc-row="Medical Registration">
+                                <td>Medical Registration</td>
+                                <td data-doc-date>11 Mar 2023</td>
+                                <td><span class="st-pill green" data-doc-status>Verified</span></td>
+                                <td data-doc-actions>
+                                    <div class="inline-flex items-center justify-center gap-3">
+                                        <button type="button" data-view-doc="Medical Registration" data-doc-file="{{ registration_certificate_filename|default:'medical_registration_2023.pdf' }}"
+                                                class="text-[#007bff] hover:text-blue-700 cursor-pointer" aria-label="View Medical Registration" title="View Document">
+                                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                                        </button>
+                                        <button type="button" data-replace-doc="Medical Registration"
+                                                class="text-amber-500 hover:text-amber-600 cursor-pointer" aria-label="Replace Medical Registration" title="Replace Document">
+                                            <span class="material-symbols-outlined text-[20px]">sync</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-doc-row="Degree Certificate">
+                                <td>Degree Certificate</td>
+                                <td data-doc-date>22 Apr 2023</td>
+                                <td><span class="st-pill green" data-doc-status>Verified</span></td>
+                                <td data-doc-actions>
+                                    <div class="inline-flex items-center justify-center gap-3">
+                                        <button type="button" data-view-doc="Degree Certificate" data-doc-file="degree_certificate_2023.pdf"
+                                                class="text-[#007bff] hover:text-blue-700 cursor-pointer" aria-label="View Degree Certificate" title="View Document">
+                                            <span class="material-symbols-outlined text-[20px]">visibility</span>
+                                        </button>
+                                        <button type="button" data-replace-doc="Degree Certificate"
+                                                class="text-amber-500 hover:text-amber-600 cursor-pointer" aria-label="Replace Degree Certificate" title="Replace Document">
+                                            <span class="material-symbols-outlined text-[20px]">sync</span>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr data-doc-row="Hospital Affiliation">
+                                <td>Hospital Affiliation</td>
+                                <td data-doc-date class="text-slate-400">—</td>
+                                <td><span class="st-pill gray" data-doc-status>Not Added</span></td>
+                                <td data-doc-actions>
+                                    <button type="button" data-add-doc="Hospital Affiliation" class="text-[14px] font-semibold text-[#007bff] hover:underline cursor-pointer">
+                                        + Add Document
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Public Profile preview link card -->
+            <button type="button" data-nav-tab="doc_profile" data-nav-subview="public_preview" class="st-card st-link-card w-full text-left" style="margin-top:16px;">
+                <span class="flex items-center gap-3 min-w-0">
+                    <span class="material-symbols-outlined text-[22px] text-slate-600">visibility</span>
+                    <span>
+                        <span class="block text-[17px] font-bold text-[#0F172A]">Public Profile preview</span>
+                        <span class="block text-[14px] font-medium text-slate-500">Preview customer-facing information</span>
+                    </span>
+                </span>
+                <span class="material-symbols-outlined text-slate-400 text-[22px]">chevron_right</span>
+            </button>
+
+            <!-- Request account deletion link card -->
+            <button type="button" data-open-modal="modal-account-closure-review" class="st-card st-link-card w-full text-left" style="margin-top:16px;">
+                <span class="flex items-center gap-3 min-w-0">
+                    <span class="doc-tile-icon rose"><span class="material-symbols-outlined text-[22px]">delete</span></span>
+                    <span>
+                        <span class="block text-[17px] font-bold text-rose-600">Request account deletion</span>
+                        <span class="block text-[14px] font-medium text-slate-500">Review account closure requirements</span>
+                    </span>
+                </span>
+                <span class="material-symbols-outlined text-slate-400 text-[22px]">chevron_right</span>
+            </button>
+
+            <div class="st-footer">
+                <button type="button" class="action-discard-settings st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+
+        <!-- 1b: Public Profile Preview Sub-view -->
+        <div class="sub-view-screen hidden" data-view-name="public_preview">
+            <div class="st-card flex items-center gap-4">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-icon-btn" aria-label="Back to Doctor Profile">
+                    <span class="material-symbols-outlined text-[24px]">arrow_back</span>
+                </button>
+                <div>
+                    <h2 class="text-[22px] font-bold text-[#0F172A]">Public Profile Preview</h2>
+                    <p class="st-sub">Patient-facing view of your doctor profile on HEALTH2025.</p>
+                </div>
+            </div>
+
+            <div class="st-card space-y-6">
+                <div class="flex items-center gap-4 p-4 sm:p-5 bg-blue-50/60 rounded-2xl border border-blue-100 flex-wrap">
+                    <div id="preview-doc-avatar" class="w-16 h-16 rounded-full bg-[#007bff] text-white font-bold text-[20px] flex items-center justify-center overflow-hidden shrink-0">
+                        SD
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h3 id="preview-doc-name" class="text-[22px] font-bold text-[#0F172A]">Dr Priya Sharma</h3>
+                            <span class="st-pill green">Verified</span>
+                        </div>
+                        <p id="preview-doc-spec" class="text-[16px] font-medium text-slate-600 mt-0.5">General Physician · MBBS,MD · Reg: MCI-12345</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-[16px] font-bold text-slate-800 mb-1">About</h4>
+                    <p id="preview-doc-bio" class="text-[15px] text-slate-600">General physician with 10+ years of experience in preventive care, chronic disease management and family health.</p>
+                </div>
+
+                <div class="st-grid-2">
+                    <div class="p-4 bg-slate-50 rounded-xl">
+                        <p class="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Primary Practice</p>
+                        <p id="preview-doc-address" class="font-bold text-[16px] text-[#0F172A] mt-1">Andheri East, Mumbai, Maharashtra 400062</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl">
+                        <p class="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Phone</p>
+                        <p id="preview-doc-phone" class="font-bold text-[16px] text-[#0F172A] mt-1">+ 91 8547563321</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl">
+                        <p class="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Email</p>
+                        <p id="preview-doc-email" class="font-bold text-[16px] text-[#0F172A] mt-1 break-all">Priya@clinic.com</p>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-xl">
+                        <p class="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">Consultation Hours</p>
+                        <p id="preview-doc-hours" class="font-bold text-[16px] text-[#0F172A] mt-1">9:00 AM - 1:00 PM · 4:00 PM - 8:00 PM</p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-[16px] font-bold text-slate-800 mb-2">Verified Credentials</h4>
+                    <div class="flex flex-wrap gap-3">
+                        <span class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-emerald-600"><span class="material-symbols-outlined text-[18px]">check_circle</span> Medical Registration</span>
+                        <span class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-emerald-600"><span class="material-symbols-outlined text-[18px]">check_circle</span> Degree Certificate</span>
+                    </div>
+                </div>
+
+                <div class="st-footer" style="border-top:1px solid #EDF1F5;padding-top:18px;">
+                    <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn">Edit Profile</button>
+                    <button type="button" id="btn-share-doc-profile" class="st-btn st-btn-primary">Share Profile</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 2: PRACTICE LOCATION & HOURS                                  -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_practice" role="tabpanel" aria-labelledby="tab-btn-doc_practice" class="settings-tab-panel hidden" data-tab-panel="doc_practice">
+
+        <!-- 2a: Locations List -->
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Practice Location &amp; Hours</h3>
+                        <p class="st-sub">Manage your practice locations &amp; operating hours</p>
+                    </div>
+                </div>
+
+                <div id="practice-location-list" class="space-y-4">
+                    <!-- Location 1 -->
+                    <div class="border border-slate-200 rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-1">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <span class="doc-tile-icon rounded-full"><span class="material-symbols-outlined text-[20px]">location_on</span></span>
+                                <div class="min-w-0">
+                                    <h4 class="text-[17px] font-bold text-[#0F172A] truncate" data-loc-name>Apollo City Clinic</h4>
+                                    <p class="text-[14px] text-slate-500 mt-0.5" data-loc-address>Andheri East, Mumbai City</p>
+                                    <p class="text-[13px] text-slate-500 mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
+                                        <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
+                                        <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:30 PM | 4:00 PM - 8:30 PM Sun: Closed</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="st-pill blue shrink-0" data-loc-badge>Primary</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                            <button type="button" class="st-btn w-full text-[15px] !py-2.5 action-edit-location" data-location-id="loc-1">
+                                <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                                <span>Edit details</span>
+                            </button>
+                            <button type="button" class="st-btn w-full text-[15px] !py-2.5 action-open-hours" data-location-id="loc-1">
+                                <span class="material-symbols-outlined text-[18px]">schedule</span>
+                                <span>Operating hours</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Location 2 -->
+                    <div class="border border-slate-200 rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-start gap-3.5 min-w-0">
+                                <span class="doc-tile-icon rounded-full"><span class="material-symbols-outlined text-[20px]">location_on</span></span>
+                                <div class="min-w-0">
+                                    <h4 class="text-[17px] font-bold text-[#0F172A] truncate" data-loc-name>Apollo Wellness Center</h4>
+                                    <p class="text-[14px] text-slate-500 mt-0.5" data-loc-address>Andheri East, Mumbai City</p>
+                                    <p class="text-[13px] text-slate-500 mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
+                                        <span class="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
+                                        <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:30 PM | 4:00 PM - 8:30 PM Sun: Closed</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <span class="st-pill blue shrink-0" data-loc-badge>Secondary</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                            <button type="button" class="st-btn w-full text-[15px] !py-2.5 action-edit-location" data-location-id="loc-2">
+                                <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                                <span>Edit details</span>
+                            </button>
+                            <button type="button" class="st-btn w-full text-[15px] !py-2.5 action-open-hours" data-location-id="loc-2">
+                                <span class="material-symbols-outlined text-[18px]">schedule</span>
+                                <span>Operating hours</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-add-practice-location" class="st-btn st-btn-primary st-btn-block mt-5">
+                    + Add Practice Location
+                </button>
+            </div>
+        </div>
+
+        <!-- 2b: Add / Edit Practice Location Sub-view -->
+        <div class="sub-view-screen hidden" data-view-name="add_location">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <h3 class="st-card-title" id="practice-loc-form-title">Add Practice Location</h3>
+                </div>
+
+                <form id="practice-location-form" class="st-stack" novalidate>
+                    <div>
+                        <label class="st-label" for="pl_name">Location Name</label>
+                        <input type="text" id="pl_name" name="pl_name" placeholder="Enter Location name"
+                               data-validate="name" required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="pl_address">Address</label>
+                        <input type="text" id="pl_address" name="pl_address" placeholder="Enter Complete Address"
+                               required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="pl_pin">PIN Code</label>
+                        <input type="text" id="pl_pin" name="pl_pin" placeholder="Enter PIN Code"
+                               inputmode="numeric" maxlength="6" data-validate="pin" required class="st-input" />
+                    </div>
+                    <div>
+                        <label class="st-label" for="pl_full_address">Full Address</label>
+                        <input type="text" id="pl_full_address" name="pl_full_address" placeholder="Add detailed address (optional)"
+                               class="st-input" />
+                    </div>
+
+                    <div class="pt-2">
+                        <h4 class="text-[17px] font-bold text-[#0F172A] mb-3">Operating hours</h4>
+                        <div class="doc-info-banner">
+                            <span>Set Operating hours after saving the branch</span>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_practice" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="submit" form="practice-location-form" id="btn-submit-location" class="st-btn st-btn-primary" style="min-width:140px;">Add Location</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 3: APPOINTMENTS PREFERENCES                                   -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_appointments" role="tabpanel" aria-labelledby="tab-btn-doc_appointments" class="settings-tab-panel hidden" data-tab-panel="doc_appointments">
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Appointments Preference</h3>
+                        <p class="st-sub">Set your Booking Rules, Reminders &amp; Scheduling</p>
+                    </div>
+                </div>
+
+                <!-- New Appointment Approval -->
+                <div class="py-4 border-b border-slate-100">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">assignment</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">New Appointment Approval</h4>
+                            <p class="text-[14px] text-slate-500">Choose how to handle new booking requests</p>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <button type="button" id="btn-approval-dropdown" aria-expanded="false" aria-controls="approval-options-panel"
+                                class="st-input flex items-center justify-between text-left cursor-pointer">
+                            <span id="approval-selected-label">Manual review</span>
+                            <span class="material-symbols-outlined text-slate-400 text-[22px]">expand_more</span>
+                        </button>
+
+                        <div id="approval-options-panel" class="hidden mt-3 space-y-2.5">
+                            <label class="doc-choice-card is-selected flex items-start gap-3" data-approval-option="Manual review">
+                                <input type="radio" name="appt_approval_mode" value="Manual review" checked class="mt-1 accent-[#007bff] w-4 h-4" />
+                                <div class="min-w-0">
+                                    <span class="block text-[15px] font-bold text-[#0F172A]">Manual review</span>
+                                    <span class="block text-[13px] text-slate-500">Review each booking before confirming</span>
+                                    <span class="st-pill blue mt-2 text-[13px]"><span class="material-symbols-outlined text-[15px]">star</span>Recommended</span>
+                                </div>
+                            </label>
+                            <label class="doc-choice-card flex items-start gap-3" data-approval-option="Auto - approve">
+                                <input type="radio" name="appt_approval_mode" value="Auto - approve" class="mt-1 accent-[#007bff] w-4 h-4" />
+                                <div class="min-w-0">
+                                    <span class="block text-[15px] font-bold text-[#0F172A]">Auto - approve</span>
+                                    <span class="block text-[13px] text-slate-500">Automatically confirm when availability match</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Appointment Reminder -->
+                <div class="py-4 border-b border-slate-100">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">notifications</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">Appointment Reminder</h4>
+                            <p class="text-[14px] text-slate-500">Send reminder before appointment</p>
+                        </div>
+                    </div>
+                    <select id="appt_reminder" name="appt_reminder" class="st-select">
+                        <option value="15 minutes before">15 minutes before</option>
+                        <option value="30 minutes before" selected>30 minutes before</option>
+                        <option value="1 hour before">1 hour before</option>
+                        <option value="2 hours before">2 hours before</option>
+                        <option value="24 hours before">24 hours before</option>
+                    </select>
+                </div>
+
+                <!-- Buffer Between Appointment -->
+                <div class="py-4">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">schedule</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">Buffer Between Appointment</h4>
+                            <p class="text-[14px] text-slate-500">Gap time between consecutive appointments</p>
+                        </div>
+                    </div>
+                    <select id="appt_buffer" name="appt_buffer" class="st-select">
+                        <option value="No buffer">No buffer</option>
+                        <option value="5 minutes">5 minutes</option>
+                        <option value="10 minutes">10 minutes</option>
+                        <option value="15 minutes" selected>15 minutes</option>
+                        <option value="30 minutes">30 minutes</option>
+                    </select>
+                </div>
+
+                <div class="doc-info-banner mt-4">
+                    <span class="material-symbols-outlined">info</span>
+                    <span>Individual doctor schedules and services availability are managed in their respective section</span>
+                </div>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 4: CONSULTATION PREFERENCE                                    -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_consultation" role="tabpanel" aria-labelledby="tab-btn-doc_consultation" class="settings-tab-panel hidden" data-tab-panel="doc_consultation">
+
+        <!-- 4a: Main View -->
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Consultation Preference</h3>
+                        <p class="st-sub">Set your consultation options and how you prefer to see your patients</p>
+                    </div>
+                </div>
+
+                <!-- Consultation Hours Section -->
+                <div class="pb-5 border-b border-slate-100">
+                    <div class="flex items-center justify-between gap-3 mb-4 flex-wrap">
+                        <div class="flex items-start gap-3">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">groups</span></span>
+                            <div>
+                                <h4 class="text-[16px] font-bold text-[#0F172A]">Consultation</h4>
+                                <p class="text-[14px] text-slate-500">Set your available hours for patient consultation</p>
+                            </div>
+                        </div>
+                        <button type="button" data-nav-tab="doc_consultation" data-nav-subview="edit_consultation"
+                                class="st-btn !text-[#007bff] !border-[#007bff] !px-4 !py-1.5 text-[14px]">
+                            <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                            <span>Edit</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <div class="border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">light_mode</span></span>
+                                <div class="min-w-0">
+                                    <p class="text-[15px] font-bold text-[#0F172A]">Morning Session</p>
+                                    <p id="consult-morning-summary" class="text-[13px] text-slate-500">9:00 AM - 1:00 PM</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">dark_mode</span></span>
+                                <div class="min-w-0">
+                                    <p class="text-[15px] font-bold text-[#0F172A]">Evening Session</p>
+                                    <p id="consult-evening-summary" class="text-[13px] text-slate-500">4:00 PM - 8:00 PM</p>
+                                </div>
+                            </div>
+                            <span id="consult-evening-badge" class="st-pill blue text-[13px]">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="doc-info-banner">
+                        <span class="material-symbols-outlined">info</span>
+                        <span>Your consultation hours are visible to patients and can be updated anytime</span>
+                    </div>
+                </div>
+
+                <!-- Patient Booking Mode -->
+                <div class="py-5 border-b border-slate-100">
+                    <div class="flex items-start gap-3 mb-4">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">calendar_today</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">Patient Booking Mode</h4>
+                            <p id="consult-booking-hours" class="text-[14px] text-slate-500">4:00 PM - 8:00 PM</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <button type="button" class="doc-choice-card is-selected flex items-center gap-3" data-booking-mode="Auto Booking">
+                            <span class="material-symbols-outlined text-[#007bff] text-[20px]" data-mode-radio>check_circle</span>
+                            <span class="material-symbols-outlined text-[#007bff] text-[20px]">event_available</span>
+                            <span>
+                                <span class="block text-[15px] font-bold text-[#0F172A]">Auto Booking</span>
+                                <span class="block text-[12px] text-slate-500">Based on your availability</span>
+                            </span>
+                        </button>
+                        <button type="button" class="doc-choice-card flex items-center gap-3" data-booking-mode="Manual Approval">
+                            <span class="material-symbols-outlined text-slate-400 text-[20px]" data-mode-radio>radio_button_unchecked</span>
+                            <span class="material-symbols-outlined text-slate-500 text-[20px]">how_to_reg</span>
+                            <span>
+                                <span class="block text-[15px] font-bold text-[#0F172A]">Manual Approval</span>
+                                <span class="block text-[12px] text-slate-500">Review each booking</span>
+                            </span>
+                        </button>
+                    </div>
+                    <input type="hidden" id="consult_booking_mode" name="consult_booking_mode" value="Auto Booking" />
+
+                    <div class="doc-info-banner">
+                        <span class="material-symbols-outlined">info</span>
+                        <span>With auto-booking patients can book appointments based on your available slot, you can change this anytime</span>
+                    </div>
+                </div>
+
+                <!-- Appointment Reminders -->
+                <div class="pt-5 space-y-3">
+                    <div class="flex items-start gap-3">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">notifications</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">Appointment Reminders</h4>
+                            <p class="text-[14px] text-slate-500">Send reminders to reduce no-shows</p>
+                        </div>
+                    </div>
+
+                    <div class="border border-slate-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">mail</span></span>
+                            <div class="min-w-0">
+                                <p class="text-[15px] font-bold text-[#0F172A]">Send SMS &amp; Email Reminders</p>
+                                <p class="text-[13px] text-slate-500">1 hour and 30 minutes before appointments</p>
+                            </div>
+                        </div>
+                        <button type="button" id="btn-toggle-sms-reminder" aria-pressed="true" class="st-pill blue cursor-pointer">Active</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+
+        <!-- 4b: Edit Consultation Types Sub-view -->
+        <div class="sub-view-screen hidden" data-view-name="edit_consultation">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Consultation Types</h3>
+                        <p class="st-sub">Set your available hours for patient consultation</p>
+                    </div>
+                </div>
+
+                <!-- Working Days -->
+                <div class="pb-5 border-b border-slate-100">
+                    <h4 class="text-[16px] font-bold text-[#0F172A]">Working Days</h4>
+                    <p class="text-[13px] text-slate-500 mt-0.5 mb-3">Select the days you are available for consultation</p>
+                    <div class="flex flex-wrap gap-2.5" id="consult-working-days">
+                        <button type="button" class="doc-day-pill is-active" data-working-day="Mon">Mon</button>
+                        <button type="button" class="doc-day-pill is-active" data-working-day="Tue">Tue</button>
+                        <button type="button" class="doc-day-pill is-active" data-working-day="Wed">Wed</button>
+                        <button type="button" class="doc-day-pill is-active" data-working-day="Thu">Thu</button>
+                        <button type="button" class="doc-day-pill is-active" data-working-day="Fri">Fri</button>
+                        <button type="button" class="doc-day-pill" data-working-day="Sat">Sat</button>
+                        <button type="button" class="doc-day-pill" data-working-day="Sun">Sun</button>
+                    </div>
+                </div>
+
+                <!-- Morning Session -->
+                <div class="py-5 border-b border-slate-100">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">light_mode</span></span>
+                            <div>
+                                <h4 class="text-[16px] font-bold text-[#0F172A]">Morning Session</h4>
+                                <p id="edit-morning-sub" class="text-[13px] text-slate-500">9:00 AM - 1:00 PM</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="consult_morning_enabled" checked class="sr-only peer" aria-label="Enable morning session" />
+                            <div class="st-switch"></div>
+                        </label>
+                    </div>
+                    <div class="st-grid-2" id="consult-morning-fields">
+                        <div>
+                            <label class="st-label" for="consult_morning_start">Start Time</label>
+                            <select id="consult_morning_start" class="st-select">
+                                <option value="07:00 AM">07:00 AM</option>
+                                <option value="08:00 AM">08:00 AM</option>
+                                <option value="09:00 AM" selected>09:00 AM</option>
+                                <option value="10:00 AM">10:00 AM</option>
+                                <option value="11:00 AM">11:00 AM</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="st-label" for="consult_morning_end">End Time</label>
+                            <select id="consult_morning_end" class="st-select">
+                                <option value="11:00 AM">11:00 AM</option>
+                                <option value="12:00 PM">12:00 PM</option>
+                                <option value="01:00 PM" selected>01:00 PM</option>
+                                <option value="02:00 PM">02:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evening Session -->
+                <div class="py-5 border-b border-slate-100">
+                    <div class="flex items-center justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">dark_mode</span></span>
+                            <div>
+                                <h4 class="text-[16px] font-bold text-[#0F172A]">Evening Session</h4>
+                                <p id="edit-evening-sub" class="text-[13px] text-slate-500">Set your evening consultation time</p>
+                            </div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="consult_evening_enabled" checked class="sr-only peer" aria-label="Enable evening session" />
+                            <div class="st-switch"></div>
+                        </label>
+                    </div>
+                    <div class="st-grid-2" id="consult-evening-fields">
+                        <div>
+                            <label class="st-label" for="consult_evening_start">Start Time</label>
+                            <select id="consult_evening_start" class="st-select">
+                                <option value="03:00 PM">03:00 PM</option>
+                                <option value="04:00 PM" selected>04:00 PM</option>
+                                <option value="05:00 PM">05:00 PM</option>
+                                <option value="06:00 PM">06:00 PM</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="st-label" for="consult_evening_end">End Time</label>
+                            <select id="consult_evening_end" class="st-select">
+                                <option value="07:00 PM">07:00 PM</option>
+                                <option value="08:00 PM" selected>08:00 PM</option>
+                                <option value="09:00 PM">09:00 PM</option>
+                                <option value="10:00 PM">10:00 PM</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Closed Days -->
+                <div class="pt-5">
+                    <div class="doc-info-banner mb-4">
+                        <span class="material-symbols-outlined">event_busy</span>
+                        <div>
+                            <span class="block font-bold text-[#0F172A]">Closed Days <span class="text-slate-500 font-normal">(Optional)</span></span>
+                            <span class="block text-[13px] text-slate-500">Select specific days when you are not available</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5" id="consult-closed-days">
+                        <button type="button" class="doc-day-pill" data-closed-day="Mon">Mon</button>
+                        <button type="button" class="doc-day-pill" data-closed-day="Tue">Tue</button>
+                        <button type="button" class="doc-day-pill" data-closed-day="Wed">Wed</button>
+                        <button type="button" class="doc-day-pill" data-closed-day="Thu">Thu</button>
+                        <button type="button" class="doc-day-pill" data-closed-day="Fri">Fri</button>
+                        <button type="button" class="doc-day-pill is-closed-active" data-closed-day="Sat">Sat</button>
+                        <button type="button" class="doc-day-pill is-closed-active" data-closed-day="Sun">Sun</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_consultation" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" id="btn-save-consultation" class="st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 5: NOTIFICATION SETTINGS                                      -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_notifications" role="tabpanel" aria-labelledby="tab-btn-doc_notifications" class="settings-tab-panel hidden" data-tab-panel="doc_notifications">
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head" style="margin-bottom:20px;">
+                    <div>
+                        <h3 class="st-card-title">Notification Settings</h3>
+                        <p class="st-sub">Set your Booking Rules, Reminders &amp; Scheduling</p>
+                    </div>
+                </div>
+
+                <p class="st-eyebrow">DELIVERY CHANNELS</p>
+                <div class="st-list">
+                    <div class="st-row">
+                        <div>
+                            <h5>In - App Notification</h5>
+                            <p>Updates in your MedOCR notification center.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="notif_inapp" name="notif_inapp" data-notif-field="inapp_notifications" class="sr-only peer" {% if inapp_notifications or inapp_notifications == None %}checked{% endif %} aria-label="In-App Notification" />
+                            <div class="st-switch"></div>
+                        </label>
+                    </div>
+                    <div class="st-row">
+                        <div>
+                            <h5>Push notification</h5>
+                            <p>Preference only; device permission is requested separately.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="notif_push" name="notif_push" data-notif-field="push_notifications" class="sr-only peer" {% if push_notifications or push_notifications == None %}checked{% endif %} aria-label="Push notification" />
+                            <div class="st-switch"></div>
+                        </label>
+                    </div>
+                    <div class="st-row">
+                        <div>
+                            <h5>Email notifications</h5>
+                            <p>Updates to your registered business email.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="notif_email" name="notif_email" data-notif-field="email_notifications" class="sr-only peer" {% if email_notifications or email_notifications == None %}checked{% endif %} aria-label="Email notifications" />
+                            <div class="st-switch"></div>
+                        </label>
+                    </div>
+                </div>
+
+                <p class="st-eyebrow">PRACTICE ACTIVITY</p>
+                <div class="st-list" style="margin-bottom:0;">
+                    <div class="st-row">
+                        <div><h5>Booking Updates</h5><p>New requests, changes and cancellations.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_booking" class="sr-only peer" checked aria-label="Booking Updates" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Admission updates</h5><p>Requests, transfers and discharge updates.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_admission" class="sr-only peer" checked aria-label="Admission updates" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Bed availability alerts</h5><p>Capacity changes and blocked beds.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_bed" class="sr-only peer" checked aria-label="Bed availability alerts" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Offers &amp; bids</h5><p>New opportunities and bid status.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_offers" class="sr-only peer" checked aria-label="Offers &amp; bids" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Document updates</h5><p>Report and discharge document activity.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_documents" class="sr-only peer" checked aria-label="Document updates" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Payment updates</h5><p>Successful, failed and refunded payments.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_payments" data-notif-field="payment_notifications" class="sr-only peer" {% if payment_notifications or payment_notifications == None %}checked{% endif %} aria-label="Payment updates" /><div class="st-switch"></div></label>
+                    </div>
+                    <div class="st-row">
+                        <div><h5>Promotions &amp; offers</h5><p>Optional MedOCR announcements.</p></div>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" name="notif_promos" data-notif-field="promotions_and_offers" class="sr-only peer" {% if promotions_and_offers or promotions_and_offers == None %}checked{% endif %} aria-label="Promotions &amp; offers" /><div class="st-switch"></div></label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiet hours card -->
+            <div class="st-card" id="quiet-hours-group">
+                <div class="st-row" style="padding-top:0;">
+                    <div>
+                        <h5>Quiet hours</h5>
+                        <p>Silence native push alerts during this period.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="quiet_enabled" name="quiet_enabled" class="sr-only peer" {% if quite_mode or quite_mode == None %}checked{% endif %} aria-label="Quiet hours" />
+                        <div class="st-switch"></div>
+                    </label>
+                </div>
+
+                <p class="st-group-title">Quiet Mode</p>
+                <div class="st-grid-2" id="quiet-time-fields">
+                    <div>
+                        <label class="st-label" for="quiet_start">Start Time</label>
+                        <div class="st-time">
+                            <input type="time" id="quiet_start" name="quiet_start" class="st-input" value="{{ quite_mode_start_time|default:'22:00' }}" />
+                            <span class="material-symbols-outlined">schedule</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="st-label" for="quiet_end">End Time</label>
+                        <div class="st-time">
+                            <input type="time" id="quiet_end" name="quiet_end" class="st-input" value="{{ quite_mode_end_time|default:'08:00' }}" />
+                            <span class="material-symbols-outlined">schedule</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="st-strip mt-4">Every day • Asia/Kolkata (IST). Overnight ranges are supported. Quiet hours affect native push alerts only.</div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 6: PRESCRIPTION & DOCUMENT PREFERENCE                         -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_prescription" role="tabpanel" aria-labelledby="tab-btn-doc_prescription" class="settings-tab-panel hidden" data-tab-panel="doc_prescription">
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head">
+                    <div>
+                        <h3 class="st-card-title">Preference</h3>
+                        <p class="st-sub">Manage your Practice Preference and Documents</p>
+                    </div>
+                </div>
+
+                <!-- Format & Delivery -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-6 border-b border-slate-100">
+                    <!-- Prescription Format -->
+                    <div>
+                        <div class="flex items-start gap-3 mb-3">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">description</span></span>
+                            <div>
+                                <h4 class="text-[16px] font-bold text-[#0F172A]">Prescription Format</h4>
+                                <p class="text-[13px] text-slate-500">Select the format in which you want to receive prescription</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3" id="rx-format-group">
+                            <button type="button" class="doc-choice-card is-selected relative" data-rx-format="Image">
+                                <span class="material-symbols-outlined text-[#007bff] text-[18px] absolute top-2.5 right-2.5" data-rx-check>check_circle</span>
+                                <span class="material-symbols-outlined text-[#007bff] text-[22px] mb-1 block">image</span>
+                                <span class="block text-[15px] font-bold text-[#0F172A]">Image</span>
+                                <span class="block text-[12px] text-slate-500">Print as image</span>
+                            </button>
+                            <button type="button" class="doc-choice-card relative" data-rx-format="PDF">
+                                <span class="material-symbols-outlined text-[#007bff] text-[18px] absolute top-2.5 right-2.5 hidden" data-rx-check>check_circle</span>
+                                <span class="material-symbols-outlined text-slate-700 text-[22px] mb-1 block">description</span>
+                                <span class="block text-[15px] font-bold text-[#0F172A]">PDF</span>
+                                <span class="block text-[12px] text-slate-500">Download as PDF</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="rx_format" name="rx_format" value="Image" />
+                    </div>
+
+                    <!-- Prescription Delivery -->
+                    <div>
+                        <div class="flex items-start gap-3 mb-3">
+                            <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">send</span></span>
+                            <div>
+                                <h4 class="text-[16px] font-bold text-[#0F172A]">Prescription Delivery</h4>
+                                <p class="text-[13px] text-slate-500">Choose how you want to get your prescription</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5" id="rx-delivery-group">
+                            <button type="button" class="doc-delivery-pill is-selected" data-rx-delivery="In-App">
+                                <span>In-App</span>
+                                <span class="material-symbols-outlined text-[18px]" data-delivery-check>check_circle</span>
+                            </button>
+                            <button type="button" class="doc-delivery-pill" data-rx-delivery="Email">
+                                <span>Email</span>
+                                <span class="material-symbols-outlined text-[18px] hidden" data-delivery-check>check_circle</span>
+                            </button>
+                            <button type="button" class="doc-delivery-pill" data-rx-delivery="SMS">
+                                <span>SMS</span>
+                                <span class="material-symbols-outlined text-[18px] hidden" data-delivery-check>check_circle</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="rx_delivery" name="rx_delivery" value="In-App" />
+                    </div>
+                </div>
+
+                <!-- Documents Included -->
+                <div class="pt-5">
+                    <div class="flex items-start gap-3 mb-3">
+                        <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">description</span></span>
+                        <div>
+                            <h4 class="text-[16px] font-bold text-[#0F172A]">Documents Included</h4>
+                            <p class="text-[13px] text-slate-500">Select the documents you want to receive after consultation</p>
+                        </div>
+                    </div>
+
+                    <div class="st-list" style="margin-bottom:0;">
+                        <div class="st-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">description</span></span>
+                                <div>
+                                    <h5>Prescription</h5>
+                                    <p>Select the documents you want to receive after consultation</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="rx_include_prescription" class="sr-only peer" checked aria-label="Include Prescription" />
+                                <div class="st-switch"></div>
+                            </label>
+                        </div>
+                        <div class="st-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">assignment</span></span>
+                                <div>
+                                    <h5>Lab test Report</h5>
+                                    <p>Diagnostic test results</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="rx_include_lab" class="sr-only peer" checked aria-label="Include Lab test Report" />
+                                <div class="st-switch"></div>
+                            </label>
+                        </div>
+                        <div class="st-row">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <span class="doc-tile-icon"><span class="material-symbols-outlined text-[20px]">send</span></span>
+                                <div>
+                                    <h5>Medical Summary</h5>
+                                    <p>Consultation notes &amp; summary</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" name="rx_include_summary" class="sr-only peer" checked aria-label="Include Medical Summary" />
+                                <div class="st-switch"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="doc-info-banner mt-4">
+                <span class="material-symbols-outlined">info</span>
+                <span>You can change these preferences anytime. Your data is secure and only accessible to you and your health care provider.</span>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 7: SECURITY & ACCESS                                          -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_security" role="tabpanel" aria-labelledby="tab-btn-doc_security" class="settings-tab-panel hidden" data-tab-panel="doc_security">
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head" style="margin-bottom:14px;">
+                    <div>
+                        <h3 class="st-card-title">Security &amp; Access</h3>
+                        <p class="st-sub">Protect access to your clinic workspace</p>
+                    </div>
+                </div>
+
+                <div class="st-row">
+                    <div>
+                        <h5>Biometric app lock</h5>
+                        <p>Available in the native mobile app on supported devices.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="sec_biometric" class="sr-only peer" checked aria-label="Biometric app lock" />
+                        <div class="st-switch"></div>
+                    </label>
+                </div>
+
+                <div class="py-4 border-b border-[#edf1f5]">
+                    <label class="st-label" for="sec_autolock">Auto-lock after inactivity</label>
+                    <select id="sec_autolock" name="sec_autolock" class="st-select">
+                        <option value="1 min">1 min</option>
+                        <option value="5 min" selected>5 min</option>
+                        <option value="15 min">15 min</option>
+                        <option value="30 min">30 min</option>
+                    </select>
+                </div>
+
+                <div class="st-row" style="border-bottom:0;padding-bottom:0;">
+                    <div>
+                        <h5>Show sensitive notification previews</h5>
+                        <p>Allow patient-related details in notification previews.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="sec_sensitive_preview" class="sr-only peer" checked aria-label="Show sensitive notification previews" />
+                        <div class="st-switch"></div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="st-card" style="padding-top:6px;padding-bottom:6px;">
+                <button type="button" class="st-nav-row settings-card-item" data-open-modal="modal-active-sessions">
+                    <span class="st-nav-main">
+                        <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[22px]">smartphone</span></span>
+                        <span>
+                            <span class="st-nav-title block">Active Session</span>
+                            <span class="st-nav-sub block">Review signed-in devices</span>
+                        </span>
+                    </span>
+                    <span class="st-nav-end">
+                        <span class="text-[#007bff]"><span id="doc-session-count">2</span> devices</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </span>
+                </button>
+                <button type="button" class="st-nav-row settings-card-item" data-open-modal="modal-account-verification">
+                    <span class="st-nav-main">
+                        <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[22px]">verified_user</span></span>
+                        <span>
+                            <span class="st-nav-title block">Account Verification</span>
+                            <span class="st-nav-sub block">Verified mobile &amp; business e-mail</span>
+                        </span>
+                    </span>
+                    <span class="st-nav-end">
+                        <span class="text-[#007bff]">2 items</span>
+                        <span class="material-symbols-outlined">chevron_right</span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="st-strip mt-4">Security controls in this preview are preferences only. Live authentication and device controls require backend integration.</div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 8: APP PREFERENCES                                            -->
+    <!-- ================================================================= -->
+    <div id="panel-doc_app_pref" role="tabpanel" aria-labelledby="tab-btn-doc_app_pref" class="settings-tab-panel hidden" data-tab-panel="doc_app_pref">
+        <div class="sub-view-screen" data-view-name="main">
+            <div class="st-card">
+                <div class="st-card-head" style="margin-bottom:18px;">
+                    <div>
+                        <h3 class="st-card-title">App Preferences</h3>
+                        <p class="st-sub">Personalise your app experience</p>
+                    </div>
+                </div>
+
+                <div class="st-stack mb-5">
+                    <div>
+                        <label class="st-label" for="pref_lang">Preferred Languages</label>
+                        <select id="pref_lang" name="pref_lang" class="st-select">
+                            <option value="English" selected>English</option>
+                            <option value="Hindi (हिन्दी)">Hindi (हिन्दी)</option>
+                            <option value="Marathi (मराठी)">Marathi (मराठी)</option>
+                            <option value="Gujarati (ગુજરાતી)">Gujarati (ગુજરાતી)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="st-label" for="pref_time">Time</label>
+                        <select id="pref_time" name="pref_time" class="st-select">
+                            <option value="12-hour" selected>12-hour</option>
+                            <option value="24-hour">24-hour</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2 py-2 border-t border-slate-100 mb-4">
+                    <div class="st-kv" style="padding-left:0;padding-right:0;"><span>Currency</span><strong>INR (₹)</strong></div>
+                    <div class="st-kv" style="padding-left:0;padding-right:0;"><span>Timezone</span><strong>Asia/Kolkata (IST)</strong></div>
+                </div>
+
+                <div class="st-strip">Currency is fixed for this workspace. Language and appearance choices are saved as preferences; this preview remains in English with the light theme.</div>
+            </div>
+
+            <div class="st-footer">
+                <button type="button" data-back-tab="doc_profile" data-back-subview="main" class="st-btn" style="min-width:140px;">Back</button>
+                <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:140px;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+</div><!-- /.doctor-settings-scope -->
+
+
+<!-- ===================================================================== -->
+<!-- MODALS & POPUPS                                                       -->
+<!-- ===================================================================== -->
+
+<!-- 1. Upload Logo -->
+<div id="modal-upload-logo" role="dialog" aria-modal="true" aria-labelledby="upload-logo-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:480px;">
+        <div class="st-modal-head">
+            <h3 id="upload-logo-title">Upload Logo</h3>
+            <button type="button" data-close-modal="modal-upload-logo" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body st-stack">
+            <label for="doc-logo-input" class="st-dropzone">
+                <span class="material-symbols-outlined text-[#007bff] text-[28px]">upload</span>
+                <span class="st-dz-title">Drag and drop or click to upload</span>
+                <span class="st-note">PNG or JPG · max 2 MB</span>
+                <input type="file" id="doc-logo-input" accept="image/png,image/jpeg" class="sr-only" />
+            </label>
+            <p id="doc-logo-error" class="hidden text-[14px] font-semibold text-rose-600" role="alert"></p>
+            <div class="flex items-center gap-4">
+                <div id="doc-logo-modal-preview" class="w-14 h-14 rounded-full bg-[#007bff] text-white flex items-center justify-center text-[18px] font-bold overflow-hidden shrink-0">SD</div>
+                <div>
+                    <p class="text-[16px] font-bold text-[#0F172A]">Logo preview</p>
+                    <p id="doc-logo-filename" class="text-[13px] text-slate-400">No file selected</p>
+                </div>
+            </div>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-upload-logo" class="st-btn">Cancel</button>
+            <button type="button" id="btn-save-doc-logo" class="st-btn st-btn-primary">Save Logo</button>
+        </div>
+    </div>
+</div>
+
+<!-- 2. Remove Logo -->
+<div id="modal-remove-logo" role="dialog" aria-modal="true" aria-labelledby="remove-logo-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:440px;">
+        <div class="st-modal-head">
+            <h3 id="remove-logo-title">Remove Logo?</h3>
+            <button type="button" data-close-modal="modal-remove-logo" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body">
+            <p class="text-[16px] text-slate-500 font-medium">This will remove your current photo/logo from your public profile.</p>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-remove-logo" class="st-btn">Cancel</button>
+            <button type="button" id="btn-confirm-remove-doc-logo" class="st-btn st-btn-danger">Remove Logo</button>
+        </div>
+    </div>
+</div>
+
+<!-- 3. Add / Replace Verification Document -->
+<div id="modal-add-document" role="dialog" aria-modal="true" aria-labelledby="add-doc-modal-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:480px;">
+        <div class="st-modal-head">
+            <h3 id="add-doc-modal-title">Add Document</h3>
+            <button type="button" data-close-modal="modal-add-document" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body st-stack">
+            <label for="doc-verif-file-input" class="st-dropzone">
+                <span class="material-symbols-outlined text-[#007bff] text-[28px]">upload</span>
+                <span class="st-dz-title">Drag and drop or click to upload</span>
+                <span class="st-note">PDF, PNG or JPG · max 5 MB</span>
+                <input type="file" id="doc-verif-file-input" accept=".pdf,image/png,image/jpeg" class="sr-only" />
+            </label>
+            <p id="doc-verif-file-name" class="hidden text-[15px] font-semibold text-slate-700"></p>
+            <p id="doc-verif-error" class="hidden text-[14px] font-semibold text-rose-600" role="alert"></p>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-add-document" class="st-btn">Cancel</button>
+            <button type="button" id="btn-confirm-add-doc" class="st-btn st-btn-primary">Upload Document</button>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Replace Document Warning -->
+<div id="modal-replace-document" role="dialog" aria-modal="true" aria-labelledby="replace-doc-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:460px;">
+        <div class="st-modal-head">
+            <h3 id="replace-doc-title">Replace Document?</h3>
+            <button type="button" data-close-modal="modal-replace-document" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body">
+            <p class="text-[16px] text-slate-500 font-medium">Uploading a new file will set the status to Pending Review while we verify the replacement.</p>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-replace-document" class="st-btn">Cancel</button>
+            <button type="button" id="btn-proceed-replace-doc" class="st-btn st-btn-primary">Upload Replacement</button>
+        </div>
+    </div>
+</div>
+
+<!-- 5. Document Preview -->
+<div id="modal-document-preview" role="dialog" aria-modal="true" aria-labelledby="doc-preview-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:560px;max-height:92vh;overflow-y:auto;">
+        <div class="st-modal-head">
+            <div>
+                <h3 id="doc-preview-title">Medical Registration</h3>
+                <p id="doc-preview-subtitle" class="text-[13px] text-emerald-600 font-semibold">Verified Document</p>
+            </div>
+            <button type="button" data-close-modal="modal-document-preview" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body">
+            <div class="p-6 border-4 border-double border-slate-300 bg-amber-50/30 rounded-xl text-center space-y-2.5">
+                <div class="flex justify-center"><span class="material-symbols-outlined text-[42px] text-amber-600">verified</span></div>
+                <h4 class="text-[16px] font-bold tracking-wider uppercase text-slate-900">MEDICAL COUNCIL REGISTRATION</h4>
+                <p class="text-[14px] text-slate-600">Verified Practitioner Credential</p>
+                <div class="border-t border-b border-slate-200 py-2 my-2">
+                    <p id="doc-preview-holder" class="text-[16px] font-bold text-slate-900">Dr Priya Sharma</p>
+                    <p id="doc-preview-filename" class="text-[13px] text-slate-500 mt-0.5">medical_registration_2023.pdf</p>
+                </div>
+                <p id="doc-preview-reg" class="text-[14px] text-slate-600 font-mono">Reg #MCI-12345</p>
+            </div>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-document-preview" class="st-btn">Close Preview</button>
+            <button type="button" id="btn-download-preview-doc" class="st-btn st-btn-primary">Download Document</button>
+        </div>
+    </div>
+</div>
+
+<!-- 6. Operating Hours Modal (Image 4 middle) -->
+<div id="modal-operating-hours" role="dialog" aria-modal="true" aria-labelledby="op-hours-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:520px;max-height:92vh;overflow-y:auto;">
+        <div class="st-modal-head">
+            <div class="flex items-start gap-3">
+                <span class="w-11 h-11 rounded-xl bg-[#eef6ff] text-[#007bff] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[24px]">schedule</span>
+                </span>
+                <div>
+                    <h3 id="op-hours-title">Operating Hours</h3>
+                    <p>Set your clinic's operating hours</p>
+                </div>
+            </div>
+            <button type="button" data-close-modal="modal-operating-hours" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+
+        <div class="st-modal-body space-y-4">
+            <!-- Selected Clinic Summary -->
+            <div class="bg-[#eef6ff] rounded-xl px-4 py-3 flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full bg-white text-[#007bff] flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[20px]">location_on</span>
+                </span>
+                <div class="min-w-0">
+                    <p id="op-hours-clinic-name" class="text-[15px] font-bold text-[#0F172A] truncate">Apollo City Clinic</p>
+                    <p id="op-hours-clinic-addr" class="text-[13px] text-slate-500 truncate">Andheri East, Mumbai City</p>
+                </div>
+            </div>
+
+            <!-- Weekday / Mon-Sat Group -->
+            <div class="border border-slate-200 rounded-xl p-4" id="op-weekday-card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[#007bff] text-[20px]">calendar_today</span>
+                        <span class="text-[15px] font-bold text-[#0F172A]">Mon – Sat</span>
+                        <span id="op-weekday-pill" class="st-pill blue text-[12px]">Open</span>
+                    </div>
+                    <button type="button" id="op-toggle-weekday-collapse" aria-label="Toggle weekday hours" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">expand_more</span>
+                    </button>
+                </div>
+
+                <div id="op-weekday-body">
+                    <div class="flex items-center gap-2">
+                        <div class="flex-1 bg-[#dff0fb] rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-4 text-[13px] font-semibold text-slate-700" id="op-weekday-display">
+                            <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-slate-600">schedule</span><span id="op-wd-slot1">9:00 AM - 1:30 PM</span></span>
+                            <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-slate-600">schedule</span><span id="op-wd-slot2">4:00 PM - 8:30 PM</span></span>
+                        </div>
+                        <button type="button" id="op-edit-weekday-btn" aria-label="Edit weekday hours" class="text-slate-600 hover:text-[#007bff] p-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-[19px]">edit</span>
+                        </button>
+                        <button type="button" id="op-clear-weekday-btn" aria-label="Toggle weekday closed" class="text-slate-600 hover:text-rose-600 p-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-[19px]">delete</span>
+                        </button>
+                    </div>
+
+                    <div id="op-weekday-editor" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-3">
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_wd_s1_from">Morning From</label>
+                                <input type="time" id="op_wd_s1_from" value="09:00" class="st-input !py-2 !text-[14px]" />
+                            </div>
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_wd_s1_to">Morning To</label>
+                                <input type="time" id="op_wd_s1_to" value="13:30" class="st-input !py-2 !text-[14px]" />
+                            </div>
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_wd_s2_from">Evening From</label>
+                                <input type="time" id="op_wd_s2_from" value="16:00" class="st-input !py-2 !text-[14px]" />
+                            </div>
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_wd_s2_to">Evening To</label>
+                                <input type="time" id="op_wd_s2_to" value="20:30" class="st-input !py-2 !text-[14px]" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sunday Group -->
+            <div class="border border-slate-200 rounded-xl p-4" id="op-sunday-card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-[#007bff] text-[20px]">calendar_today</span>
+                        <span class="text-[15px] font-bold text-[#0F172A]">Sunday</span>
+                        <span id="op-sunday-pill" class="st-pill rose text-[12px]">Closed</span>
+                    </div>
+                    <button type="button" id="op-toggle-sunday-collapse" aria-label="Toggle Sunday hours" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px]">expand_more</span>
+                    </button>
+                </div>
+
+                <div id="op-sunday-body">
+                    <div class="flex items-center gap-2">
+                        <div id="op-sunday-display" class="flex-1 bg-rose-100/80 text-rose-600 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-[13px] font-semibold">
+                            <span class="material-symbols-outlined text-[18px]">block</span>
+                            <span id="op-sun-text">Closed · 9:00 AM - 1:00 PM</span>
+                        </div>
+                        <button type="button" id="op-edit-sunday-btn" aria-label="Edit Sunday hours" class="text-slate-600 hover:text-[#007bff] p-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-[19px]">edit</span>
+                        </button>
+                    </div>
+
+                    <div id="op-sunday-editor" class="hidden mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                        <label class="inline-flex items-center gap-2 text-[14px] font-semibold text-slate-700 cursor-pointer">
+                            <input type="checkbox" id="op_sun_open" class="accent-[#007bff] w-4 h-4" />
+                            <span>Open on Sunday</span>
+                        </label>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_sun_from">From</label>
+                                <input type="time" id="op_sun_from" value="09:00" disabled class="st-input !py-2 !text-[14px]" />
+                            </div>
+                            <div>
+                                <label class="text-[12px] font-semibold text-slate-600 block mb-1" for="op_sun_to">To</label>
+                                <input type="time" id="op_sun_to" value="13:00" disabled class="st-input !py-2 !text-[14px]" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="doc-info-banner">
+                <span class="material-symbols-outlined">info</span>
+                <span>You can update your operating hours anytime</span>
+            </div>
+        </div>
+
+        <div class="st-modal-foot st-split">
+            <button type="button" data-close-modal="modal-operating-hours" class="st-btn">Back</button>
+            <button type="button" id="btn-save-operating-hours" class="st-btn st-btn-primary">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- 7. Active Sessions Modal (Image 6 right top) -->
+<div id="modal-active-sessions" role="dialog" aria-modal="true" aria-labelledby="active-sessions-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:500px;max-height:92vh;overflow-y:auto;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;">
+            <h3 id="active-sessions-title">Active sessions</h3>
+            <button type="button" data-close-modal="modal-active-sessions" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body pt-2 pb-3" id="doc-sessions-list">
+            <div class="flex items-center justify-between gap-3 py-4 border-b border-slate-100" data-session-item="This Device">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[20px]">smartphone</span></span>
+                    <div class="min-w-0">
+                        <p class="text-[16px] font-bold text-[#0F172A]">This Device</p>
+                        <p class="text-[13px] text-slate-500">Last used : Today</p>
+                    </div>
+                </div>
+                <button type="button" class="st-btn !px-3.5 !py-1.5 text-[13px] action-session-logout" data-session-name="This Device">Log Out</button>
+            </div>
+            <div class="flex items-center justify-between gap-3 py-4" data-session-item="Office Desktop">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[20px]">smartphone</span></span>
+                    <div class="min-w-0">
+                        <p class="text-[16px] font-bold text-[#0F172A]">Office Desktop</p>
+                        <p class="text-[13px] text-slate-500">Last Used : 7 Days Ago</p>
+                    </div>
+                </div>
+                <button type="button" class="st-btn !px-3.5 !py-1.5 text-[13px] action-session-logout" data-session-name="Office Desktop">Log Out</button>
+            </div>
+            <p class="text-[13px] text-slate-400 mt-1">Illustrative devices for this preview.</p>
+        </div>
+        <div class="st-modal-foot st-block" style="border-top:1px solid #EDF1F5;padding-top:14px;">
+            <button type="button" data-close-modal="modal-active-sessions" class="st-btn">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- 8. Account Verification Modal (Image 6 right bottom) -->
+<div id="modal-account-verification" role="dialog" aria-modal="true" aria-labelledby="account-verif-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:500px;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;">
+            <h3 id="account-verif-title">Account verification</h3>
+            <button type="button" data-close-modal="modal-account-verification" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[24px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body pt-2">
+            <div class="st-detail">
+                <span>Mobile</span>
+                <strong id="verif-mobile-val">{% if phone_no %}{{ country_code|default:'+91' }} ........{{ phone_no|slice:'-5:' }}{% else %}+91 ........04821{% endif %} Verified</strong>
+            </div>
+            <div class="st-detail">
+                <span>Business email</span>
+                <strong><span id="verif-email-val">{{ email|default:'Priya@clinic.com' }}</span> <span class="text-emerald-600">Verified</span></strong>
+            </div>
+            <div class="st-strip mt-3">Contact changes require identity verification in the live application</div>
+        </div>
+        <div class="st-modal-foot st-block" style="border-top:1px solid #EDF1F5;padding-top:14px;">
+            <button type="button" data-close-modal="modal-account-verification" class="st-btn">Back</button>
+        </div>
+    </div>
+</div>
+
+<!-- 9. Sign Out Modal (Image 1 Frame 2147230520) -->
+<div id="modal-signout" role="dialog" aria-modal="true" aria-labelledby="signout-form-title" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:460px;">
+        <div class="st-modal-head justify-center relative pb-2">
+            <h3 id="signout-form-title" class="text-[20px] font-bold text-[#0F172A]">Sign Out</h3>
+            <button type="button" data-close-modal="modal-signout" aria-label="Close" class="st-close absolute right-5 top-5"><span class="material-symbols-outlined text-[22px]">highlight_off</span></button>
+        </div>
+        <form id="signout-confirm-form" class="st-modal-body st-stack" novalidate>
+            <div>
+                <label class="st-label" for="so_full_name">Full Name</label>
+                <input type="text" id="so_full_name" name="so_full_name" placeholder="Enter your Full name" data-validate="name" required class="st-input" />
+            </div>
+            <div>
+                <label class="st-label" for="so_email">Email Address</label>
+                <input type="email" id="so_email" name="so_email" placeholder="Enter your address" data-validate="email" required class="st-input" />
+            </div>
+            <div>
+                <label class="st-label" for="so_password">Password</label>
+                <input type="password" id="so_password" name="so_password" placeholder="Enter your password" required class="st-input" />
+            </div>
+            <div class="pt-2">
+                <button type="submit" class="st-btn st-btn-block !border-[#007bff] !text-[#007bff] hover:!bg-[#eef6ff]">Sign Out</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 10. Sign Out of Device Modal (Image 2 left) -->
+<div id="modal-signout-device" role="dialog" aria-modal="true" aria-labelledby="signout-device-title" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:440px;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:12px;">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[22px] text-[#0F172A]">verified_user</span>
+                <h3 class="!text-[18px]">Security &amp; Access</h3>
+            </div>
+            <button type="button" data-close-modal="modal-signout-device" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[22px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body text-center pt-5">
+            <div class="mx-auto w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-amber-500 text-[28px]">logout</span>
+            </div>
+            <h4 id="signout-device-title" class="text-[19px] font-bold text-[#0F172A]">Sign Out of this device ?</h4>
+            <p class="text-[14px] text-slate-500 mt-1">You will need to sign in again to access your clinic workspace (<span id="signout-target-device">This Device</span>)</p>
+            <div class="doc-info-banner text-left mt-4">
+                <span class="material-symbols-outlined">info</span>
+                <span class="text-[13px]">Real session revocation requires authenticated backend access. This demo does not change device access.</span>
+            </div>
+        </div>
+        <div class="st-modal-foot st-split">
+            <button type="button" data-close-modal="modal-signout-device" class="st-btn">Cancel</button>
+            <button type="button" id="btn-confirm-signout-device" class="st-btn st-btn-danger">Review Request</button>
+        </div>
+    </div>
+</div>
+
+<!-- 11. Account Closure Review Modal (Image 2 middle) -->
+<div id="modal-account-closure-review" role="dialog" aria-modal="true" aria-labelledby="closure-review-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:440px;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:12px;">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[22px] text-[#0F172A]">verified_user</span>
+                <h3 class="!text-[18px]">Active sessions</h3>
+            </div>
+            <button type="button" data-close-modal="modal-account-closure-review" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[22px]">highlight_off</span></button>
+        </div>
+        <div class="st-modal-body text-center pt-5">
+            <div class="mx-auto w-14 h-14 rounded-full bg-amber-100 flex items-center justify-center mb-3">
+                <span class="material-symbols-outlined text-amber-500 text-[28px]">warning</span>
+            </div>
+            <h4 id="closure-review-title" class="text-[19px] font-bold text-[#0F172A]">This Device</h4>
+            <p class="text-[14px] text-slate-500 mt-1">Account closure needs review by the clinic's authorised administrator</p>
+            <div class="doc-info-banner text-left mt-4">
+                <span class="material-symbols-outlined">info</span>
+                <span class="text-[13px]">Real session revocation requires authenticated backend access. This demo does not change device access.</span>
+            </div>
+        </div>
+        <div class="st-modal-foot st-split">
+            <button type="button" data-close-modal="modal-account-closure-review" class="st-btn">Cancel</button>
+            <button type="button" id="btn-open-closure-reason" class="st-btn st-btn-danger">Review Request</button>
+        </div>
+    </div>
+</div>
+
+<!-- 12. Reason for Closure Modal (Image 2 right) -->
+<div id="modal-closure-reason" role="dialog" aria-modal="true" aria-labelledby="closure-reason-title" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:460px;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:12px;">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[22px] text-[#0F172A]">verified_user</span>
+                <h3 id="closure-reason-title" class="!text-[18px]">Security &amp; Access</h3>
+            </div>
+            <button type="button" data-close-modal="modal-closure-reason" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[22px]">highlight_off</span></button>
+        </div>
+        <form id="closure-reason-form" class="st-modal-body pt-4 space-y-4" novalidate>
+            <div>
+                <label class="st-label" for="closure_reason_input">Reason for closure</label>
+                <textarea id="closure_reason_input" name="closure_reason_input" rows="4" required
+                          placeholder="Please share the reason for closing your account.."
+                          class="st-textarea"></textarea>
+            </div>
+            <div class="doc-info-banner">
+                <span class="material-symbols-outlined">info</span>
+                <span class="text-[13px]">Real session revocation requires authenticated backend access. This demo does not change device access.</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" data-close-modal="modal-closure-reason" class="st-btn st-btn-block">Cancel</button>
+                <button type="submit" class="st-btn st-btn-primary st-btn-block">Save Request</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 13. Delete Account Confirmation Modal (Image 1 Frame 2147230506) -->
+<div id="modal-delete-account" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal text-center p-6 relative" style="max-width:430px;">
+        <button type="button" data-close-modal="modal-delete-account" aria-label="Close" class="st-close absolute right-4 top-4"><span class="material-symbols-outlined text-[22px]">highlight_off</span></button>
+        <div class="mx-auto w-12 h-12 rounded-xl bg-rose-100 text-rose-500 flex items-center justify-center mb-3 mt-1">
+            <span class="material-symbols-outlined text-[26px]">delete</span>
+        </div>
+        <h3 id="delete-account-title" class="text-[19px] font-bold text-[#0F172A]">Delete Account</h3>
+        <p class="text-[14px] text-slate-500 font-medium mt-1.5 px-2">Are you sure you want to delete this Doctor profile ? This action cannot be Undone</p>
+        <div class="mt-5 grid grid-cols-2 gap-3">
+            <button type="button" data-close-modal="modal-delete-account" class="st-btn st-btn-block !border-[#007bff] !text-[#007bff]">Cancel</button>
+            <button type="button" id="btn-confirm-delete-doctor" class="st-btn st-btn-danger st-btn-block">Delete</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/doctor_settings.js' %}"></script>
+{% endblock %}
