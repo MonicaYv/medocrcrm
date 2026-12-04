@@ -63,18 +63,18 @@
 
     <!-- top: avatar + name / GSTIN / Reg -->
     <div class="relative z-10 flex items-center gap-4">
-        <div class="relative shrink-0">
+        <div class="pharmacy-profile-photo-frame relative h-16 w-16 shrink-0">
             {% if admin_profile_photo_path %}
             <img id="admin-profile-photo" src="/document/{{ admin_profile_photo_path }}" alt="Admin profile picture"
-                 class="h-16 w-16 rounded-xl bg-[#EBF3FE] object-cover">
+                 class="block h-full w-full rounded-xl bg-[#EBF3FE] object-cover">
             {% else %}
             <div id="admin-profile-photo-fallback"
-                 class="flex h-16 w-16 items-center justify-center rounded-xl bg-[#EBF3FE] text-[20px] font-bold text-[#1A73E8]">
+                 class="absolute inset-0 flex h-full w-full items-center justify-center rounded-xl bg-[#EBF3FE] text-[20px] font-bold text-[#1A73E8]">
                 {{ seller_initials|default:"MP" }}
             </div>
             <img id="admin-profile-photo" src="" alt="Admin profile picture"
                  onload="this.classList.remove('hidden'); var fb = document.getElementById('admin-profile-photo-fallback'); if(fb) fb.classList.add('hidden');"
-                 class="hidden h-16 w-16 rounded-xl bg-[#EBF3FE] object-cover">
+                 class="hidden h-full w-full rounded-xl bg-[#EBF3FE] object-cover">
             {% endif %}
             <label for="admin-profile-photo-input" title="Change profile picture"
                    class="absolute -bottom-1 -right-1 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-white text-[#1A73E8] shadow">
