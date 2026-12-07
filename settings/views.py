@@ -501,7 +501,7 @@ def settings_page(request):
 
         "hospital": "settings/seller_settings.html",
 
-        "doctor": "settings/seller_settings.html",
+        "doctor": "settings/doctor_settings.html",
 
     }
 

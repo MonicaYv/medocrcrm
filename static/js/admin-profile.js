@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", function () {
   const input = document.getElementById("admin-profile-photo-input");
   if (!input) return;
+  const pharmacyPhotoFrame = input.closest(".pharmacy-profile-photo-frame");
 
   input.addEventListener("change", async function () {
     const photo = input.files && input.files[0];
@@ -28,8 +29,14 @@ document.addEventListener("DOMContentLoaded", function () {
         image = document.createElement("img");
         image.id = "admin-profile-photo";
         image.alt = "";
-        image.style.cssText = "width:48px;height:48px;border-radius:8px;object-fit:cover;border:2px solid #1d6fe8";
+        if (!pharmacyPhotoFrame) {
+          image.style.cssText = "width:48px;height:48px;border-radius:8px;object-fit:cover;border:2px solid #1d6fe8";
+        }
         input.parentElement.insertBefore(image, input);
+      }
+      if (pharmacyPhotoFrame) {
+        image.className = "block h-full w-full rounded-xl bg-[#EBF3FE] object-cover";
+        image.style.cssText = "display:block;width:100%;height:100%;border-radius:12px;object-fit:cover";
       }
       image.src = `${result.image_url}?v=${Date.now()}`;
       image.style.display = "";
