@@ -21,6 +21,9 @@ let savedPlaces = [];
 let searchHistory = [];
 let activeMarkers = [];
 let allFetchedPlaces = [];
+let searchSuggestionPlaces = [];
+let nearbySuggestionSort = "distance";
+let nearbySuggestionServices = new Set();
 let routeLines = [];
 let lastLat, lastLon, lastPlace;
 let routingControl;
@@ -1318,79 +1321,148 @@ function generateStars(rating, reviews) {
 
         }
 
-            // Adds a filter dropdown UI with nested sorting and service options and handles their toggling.
-    function addFilterDropdown() {
-        const dropdownHTML = `
-            <div class="flex justify-between p-2 border-b border-${selectedColor}">
+    function getSuggestionServices(place) {
+        const raw = place.services || place.available_services || place.medical_services ||
+            place.service_types || place.service_type || place.specialties || place.specialities ||
+            place.specialty || place.speciality || place.service || place.tags?.services || [];
+        const values = Array.isArray(raw) ? raw : String(raw || "").split(/[;,]/);
+        return [...new Set(values.map((item) => {
+            if (item && typeof item === "object") return item.name || item.title || item.label || "";
+            return String(item || "").trim();
+        }).filter(Boolean))];
+    }
+
+    function getSuggestionOpenState(place) {
+        const hours = place.opening_hours;
+        const raw = place.is_open ?? place.open_now ?? place.is_open_now ?? place.currently_open ?? place.open ??
+            place.open_status ?? (hours && typeof hours === "object" ? (hours.open_now ?? hours.is_open) : null) ?? place.status;
+        if (typeof raw === "boolean") return raw;
+        const value = String(raw || "").trim().toLowerCase();
+        if (["open", "opened", "true", "1"].includes(value)) return true;
+        if (["closed", "close", "false", "0"].includes(value)) return false;
+        const hoursText = typeof hours === "string" ? hours.trim().toLowerCase() : "";
+        if (hoursText === "open" || hoursText.includes("open 24 hours")) return true;
+        if (hoursText === "closed") return false;
+        return null;
+    }
+
+    function applySuggestionFilters(openSubmenu = "") {
+        let results = searchSuggestionPlaces.filter((place) => {
+            const services = getSuggestionServices(place).map((name) => name.toLowerCase());
+            return nearbySuggestionServices.size === 0 || [...nearbySuggestionServices].some((selected) => services.includes(selected.toLowerCase()));
+        });
+
+        results.sort((a, b) => {
+            if (nearbySuggestionSort === "open" || nearbySuggestionSort === "closed") {
+                const openFirst = nearbySuggestionSort === "open";
+                const aOpen = getSuggestionOpenState(a);
+                const bOpen = getSuggestionOpenState(b);
+                const aRank = aOpen === null ? 2 : (aOpen === openFirst ? 0 : 1);
+                const bRank = bOpen === null ? 2 : (bOpen === openFirst ? 0 : 1);
+                if (aRank !== bRank) return aRank - bRank;
+            }
+            const aDistance = Number(a.distance);
+            const bDistance = Number(b.distance);
+            if (Number.isFinite(aDistance) && Number.isFinite(bDistance) && aDistance !== bDistance) return aDistance - bDistance;
+            return 0;
+        });
+
+        renderSuggestions(results);
+        if (!results.length) {
+            $suggestionBox.append('<p class="px-4 py-3 text-sm text-slate-500">No nearby results match these filters.</p>');
+        }
+        addFilterDropdown(openSubmenu);
+    }
+
+    // Render the two-level sort and services menu for the current search results.
+    function addFilterDropdown(openSubmenu = "") {
+        const escapeHtml = (value) => $("<div>").text(value).html().replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+        const placeSubmenu = (anchor, $menu) => {
+            const rect = anchor.getBoundingClientRect();
+            const width = $menu.outerWidth();
+            const left = rect.right + width < window.innerWidth ? rect.right : Math.max(8, rect.left - width);
+            const height = $menu.outerHeight();
+            const top = Math.max(8, Math.min(rect.top, window.innerHeight - height - 8));
+            $menu.css({ position: "fixed", top: `${top}px`, left: `${left}px`, right: "auto", zIndex: 10000 });
+        };
+        const serviceOptions = [...new Set([
+            "Ambulance Service", "Dental Services", "Cancer", "Emergency Care",
+            ...searchSuggestionPlaces.flatMap(getSuggestionServices),
+        ])].sort((a, b) => a.localeCompare(b));
+        const sortOptions = [["open", "Open"], ["closed", "Closed"], ["distance", "Distance"]];
+        const sortMarkup = sortOptions.map(([value, label]) => `
+            <button type="button" class="nearby-sort flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-slate-50" data-sort="${value}">
+                <span class="material-symbols-outlined text-base ${nearbySuggestionSort === value ? "text-blue-600" : "text-slate-300"}">check</span><span>${label}</span>
+            </button>`).join("");
+        const serviceMarkup = serviceOptions.length ? serviceOptions.map((service) => {
+            const label = escapeHtml(service);
+            const selected = nearbySuggestionServices.has(service);
+            return `<button type="button" class="nearby-service flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-slate-50" data-service="${label}">
+                <span class="material-symbols-outlined text-base ${selected ? "text-blue-600" : "text-slate-300"}">check</span><span>${label}</span>
+            </button>`;
+        }).join("") : '<p class="px-2 py-1.5 text-sm text-slate-400">No services available</p>';
+
+        $suggestionBox.find(".nearby-filter-header").remove();
+        $(".nearby-filter-portal").remove();
+        $suggestionBox.prepend(`
+            <div class="nearby-filter-header relative flex justify-between border-b border-${selectedColor} p-2">
                 <span class="font-semibold">Suggestions</span>
                 <div class="relative">
-                    <span class="material-symbols-outlined cursor-pointer filterToggle">swap_vert</span>
-                    <div class="filterDropdown absolute right-0 mt-2 w-28 rounded-lg shadow-lg hidden z-50 bg-snow-gray p-2">
-                        <!-- Sort By -->
-                        <div class="relative">
-                            <p class="text-base font-normal cursor-pointer hover:bg-white p-2 filterItem" data-target="#sort">Sort by</p>
-                            <div id="sort" class="absolute right-full top-0 mr-2 w-40 rounded-lg shadow-lg bg-white p-2 hidden z-50">
-                                <p class="text-sm p-2 cursor-pointer flex items-center gap-2 nearby-sort" data-sort="name">
-                                    <span class="material-symbols-outlined">sort_by_alpha</span> Name A–Z
-                                </p>
-                                <p class="text-sm p-2 cursor-pointer flex items-center gap-2 nearby-sort" data-sort="rating">
-                                    <span class="material-symbols-outlined">star</span> Top rated
-                                </p>
-                            </div>
+                    <button type="button" aria-label="Filter suggestions" class="nearby-search-filter-toggle material-symbols-outlined cursor-pointer">swap_vert</button>
+                    <div class="nearby-search-filter-menu absolute right-0 z-50 mt-2 hidden w-32 rounded bg-white p-1 text-slate-600 shadow-lg">
+                        <div class="relative"><button type="button" class="nearby-search-filter-item w-full px-2 py-1.5 text-left text-sm hover:bg-slate-50" data-submenu="sort">Sort by</button>
+                            <div class="nearby-search-sort-menu absolute left-full top-0 z-50 ml-1 hidden w-40 rounded bg-white p-1 shadow-lg">${sortMarkup}</div>
                         </div>
-                        <!-- Services -->
-                        <div class="relative mt-1">
-                            <p class="text-base font-normal cursor-pointer hover:bg-white p-2 filterItem" data-target="#service">Services</p>
-                            <div id="service" class="absolute right-full top-0 mr-2 w-40 rounded-lg shadow-lg bg-white p-2 hidden z-50">
-                                <p class="text-sm p-2 cursor-pointer flex items-center gap-2">
-                                    <span class="material-symbols-outlined">check</span> Ambulance
-                                </p>
-                                <p class="text-sm p-2 cursor-pointer flex items-center gap-2">
-                                    <span class="material-symbols-outlined">check</span> Dental
-                                </p>
-                                <p class="text-sm p-2 cursor-pointer flex items-center gap-2">
-                                    <span class="material-symbols-outlined">check</span> Emergency
-                                </p>
-                            </div>
+                        <div class="relative"><button type="button" class="nearby-search-filter-item w-full px-2 py-1.5 text-left text-sm hover:bg-slate-50" data-submenu="services">Services</button>
+                            <div class="nearby-search-service-menu absolute left-full top-0 z-50 ml-1 hidden w-48 rounded bg-white p-1 shadow-lg">${serviceMarkup}</div>
                         </div>
                     </div>
                 </div>
-            </div>
-        `;
+            </div>`);
 
-        $suggestionBox.prepend(dropdownHTML);
-
-        // Toggle dropdown visibility
-        $suggestionBox.on('click', '.filterToggle', function () {
-            $(this).siblings('.filterDropdown').toggleClass('hidden');
+        $suggestionBox.off("click.nearbyFilters");
+        $suggestionBox.on("click.nearbyFilters", ".nearby-search-filter-toggle", function (event) {
+            event.stopPropagation();
+            $(this).siblings(".nearby-search-filter-menu").toggleClass("hidden");
         });
-
-        // Show/hide nested dropdowns
-        $suggestionBox.on('click', '.filterItem', function (e) {
-            e.stopPropagation();
-            const target = $(this).data('target');
-            $(target).toggleClass('hidden');
+        $suggestionBox.on("click.nearbyFilters", ".nearby-search-filter-item", function (event) {
+            event.stopPropagation();
+            const submenu = $(this).data("submenu");
+            $suggestionBox.find(".nearby-search-sort-menu, .nearby-search-service-menu").addClass("hidden");
+            const $menu = $suggestionBox.find(submenu === "sort" ? ".nearby-search-sort-menu" : ".nearby-search-service-menu");
+            $menu.appendTo(document.body).addClass("nearby-filter-portal").removeClass("hidden");
+            placeSubmenu(this, $menu);
         });
-
-        $suggestionBox.on("click", ".nearby-sort", function (e) {
-            e.stopPropagation();
-            const sortBy = $(this).data("sort");
-            allFetchedPlaces.sort((a, b) => sortBy === "rating"
-                ? Number(b.rating || 0) - Number(a.rating || 0)
-                : String(a.title || "").localeCompare(String(b.title || "")));
-            renderListView(allFetchedPlaces);
-            switchNearbyToList();
-            $(".filterDropdown, #sort").addClass("hidden");
+        $(document).off("click.nearbyFiltersResult");
+        $(document).on("click.nearbyFiltersResult", ".nearby-sort", function (event) {
+            event.stopPropagation();
+            nearbySuggestionSort = String($(this).data("sort"));
+            applySuggestionFilters("sort");
         });
-
-        // Close dropdown on click outside
-        $(document).on('click', function (e) {
-            if (!$(e.target).closest('.filterDropdown, .filterToggle').length) {
-                $('.filterDropdown').addClass('hidden');
-                $('#sort, #service').addClass('hidden');
+        $(document).on("click.nearbyFiltersResult", ".nearby-service", function (event) {
+            event.stopPropagation();
+            const service = String($(this).data("service"));
+            if (nearbySuggestionServices.has(service)) nearbySuggestionServices.delete(service);
+            else nearbySuggestionServices.add(service);
+            applySuggestionFilters("services");
+        });
+        $(document).off("click.nearbyFiltersOutside").on("click.nearbyFiltersOutside", function (event) {
+            if (!$(event.target).closest(".nearby-filter-header, .nearby-filter-portal").length) {
+                $suggestionBox.find(".nearby-search-filter-menu").addClass("hidden");
+                $(".nearby-filter-portal").remove();
             }
         });
-    } 
+
+        if (openSubmenu) {
+            $suggestionBox.find(".nearby-search-filter-menu").removeClass("hidden");
+            const $menu = $suggestionBox.find(openSubmenu === "sort" ? ".nearby-search-sort-menu" : ".nearby-search-service-menu");
+            const $anchor = $suggestionBox.find(`.nearby-search-filter-item[data-submenu="${openSubmenu}"]`).first();
+            if ($anchor.length) {
+                $menu.appendTo(document.body).addClass("nearby-filter-portal").removeClass("hidden");
+                placeSubmenu($anchor[0], $menu);
+            }
+        }
+    }
 
     function switchNearbyToList() {
         $(".view-toggle").prop("checked", false);
@@ -1457,6 +1529,9 @@ function generateStars(rating, reviews) {
                     return;
                 }
 
+                searchSuggestionPlaces = matches;
+                nearbySuggestionSort = "distance";
+                nearbySuggestionServices.clear();
                 renderSuggestions(matches);
                 addFilterDropdown();
             })

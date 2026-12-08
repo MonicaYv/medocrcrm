@@ -355,26 +355,30 @@
             <div>
                 <label class="block text-[14px] font-medium text-gray-500 mb-1">From</label>
                 <div class="relative">
-                    <input type="text" id="custom-from-date" value="12/05/2024"
-                           class="w-full pl-2.5 pr-7 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
-                    <span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[16px] pointer-events-none">calendar_today</span>
+                    <input type="date" id="custom-from-date"
+                           class="w-full pl-2.5 pr-8 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
+                    <button type="button" data-open-date-picker="custom-from-date" aria-label="Choose start date" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                    </button>
                 </div>
             </div>
             <div>
                 <label class="block text-[14px] font-medium text-gray-500 mb-1">To</label>
                 <div class="relative">
-                    <input type="text" id="custom-to-date" value="18/05/2024"
-                           class="w-full pl-2.5 pr-7 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
-                    <span class="material-symbols-outlined absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 text-[16px] pointer-events-none">calendar_today</span>
+                    <input type="date" id="custom-to-date"
+                           class="w-full pl-2.5 pr-8 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
+                    <button type="button" data-open-date-picker="custom-to-date" aria-label="Choose end date" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer">
+                        <span class="material-symbols-outlined text-[16px]">calendar_today</span>
+                    </button>
                 </div>
             </div>
         </div>
 
-        <!-- Note with radio/circle -->
-        <div class="flex items-start gap-1.5 mt-3 text-[13px] text-gray-500 leading-tight">
-            <span class="material-symbols-outlined text-[13px] text-gray-400 shrink-0 mt-0.5">radio_button_unchecked</span>
+        <!-- Optional related-record filter -->
+        <label for="custom-include-related-records" class="flex items-start gap-2 mt-3 text-[13px] text-gray-500 leading-tight cursor-pointer select-none">
+            <input type="checkbox" id="custom-include-related-records" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-blue-600" />
             <span>Filters lab test records, patient admissions, and orders.</span>
-        </div>
+        </label>
 
         <!-- Action Buttons -->
         <div class="flex items-center justify-end gap-2 mt-4 pt-2">
@@ -1128,5 +1132,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/orders_workflow.js' %}"></script>
+<script src="{% static 'js/orders_workflow.js' %}?v=20261208-custom-date-calendar-nav"></script>
 {% endblock %}

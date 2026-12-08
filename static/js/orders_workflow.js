@@ -675,6 +675,8 @@
 
   // Deep clone initial state
   let ordersList = JSON.parse(JSON.stringify(INITIAL_ORDERS));
+  const localToday = new Date();
+  const todayIso = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
 
   // State object
   const state = {
@@ -686,8 +688,9 @@
     sortOrder: 'newest',
     needsAttentionOnly: false,
     dateRange: 'today',
-    customFromDate: '2024-05-12',
-    customToDate: '2024-05-18',
+    customFromDate: todayIso,
+    customToDate: todayIso,
+    includeRelatedRecords: false,
     activeOrder: null,
     orderDetailsActiveTab: 'overview'
   };
@@ -800,9 +803,34 @@
     }
   }
 
+  function parseOrderDate(value) {
+    if (!value) return null;
+    const text = String(value).trim();
+    const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    const dayFirstMatch = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (dayFirstMatch) {
+      return `${dayFirstMatch[3]}-${String(dayFirstMatch[2]).padStart(2, '0')}-${String(dayFirstMatch[1]).padStart(2, '0')}`;
+    }
+    const namedDate = text.match(/\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4}/)?.[0];
+    const parsed = new Date(namedDate || text);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+  }
+
+  function getOrderDate(order) {
+    const activityDate = (order.activity || []).find((entry) => /order placed|order received/i.test(entry.title || ""))?.time;
+    return parseOrderDate(order.orderDate || order.rxDetails?.date || activityDate || "");
+  }
+
   // Filter & sort logic
   function getFilteredOrders() {
     return ordersList.filter(order => {
+      if (state.dateRange === 'custom') {
+        const orderDate = getOrderDate(order);
+        if (!orderDate || orderDate < state.customFromDate || orderDate > state.customToDate) return false;
+      }
+
       // Tab filter
       if (state.currentTab !== 'all') {
         if (state.currentTab !== order.tab) return false;
@@ -1611,6 +1639,16 @@
         const range = this.getAttribute('data-range');
 
         if (range === 'custom') {
+          const fromInput = document.getElementById('custom-from-date');
+          const toInput = document.getElementById('custom-to-date');
+          if (fromInput) fromInput.value = state.customFromDate;
+          if (toInput) toInput.value = state.customToDate;
+          if (fromInput && toInput) {
+            fromInput.max = toInput.value;
+            toInput.min = fromInput.value;
+          }
+          const includeRelated = document.getElementById('custom-include-related-records');
+          if (includeRelated) includeRelated.checked = state.includeRelatedRecords;
           openModal('modal-custom-date');
           return;
         }
@@ -1632,14 +1670,51 @@
       });
     });
 
+    document.querySelectorAll('[data-open-date-picker]').forEach(button => {
+      button.addEventListener('click', function () {
+        const input = document.getElementById(this.dataset.openDatePicker);
+        if (!input) return;
+        if (typeof input.showPicker === 'function') {
+          try { input.showPicker(); } catch (_) { input.focus(); input.click(); }
+        } else {
+          input.focus();
+          input.click();
+        }
+      });
+    });
+
+    const customFromInput = document.getElementById('custom-from-date');
+    const customToInput = document.getElementById('custom-to-date');
+    if (customFromInput && customToInput) {
+      customFromInput.addEventListener('change', function () {
+        customToInput.min = this.value;
+        if (customToInput.value && customToInput.value < this.value) customToInput.value = this.value;
+      });
+      customToInput.addEventListener('change', function () {
+        customFromInput.max = this.value;
+        if (customFromInput.value && customFromInput.value > this.value) customFromInput.value = this.value;
+      });
+    }
+
     // Custom Date Apply Button
     const btnApplyCustomDate = document.getElementById('btn-apply-custom-date');
     if (btnApplyCustomDate) {
       btnApplyCustomDate.addEventListener('click', function () {
-        const fromVal = document.getElementById('custom-from-date')?.value || '12/05/2024';
-        const toVal = document.getElementById('custom-to-date')?.value || '18/05/2024';
+        const fromVal = customFromInput?.value || '';
+        const toVal = customToInput?.value || '';
+        if (!fromVal || !toVal) {
+          notify('Select both a start date and an end date.', 'warning');
+          return;
+        }
+        if (fromVal > toVal) {
+          notify('The start date must be on or before the end date.', 'warning');
+          return;
+        }
 
         state.dateRange = 'custom';
+        state.customFromDate = fromVal;
+        state.customToDate = toVal;
+        state.includeRelatedRecords = Boolean(document.getElementById('custom-include-related-records')?.checked);
         document.querySelectorAll('.date-filter-pill').forEach(p => {
           p.classList.remove('bg-dodger-blue', 'text-white', 'border-transparent', 'hover:bg-dodger-blue');
           p.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
@@ -1652,9 +1727,14 @@
           customPill.classList.add('bg-dodger-blue', 'text-white', 'border-transparent');
         }
 
-        setTxt('selected-date-display', `Selected date : ${fromVal} - ${toVal}`);
+        const formatDate = (isoDate) => {
+          const [year, month, day] = isoDate.split('-');
+          return `${day}/${month}/${year}`;
+        };
+        setTxt('selected-date-display', `Selected date : ${formatDate(fromVal)} - ${formatDate(toVal)}`);
+        renderOrdersTable();
         closeModal('modal-custom-date');
-        notify(`Custom date filter applied: ${fromVal} to ${toVal}`, 'success');
+        notify(`Custom date filter applied: ${formatDate(fromVal)} to ${formatDate(toVal)}`, 'success');
       });
     }
 
