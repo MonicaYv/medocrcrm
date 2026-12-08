@@ -237,10 +237,12 @@ def get_pharmacy_overview_metrics(pharmacy_profile, start_date, end_date):
         "review_count": "218",
         "total_stock": sum(quantities),
         "available_stock": sum(quantity for quantity in quantities if quantity > 0),
-        "low_stock_medicines": sum(
-            1
-            for quantity in quantities
-            if quantity <= PHARMACY_LOW_STOCK_THRESHOLD
+        "low_stock_medicines": len(
+            [
+                quantity
+                for quantity in quantities
+                if quantity <= PHARMACY_LOW_STOCK_THRESHOLD
+            ]
         ),
         "revenue": str(amounts["total"] or Decimal("0.00")),
         "prescription_revenue": str(
@@ -287,8 +289,11 @@ def pharmacy_overview_data(request):
     )
 
     if filter_value == "today" and not orders_qs.filter(created_at__date=today).exists():
-        latest_created = orders_qs.values_list('created_at', flat=True).order_by('-created_at').first()
-        if latest_created:
+        if latest_created := (
+            orders_qs.values_list("created_at", flat=True)
+            .order_by("-created_at")
+            .first()
+        ):
             latest_date = pharmacy_order_local_time(latest_created).date()
             start_date = latest_date
             end_date = latest_date
@@ -297,8 +302,11 @@ def pharmacy_overview_data(request):
 
     today_orders = orders_qs.filter(created_at__date=today)
     if not today_orders.exists():
-        latest_created = orders_qs.values_list('created_at', flat=True).order_by('-created_at').first()
-        if latest_created:
+        if latest_created := (
+            orders_qs.values_list("created_at", flat=True)
+            .order_by("-created_at")
+            .first()
+        ):
             latest_date = pharmacy_order_local_time(latest_created).date()
             today_orders = orders_qs.filter(created_at__date=latest_date)
 
@@ -413,8 +421,7 @@ def upload_admin_profile_photo(request):
                 "owner_name", flat=True
             ).first()
         elif user.user_type == "pharmacy":
-            pharmacy_profile = PharmacyProfile.objects.filter(user=user).first()
-            if pharmacy_profile:
+            if pharmacy_profile := PharmacyProfile.objects.filter(user=user).first():
                 admin_name = " ".join(
                     value for value in (
                         pharmacy_profile.first_name,
@@ -422,8 +429,7 @@ def upload_admin_profile_photo(request):
                     ) if value
                 )
         elif user.user_type == "doctor":
-            doctor_profile = DoctorProfile.objects.filter(user=user).first()
-            if doctor_profile:
+            if doctor_profile := DoctorProfile.objects.filter(user=user).first():
                 admin_name = doctor_profile.full_name or doctor_profile.owner_name
         elif user.user_type == "ngo":
             admin_name = NGOProfile.objects.filter(user=user).values_list("ngo_name", flat=True).first()
@@ -1158,10 +1164,15 @@ def dashboard_home(request):
                 status="Pending"
             ).exclude(
                 bids__doctor=doctor_profile,
-                bids__bid_status__in=[DoctorBidStatus.PENDING, DoctorBidStatus.ACCEPTED],
+                bids__bid_status__in=[
+                    DoctorBidStatus.PENDING,
+                    DoctorBidStatus.ACCEPTED,
+                ],
             ).distinct().select_related(
                 "user__userprofile"
-            ).order_by("-created_at")[:5]
+            ).order_by("-created_at")
+
+            appointment_requests_count = appointment_requests.count()
             print("DOCTOR PROFILE =", doctor_profile.id)
             print(
                 "TOTAL APPOINTMENTS TABLE =",
@@ -1250,6 +1261,13 @@ def dashboard_home(request):
             ).count()
 
         # Weekly date range
+            display_week_start = date.today()
+            display_week_end = display_week_start + timedelta(days=6)
+
+            display_week_range = (
+            f"{display_week_start.strftime('%b %d')}-"
+            f"{display_week_end.strftime('%d')}"
+            )
             week_start = today - timedelta(days=today.weekday())
             week_end = week_start + timedelta(days=7)
 
@@ -1331,6 +1349,8 @@ def dashboard_home(request):
             )
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
+            context["appointment_requests"] = appointment_requests
+            context["appointment_requests_count"] = appointment_requests_count
             context.update({
                 'doctor_profile': doctor_profile,
                 'clinic_photo_url': build_media_url(doctor_profile.clinic_photo_path),
@@ -1343,7 +1363,7 @@ def dashboard_home(request):
                 'pending_count': pending_count,
                 'pending_requests_count': pending_requests_count,
                 'user_display_name': doctor_profile.clinic_name,
-
+                'display_week_range': display_week_range,
                 'quotes_given': DoctorBidding.objects.filter(
                     doctor=doctor_profile
                 ).count(),
@@ -1802,9 +1822,9 @@ def save_event(request):
                 'bg-slate-blue', 'bg-strong-red', 'bg-green', 'bg-vivid-orange',
                 'bg-purple', 'bg-pink', 'bg-teal', 'bg-dark-blue', 'bg-dark-green', 'bg-dark-purple'
             ]
-            available_colors = [color for color in all_colors if color not in used_colors]
-            if not available_colors:
-                available_colors = all_colors
+            available_colors = [
+                color for color in all_colors if color not in used_colors
+            ] or all_colors
             random_color = random.choice(available_colors)
             if name and date and time:
                 CalendarEvent.objects.create(
@@ -1825,42 +1845,40 @@ def save_event(request):
 @dashboard_login_required
 def get_events(request):
     user = request.user_obj
-    if request.method == 'GET':
-        events = CalendarEvent.objects.filter(user=user)
-        event_data = {}
-        for event in events:
-            date_str = event.date.strftime('%Y-%m-%d')
-            if date_str not in event_data:
-                event_data[date_str] = []
-            event_data[date_str].append({
-                'name': event.name,
-                'time': event.time.strftime('%H:%M'),
-                'color': event.color
-            })
-        return JsonResponse({'events': event_data})
+    events = CalendarEvent.objects.filter(user=user)
+    event_data = {}
+    for event in events:
+        date_str = event.date.strftime('%Y-%m-%d')
+        if date_str not in event_data:
+            event_data[date_str] = []
+        event_data[date_str].append({
+            'name': event.name,
+            'time': event.time.strftime('%H:%M'),
+            'color': event.color
+        })
+    return JsonResponse({'events': event_data})
 
 @require_GET
 @dashboard_login_required
 def get_upcoming_events(request):
     user = request.user_obj
-    if request.method == 'GET':
-        upcoming_events = CalendarEvent.objects.filter(
-            user=user,
-            date__gte=datetime.now().date(),
-            is_active=True
-        ).order_by('date', 'time')[:5]
-        events_data = []
-        for event in upcoming_events:
-            event_data = {
-                'name': event.name,
-                'date': event.date.strftime('%Y-%m-%d'),
-                'time': event.time.strftime('%H:%M'),
-                'color': event.color,
-                'color_hex': event.get_color_hex()
-            }
-            events_data.append(event_data)
-        response_data = {'upcoming_events': events_data}
-        return JsonResponse(response_data)
+    upcoming_events = CalendarEvent.objects.filter(
+        user=user,
+        date__gte=datetime.now().date(),
+        is_active=True
+    ).order_by('date', 'time')[:5]
+    events_data = []
+    for event in upcoming_events:
+        event_data = {
+            'name': event.name,
+            'date': event.date.strftime('%Y-%m-%d'),
+            'time': event.time.strftime('%H:%M'),
+            'color': event.color,
+            'color_hex': event.get_color_hex()
+        }
+        events_data.append(event_data)
+    response_data = {'upcoming_events': events_data}
+    return JsonResponse(response_data)
 
 @dashboard_login_required
 def saved(request):
@@ -1956,15 +1974,10 @@ def adv_saved_coupon_history(request):
     elif date_range == "1 year":
         filters &= Q(created_at__gte=now - timedelta(days=365))
     elif date_range == "custom":
-        
-        start = request.GET.get('start_date')
-        end = request.GET.get('end_date')
-        try:
-            start_date = datetime.strptime(start, "%Y-%m-%d")
-            end_date = datetime.strptime(end, "%Y-%m-%d")
+        start_date = parse_filter_date(request.GET.get("start_date"))
+        end_date = parse_filter_date(request.GET.get("end_date"))
+        if start_date and end_date:
             filters &= Q(created_at__range=(start_date, end_date))
-        except Exception:
-            pass  
     saved_coupons = Coupon.objects.filter(filters, saved=True).order_by('-created_at')
     paginator = Paginator(saved_coupons, limit)
     page_obj = paginator.get_page(page)
@@ -2085,15 +2098,10 @@ def get_donation_history(request):
     elif date_range == "1 year":
         filters &= Q(created_at__gte=now - timedelta(days=365))
     elif date_range == "custom":
-
-        start = request.GET.get('start_date')
-        end = request.GET.get('end_date')
-        try:
-            start_date = datetime.strptime(start, "%Y-%m-%d")
-            end_date = datetime.strptime(end, "%Y-%m-%d")
+        start_date = parse_filter_date(request.GET.get("start_date"))
+        end_date = parse_filter_date(request.GET.get("end_date"))
+        if start_date and end_date:
             filters &= Q(created_at__range=(start_date, end_date))
-        except Exception:
-            pass  
     if saved_only:
         filters &= Q(saved=True)
     donations = Donation.objects.filter(filters).order_by('-created_at')
@@ -2641,25 +2649,21 @@ def get_advance_receipt(request, advance_id):
     customer_address = ""
 
     if user.user_type == "hospital":
-        hp = HospitalProfile.objects.filter(user=user).first()
-        if hp:
+        if hp := HospitalProfile.objects.filter(user=user).first():
             customer_name = (hp.hospital_name or "").strip()
             customer_address = (hp.address or "").strip()
             if not customer_email:
                 customer_email = hp.contact_no or ""
     elif user.user_type == "pharmacy":
-        pp = PharmacyProfile.objects.filter(user=user).first()
-        if pp:
+        if pp := PharmacyProfile.objects.filter(user=user).first():
             customer_name = (pp.company_name or "").strip()
             customer_address = getattr(pp, "address", "") or ""
     elif user.user_type == "doctor":
-        dp = DoctorProfile.objects.filter(user=user).first()
-        if dp:
+        if dp := DoctorProfile.objects.filter(user=user).first():
             customer_name = (dp.clinic_name or "").strip()
             customer_address = getattr(dp, "full_address", "") or ""
     elif user.user_type == "lab":
-        lp = LabProfile.objects.filter(user=user).first()
-        if lp:
+        if lp := LabProfile.objects.filter(user=user).first():
             customer_name = (lp.lab_name or "").strip()
             customer_address = getattr(lp, "address", "") or ""
 
@@ -2778,11 +2782,10 @@ def pharmacy_order_details(request, order_id):
     cust_name = (
         f"{order.get('user__userprofile__first_name') or ''} "
         f"{order.get('user__userprofile__last_name') or ''}"
-    ).strip()
-    if not cust_name:
-        cust_name = f"{order.get('address__first_name') or ''} {order.get('address__last_name') or ''}".strip()
-    if not cust_name:
-        cust_name = f"Customer #{order['id']}"
+    ).strip() or (
+        f"{order.get('address__first_name') or ''} "
+        f"{order.get('address__last_name') or ''}"
+    ).strip() or f"Customer #{order['id']}"
 
     total_val = order.get("final_amount") if order.get("final_amount") is not None else order.get("total_amount")
 
@@ -2790,8 +2793,7 @@ def pharmacy_order_details(request, order_id):
     delivery_label = "Store Pickup" if "pickup" in str(dt).lower() else "Home Delivery"
     payment_mode = order.get("payment_method") or ("UPI Paid" if order["order_status"] == "delivered" else "Pending")
 
-    created_at_val = order.get("created_at")
-    if created_at_val:
+    if created_at_val := order.get("created_at"):
         try:
             local_dt = pharmacy_order_local_time(created_at_val)
             created_str = local_dt.strftime("%d/%m/%Y, %I:%M %p")
@@ -2905,12 +2907,11 @@ def pharmacy_submit_bid(request):
     if order.assigned_pharmacy and order.assigned_pharmacy != pharmacy_profile:
         return JsonResponse({"success": False, "message": "This order is already assigned to another pharmacy."}, status=400)
 
-    existing_bid = PharmacyBidding.objects.filter(
+    if existing_bid := PharmacyBidding.objects.filter(
         order=order,
         pharmacy=pharmacy_profile,
         is_active=True,
-    ).first()
-    if existing_bid:
+    ).first():
         return JsonResponse({
             "success": False,
             "message": "You have already submitted a bid for this order.",
