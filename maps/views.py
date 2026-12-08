@@ -252,6 +252,37 @@ def search_by_name(request):
             
             rating = float(doc.get("rating") or 0)
             review_count = int(doc.get("reviews") or 0)
+            raw_services = (
+                doc.get("services") or doc.get("available_services") or
+                doc.get("medical_services") or doc.get("service_types") or
+                doc.get("service_type") or doc.get("specialties") or
+                doc.get("specialities") or doc.get("specialty") or
+                doc.get("speciality") or doc.get("service") or []
+            )
+            if isinstance(raw_services, str):
+                services = [part.strip() for part in raw_services.replace(";", ",").split(",") if part.strip()]
+            elif isinstance(raw_services, dict):
+                services = [str(raw_services.get("name") or raw_services.get("title") or "").strip()]
+                services = [service for service in services if service]
+            elif isinstance(raw_services, (list, tuple)):
+                services = [
+                    str(item.get("name") or item.get("title") or item.get("label") or "").strip()
+                    if isinstance(item, dict) else str(item).strip()
+                    for item in raw_services
+                ]
+                services = [service for service in services if service]
+            else:
+                services = []
+
+            raw_is_open = doc.get(
+                "is_open",
+                doc.get("open_now", doc.get("is_open_now", doc.get("currently_open", doc.get("open", doc.get("open_status")))))
+            )
+            if not isinstance(raw_is_open, bool):
+                status = str(raw_is_open or doc.get("status") or "").strip().lower()
+                raw_is_open = True if status in {"open", "opened", "true", "1"} else (
+                    False if status in {"closed", "close", "false", "0"} else None
+                )
 
             results.append({
                 "mongo_id": str(doc.get("_id")),
@@ -259,6 +290,9 @@ def search_by_name(request):
                 "title": doc.get("title"),
                 "rating": rating,
                 "reviews": review_count,
+                "services": services,
+                "is_open": raw_is_open,
+                "opening_hours": doc.get("opening_hours"),
                 "phone_number": doc.get("phone_number"),
                 "email": doc.get("email", ""),
                 "address": doc.get("address"),

@@ -2825,6 +2825,10 @@ input[type="number"] {
     padding: 1px 6px;
     margin-left: 4px;
   }
+  .appointment-row.hh-filter-hidden,
+  .schedule-row.hh-filter-hidden {
+    display: none !important;
+  }
   .hh-row {
     display: flex;
     align-items: center;

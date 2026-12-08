@@ -1341,11 +1341,9 @@ function validateAddDoctorForm() {
   // ==========================================
   const homeFee = ($homeVisitFee.val() || "").trim();
 
-  if (homeFee !== "") {
-    if (!/^\d+(\.\d{1,2})?$/.test(homeFee)) {
-      showError($homeVisitFee, "Enter a valid fee.");
-      return false;
-    }
+  if (homeFee !== "" && !/^\d+(\.\d{1,2})?$/.test(homeFee)) {
+    showError($homeVisitFee, "Enter a valid fee.");
+    return false;
   }
 
   // ==========================================
@@ -1353,11 +1351,9 @@ function validateAddDoctorForm() {
   // ==========================================
   const hospitalFee = ($hospitalVisitFee.val() || "").trim();
 
-  if (hospitalFee !== "") {
-    if (!/^\d+(\.\d{1,2})?$/.test(hospitalFee)) {
-      showError($hospitalVisitFee, "Enter a valid fee.");
-      return false;
-    }
+  if (hospitalFee !== "" && !/^\d+(\.\d{1,2})?$/.test(hospitalFee)) {
+    showError($hospitalVisitFee, "Enter a valid fee.");
+    return false;
   }
 
   return true;

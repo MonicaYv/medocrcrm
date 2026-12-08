@@ -432,27 +432,55 @@ def appointment_details(request, appointment_id):
 
     # ── HOSPITAL ──────────────────────────────────────
     elif user_type == "hospital":
+        hospital_profile = HospitalProfile.objects.filter(user=user).first()
+        if not hospital_profile:
+            return JsonResponse({
+                "success": False,
+                "message": "Hospital profile not found",
+            })
+
         appointment = HospitalAppointments.objects.select_related(
             "user__userprofile",
             "category",
             "description",
             "bed_room",
             "address",
-        ).filter(id=appointment_id).first()
+        ).filter(
+            id=appointment_id,
+        ).filter(
+            Q(status=HospitalAppointmentStatus.PENDING)
+            | Q(accepted_hospital=hospital_profile)
+        ).first()
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found"})
 
-        profile = appointment.user.userprofile
+        profile = getattr(appointment.user, "userprofile", None)
         address = appointment.address
+        latest_hospital_bid = HospitalBidding.objects.filter(
+            appointment=appointment,
+            hospital=hospital_profile,
+        ).order_by("-created_at").first()
+        can_bid = (
+            appointment.status == HospitalAppointmentStatus.PENDING
+            and (
+                not latest_hospital_bid
+                or latest_hospital_bid.bid_status
+                in [HospitalBidStatus.REJECTED, HospitalBidStatus.CANCELLED]
+            )
+        )
 
         return JsonResponse({
             "success": True,
             "appointment": {
                 "id": appointment.id,
-                "patient_name": f"{profile.first_name} {profile.last_name or ''}",
-                "gender": profile.gender,
-                "age": profile.age,
+                "patient_name": (
+                    f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile
+                    else ""
+                ),
+                "gender": profile.gender if profile else "",
+                "age": profile.age if profile else "",
                 "phone": appointment.user.phone_number,
                 "address": (
                     f"{address.address}, "
@@ -468,8 +496,13 @@ def appointment_details(request, appointment_id):
                 ),
                 "medical_requirement": appointment.category.name if appointment.category else "",
                 "details": appointment.description.description if appointment.description else "",
-                "budget": str(appointment.budget if hasattr(appointment, "budget") else "0"),
+                "budget": str(appointment.budget) if appointment.budget is not None else "",
                 "order_id": f"APT-{appointment.id}",
+                "status": appointment.status,
+                "can_bid": can_bid,
+                "hospital_bid_id": (
+                    latest_hospital_bid.id if latest_hospital_bid else None
+                ),
             }
         })
 

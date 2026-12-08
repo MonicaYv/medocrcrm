@@ -923,6 +923,7 @@
       view: "calendar",
       cm: "month",
       cd: TODAY,
+      calSelected: null,
       f: {
         mode: "All mode",
         status: "All Status",
@@ -1277,7 +1278,7 @@
             .join("")
         : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
       $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
-      $("#aptDateWrap").classList.toggle("hidden", S.view === "calendar");
+      $("#aptDateWrap").classList.remove("hidden");
       applyView();
       $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
@@ -1449,11 +1450,46 @@ function kind(a) {
 }
 function chip(a) {
   var c = CK[kind(a)];
+  var selected = S.cm === "day" && S.calSelected && S.calSelected.id === a.id;
   return (
-    '<button type="button" data-cid="' + a.id + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + '">' +
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
     '<i class="w-1.5 h-1.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
     '<span class="truncate">' + fmtTime(a.time) + " – " + a.mode + "</span></button>"
   );
+}
+function renderCalDayDetails(a) {
+  var content = $("#calDayDetailsContent");
+  if (!a) {
+    content.innerHTML =
+      '<p class="text-sm text-slate-500">No appointment is available for this date.</p>';
+    return;
+  }
+
+  content.innerHTML =
+    '<div class="flex items-start justify-between gap-3 mb-4"><div><p class="text-xs uppercase tracking-wide text-slate-400">Appointment Details</p><h3 class="text-lg font-semibold text-slate-900 mt-1">' +
+    esc(a.name) +
+    '</h3><p class="text-sm text-slate-500">' +
+    esc(a.id) +
+    "</p></div>" +
+    pill(a.status, STATUS[a.status] || "Appointment", true) +
+    "</div>" +
+    kv([
+      ["Patient ID", a.pid],
+      ["Age / Gender", a.age + " / " + a.gender],
+      ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
+      ["Duration", a.dur + " minutes"],
+      ["Consultation mode", a.mode],
+      ["Health issue", a.issue],
+      ["Urgency", a.urgency],
+      ["Fee", "₹" + a.fee],
+      ["Location", a.loc],
+      ["Status", STATUS[a.status] || "Appointment"],
+    ]) +
+    '<button type="button" data-cal-detail="' +
+    a.id +
+    '" class="' +
+    B.def +
+    ' mt-2">Open full details</button>';
 }
 function applyView() {
   var cal = S.view === "calendar";
@@ -1468,6 +1504,11 @@ function applyView() {
 }
 function renderCal() {
   var anchor = toD(S.cd), days = [], i, title;
+  var isDayView = S.cm === "day";
+  $("#calDayLayout").className = isDayView
+    ? "mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+    : "mt-4 grid grid-cols-1 gap-4 items-start";
+  $("#calDayDetails").classList.toggle("hidden", !isDayView);
   if (S.cm === "month") {
     var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     var start = addDays(first, -first.getDay());
@@ -1492,6 +1533,17 @@ function renderCal() {
   S.rows.filter(match).forEach(function (a) {
     (map[a.date] = map[a.date] || []).push(a);
   });
+  var selectedDayAppointments = (map[S.cd] || []).sort(function (x, y) {
+    return x.time < y.time ? -1 : 1;
+  });
+  if (
+    isDayView &&
+    !selectedDayAppointments.some(function (a) {
+      return S.calSelected && a.id === S.calSelected.id;
+    })
+  ) {
+    S.calSelected = selectedDayAppointments[0] || null;
+  }
   var max = S.cm === "month" ? 2 : 99;
   var minH = S.cm === "month" ? "min-h-[96px]" : "min-h-[260px]";
 
@@ -1511,6 +1563,7 @@ function renderCal() {
       );
     })
     .join("");
+  renderCalDayDetails(isDayView ? S.calSelected : null);
 }
 function calNav(n) {
   var d = toD(S.cd);
@@ -1559,7 +1612,17 @@ document.addEventListener("click", function (e) {
   var pop = $("#calPop");
   var c = e.target.closest("[data-cid]");
   if (c && c.closest("#calGrid")) {
+    if (S.cm === "day") {
+      S.calSelected = byId(c.dataset.cid);
+      renderCal();
+      return;
+    }
     showPop(byId(c.dataset.cid), c);
+    return;
+  }
+  var calDetail = e.target.closest("[data-cal-detail]");
+  if (calDetail) {
+    openDetails(byId(calDetail.dataset.calDetail));
     return;
   }
   var vd = e.target.closest("[data-vd]");

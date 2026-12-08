@@ -11,6 +11,12 @@ $(function () {
   let pendingDateRangeToast = null;
   let overviewRequest = null;
 
+  // Keep month navigation and date selection inside the picker from bubbling
+  // to document-level outside-click handlers.
+  $calendar.on("click", function (event) {
+    event.stopPropagation();
+  });
+
   function clearPendingDateRangeToast() {
     if (pendingDateRangeToast && window.toastr) {
       window.toastr.clear(pendingDateRangeToast);

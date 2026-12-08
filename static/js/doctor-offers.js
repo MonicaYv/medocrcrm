@@ -8,15 +8,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const controls = $("#list-controls");
   let currentTab = "new-requests";
 
+  // Count-badge colours are toggled directly here (no dependency on group-data-[...] variants)
+  const BADGE_ON = ["bg-shazam-blue", "border-shazam-blue", "text-white"];
+  const BADGE_OFF = ["bg-white", "border-slate-200", "text-slate-700"];
+
   function showTab(name) {
     currentTab = name;
     panels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
     tabs.forEach((t) => {
       const on = t.dataset.tab === name;
-      t.dataset.on = on ? "true" : "false"; // drives the count-badge colours via group-data-[on=true]
+      t.dataset.on = on ? "true" : "false";
       t.dataset.active.split(" ").forEach((c) => t.classList.toggle(c, on));
       t.classList.toggle("border-transparent", !on);
       t.classList.toggle("text-slate-600", !on);
+
+      const badge = $("[data-badge]", t);
+      if (badge) {
+        BADGE_ON.forEach((c) => badge.classList.toggle(c, on));
+        BADGE_OFF.forEach((c) => badge.classList.toggle(c, !on));
+      }
     });
     controls.classList.toggle("hidden", name === "auto-bid");
     // urgency filter only exists on New Requests
@@ -237,6 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const subtabs = $$(".bd-subtab");
   const panes = $$(".bd-pane");
   const activeSub = ["font-semibold", "text-shazam-blue", "underline"];
+  let currentBid = ""; // bid currently shown in the Bid Details popup
 
   function showSubtab(id) {
     panes.forEach((p) => p.classList.toggle("hidden", p.id !== id));
@@ -250,7 +261,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function configureBidDetails(status, bid) {
     const won = status === "won";
-    if (bid) $("#bd-bid").textContent = bid;
+    if (bid) {
+      $("#bd-bid").textContent = bid;
+      currentBid = bid;
+    }
     $("#bd-badge-won").classList.toggle("hidden", !won);
     $("#bd-badge-pending").classList.toggle("hidden", won);
     $("#bd-banner-won").classList.toggle("hidden", !won);
@@ -259,6 +273,25 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#bd-footer-pending").classList.toggle("hidden", won);
     showSubtab("bd-overview");
   }
+
+  /* ---------- Withdraw bid ---------- */
+  const normalize = (s) => s.replace(/\s+/g, " ").trim();
+
+  function updateMyBidsCount() {
+    const count = $$("#tab-my-bids tbody tr[data-row]").length;
+    const badge = $('.ob-tab[data-tab="my-bids"] [data-badge]');
+    if (badge) badge.textContent = count;
+  }
+
+  $("#wd-confirm").addEventListener("click", () => {
+    const row = $$("#tab-my-bids tbody tr[data-row]").find(
+      (tr) => normalize(tr.cells[0].textContent) === normalize(currentBid)
+    );
+    if (row) row.remove();
+    updateMyBidsCount();
+    closeAll();
+    applyFilters(true);
+  });
 
   /* ---------- Edit bid: step 1 -> step 2 ---------- */
   const steps = $$(".eb-step");
@@ -282,6 +315,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (target === "bid-saved" && opener.dataset.bid) $("#bs-bid").textContent = opener.dataset.bid;
       if (target === "bid-details") configureBidDetails(opener.dataset.status, opener.dataset.bid);
       if (target === "edit-bid") resetEditBid();
+      if (target === "withdraw-bid") $("#wd-bid").textContent = currentBid;
       closeAll();
       openModal(target);
       return;

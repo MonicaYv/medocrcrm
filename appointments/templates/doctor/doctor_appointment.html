@@ -192,20 +192,21 @@
 
     <!-- View toggle row -->
 <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
-  <div id="aptDateWrap" class="hidden flex items-center gap-4">
-    <span class="text-[15px] font-semibold">Daily schedule</span>
-    <input
-      id="aptDate"
-      type="date"
-      value="2026-10-12"
-      class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100 !w-[170px] !py-2 !text-[14px]"
-    />
-  </div>
-  <div class="ml-auto inline-flex border border-report-e2e8f0e5 rounded-lg overflow-hidden text-[13px]">
-    <button id="aptViewCal" type="button" data-view="calendar" class="apt-view px-4 py-2 bg-primary-blue text-white font-semibold">Calendar View</button>
-    <button id="aptViewTable" type="button" data-view="table" class="apt-view px-4 py-2 bg-white text-slate-700">Table View</button>
-  </div>
-</div>
+          <div id="aptDateWrap" class="flex items-center gap-4">
+            <span class="text-[15px] font-semibold text-slate-800">Daily schedule</span>
+            <input
+              id="aptDate"
+              type="date"
+              value="2026-10-12"
+              class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100 !w-[170px] !py-2 !text-[14px]"
+            />
+          </div>
+
+          <div class="ml-auto inline-flex border border-report-e2e8f0e5 rounded-lg overflow-hidden text-[13px]">
+            <button id="aptViewCal" type="button" data-view="calendar" class="apt-view px-4 py-2 bg-primary-blue text-white font-semibold">Calendar View</button>
+            <button id="aptViewTable" type="button" data-view="table" class="apt-view px-4 py-2 bg-white text-slate-700">Table View</button>
+          </div>
+        </div>
 
 <div id="aptDaily" class="hidden">
   <div id="aptSlots" class="flex gap-3 overflow-x-auto pb-2 mt-4"></div>
@@ -286,20 +287,31 @@
     </div>
   </div>
 
-  <div class="mt-4 border-t border-l border-report-e2e8f0e5 rounded-xl overflow-hidden">
-    <div id="calHead" class="grid grid-cols-7 bg-slate-50 text-[13px] font-semibold text-center">
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Sun</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Mon</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Tue</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Wed</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Thu</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Fri</div>
-      <div class="py-3 border-r border-b border-report-e2e8f0e5">Sat</div>
+  <div id="calDayLayout" class="mt-4 grid grid-cols-1 gap-4 items-start">
+    <div id="calSchedule">
+      <div class="border-t border-l border-report-e2e8f0e5 rounded-xl overflow-hidden">
+        <div id="calHead" class="grid grid-cols-7 bg-slate-50 text-[13px] font-semibold text-center">
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Sun</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Mon</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Tue</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Wed</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Thu</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Fri</div>
+          <div class="py-3 border-r border-b border-report-e2e8f0e5">Sat</div>
+        </div>
+        <div id="calGrid" class="grid grid-cols-7"></div>
+      </div>
+
     </div>
-    <div id="calGrid" class="grid grid-cols-7"></div>
+
+    <aside id="calDayDetails" class="hidden min-h-[300px] rounded-xl border border-report-e2e8f0e5 bg-white p-5 shadow-sm">
+      <div id="calDayDetailsContent">
+        <p class="text-sm text-slate-500">Select an appointment to view its details.</p>
+      </div>
+    </aside>
   </div>
 
-  <div class="flex flex-wrap items-center gap-6 mt-4 border border-report-e2e8f0e5 rounded-xl px-5 py-3 text-[13px]">
+  <div class="w-full flex flex-wrap items-center gap-6 mt-4 border border-report-e2e8f0e5 rounded-xl px-5 py-3 text-[13px]">
     <span class="flex items-center gap-2"><i class="w-2 h-2 rounded-full bg-blue-500"></i>Clinic / Hospital Visit</span>
     <span class="flex items-center gap-2"><i class="w-2 h-2 rounded-full bg-purple-500"></i>Video / Voice Call</span>
     <span class="flex items-center gap-2"><i class="w-2 h-2 rounded-full bg-green-500"></i>Home Visit</span>

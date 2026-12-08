@@ -126,7 +126,7 @@
                     </div>
                 </div>
 
-                <a href="#" class="shrink-0 text-sm font-semibold text-white inline-flex items-center gap-1.5 hover:underline mt-2">
+                <a href="/settings" class="shrink-0 text-sm font-semibold text-white inline-flex items-center gap-1.5 hover:underline mt-2">
                     Edit Profile <span class="material-symbols-outlined !text-[18px]">arrow_forward</span>
                 </a>
             </div>
@@ -297,7 +297,7 @@
                                 <span class="font-bold text-base text-dark-inky-blue">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
                                 <span class="text-sm font-medium text-shazam-blue">{{ appointment.preferred_date_time|date:"d/m/Y, h:i A" }}</span>
                             </p>
-                            <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:50 }}</p>
+                            <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:50 }} {{ appointment.status }}</p>
                             <p class="text-xs text-[#94A3B8]">{{ doctor_profile.full_name }} attending</p>
                         </div>
                     </div>
@@ -317,7 +317,7 @@
             <div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col gap-5">
                 <div class="flex justify-between items-center">
                     <p class="font-semibold text-xl text-dark-inky-blue">This Week Performance</p>
-                    <span class="text-sm text-[#94A3B8]">{{ week_range|default:"" }}</span>
+                    <span class="text-sm text-[#94A3B8]">{{ display_week_range|default:"" }}</span>
                 </div>
 
                 <div class="grid grid-cols-2 border border-kyc-medium-gray rounded-lg overflow-hidden">
@@ -364,23 +364,25 @@
         </div>
 
         {# ===================== TODAY APPOINTMENT TABLE ===================== #}
-        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-4">
-            <div class="flex justify-between items-center px-1">
+        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden flex flex-col gap-4">
+            <div class="flex justify-between items-center px-5 pt-4">
                 <p class="font-semibold text-xl text-dark-inky-blue">Today Appointment</p>
-                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">View all <span class="material-symbols-outlined !text-sm">arrow_forward</span></a>
+                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">
+                    View all <span class="material-symbols-outlined !text-sm">arrow_forward</span>
+                </a>
             </div>
 
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[960px] border-collapse">
+            <div class="w-full overflow-x-auto">
+                <table id="todayAppointmentTable" class="w-full min-w-[960px] border-collapse">
                     <thead>
                         <tr class="bg-shazam-blue text-white text-sm font-medium uppercase tracking-wide">
-                            <th class="py-4 px-5 text-left font-medium rounded-tl-lg">Appointment / Patient</th>
+                            <th class="py-4 px-5 text-left font-medium">Appointment / Patient</th>
                             <th class="py-4 px-3 text-center font-medium">Health Issue</th>
                             <th class="py-4 px-3 text-center font-medium">Date / Time</th>
                             <th class="py-4 px-3 text-center font-medium">Mode</th>
                             <th class="py-4 px-3 text-center font-medium">Fee / Budget</th>
                             <th class="py-4 px-3 text-center font-medium">Status</th>
-                            <th class="py-4 px-3 text-center font-medium rounded-tr-lg">Actions</th>
+                            <th class="py-4 px-5 text-center font-medium">Actions</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[#F1F5F9]">
@@ -457,11 +459,11 @@
                                         <span class="material-symbols-outlined !text-xl">visibility</span>
                                     </button>
 
-                                    <button type="button"
+                                    {% comment %} <button type="button"
                                             class="text-[#94A3B8] flex items-center justify-center hover:text-ashy-blue transition-colors"
                                             title="More options">
                                         <span class="material-symbols-outlined !text-xl">more_vert</span>
-                                    </button>
+                                    </button> {% endcomment %}
                                 </div>
                             </td>
                         </tr>
@@ -476,29 +478,41 @@
                 </table>
             </div>
 
-            {# Footer #}
-            <div class="flex items-center justify-between px-1">
-                {% if page_obj %}
-                <p class="text-sm text-ashy-blue">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</p>
-                <div class="flex items-center gap-3 text-sm">
-                    {% if page_obj.has_previous %}
-                    <a href="?page={{ page_obj.previous_page_number }}" class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue">Previous</a>
-                    {% else %}
-                    <span class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-[#94A3B8]">Previous</span>
-                    {% endif %}
-                    <span class="text-dark-inky-blue">{{ page_obj.number }}/{{ page_obj.paginator.num_pages }}</span>
-                    {% if page_obj.has_next %}
-                    <a href="?page={{ page_obj.next_page_number }}" class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue">Next</a>
-                    {% else %}
-                    <span class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-[#94A3B8]">Next</span>
-                    {% endif %}
-                </div>
-                {% else %}
-                <p class="text-sm text-ashy-blue">Showing {{ appointment_requests|length }} appointment{{ appointment_requests|length|pluralize }}</p>
-                {% endif %}
-            </div>
-        </div>
+        {# Footer and Pagination #}
+                <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-kyc-medium-gray">
+          <p id="appointmentShowing" class="text-sm text-ashy-blue">
+            Showing 0–0 of {{ appointment_requests_count }} appointments
+          </p>
 
+          <div class="flex items-center gap-3">
+            <select id="appointmentPageSize"
+              class="border border-kyc-medium-gray rounded-lg px-3 py-1.5 text-sm text-dark-inky-blue outline-none">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5" selected>5</option>
+              <option value="6">6</option>
+              <option value="7">7</option>
+              <option value="8">8</option>
+            </select>
+
+            <button type="button" id="appointmentPrev"
+              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+              Previous
+            </button>
+
+            <span id="appointmentPageInfo" class="text-sm text-dark-inky-blue font-medium">
+              1 / 1
+            </span>
+
+            <button type="button" id="appointmentNext"
+              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+              Next
+            </button>
+          </div>
+        </div>
+    </div>
         {# ===================== MARKET TRENDS ===================== #}
         <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between">
@@ -929,4 +943,5 @@
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 <script src="{% static 'js/autobid.js' %}"></script>
+<script src="{% static 'js/doctor-dashboard.js' %}"></script>
 {% endblock %}
