@@ -52,7 +52,7 @@ from services.models import LabBidding, LabBidStatus
 from services.models import HospitalBidding, HospitalBidStatus, HospitalServiceRateCard
 from services.models import DoctorBidding, DoctorBidStatus
 from services.models import PharmacyMedicine, PharmacyBidding, PharmacyBidStatus
-from django.db import transaction
+from django.db import connection, transaction
 from appointments.models import LabAppointments
 from appointments.models import AppointmentStatus
 from appointments.models import HospitalAppointments, HospitalAppointmentStatus
@@ -145,6 +145,27 @@ def format_hospital_visit_mode(value):
     if normalized in {"hospital", "hospital-visit", "visit"}:
         return "Hospital Visit"
     return normalized.replace("-", " ").title() or "Not specified"
+
+
+def get_hospital_schedule_state(status, start_time, end_time, current_time):
+    if status == HospitalAppointmentStatus.COMPLETED:
+        return "completed"
+
+    database_timezone = connection.timezone or timezone.get_current_timezone()
+    if start_time and timezone.is_aware(current_time) and timezone.is_naive(start_time):
+        start_time = timezone.make_aware(start_time, database_timezone)
+    if end_time and timezone.is_aware(current_time) and timezone.is_naive(end_time):
+        end_time = timezone.make_aware(end_time, database_timezone)
+    if start_time and timezone.is_naive(current_time) and timezone.is_aware(start_time):
+        start_time = timezone.make_naive(start_time, database_timezone)
+    if end_time and timezone.is_naive(current_time) and timezone.is_aware(end_time):
+        end_time = timezone.make_naive(end_time, database_timezone)
+
+    if start_time and end_time and start_time <= current_time <= end_time:
+        return "progress"
+    if start_time and start_time < current_time:
+        return "past"
+    return "upcoming"
 
 
 def parse_pharmacy_overview_range(filter_value, start_value, end_value, today):
@@ -1511,8 +1532,9 @@ def dashboard_home(request):
                 hospital_bid_status=Subquery(
                     latest_hospital_bid.values("bid_status")[:1]
                 )
-            ).exclude(
-                hospital_bid_status=HospitalBidStatus.ACCEPTED,
+            ).filter(
+                Q(hospital_bid_status__isnull=True)
+                | ~Q(hospital_bid_status=HospitalBidStatus.ACCEPTED),
             )
             appointment_requests = list(
                 request_queryset.select_related(
@@ -1539,9 +1561,20 @@ def dashboard_home(request):
                 appointment.patient_initials = "".join(
                     part[0] for part in appointment.patient_name.split()[:2]
                 ).upper()
+                appointment.service_name = (
+                    appointment.category.name
+                    if appointment.category
+                    else appointment.description.description
+                    if appointment.description
+                    else appointment.service_type.name
+                    if appointment.service_type
+                    else "Service not specified"
+                )
                 appointment.visit_mode_display = format_hospital_visit_mode(
                     appointment.preferred_mode
                 )
+                appointment.service_filter_value = appointment.service_name.lower()
+                appointment.visit_filter_value = appointment.visit_mode_display.lower()
                 appointment.request_state = (
                     "submitted"
                     if appointment.hospital_bid_status == HospitalBidStatus.PENDING
@@ -1612,12 +1645,32 @@ def dashboard_home(request):
                 appointment.visit_mode_display = format_hospital_visit_mode(
                     appointment.preferred_mode
                 )
-                if appointment.status == HospitalAppointmentStatus.COMPLETED:
-                    appointment.schedule_state = "completed"
-                elif appointment.preferred_date_from and appointment.preferred_date_from < current_time:
-                    appointment.schedule_state = "past"
-                else:
-                    appointment.schedule_state = "upcoming"
+                appointment.schedule_state = get_hospital_schedule_state(
+                    appointment.status,
+                    appointment.preferred_date_from,
+                    appointment.preferred_date_to,
+                    current_time,
+                )
+                appointment.schedule_time = "Time not set"
+                if appointment.preferred_date_from:
+                    appointment.schedule_time = (
+                        appointment.preferred_date_from.strftime("%I:%M %p")
+                        .lstrip("0")
+                    )
+                    if appointment.preferred_date_to:
+                        appointment.schedule_time += (
+                            "–"
+                            + appointment.preferred_date_to.strftime("%I:%M %p")
+                            .lstrip("0")
+                        )
+
+            schedule_tab_counts = {
+                state: sum(
+                    appointment.schedule_state == state
+                    for appointment in scheduled_appointments
+                )
+                for state in ("upcoming", "past", "progress", "completed")
+            }
 
             upcoming_count = appointments_in_range.filter(
                 status=HospitalAppointmentStatus.ACCEPTED,
@@ -1655,6 +1708,14 @@ def dashboard_home(request):
             submitted_requests = request_queryset.filter(
                 hospital_bid_status=HospitalBidStatus.PENDING,
             ).count()
+            request_service_options = sorted(
+                {appointment.service_name for appointment in appointment_requests},
+                key=str.lower,
+            )
+            request_visit_options = sorted(
+                {appointment.visit_mode_display for appointment in appointment_requests},
+                key=str.lower,
+            )
 
             week_start = timezone.localdate() - timedelta(days=6)
             answered_bids = HospitalBidding.objects.filter(
@@ -1713,6 +1774,39 @@ def dashboard_home(request):
                 .order_by("-total", "category__name")
                 .first()
             )
+            preferred_visit_window_counts = {}
+            for preferred_time in appointments_in_range.exclude(
+                preferred_date_from__isnull=True,
+            ).values_list("preferred_date_from", flat=True):
+                if timezone.is_naive(preferred_time) and timezone.is_aware(current_time):
+                    preferred_time = timezone.make_aware(
+                        preferred_time,
+                        connection.timezone or timezone.get_current_timezone(),
+                    )
+                visit_hour = (
+                    timezone.localtime(preferred_time).hour
+                    if timezone.is_aware(preferred_time)
+                    else preferred_time.hour
+                )
+                if 5 <= visit_hour < 12:
+                    visit_window = "Morning"
+                elif 12 <= visit_hour < 17:
+                    visit_window = "Afternoon"
+                elif 17 <= visit_hour < 21:
+                    visit_window = "Evening"
+                else:
+                    visit_window = "Night"
+                preferred_visit_window_counts[visit_window] = (
+                    preferred_visit_window_counts.get(visit_window, 0) + 1
+                )
+            preferred_visit_window = (
+                max(
+                    preferred_visit_window_counts,
+                    key=preferred_visit_window_counts.get,
+                )
+                if preferred_visit_window_counts
+                else "Not enough data"
+            )
 
             active_subscription = (
                 SubscriptionHistory.objects.select_related("plan")
@@ -1754,10 +1848,13 @@ def dashboard_home(request):
                 'today_upcoming_count': today_upcoming_count,
                 'today_past_count': today_past_count,
                 'today_completed_count': today_completed_count,
+                'schedule_tab_counts': schedule_tab_counts,
                 'new_requests': new_requests,
                 'request_count': request_count,
                 'submitted_requests': submitted_requests,
-                'attention_count': new_requests,
+                'attention_count': new_requests + submitted_requests,
+                'request_service_options': request_service_options,
+                'request_visit_options': request_visit_options,
                 'bed_inventory_configured': bed_capacity > 0,
                 'bed_inventory_by_room': bed_inventory_by_room,
                 'bed_inventory_warning': bed_inventory_warning,
@@ -1775,6 +1872,10 @@ def dashboard_home(request):
                 'top_service': (
                     top_service_row["category__name"] if top_service_row else "—"
                 ),
+                'preferred_visit_window': preferred_visit_window,
+                'customer_rating': None,
+                'review_count': None,
+                'docs_shared': None,
                 'active_subscription': active_subscription,
             })
             return render(request, "dashboard/home_hospital.html", context)
