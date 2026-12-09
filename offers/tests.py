@@ -1,10 +1,17 @@
 from datetime import date, datetime, time, timezone as datetime_timezone
 from decimal import Decimal
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
-from .views import _local_datetime, _parse_bid_fields, _validate_auto_bid_settings
+from .views import (
+    _autobid_is_enabled,
+    _local_datetime,
+    _parse_bid_fields,
+    _validate_auto_bid_settings,
+)
 
 
 class HospitalOfferValidationTests(SimpleTestCase):
@@ -58,3 +65,42 @@ class HospitalOfferValidationTests(SimpleTestCase):
         self.assertEqual(valid["maxDailyBids"], 10)
         self.assertIsNone(invalid)
         self.assertEqual(invalid_error, "Maximum auto bids per day must be between 1 and 50.")
+
+
+class AutoBidExpiryTests(SimpleTestCase):
+    def setUp(self):
+        self.doctor = SimpleNamespace(id=1)
+        self.query = SimpleNamespace(
+            order_by=lambda *_args: SimpleNamespace(
+                first=lambda: self.subscription
+            )
+        )
+
+    @override_settings(USE_TZ=True, TIME_ZONE="Asia/Kolkata")
+    @patch("offers.views.SellerSubscription.objects.filter")
+    @patch("offers.views.timezone.now")
+    def test_naive_future_expiry_uses_current_timezone(
+        self, now, filter_subscriptions
+    ):
+        self.subscription = SimpleNamespace(
+            autobid_enabled=True,
+            expiry_date=datetime(2026, 12, 10, 12, 0),
+        )
+        filter_subscriptions.return_value = self.query
+        now.return_value = timezone.make_aware(datetime(2026, 12, 9, 12, 0))
+
+        self.assertTrue(_autobid_is_enabled(self.doctor))
+
+    @patch("offers.views.SellerSubscription.objects.filter")
+    @patch("offers.views.timezone.now")
+    def test_none_expiry_date_remains_enabled(
+        self, now, filter_subscriptions
+    ):
+        self.subscription = SimpleNamespace(
+            autobid_enabled=True,
+            expiry_date=None,
+        )
+        filter_subscriptions.return_value = self.query
+
+        self.assertTrue(_autobid_is_enabled(self.doctor))
+        now.assert_not_called()

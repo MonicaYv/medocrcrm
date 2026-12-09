@@ -1184,7 +1184,10 @@ def complete_appointment(request):
                 appointment=appointment,
                 doctor=doctor,
                 bid_status=DoctorBidStatus.ACCEPTED,
-            ).update(bid_status=DoctorBidStatus.COMPLETED)
+            ).update(
+                bid_status=DoctorBidStatus.COMPLETED,
+                updated_at=timezone.now(),
+            )
 
         return JsonResponse({"success": True, "message": "Appointment marked as completed"})
 

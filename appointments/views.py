@@ -16,7 +16,7 @@ from pymongo.errors import PyMongoError
 from registration.models import DoctorProfile, LabProfile, DoctorSpeciality, PharmacyProfile, UserProfile
 from services.models import PharmacyBidding, PharmacyBidStatus
 from orders.models import UserPurchase
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from django.views.decorators.http import require_GET, require_POST
 from dashboard.models import SettingMenu
 from dashboard.utils import (
@@ -55,6 +55,7 @@ from services.models import (
     LabRatePackage,
 )
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
+from offers.models import DoctorBidProposal
 
 logger = logging.getLogger(__name__)
 
@@ -1307,18 +1308,68 @@ def place_bid(request):
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found or already closed"})
 
-        if DoctorBidding.objects.filter(
+        existing_bid_id = request.POST.get("bid_id", "").strip()
+        existing_bid = None
+        if existing_bid_id:
+            existing_bid = DoctorBidding.objects.filter(
+                id=existing_bid_id,
+                appointment=appointment,
+                doctor=doctor,
+                bid_status=DoctorBidStatus.PENDING,
+                is_active=True,
+            ).first()
+            if not existing_bid:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Pending bid not found or no longer editable",
+                }, status=404)
+        elif DoctorBidding.objects.filter(
             appointment=appointment,
             doctor=doctor,
             bid_status__in=[DoctorBidStatus.PENDING, DoctorBidStatus.ACCEPTED],
+            is_active=True,
         ).exists():
             return JsonResponse({"success": False, "message": "You already accepted this appointment"})
+
+        submitted_service_charge = request.POST.get("service_charges", "").strip()
+        has_offer_details = bool(
+            submitted_service_charge
+            or request.POST.get("proposed_date", "").strip()
+            or request.POST.get("proposed_time", "").strip()
+        )
+        if has_offer_details and request.POST.get("reviewed") != "true":
+            return JsonResponse({
+                "success": False,
+                "message": "Confirm that you reviewed the offer and your availability",
+            }, status=400)
+        if submitted_service_charge:
+            try:
+                submitted_service_charge = Decimal(submitted_service_charge)
+            except (InvalidOperation, ValueError):
+                return JsonResponse({
+                    "success": False,
+                    "message": "Enter a valid consultation fee",
+                }, status=400)
+            if (
+                not submitted_service_charge.is_finite()
+                or submitted_service_charge <= 0
+                or submitted_service_charge >= Decimal("100000000")
+                or submitted_service_charge
+                != submitted_service_charge.quantize(Decimal("0.01"))
+            ):
+                return JsonResponse({
+                    "success": False,
+                    "message": "Consultation fee must be positive and have no more than two decimal places",
+                }, status=400)
+            submitted_service_charge = submitted_service_charge.quantize(
+                Decimal("0.01")
+            )
 
         service_rates = list(
             DoctorServiceRate.objects.filter(doctor=doctor)
             .select_related("category", "service")
         )
-        if not service_rates:
+        if not service_rates and not submitted_service_charge:
             return JsonResponse({"success": False, "message": "Doctor has no service rates configured"})
 
         appointment_specialization_ids = {
@@ -1399,39 +1450,84 @@ def place_bid(request):
         # Prefer an exact category/service pair. If legacy mappings only
         # identify one side, still use the doctor's configured rate rather
         # than rejecting the bid with a misleading score error.
-        service_rate = min(
-            matching_pair_rates or category_rates or service_only_rates or service_rates,
-            key=lambda rate: rate.price,
+        service_rate = (
+            min(
+                matching_pair_rates
+                or category_rates
+                or service_only_rates
+                or service_rates,
+                key=lambda rate: rate.price,
+            )
+            if service_rates else None
         )
         match_score = 100
 
+        proposed_mode = request.POST.get("consultation_mode", "").strip()
+        if not proposed_mode:
+            proposed_mode = appointment.consultation_type or ""
         visit_charge = next(
             (
                 charge for charge in DoctorVisitCharge.objects.filter(doctor=doctor).select_related("visit_type")
                 if visit_types_match(
                     charge.visit_type.name,
-                    appointment.consultation_type,
+                    proposed_mode,
                 )
             ),
             None,
         )
         if not visit_charge:
-            visit_type_label = (
-                "clinic" if visit_types_match(appointment.consultation_type, "clinic_visit")
-                else "home" if visit_types_match(appointment.consultation_type, "home_visit")
-                else appointment.consultation_type
-            )
             return JsonResponse({
                 "success": False,
-                "message": (
-                    f"No {visit_type_label} visit charge configured. Add and save "
-                    "this visit type under Services > Visit Charge, then try again."
-                ),
-            })
+                "message": "Select a consultation mode configured under Services > Visit Charge.",
+            }, status=400)
 
-        service_charges = service_rate.price
-        visit_charges = visit_charge.price
-        total_bid_amount = float(service_charges) + float(visit_charges)
+        service_charges = (
+            submitted_service_charge
+            if submitted_service_charge
+            else Decimal(str(service_rate.price))
+        )
+        visit_charges = Decimal(str(visit_charge.price)).quantize(
+            Decimal("0.01")
+        )
+        total_bid_amount = service_charges + visit_charges
+
+        proposed_date = request.POST.get("proposed_date", "").strip()
+        proposed_time = request.POST.get("proposed_time", "").strip()
+        if has_offer_details and not (proposed_date and proposed_time):
+            return JsonResponse({
+                "success": False,
+                "message": "Choose a proposed date and time",
+            }, status=400)
+        if proposed_date or proposed_time:
+            try:
+                proposed_date_time = datetime.strptime(
+                    f"{proposed_date} {proposed_time}",
+                    "%Y-%m-%d %H:%M",
+                )
+            except ValueError:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Enter a valid proposed date and time",
+                }, status=400)
+            proposed_date_time = timezone.make_aware(
+                proposed_date_time,
+                timezone.get_current_timezone(),
+            )
+        elif appointment.preferred_date_time:
+            proposed_date_time = appointment.preferred_date_time
+            if timezone.is_naive(proposed_date_time):
+                proposed_date_time = timezone.make_aware(
+                    proposed_date_time,
+                    timezone.get_current_timezone(),
+                )
+        else:
+            proposed_date_time = None
+        note_to_patient = request.POST.get("note_to_patient", "").strip()
+        if len(note_to_patient) > 4000:
+            return JsonResponse({
+                "success": False,
+                "message": "The note to the patient must be 4,000 characters or fewer",
+            }, status=400)
 
         with transaction.atomic():
             locked_appointment = DoctorAppointment.objects.select_for_update().filter(
@@ -1440,32 +1536,59 @@ def place_bid(request):
             ).first()
             if not locked_appointment:
                 return JsonResponse({"success": False, "message": "Appointment was already accepted or closed"})
-            if DoctorBidding.objects.filter(
+            locked_bid = None
+            if existing_bid:
+                locked_bid = DoctorBidding.objects.select_for_update().filter(
+                    id=existing_bid.id,
+                    appointment=locked_appointment,
+                    doctor=doctor,
+                    bid_status=DoctorBidStatus.PENDING,
+                    is_active=True,
+                ).first()
+                if not locked_bid:
+                    return JsonResponse({
+                        "success": False,
+                        "message": "Pending bid not found or no longer editable",
+                    }, status=409)
+            elif DoctorBidding.objects.filter(
                 appointment=locked_appointment,
                 doctor=doctor,
                 bid_status__in=[DoctorBidStatus.PENDING, DoctorBidStatus.ACCEPTED],
+                is_active=True,
             ).exists():
                 return JsonResponse({"success": False, "message": "This appointment is already in your Pending or Accepted history"})
-            bid = DoctorBidding.objects.create(
+            bid = locked_bid or DoctorBidding(
                 appointment=locked_appointment,
                 doctor=doctor,
-                service_charges=service_charges,
-                visit_charges=visit_charges,
-                total_bid_amount=total_bid_amount,
-                delivery_time=2,
-                remarks="Auto-generated based on rate cards",
+                delivery_time="2",
                 bid_status=DoctorBidStatus.PENDING,
                 is_active=True,
+            )
+            bid.service_charges = service_charges
+            bid.visit_charges = visit_charges
+            bid.total_bid_amount = total_bid_amount
+            bid.remarks = note_to_patient[:255] or "Doctor offer"
+            bid.save()
+            DoctorBidProposal.objects.update_or_create(
+                bid=bid,
+                defaults={
+                    "consultation_mode": visit_charge.visit_type.name,
+                    "proposed_date_time": proposed_date_time,
+                    "note_to_patient": note_to_patient,
+                },
             )
 
         return JsonResponse({
             "success": True,
-            "message": "Appointment moved to Pending history. Confirm it there to accept.",
+            "message": (
+                "Bid updated successfully"
+                if existing_bid else "Bid submitted successfully"
+            ),
             "match_score": match_score,
             "bid": {
                 "bid_id": bid.id,
-                "service_charges": float(service_charges),
-                "visit_charges": float(visit_charges),
+                "service_charges": str(service_charges),
+                "visit_charges": str(visit_charges),
                 "total_bid_amount": float(total_bid_amount),
                 "delivery_time": bid.delivery_time,
             },

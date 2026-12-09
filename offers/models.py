@@ -44,3 +44,18 @@ class HospitalAutoBidSettings(models.Model):
 
     class Meta:
         db_table = "hospital_auto_bid_settings"
+
+
+class DoctorBidProposal(models.Model):
+    bid = models.OneToOneField(
+        "services.DoctorBidding",
+        on_delete=models.CASCADE,
+        related_name="offer_proposal",
+    )
+    consultation_mode = models.CharField(max_length=100)
+    proposed_date_time = models.DateTimeField(null=True, blank=True)
+    note_to_patient = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "offers_doctor_bid_proposal"
