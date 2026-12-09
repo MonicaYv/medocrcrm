@@ -435,11 +435,11 @@
         </div>
         <div>
           <p class="text-xs text-orange-500 font-medium mb-1">Cleaning</p>
-          <p class="text-xl font-bold text-gray-800 m-0">—</p>
+          <p class="text-xl font-bold text-gray-800 m-0">{{ cleaning_beds }}</p>
         </div>
         <div>
           <p class="text-xs text-gray-500 font-medium mb-1">Maintenance</p>
-          <p class="text-xl font-bold text-gray-800 m-0">—</p>
+          <p class="text-xl font-bold text-gray-800 m-0">{{ maintenance_beds }}</p>
         </div>
       </div>
 
@@ -463,8 +463,8 @@
               <td class="px-4 py-3">{{ room.total }}</td>
               <td class="px-4 py-3">{{ room.occupied }}</td>
               <td class="px-4 py-3 text-green-600">{{ room.available }}</td>
-              <td class="px-4 py-3 text-orange-500">—</td>
-              <td class="px-4 py-3">—</td>
+              <td class="px-4 py-3 text-orange-500">{{ room.cleaning }}</td>
+              <td class="px-4 py-3">{{ room.maintenance }}</td>
             </tr>
             {% empty %}
             <tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-400">No bed inventory configured</td></tr>
@@ -501,7 +501,7 @@
       
       <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mt-4">
         <p class="text-[11px] text-gray-400 m-0">
-          {% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Cleaning and maintenance status is not tracked.{% endif %}
+          {% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Live operational bed status.{% endif %}
         </p>
         <div class="flex items-center gap-2">
           <span class="bg-green-50 text-green-700 border border-green-200 px-2.5 py-1 rounded-full text-[11px] font-medium">Emergency Desk · Not tracked</span>

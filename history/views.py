@@ -45,6 +45,7 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
         ).select_related("bed_room").order_by("bed_room__name", "bed_no", "id")
     )
     saved_assignments = {}
+    facility_statuses = {}
     beds_by_number = defaultdict(list)
     for bed in beds:
         beds_by_number[str(bed.bed_no)].append(bed)
@@ -94,6 +95,45 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
         except PyMongoError:
             logger.exception(
                 "Unable to load hospital bed assignments for hospital %s",
+                hospital.id,
+            )
+        try:
+            facility_state = mongo_db["hospital_bed_facility_state"].find_one(
+                {"_id": hospital.id},
+                {"beds": 1},
+            )
+            if isinstance(facility_state, dict):
+                facility_beds = facility_state.get("beds", {})
+                if isinstance(facility_beds, dict):
+                    for rate_id, bed_state in facility_beds.items():
+                        if not isinstance(bed_state, dict):
+                            continue
+                        status = bed_state.get("status")
+                        if status in {"Available", "Occupied", "Cleaning", "Maintenance"}:
+                            facility_statuses[str(rate_id)] = status
+                        bed_no = bed_state.get("bed_no")
+                        room_id = bed_state.get("bed_room_id")
+                        if status != "Occupied":
+                            saved_assignments.pop(str(rate_id), None)
+                            if bed_no and room_id:
+                                saved_assignments.pop(f"no_{room_id}_{bed_no}", None)
+                            if bed_no and len(beds_by_number[str(bed_no)]) == 1:
+                                saved_assignments.pop(f"no_{bed_no}", None)
+                            continue
+                        patient = bed_state.get("patient")
+                        if not isinstance(patient, dict):
+                            patient = {}
+                        save_assignment({
+                            "bed_id": rate_id,
+                            "bed_no": bed_no,
+                            "bed_room_id": room_id,
+                            "patient_name": patient.get("name", ""),
+                            "disease": patient.get("disease", ""),
+                        })
+            assignment_database_available = True
+        except PyMongoError:
+            logger.exception(
+                "Unable to load hospital bed-facility state for hospital %s",
                 hospital.id,
             )
 
@@ -146,13 +186,24 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
             if remaining_to_mark and not bed.is_occupied:
                 bed.is_occupied = True
                 remaining_to_mark -= 1
+            bed.operational_status = (
+                "Occupied"
+                if bed.is_occupied
+                else facility_statuses.get(str(bed.id), "Available")
+            )
 
         room = room_beds[0].bed_room
+        status_counts = {
+            status: sum(bed.operational_status == status for bed in room_beds)
+            for status in ("Occupied", "Available", "Cleaning", "Maintenance")
+        }
         room_summaries.append({
             "name": room.name,
             "total": len(room_beds),
-            "occupied": occupied_count,
-            "available": len(room_beds) - occupied_count,
+            "occupied": status_counts["Occupied"],
+            "available": status_counts["Available"],
+            "cleaning": status_counts["Cleaning"],
+            "maintenance": status_counts["Maintenance"],
         })
 
     room_summaries.sort(key=lambda room: room["name"].lower())

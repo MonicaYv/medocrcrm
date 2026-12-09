@@ -1,6 +1,66 @@
 {% extends "dashboard/layout.html" %}
 {% block title %}Beds &amp; Facilities{% endblock %}
 
+{% block extra_css %}
+<style>
+  @media print {
+    @page { size: landscape; margin: 10mm; }
+    body { zoom: 1 !important; background: #fff !important; }
+    #crm-page-loader,
+    .crm-app-shell > header,
+    .sidebar,
+    .show-sidebar-toggle,
+    #bfDatePickerWrap,
+    #bfSnapshotBtn,
+    #bfAddBedBtn,
+    #bfExportBtn,
+    #bfExportMenu,
+    #bfTabs,
+    #bfCategoryRows button,
+    #bfPane-inventory button:not([data-bed]),
+    #bfPane-activity button,
+    #bedsPage [data-modal],
+    #bedsPage [id^="m-"] {
+      display: none !important;
+    }
+    .crm-app-shell,
+    .crm-app-viewport,
+    .crm-main-area {
+      display: block !important;
+      width: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    #bedsPage {
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      color: #111 !important;
+    }
+    #bedsPage .overflow-x-auto,
+    #bedsPage .overflow-y-auto {
+      overflow: visible !important;
+    }
+    #bedsPage table {
+      width: 100% !important;
+      border-collapse: collapse !important;
+    }
+    #bedsPage thead { display: table-header-group; }
+    #bedsPage tr,
+    #bedsPage .rounded-xl {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    #bedsPage button[data-bed] {
+      display: inline !important;
+    }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div id="bedsPage" class="px-4 py-5 md:px-6 text-slate-800">
   <div class="w-full">
@@ -274,7 +334,7 @@
         <div>
           <label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">Floor*</label>
           <select id="afFloor" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100">
-            <option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option><option value="4">Floor 4</option>
+          <option value="">Not specified</option><option value="1">Floor 1</option><option value="2">Floor 2</option><option value="3">Floor 3</option><option value="4">Floor 4</option>
           </select>
         </div>
       </div>
@@ -621,80 +681,23 @@
 
 {% block extra_js %}
 <script>
-/* Beds & Facilities page
-   Sample data below; replace with backend data and wire the TODO calls. */
+/* Beds & Facilities page */
 (function () {
   'use strict';
 
   /* ---------- DATA ---------- */
+  var BED_API = "{% url 'hospital_bed_facilities_api' %}";
+  var CSRF_TOKEN = "{{ csrf_token }}";
   var stats = { total: 0, occupied: 0, available: 0, cleaning: 0, maintenance: 0 };
+  var CAT_META = {};
+  var WINGS = ['Not specified'];
+  var FLOORS = [];
+  var categories = [];
+  var PATIENTS = [];
+  var beds = [];
+  var activities = [];
+  var bedActionPending = false;
 
-  var CAT_META = {
-    'General Ward':  { icon: 'bed',          wing: 'North Wing',    floor: 1, types: ['Standard Bed', 'Semi-Private Bed'], tariff: 1800 },
-    'Private Rooms': { icon: 'meeting_room', wing: 'Private Wing',  floor: 2, types: ['Private Room', 'Deluxe Room'],      tariff: 3200 },
-    'ICU':           { icon: 'show_chart',   wing: 'Critical Care', floor: 3, types: ['ICU Bed', 'Ventilator Bed'],        tariff: 8500 }
-  };
-  var WINGS = ['North Wing', 'South Wing', 'East Wing', 'West Wing', 'Private Wing', 'Critical Care'];
-
-  var categories = [
-    { name: 'General Ward',  total: 20, occupied: 14, available: 4, cleaning: 2, maintenance: 0, percent: 0 },
-    { name: 'Private Rooms', total: 12, occupied: 9,  available: 2, cleaning: 0, maintenance: 1, percent: 0 },
-    { name: 'ICU',           total: 8,  occupied: 5,  available: 2, cleaning: 1, maintenance: 0, percent: 0 }
-  ];
-
-  var PATIENTS = [
-    { name: 'Priya Sharma', id: 'PAT-4401', age: 34 },
-    { name: 'Vikram Singh', id: 'PAT-4402', age: 52 },
-    { name: 'Neha Joshi', id: 'PAT-4403', age: 28 },
-    { name: 'Amit Verma', id: 'PAT-4404', age: 61 },
-    { name: 'Sunita Bhosale', id: 'PAT-4405', age: 45 }
-  ];
-
-  function seedTimeline(status) {
-    var t = [
-      { c: 'blue', t: 'Bed Created', s: 'Initial capacity record' },
-      { c: 'green', t: 'Marked available', s: 'Operational status confirmed' }
-    ];
-    if (status === 'Cleaning') t.push({ c: 'orange', t: 'Marked for cleaning', s: 'Today 9:15 AM' });
-    if (status === 'Occupied') t.push({ c: 'blue', t: 'Occupied', s: 'Patient admitted · Today 8:15 AM' });
-    if (status === 'Maintenance') t.push({ c: 'red', t: 'Marked for maintenance', s: 'Today 9:30 AM' });
-    return t;
-  }
-
-  function mk(id, cat, wing, floor, room, status, updated, patient) {
-    var m = CAT_META[cat];
-    return {
-      id: id, category: cat, type: m.types[0], wing: wing, floor: floor, room: room,
-      tariff: m.tariff, tax: 5, extra: 0, note: '', status: status, updated: updated,
-      patient: patient || null, archived: false, maintNote: '', timeline: seedTimeline(status)
-    };
-  }
-
-  var beds = [
-    mk('GEN-101', 'General Ward', 'North Wing', 1, '101', 'Occupied', 'Today 9:30 AM', { name: 'Meera Kapoor', id: 'PAT-8948', age: 38, type: 'Planned Admission', billing: 'Self Pay', admitted: 'Today 8:15 AM', days: 3 }),
-    mk('GEN-102', 'General Ward', 'North Wing', 1, '102', 'Available', 'Today 9:30 AM'),
-    mk('GEN-103', 'General Ward', 'North Wing', 1, '103', 'Cleaning', 'Today 9:15 AM'),
-    mk('GEN-104', 'General Ward', 'North Wing', 1, '104', 'Occupied', 'Today 9:30 AM', { name: 'Rohan Mehta', id: 'PAT-7721', age: 47, type: 'Emergency Admission', billing: 'Insurance', admitted: 'Yesterday 6:40 PM', days: 4 }),
-    mk('GEN-105', 'General Ward', 'North Wing', 1, '105', 'Available', 'Today 9:30 AM'),
-    mk('GEN-106', 'General Ward', 'North Wing', 1, '106', 'Maintenance', 'Today 9:30 AM'),
-    mk('GEN-107', 'General Ward', 'North Wing', 1, '107', 'Occupied', 'Today 9:30 AM', { name: 'Anita Deshmukh', id: 'PAT-6532', age: 56, type: 'Planned Admission', billing: 'Corporate', admitted: 'Yesterday 11:00 AM', days: 5 }),
-    mk('GEN-108', 'General Ward', 'South Wing', 1, '108', 'Occupied', 'Today 9:30 AM', { name: 'Sanjay Patil', id: 'PAT-5410', age: 63, type: 'Transfer', billing: 'Insurance', admitted: 'Today 7:20 AM', days: 2 }),
-    mk('PR-018', 'Private Rooms', 'Private Wing', 2, '218', 'Cleaning', 'Today 9:22 AM'),
-    mk('PR-019', 'Private Rooms', 'Private Wing', 2, '219', 'Occupied', 'Today 9:10 AM', { name: 'Kavita Rao', id: 'PAT-9103', age: 41, type: 'Planned Admission', billing: 'Self Pay', admitted: 'Today 9:10 AM', days: 3 }),
-    mk('ICU-301', 'ICU', 'Critical Care', 3, '301', 'Occupied', 'Today 9:15 AM', { name: 'Arjun Nair', id: 'PAT-8820', age: 58, type: 'Emergency Admission', billing: 'Insurance', admitted: 'Today 5:45 AM', days: 6 }),
-    mk('ICU-304', 'ICU', 'Critical Care', 3, '304', 'Available', 'Just now')
-  ];
-  beds.forEach(function (b) { if (b.category === 'Private Rooms') b.type = 'Private Room'; if (b.category === 'ICU') b.type = 'ICU Bed'; });
-
-  var activities = [
-    { title: 'ICU -04', sub: 'Bed Status changed to available', unit: 'Intensive Care Unit Just now', status: 'Available', icon: 'bed', color: 'text-shazam-blue' },
-    { title: 'PR -018', sub: 'Room cleaning initiated', unit: 'Private Rooms 8 min ago', status: 'Cleaning', icon: 'cleaning_services', color: 'text-yellow-500' },
-    { title: 'Emergency Desk', sub: 'Facility status updated to open', unit: 'Private Rooms 8 min ago', status: 'Open', icon: 'local_hospital', color: 'text-shazam-blue' },
-    { title: 'GW - 042', sub: 'Bed marked as occupied', unit: 'General Ward 20 min ago', status: 'Occupied', icon: 'bed', color: 'text-shazam-blue' },
-    { title: 'Maintenance', sub: 'Scheduled maintenance logged', unit: 'General Ward 20 min ago', status: 'Scheduled', icon: 'build', color: 'text-dark-inky-blue' }
-  ];
-
-  var STATUS_KEY = { Occupied: 'occupied', Available: 'available', Cleaning: 'cleaning', Maintenance: 'maintenance' };
   var PILL = {
     Available: 'border-kyc-green text-kyc-green bg-green-50',
     Occupied: 'border-shazam-blue text-shazam-blue bg-blue-50',
@@ -727,20 +730,19 @@
     return '<span class="inline-block text-[14px] px-3 py-0.5 rounded-full border ' + (PILL[status] || '') + '">' + esc(status) + '</span>';
   }
   function findBed(id) { return beds.filter(function (b) { return b.id === id; })[0]; }
-  function findCat(name) { return categories.filter(function (c) { return c.name === name; })[0]; }
-  function loc(b) { return b.wing + ' Floor ' + b.floor; }
+  function findBedByRateId(id) { return beds.filter(function (b) { return String(b.rate_id) === String(id); })[0]; }
+  function loc(b) {
+    var parts = [];
+    if (b.wing) parts.push(b.wing);
+    if (b.floor !== null && b.floor !== undefined && b.floor !== '') parts.push('Floor ' + b.floor);
+    return parts.length ? parts.join(' · ') : 'Location not specified';
+  }
   function extraAmount(b) { return Math.round(b.tariff * (b.extra || 0) / 100); }
   function dailyTotal(b) { return b.tariff + extraAmount(b); }
   function nowLocal() {
     var d = new Date();
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
-  function fmtDT(v) {
-    var d = new Date(v);
-    if (isNaN(d.getTime())) return v;
-    return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-  }
-
   function openModal(id) { var m = $(id); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
   function closeModal(id) { var m = $(id); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
   function closeAll() { all('[data-modal]').forEach(function (m) { closeModal(m.id); }); }
@@ -753,6 +755,71 @@
     t.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 2400);
+  }
+
+  function readBedResponse(response) {
+    return response.text().then(function (body) {
+      var data;
+      try {
+        data = JSON.parse(body);
+      } catch (error) {
+        throw new Error('The server returned an invalid response.');
+      }
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || data.message || 'The bed-facility request failed.');
+      }
+      return data;
+    });
+  }
+
+  function applyBedData(data) {
+    categories = Array.isArray(data.categories) ? data.categories : [];
+    beds = Array.isArray(data.beds) ? data.beds : [];
+    activities = Array.isArray(data.activities) ? data.activities : [];
+    PATIENTS = Array.isArray(data.patients) ? data.patients : [];
+    CAT_META = data.category_meta || {};
+    WINGS = Array.isArray(data.wings) && data.wings.length ? data.wings : ['Not specified'];
+    FLOORS = Array.isArray(data.floors) ? data.floors : [];
+    $('bfPatients').innerHTML = PATIENTS.map(function (p) {
+      return '<option value="' + esc(p.name) + '"></option>';
+    }).join('');
+  }
+
+  function refreshBedData() {
+    return fetch(BED_API, { credentials: 'same-origin' })
+      .then(readBedResponse)
+      .then(function (data) {
+        applyBedData(data);
+        renderAll();
+        if (state.bed) {
+          state.bed = findBedByRateId(state.bed.rate_id) || null;
+          if (state.bed && isOpen('m-bed')) renderDetail();
+        }
+        if (data.warning) toast(data.warning);
+        return data;
+      });
+  }
+
+  function submitBedAction(payload) {
+    if (bedActionPending) {
+      return Promise.reject(new Error('Please wait for the current bed update to finish.'));
+    }
+    bedActionPending = true;
+    return fetch(BED_API, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': CSRF_TOKEN
+      },
+      body: JSON.stringify(payload)
+    }).then(readBedResponse).then(function (result) {
+      return refreshBedData().then(function () { return result; });
+    }).finally(function () { bedActionPending = false; });
+  }
+
+  function showActionError(error) {
+    toast(error && error.message ? error.message : 'The bed-facility request failed.');
   }
 
   function showErr(id, msg) {
@@ -777,6 +844,7 @@
     var today = new Date();
     var isToday = d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth() && d.getDate() === today.getDate();
     text('bfDatePrefix', isToday ? 'Today' : 'Selected');
+    renderActivity();
   }
 
   function renderDateCalendar() {
@@ -870,21 +938,34 @@
   }
 
   function activityRow(a) {
+    var timeLabel = '';
+    if (a.created_at) {
+      var time = new Date(a.created_at);
+      if (!isNaN(time.getTime())) {
+        timeLabel = time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      }
+    }
+    var unit = [a.unit, timeLabel].filter(Boolean).join(' · ');
     return '<div class="grid grid-cols-[1.2fr_1fr_auto] items-center gap-4 rounded-lg bg-slate-100 px-4 py-3.5">' +
-      '<div class="flex items-center gap-3 min-w-0"><span class="material-symbols-outlined ' + a.color + '">' + a.icon + '</span>' +
+      '<div class="flex items-center gap-3 min-w-0"><span class="material-symbols-outlined ' + esc(a.color) + '">' + esc(a.icon) + '</span>' +
       '<div class="min-w-0"><p class="text-[17px] font-medium text-dark-inky-blue">' + esc(a.title) + '</p><p class="text-[14px] text-grayish-blue-slate">' + esc(a.sub) + '</p></div></div>' +
-      '<p class="text-[15px] text-slate-600 text-center">' + esc(a.unit) + '</p>' +
+      '<p class="text-[15px] text-slate-600 text-center">' + esc(unit) + '</p>' +
       '<div class="min-w-[96px] flex justify-end">' + pill(a.status) + '</div></div>';
   }
   function renderActivity() {
     var q = (state.search || '').toLowerCase();
-    var list = activities.filter(function (a) { return !q || (a.title + ' ' + a.sub + ' ' + a.unit).toLowerCase().indexOf(q) > -1; });
-    $('bfActivityPreview').innerHTML = activities.slice(0, 5).map(activityRow).join('');
+    var dateKey = selectedBedDate.getFullYear() + '-' + pad(selectedBedDate.getMonth() + 1) + '-' + pad(selectedBedDate.getDate());
+    var forDate = activities.filter(function (a) {
+      if (!a.created_at) return false;
+      var date = new Date(a.created_at);
+      return !isNaN(date.getTime()) &&
+        date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) === dateKey;
+    });
+    var list = forDate.filter(function (a) { return !q || (a.title + ' ' + a.sub + ' ' + a.unit).toLowerCase().indexOf(q) > -1; });
+    $('bfActivityPreview').innerHTML = forDate.slice(0, 5).map(activityRow).join('') ||
+      '<p class="text-[15px] text-grayish-blue-slate text-center py-4">No activity for this date.</p>';
     $('bfActivityFull').innerHTML = list.length ? list.map(activityRow).join('') :
       '<p class="text-[17px] text-grayish-blue-slate text-center py-8">No activity found.</p>';
-  }
-  function logActivity(title, sub, unit, status, icon, color) {
-    activities.unshift({ title: title, sub: sub, unit: unit + ' Just now', status: status, icon: icon || 'bed', color: color || 'text-shazam-blue' });
   }
 
   /* ---------- INVENTORY ---------- */
@@ -976,14 +1057,15 @@
 
   function renderSnapshot() {
     $('snGroups').innerHTML = categories.map(function (c, i) {
-      var meta = CAT_META[c.name] || { wing: '', floor: '' };
+      var meta = CAT_META[c.name] || { wing: 'Not specified', floor: null };
+      var location = [meta.wing, meta.floor ? 'Floor ' + meta.floor : ''].filter(Boolean).join(', ');
       var inputs = SNAP_FIELDS.map(function (f) {
         return '<div><label class="block text-[15px] font-medium text-dark-inky-blue mb-1.5">' + f[1] + '</label>' +
           '<input type="number" min="0" max="' + c.total + '" data-snap="' + i + '|' + f[0] + '" value="' + c[f[0]] + '" class="w-full border border-slate-200 rounded-lg px-3 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" /></div>';
       });
       return '<div data-snapcard="' + i + '" class="rounded-xl border border-slate-200 bg-white p-4">' +
         '<div class="flex justify-between items-start gap-3"><div><p class="text-[20px] font-bold text-dark-inky-blue">' + esc(c.name) + '</p>' +
-        '<p class="text-[14px] text-grayish-blue-slate mt-0.5">' + c.total + ' active beds, ' + esc(meta.wing) + ', Floor ' + esc(meta.floor) + '</p></div>' +
+        '<p class="text-[14px] text-grayish-blue-slate mt-0.5">' + c.total + ' active beds' + (location ? ', ' + esc(location) : '') + '</p></div>' +
         '<span class="text-[13px] text-slate-600 border border-slate-200 rounded-full px-3 py-1 whitespace-nowrap">Capacity: ' + c.total + '</span></div>' +
         '<div class="grid grid-cols-2 gap-x-4 gap-y-3 mt-4 rounded-lg border border-slate-100 bg-slate-50/60 p-4">' +
         '<div><div class="flex justify-between items-center mb-1.5"><label class="text-[15px] font-medium text-dark-inky-blue">Occupied</label><span class="text-[12px] text-grayish-blue-slate">Active admission</span></div>' +
@@ -1029,17 +1111,33 @@
   }
 
   function saveSnapshot() {
-    var changed = [];
-    categories.forEach(function (c, i) {
-      var v = snapValues(i);
-      if (v.available !== c.available || v.cleaning !== c.cleaning || v.maintenance !== c.maintenance) changed.push(c.name);
-      c.available = v.available; c.cleaning = v.cleaning; c.maintenance = v.maintenance;
+    var changed = categories.some(function (c, i) {
+      var values = snapValues(i);
+      return values.available !== c.available ||
+        values.cleaning !== c.cleaning ||
+        values.maintenance !== c.maintenance;
     });
-    changed.forEach(function (name) { logActivity(name, 'Bed counts updated', name, 'Available', 'sync'); });
-    // TODO: collect [data-snap] values and POST to backend, then refresh from the server response.
-    renderAll();
-    closeModal('m-snapshot');
-    toast(changed.length ? 'Bed status updated' : 'No changes to save');
+    if (!changed) {
+      closeModal('m-snapshot');
+      toast('No changes to save');
+      return;
+    }
+    var payload = {
+      action: 'snapshot',
+      categories: categories.map(function (c, i) {
+        var values = snapValues(i);
+        return {
+          room_id: c.id,
+          available: values.available,
+          cleaning: values.cleaning,
+          maintenance: values.maintenance
+        };
+      })
+    };
+    submitBedAction(payload).then(function (result) {
+      closeModal('m-snapshot');
+      toast(result.message);
+    }).catch(showActionError);
   }
 
   /* ---------- ADD / EDIT BED ---------- */
@@ -1047,25 +1145,43 @@
     $(id).innerHTML = items.map(function (v) { return '<option' + (v === selected ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
   }
 
+  function fillFloorSelect(id, selected, label) {
+    var floors = FLOORS.slice();
+    if (selected !== null && selected !== undefined && selected !== '' && floors.indexOf(Number(selected)) === -1) {
+      floors.push(Number(selected));
+    }
+    floors.sort(function (a, b) { return a - b; });
+    $(id).innerHTML = '<option value="">' + esc(label) + '</option>' + floors.map(function (floor) {
+      return '<option value="' + floor + '">' + esc('Floor ' + floor) + '</option>';
+    }).join('');
+    $(id).value = selected === null || selected === undefined ? '' : String(selected);
+  }
+
   function populateCategoryDependents(cat, keepType) {
-    var meta = CAT_META[cat] || CAT_META['General Ward'];
-    fillSelect('afType', meta.types, keepType);
+    var meta = CAT_META[cat] || { types: [cat || 'Bed'] };
+    fillSelect('afType', meta.types && meta.types.length ? meta.types : [cat || 'Bed'], keepType);
   }
 
   function openBedForm(bed) {
     state.formMode = bed ? 'edit' : 'add';
     state.bed = bed || null;
     hideErr('afIdErr'); hideErr('afChargesErr');
-    fillSelect('afCat', Object.keys(CAT_META), bed ? bed.category : 'General Ward');
-    var cat = bed ? bed.category : 'General Ward';
+    var categoryNames = Object.keys(CAT_META);
+    fillSelect('afCat', categoryNames, bed ? bed.category : categoryNames[0]);
+    var cat = bed ? bed.category : categoryNames[0];
+    if (!cat) {
+      toast('Add a bed category before creating a bed.');
+      return;
+    }
+    var meta = CAT_META[cat] || {};
     populateCategoryDependents(cat, bed ? bed.type : null);
-    fillSelect('afWing', WINGS, bed ? bed.wing : CAT_META[cat].wing);
-    $('afFloor').value = String(bed ? bed.floor : CAT_META[cat].floor);
+    fillSelect('afWing', WINGS, bed ? (bed.wing || 'Not specified') : (meta.wing || 'Not specified'));
+    fillFloorSelect('afFloor', bed ? bed.floor : meta.floor, 'Not specified');
     $('afId').value = bed ? bed.id : '';
     $('afId').readOnly = !!bed;
     $('afRoom').value = bed ? bed.room : '';
-    $('afCharges').value = bed ? bed.tariff : CAT_META[cat].tariff;
-    $('afTax').value = bed ? bed.tax : 5;
+    $('afCharges').value = bed ? bed.tariff : (meta.tariff || '');
+    $('afTax').value = bed ? bed.tax : 0;
     $('afExtra').value = bed ? bed.extra : 0;
     $('afNote').value = bed ? bed.note : '';
     text('afNoteCount', $('afNote').value.length);
@@ -1089,58 +1205,42 @@
     if (!valid) return;
 
     var cat = $('afCat').value;
+    var meta = CAT_META[cat] || {};
     var fields = {
-      category: cat,
+      category_id: meta.id,
       type: $('afType').value,
-      wing: $('afWing').value,
-      floor: parseInt($('afFloor').value, 10),
+      wing: $('afWing').value === 'Not specified' ? '' : $('afWing').value,
+      floor: $('afFloor').value || null,
       room: $('afRoom').value.trim(),
       tariff: charges,
       tax: parseFloat($('afTax').value) || 0,
       extra: parseFloat($('afExtra').value) || 0,
       note: $('afNote').value.trim()
     };
-
+    fields.action = state.formMode === 'edit' ? 'update' : 'create';
     if (state.formMode === 'edit') {
-      var b = state.bed;
-      if (b.category !== fields.category) {
-        var from = findCat(b.category), to = findCat(fields.category), k = STATUS_KEY[b.status];
-        if (from) { from.total--; if (from[k] > 0) from[k]--; }
-        if (to) { to.total++; to[k]++; }
-      }
-      Object.keys(fields).forEach(function (key) { b[key] = fields[key]; });
-      b.updated = 'Just now';
-      logActivity(b.id, 'Bed details updated', b.category, b.status);
-      // TODO: PUT bed changes to backend.
-      renderAll();
-      if (isOpen('m-bed')) renderDetail();
-      closeModal('m-bedform');
-      toast('Bed updated');
-      return;
+      fields.rate_id = state.bed.rate_id;
+    } else {
+      fields.bed_id = id;
+      fields.status = $('afStatus').value;
     }
-
-    var status = $('afStatus').value;
-    var bed = {
-      id: id, category: fields.category, type: fields.type, wing: fields.wing, floor: fields.floor, room: fields.room,
-      tariff: fields.tariff, tax: fields.tax, extra: fields.extra, note: fields.note,
-      status: status, updated: 'Just now', patient: null, archived: false, maintNote: '', timeline: seedTimeline(status)
-    };
-    bed.timeline[bed.timeline.length - 1].s = status === 'Available' ? 'Operational status confirmed' : 'Just now';
-    beds.unshift(bed);
-    var c = findCat(cat);
-    if (c) { c.total++; c[STATUS_KEY[status]]++; }
-    logActivity(id, 'New bed added to inventory', cat, status);
-    // TODO: POST new bed to backend.
-    renderAll();
-    closeModal('m-bedform');
-    toast('Bed added');
+    submitBedAction(fields).then(function (result) {
+      closeModal('m-bedform');
+      toast(result.message);
+    }).catch(function (error) {
+      if (error.message && error.message.toLowerCase().indexOf('id') > -1) {
+        showErr('afIdErr', error.message);
+      } else {
+        showActionError(error);
+      }
+    });
   }
 
   /* ---------- FILTER ---------- */
   function openFilter() {
     fillSelect('flCat', ['All categories'].concat(Object.keys(CAT_META)), state.category || 'All categories');
     $('flStatus').value = state.filter;
-    $('flFloor').value = state.floor;
+    fillFloorSelect('flFloor', state.floor, 'All floors');
     $('flVis').value = state.visibility;
     openModal('m-filter');
   }
@@ -1193,9 +1293,9 @@
       var p = b.patient;
       html += '<p class="text-[19px] font-bold text-dark-inky-blue mt-6">Current admission</p>' +
         '<div class="grid grid-cols-2 gap-3 mt-3">' +
-        box('Patient', p.name) + box('Patient ID', p.id) +
-        box('Admission type', p.type) + box('Billing mode', p.billing) +
-        box('Admitted on', p.admitted) + box('Exp. length of stay', p.days + ' days') + '</div>';
+        box('Patient', p.name || '—') + box('Patient ID', p.id || '—') +
+        box('Admission type', p.type || '—') + box('Billing mode', p.billing || '—') +
+        box('Admitted on', p.admitted || '—') + box('Exp. length of stay', p.days ? p.days + ' days' : '—') + '</div>';
     } else {
       html += '<div class="rounded-lg border border-blue-100 bg-blue-50 text-shazam-blue text-[13px] px-4 py-3 mt-3">No active admission is linked to this bed.</div>';
     }
@@ -1205,14 +1305,19 @@
       b.timeline.map(function (t) {
         return '<li class="relative pl-6"><span class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ' + (DOT[t.c] || 'bg-shazam-blue') + '"></span>' +
           '<p class="text-[16px] font-bold text-dark-inky-blue">' + esc(t.t) + '</p><p class="text-[14px] text-grayish-blue-slate">' + esc(t.s) + '</p></li>';
-      }).join('') + '</ul>';
+      }).join('') + (b.timeline.length ? '' : '<li class="pl-6 text-[14px] text-grayish-blue-slate">No recorded bed activity.</li>') + '</ul>';
     $('bd-body').innerHTML = html;
 
     var actions = '';
-    if (b.status === 'Available') actions = btnPrimary('assign', 'Assign bed') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
-    else if (b.status === 'Occupied') actions = btnPrimary('discharge', 'Discharge patient') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
-    else if (b.status === 'Cleaning') actions = btnPrimary('markavail', 'Mark Available') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
-    else if (b.status === 'Maintenance') actions = btnPrimary('closemaint', 'Complete maintenance') + btnGhost('edit', 'Edit bed');
+    if (!b.archived && !b.protected) {
+      if (b.status === 'Available') actions = btnPrimary('assign', 'Assign bed') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
+      else if (b.status === 'Occupied') actions = btnPrimary('discharge', 'Discharge patient') + btnGhost('edit', 'Edit bed');
+      else if (b.status === 'Cleaning') actions = btnPrimary('markavail', 'Mark Available') + btnGhost('edit', 'Edit bed') + btnGhost('maint', 'Mark Maintenance');
+      else if (b.status === 'Maintenance') actions = btnPrimary('closemaint', 'Complete maintenance') + btnGhost('edit', 'Edit bed');
+    } else if (b.protected) {
+      html += '<div class="rounded-lg border border-amber-200 bg-amber-50 text-amber-800 text-[13px] px-4 py-3 mt-4">This bed is occupied by an active appointment and cannot be changed here.</div>';
+      $('bd-body').innerHTML = html;
+    }
     $('bd-actions').innerHTML = actions;
   }
 
@@ -1267,14 +1372,23 @@
     if (isNaN(days) || days < 1) { showErr('asErr', 'Expected length of stay must be at least 1 day.'); return; }
 
     var b = state.bed;
-    b.patient = {
-      name: name, id: pid, age: $('asAge').value, type: $('asType').value, billing: $('asBilling').value,
-      admitted: fmtDT($('asDate').value), days: days, note: $('asNote').value.trim()
-    };
-    changeStatus(b, 'Occupied', 'Bed marked as occupied', { c: 'blue', t: 'Occupied', s: 'Patient admitted · ' + b.patient.admitted });
-    // TODO: POST admission to backend.
-    closeModal('m-assign'); closeModal('m-bed');
-    toast('Bed assigned to ' + name);
+    submitBedAction({
+      action: 'assign',
+      rate_id: b.rate_id,
+      patient_name: name,
+      patient_id: pid,
+      age: $('asAge').value,
+      admission_type: $('asType').value,
+      billing_mode: $('asBilling').value,
+      admitted_at: $('asDate').value,
+      days: days,
+      note: $('asNote').value.trim()
+    }).then(function (result) {
+      closeModal('m-assign'); closeModal('m-bed');
+      toast(result.message);
+    }).catch(function (error) {
+      showErr('asErr', error.message);
+    });
   }
 
   /* ---------- DISCHARGE ---------- */
@@ -1295,12 +1409,18 @@
     if (!$('dsDate').value) { showErr('dsErr', 'Choose the discharge date and time.'); return; }
     if (!$('dsCheck').checked) { showErr('dsErr', 'Please confirm the discharge to continue.'); return; }
     var b = state.bed;
-    var when = fmtDT($('dsDate').value);
-    b.patient = null;
-    changeStatus(b, 'Cleaning', 'Patient discharged, cleaning initiated', { c: 'orange', t: 'Marked for cleaning', s: 'Discharged · ' + when });
-    // TODO: POST discharge to backend.
-    closeModal('m-discharge'); closeModal('m-bed');
-    toast('Patient discharged');
+    submitBedAction({
+      action: 'discharge',
+      rate_id: b.rate_id,
+      confirmed: true,
+      discharged_at: $('dsDate').value,
+      note: $('dsNote').value.trim()
+    }).then(function (result) {
+      closeModal('m-discharge'); closeModal('m-bed');
+      toast(result.message);
+    }).catch(function (error) {
+      showErr('dsErr', error.message);
+    });
   }
 
   /* ---------- MARK AVAILABLE / MAINTENANCE ---------- */
@@ -1348,8 +1468,9 @@
     var next = $('csNew').value;
     if (next === 'Available') { if (b.status === 'Maintenance') openCloseMaint(); else openAvailable(); }
     else if (next === 'Cleaning') {
-      changeStatus(b, 'Cleaning', 'Bed marked for cleaning', { c: 'orange', t: 'Marked for cleaning', s: 'Just now' });
-      toast('Bed marked for cleaning');
+      changeStatus(b, 'Cleaning')
+        .then(function (result) { closeModal('m-bed'); toast(result.message); })
+        .catch(showActionError);
     }
     else if (next === 'Maintenance') openMaintenance();
   }
@@ -1364,51 +1485,97 @@
 
   function confirmDelete() {
     var b = state.bed;
-    var c = findCat(b.category);
-    if (c) { c.total--; if (c[STATUS_KEY[b.status]] > 0) c[STATUS_KEY[b.status]]--; }
-    b.archived = true;
-    b.updated = 'Just now';
-    logActivity(b.id, 'Bed removed from inventory', b.category, b.status, 'delete', 'text-red-500');
-    // TODO: DELETE bed on backend.
-    renderAll();
-    closeModal('m-delete'); closeModal('m-bed');
-    toast('Bed deleted');
+    submitBedAction({ action: 'delete', rate_id: b.rate_id }).then(function (result) {
+      closeModal('m-delete'); closeModal('m-bed');
+      toast(result.message);
+    }).catch(showActionError);
   }
 
   /* ---------- STATUS CHANGE ---------- */
-  function changeStatus(bed, next, activityText, timelineEntry) {
-    var prev = bed.status;
-    if (prev === next) return;
-    var pk = STATUS_KEY[prev], nk = STATUS_KEY[next];
-    var c = findCat(bed.category);
-    if (c) {
-      if (c[pk] > 0) c[pk]--;
-      c[nk]++;
-    }
-    bed.status = next;
-    bed.updated = 'Just now';
-    if (timelineEntry) bed.timeline.push(timelineEntry);
-    logActivity(bed.id, activityText, bed.category, next,
-      next === 'Maintenance' ? 'build' : (next === 'Cleaning' ? 'cleaning_services' : 'bed'),
-      next === 'Cleaning' ? 'text-yellow-500' : 'text-shazam-blue');
-    // TODO: POST status change to backend, then refresh from server response.
-    renderAll();
+  function changeStatus(bed, next, confirmed) {
+    return submitBedAction({
+      action: 'status',
+      rate_id: bed.rate_id,
+      status: next,
+      maintenance_note: bed.maintNote || '',
+      available_confirmed: confirmed === true,
+      maintenance_complete_confirmed: bed.status === 'Maintenance' && next === 'Available' && confirmed === true
+    });
   }
 
   /* ---------- EXPORT ---------- */
   function exportCsv() {
-    var rows = [['Bed ID', 'Category', 'Bed Type', 'Location', 'Room', 'Price/Day', 'Status', 'Last Updated']].concat(
-      beds.filter(function (b) { return !b.archived; }).map(function (b) {
-        return [b.id, b.category, b.type, loc(b), b.room, b.tariff, b.status, b.updated];
-      }));
-    var csv = rows.map(function (r) {
-      return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(',');
-    }).join('\n');
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'beds-facilities.csv';
-    a.click();
-    URL.revokeObjectURL(a.href);
+    try {
+      var a = document.createElement('a');
+      a.href = BED_API + '?export=csv';
+      a.download = 'beds-facilities.csv';
+      document.body.appendChild(a);
+      a.click();
+      window.setTimeout(function () {
+        a.remove();
+      }, 1000);
+    } catch (error) {
+      showActionError(error);
+    }
+  }
+
+  function exportPdf() {
+    if (typeof window.html2pdf !== 'function') {
+      toast('PDF export is unavailable. Use Print and choose Save as PDF.');
+      return;
+    }
+    var exportBeds = beds.filter(function (bed) { return !bed.archived; });
+    var page = document.createElement('div');
+    page.style.cssText = 'box-sizing:border-box;width:1120px;padding:24px;background:#fff;color:#172033;font:14px Arial,sans-serif;position:fixed;left:0;top:0;z-index:-1;pointer-events:none;';
+    var categoryRows = categories.map(function (category) {
+      return '<tr><td>' + esc(category.name) + '</td><td>' + category.total +
+        '</td><td>' + category.occupied + '</td><td>' + category.available +
+        '</td><td>' + category.cleaning + '</td><td>' + category.maintenance + '</td></tr>';
+    }).join('');
+    var bedRows = exportBeds.map(function (bed) {
+      return '<tr><td>' + esc(bed.id) + '</td><td>' + esc(bed.category) +
+        '</td><td>' + esc(bed.type) + '</td><td>' + esc(loc(bed)) +
+        '</td><td>' + esc(bed.room) + '</td><td>' + esc(money(bed.tariff)) +
+        '</td><td>' + esc(bed.status) + '</td><td>' + esc(bed.updated) + '</td></tr>';
+    }).join('');
+    var tableStyle = 'border-collapse:collapse;width:100%;margin:12px 0 24px;';
+    var cellStyle = 'border:1px solid #cbd5e1;padding:7px;text-align:left;';
+    var headerStyle = cellStyle + 'background:#eff6ff;font-weight:700;';
+    page.innerHTML = '<h1 style="font-size:24px;margin:0 0 6px;">Beds &amp; Facilities</h1>' +
+      '<p style="margin:0 0 18px;color:#475569;">Generated ' + esc(new Date().toLocaleString()) + '</p>' +
+      '<h2 style="font-size:18px;">Bed availability by category</h2>' +
+      '<table style="' + tableStyle + '"><thead><tr>' +
+      ['Category', 'Total', 'Occupied', 'Available', 'Cleaning', 'Maintenance'].map(function (label) {
+        return '<th style="' + headerStyle + '">' + label + '</th>';
+      }).join('') + '</tr></thead><tbody>' + categoryRows + '</tbody></table>' +
+      '<h2 style="font-size:18px;">Bed inventory</h2>' +
+      '<table style="' + tableStyle + '"><thead><tr>' +
+      ['Bed ID', 'Category', 'Bed Type', 'Location', 'Room', 'Price/Day', 'Status', 'Last Updated'].map(function (label) {
+        return '<th style="' + headerStyle + '">' + label + '</th>';
+      }).join('') + '</tr></thead><tbody>' +
+      (bedRows || '<tr><td colspan="8" style="' + cellStyle + '">No active beds.</td></tr>') +
+      '</tbody></table>';
+    Array.prototype.forEach.call(page.querySelectorAll('td'), function (cell) {
+      cell.style.cssText = cellStyle;
+    });
+    document.body.appendChild(page);
+    try {
+      window.html2pdf().set({
+        margin: 8,
+        filename: 'beds-facilities.pdf',
+        image: { type: 'jpeg', quality: 0.95 },
+        html2canvas: { scale: 1.5, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      }).from(page).save().then(function () {
+        page.remove();
+      }, function (error) {
+        page.remove();
+        showActionError(error);
+      });
+    } catch (error) {
+      page.remove();
+      showActionError(error);
+    }
   }
 
   /* ---------- EVENTS ---------- */
@@ -1493,7 +1660,11 @@
       if (t.closest('#bfExportBtn')) { $('bfExportMenu').classList.toggle('hidden'); return; }
       if ((el = t.closest('[data-export]'))) {
         $('bfExportMenu').classList.add('hidden');
-        if (el.getAttribute('data-export') === 'csv') exportCsv(); else window.print();
+        if (el.getAttribute('data-export') === 'csv') exportCsv();
+        else if (el.getAttribute('data-export') === 'pdf') exportPdf();
+        else {
+          try { window.print(); } catch (error) { showActionError(error); }
+        }
         return;
       }
       $('bfExportMenu').classList.add('hidden');
@@ -1527,10 +1698,10 @@
       var cat = $('afCat').value;
       populateCategoryDependents(cat, null);
       if (state.formMode === 'add') {
-        var m = CAT_META[cat];
-        $('afWing').value = m.wing;
-        $('afFloor').value = String(m.floor);
-        $('afCharges').value = m.tariff;
+      var m = CAT_META[cat] || {};
+      $('afWing').value = m.wing || 'Not specified';
+      fillFloorSelect('afFloor', m.floor, 'Not specified');
+      $('afCharges').value = m.tariff || '';
       }
     });
     $('afNote').addEventListener('input', function () { text('afNoteCount', $('afNote').value.length); });
@@ -1556,8 +1727,11 @@
     /* mark available (from cleaning) */
     $('acConfirm').addEventListener('click', function () {
       if (!$('acCheck').checked) { showErr('acError'); return; }
-      changeStatus(state.bed, 'Available', 'Bed Status changed to available', { c: 'green', t: 'Marked available', s: 'Just now' });
-      closeModal('m-avail-confirm'); closeModal('m-bed'); toast('Bed marked available');
+      changeStatus(state.bed, 'Available', true)
+        .then(function (result) {
+          closeModal('m-avail-confirm'); closeModal('m-bed'); toast(result.message);
+        })
+        .catch(showActionError);
     });
 
     /* maintenance */
@@ -1565,14 +1739,20 @@
       var desc = $('mtDesc').value.trim();
       var note = $('mtType').value + (desc ? ' - ' + desc : '');
       state.bed.maintNote = note;
-      changeStatus(state.bed, 'Maintenance', 'Maintenance reported: ' + $('mtType').value, { c: 'red', t: 'Marked for maintenance', s: 'Just now' });
-      closeModal('m-maint'); closeModal('m-bed'); toast('Bed moved to maintenance');
+      changeStatus(state.bed, 'Maintenance')
+        .then(function (result) {
+          closeModal('m-maint'); closeModal('m-bed'); toast(result.message);
+        })
+        .catch(showActionError);
     });
     $('cmConfirm').addEventListener('click', function () {
       if (!$('cmCheck1').checked || !$('cmCheck2').checked) { showErr('cmErr'); return; }
       state.bed.maintNote = '';
-      changeStatus(state.bed, 'Available', 'Maintenance completed, bed available', { c: 'green', t: 'Maintenance completed', s: 'Just now' });
-      closeModal('m-closemaint'); closeModal('m-bed'); toast('Bed marked available');
+      changeStatus(state.bed, 'Available', true)
+        .then(function (result) {
+          closeModal('m-closemaint'); closeModal('m-bed'); toast(result.message);
+        })
+        .catch(showActionError);
     });
 
     /* change status / delete */
@@ -1581,12 +1761,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    $('bfPatients').innerHTML = PATIENTS.map(function (p) { return '<option value="' + esc(p.name) + '"></option>'; }).join('');
     renderDates();
     renderDateCalendar();
     renderTabs();
-    renderAll();
     bind();
+    refreshBedData().catch(function (error) {
+      renderAll();
+      showActionError(error);
+    });
   });
 })();
 </script>

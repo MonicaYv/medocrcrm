@@ -1,12 +1,19 @@
+import csv
+import io
 import json
 import os
 import logging
+import re
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
+from django.db import transaction
+from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
+from django.utils import timezone
 from dashboard.utils import dashboard_login_required, get_common_context
 from .models import (
     LabRatePackage, 
@@ -24,14 +31,16 @@ from .models import (
     MedicineType,
     PharmacyMedicine,
 )
-from registration.models import LabProfile
+from registration.models import LabProfile, HospitalProfile, UserProfile
 from settings.models import SellerSubscription
 from core.settings import MONGO_COLLECTIONS
 from django.conf import settings
 from appointments.models import (
     HospitalCategory,
     HospitalServiceDescription,
-    HospitalBedRoom
+    HospitalBedRoom,
+    HospitalAppointments,
+    HospitalAppointmentStatus,
 )
 from .models import HospitalServiceRateCard, HospitalRoomRateCard
 
@@ -813,6 +822,963 @@ def pharmacy_dropdowns(request):
         "types": list(types),
         "medicines": list(medicines)
     })
+
+
+BED_OPERATIONAL_STATUSES = {"Available", "Occupied", "Cleaning", "Maintenance"}
+BED_EDITABLE_STATUSES = {"Available", "Cleaning", "Maintenance"}
+BED_ACTIVITY_LIMIT = 500
+
+BED_FACILITY_CATEGORIES = {
+    "General Ward": {
+        "aliases": ("general ward", "standard bed", "semi private bed"),
+        "room_names": ("general ward",),
+        "icon": "bed",
+        "wing": "North Wing",
+        "floor": 1,
+        "types": ["Standard Bed", "Semi-Private Bed"],
+        "tariff": 1800,
+    },
+    "Private Rooms": {
+        "aliases": ("private rooms", "private room", "semi private room", "deluxe room"),
+        "room_names": ("private rooms", "private room", "semi private room", "deluxe room"),
+        "icon": "meeting_room",
+        "wing": "Private Wing",
+        "floor": 2,
+        "types": ["Private Room", "Deluxe Room"],
+        "tariff": 3200,
+    },
+    "ICU": {
+        "aliases": ("icu", "icu bed", "ventilator bed", "critical care"),
+        "room_names": ("icu", "icu bed", "critical care", "ventilator bed"),
+        "icon": "show_chart",
+        "wing": "Critical Care",
+        "floor": 3,
+        "types": ["ICU Bed", "Ventilator Bed"],
+        "tariff": 8500,
+    },
+}
+
+
+class BedFacilitiesError(Exception):
+    def __init__(self, message, status=400):
+        self.message = message
+        self.status = status
+        super().__init__(message)
+
+
+def _bed_facility_collection():
+    mongo_db = getattr(settings, "MONGO_DB", None)
+    if mongo_db is None:
+        raise BedFacilitiesError("Bed-facility storage is unavailable.", status=503)
+    return mongo_db["hospital_bed_facility_state"]
+
+
+def _bed_timestamp(value=None):
+    if value is None:
+        value = timezone.now()
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
+def _bed_display_time(value):
+    if not value:
+        return "—"
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return str(value)
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+    return timezone.localtime(parsed).strftime("%d %b %Y, %I:%M %p")
+
+
+def _bed_activity(bed_id, title, detail, category, status, icon="bed", color="text-shazam-blue"):
+    now = timezone.now()
+    return {
+        "bed_id": str(bed_id),
+        "title": title,
+        "sub": detail,
+        "unit": category,
+        "status": status,
+        "icon": icon,
+        "color": color,
+        "created_at": now.isoformat(),
+    }
+
+
+def _persist_bed_updates(collection, hospital_id, updates, activities):
+    update = {}
+    for rate_id, bed_state in updates.items():
+        update["beds." + str(rate_id)] = bed_state
+    mongo_update = {"$set": update}
+    if activities:
+        mongo_update["$push"] = {
+            "activities": {
+                "$each": activities,
+                "$slice": -BED_ACTIVITY_LIMIT,
+            }
+        }
+    collection.update_one({"_id": hospital_id}, mongo_update, upsert=True)
+
+
+def _patient_from_bed_state(bed_state, assignment):
+    patient = bed_state.get("patient")
+    if isinstance(patient, dict):
+        return patient
+    if isinstance(assignment, dict):
+        return {
+            "name": assignment.get("patient_name", ""),
+            "id": assignment.get("patient_id", ""),
+            "age": assignment.get("age", ""),
+            "type": assignment.get("admission_type", ""),
+            "billing": assignment.get("billing_mode", ""),
+            "admitted": assignment.get("admitted_at", ""),
+            "days": assignment.get("days", ""),
+            "note": assignment.get("note", ""),
+            "disease": assignment.get("disease", ""),
+        }
+    return None
+
+
+def _normalized_bed_room_name(name):
+    name = re.sub(r"^\s*demo\s+\d+\s*-\s*", "", str(name), flags=re.IGNORECASE)
+    return re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
+
+
+def _bed_facility_category_name(room_name):
+    normalized = _normalized_bed_room_name(room_name)
+    for category_name, definition in BED_FACILITY_CATEGORIES.items():
+        if normalized in definition["aliases"]:
+            return category_name
+    return None
+
+
+def _bed_facility_category_catalog(rooms):
+    catalog = {}
+    for category_name, definition in BED_FACILITY_CATEGORIES.items():
+        candidates = [
+            room for room in rooms
+            if _bed_facility_category_name(room.name) == category_name
+        ]
+        if not candidates:
+            continue
+        aliases = {
+            alias: position
+            for position, alias in enumerate(definition["room_names"])
+        }
+        representative = min(
+            candidates,
+            key=lambda room: (
+                0 if room.name.strip().casefold() == category_name.casefold() else 1,
+                aliases.get(_normalized_bed_room_name(room.name), len(aliases)),
+                room.id,
+            ),
+        )
+        catalog[category_name] = {
+            "id": representative.id,
+            "icon": definition["icon"],
+            "wing": definition["wing"],
+            "floor": definition["floor"],
+            "types": list(definition["types"]),
+            "tariff": definition["tariff"],
+        }
+    return catalog
+
+
+def _hospital_bed_facilities_csv_response(beds):
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "Bed ID", "Category", "Bed Type", "Location", "Room",
+        "Price/Day", "Status", "Last Updated",
+    ])
+    for bed in beds:
+        if bed["archived"]:
+            continue
+        location = []
+        if bed["wing"]:
+            location.append(bed["wing"])
+        if bed["floor"] is not None:
+            location.append("Floor {}".format(bed["floor"]))
+        writer.writerow([
+            bed["id"],
+            bed["category"],
+            bed["type"],
+            " · ".join(location) or "Location not specified",
+            bed["room"],
+            bed["tariff"],
+            bed["status"],
+            bed["updated"],
+        ])
+
+    response = HttpResponse(
+        "\ufeff" + output.getvalue(),
+        content_type="text/csv; charset=utf-8",
+    )
+    response["Content-Disposition"] = 'attachment; filename="beds-facilities.csv"'
+    return response
+
+
+def _build_hospital_bed_data(hospital, request, collection):
+    from history.views import get_hospital_bed_inventory
+
+    state_document = collection.find_one({"_id": hospital.id}) or {}
+    state_beds = state_document.get("beds", {})
+    if not isinstance(state_beds, dict):
+        raise BedFacilitiesError("Bed-facility state is invalid.", status=500)
+
+    rate_cards = list(
+        HospitalRoomRateCard.objects.filter(hospital=hospital)
+        .select_related("bed_room")
+        .order_by("bed_room__name", "bed_no", "id")
+    )
+    inventory, _, warning = get_hospital_bed_inventory(
+        hospital,
+        request.session.get("hospital_bed_assignments", {}),
+    )
+    inventory_by_id = {bed.id: bed for bed in inventory}
+
+    bed_rooms = list(HospitalBedRoom.objects.order_by("name", "id"))
+    category_meta = _bed_facility_category_catalog(bed_rooms)
+    missing_categories = [
+        name for name in BED_FACILITY_CATEGORIES if name not in category_meta
+    ]
+    if missing_categories:
+        raise BedFacilitiesError(
+            "Bed categories are not configured: {}.".format(", ".join(missing_categories)),
+            status=503,
+        )
+
+    beds = []
+    category_map = {
+        name: {
+            "id": meta["id"],
+            "room_ids": {meta["id"]},
+            "name": name,
+            "total": 0,
+            "occupied": 0,
+            "available": 0,
+            "cleaning": 0,
+            "maintenance": 0,
+            "percent": 0,
+            "tariff": meta["tariff"],
+            "wing": meta["wing"],
+            "floor": meta["floor"],
+            "types": meta["types"],
+            "meta": meta,
+        }
+        for name, meta in category_meta.items()
+    }
+    wing_names = {meta["wing"] for meta in category_meta.values()}
+    patient_map = {}
+    for rate_card in rate_cards:
+        room_name = rate_card.bed_room.name
+        room_id = rate_card.bed_room_id
+        category_name = _bed_facility_category_name(room_name)
+        if category_name not in category_map:
+            raise BedFacilitiesError(
+                "Bed category '{}' is not mapped to General Ward, Private Rooms, or ICU.".format(
+                    room_name
+                ),
+                status=409,
+            )
+        saved = state_beds.get(str(rate_card.id), {})
+        if not isinstance(saved, dict):
+            raise BedFacilitiesError(
+                "Bed-facility state contains an invalid bed record.",
+                status=500,
+            )
+
+        inventory_bed = inventory_by_id.get(rate_card.id)
+        is_occupied = bool(inventory_bed and inventory_bed.is_occupied)
+        status = "Occupied" if is_occupied else saved.get("status", "Available")
+        if status not in BED_OPERATIONAL_STATUSES:
+            status = "Available"
+        assignment = getattr(inventory_bed, "assignment", None)
+        patient = _patient_from_bed_state(saved, assignment)
+        if is_occupied and patient is None and assignment:
+            patient = _patient_from_bed_state({}, assignment)
+
+        bed_label = str(saved.get("bed_id") or "BED-" + str(rate_card.id))
+        floor = saved.get("floor")
+        try:
+            floor = int(floor) if floor not in (None, "") else None
+        except (TypeError, ValueError):
+            floor = None
+        wing = str(saved.get("wing") or "")
+        if wing:
+            wing_names.add(wing)
+
+        timeline = saved.get("timeline", [])
+        if not isinstance(timeline, list):
+            timeline = []
+        configured_types = category_meta[category_name]["types"]
+        saved_type = str(saved.get("type") or "")
+        bed_type = next(
+            (item for item in configured_types if item.casefold() == saved_type.casefold()),
+            configured_types[0],
+        )
+        bed = {
+            "id": bed_label,
+            "rate_id": rate_card.id,
+            "room_id": room_id,
+            "category": category_name,
+            "type": bed_type,
+            "wing": wing,
+            "floor": floor,
+            "room": str(saved.get("room") or rate_card.bed_no),
+            "tariff": float(rate_card.price),
+            "tax": float(saved.get("tax") or 0),
+            "extra": float(saved.get("extra") or 0),
+            "note": str(saved.get("note") or ""),
+            "status": status,
+            "updated": _bed_display_time(saved.get("updated_at") or rate_card.updated_at),
+            "updated_at": _bed_timestamp(saved.get("updated_at") or rate_card.updated_at),
+            "patient": patient,
+            "protected": bool(is_occupied and not assignment),
+            "archived": not rate_card.is_active,
+            "maintNote": str(saved.get("maint_note") or ""),
+            "timeline": timeline,
+        }
+        beds.append(bed)
+
+        category = category_map[category_name]
+        category["room_ids"].add(room_id)
+        if rate_card.is_active:
+            category["total"] += 1
+            category[status.lower()] += 1
+
+        if patient and patient.get("name"):
+            patient_map[str(patient.get("id") or patient["name"])] = {
+                "name": patient["name"],
+                "id": str(patient.get("id") or ""),
+                "age": patient.get("age", ""),
+            }
+
+    categories = list(category_map.values())
+    for category in categories:
+        category["percent"] = (
+            round(category["occupied"] * 100 / category["total"])
+            if category["total"] else 0
+        )
+        category["room_ids"] = sorted(category["room_ids"])
+
+    appointment_patient_ids = HospitalAppointments.objects.filter(
+        accepted_hospital=hospital,
+        status=HospitalAppointmentStatus.ACCEPTED,
+    ).values_list("user_id", flat=True).distinct()
+    for profile in UserProfile.objects.filter(
+        user_id__in=appointment_patient_ids
+    ).only("user_id", "first_name", "last_name", "age"):
+        full_name = " ".join(
+            part for part in (profile.first_name, profile.last_name or "") if part
+        ).strip()
+        if full_name:
+            patient_map.setdefault(str(profile.user_id), {
+                "name": full_name,
+                "id": "PAT-{}".format(profile.user_id),
+                "age": profile.age if profile.age is not None else "",
+            })
+
+    activities = state_document.get("activities", [])
+    if not isinstance(activities, list):
+        raise BedFacilitiesError("Bed-facility activity data is invalid.", status=500)
+    if any(not isinstance(activity, dict) for activity in activities):
+        raise BedFacilitiesError("Bed-facility activity data is invalid.", status=500)
+    activities = sorted(
+        activities,
+        key=lambda activity: str(activity.get("created_at", "")),
+        reverse=True,
+    )[:BED_ACTIVITY_LIMIT]
+    normalized_activities = []
+    for activity in activities:
+        activity = dict(activity)
+        category_name = _bed_facility_category_name(activity.get("unit", ""))
+        detail_category = _bed_facility_category_name(activity.get("sub", ""))
+        if category_name:
+            activity["unit"] = category_name
+        if detail_category:
+            activity["sub"] = detail_category
+        normalized_activities.append(activity)
+    return {
+        "success": True,
+        "beds": beds,
+        "categories": categories,
+        "category_meta": category_meta,
+        "wings": ["Not specified"] + sorted(wing_names),
+        "floors": sorted({
+            bed["floor"] for bed in beds if bed["floor"] is not None
+        }),
+        "patients": sorted(patient_map.values(), key=lambda patient: patient["name"].lower()),
+        "activities": normalized_activities,
+        "warning": warning,
+    }
+
+
+def _bed_input_text(data, key, required=False, maximum=150):
+    value = data.get(key, "")
+    if value is None:
+        value = ""
+    value = str(value).strip()
+    if required and not value:
+        raise BedFacilitiesError("{} is required.".format(key.replace("_", " ").capitalize()))
+    if len(value) > maximum:
+        raise BedFacilitiesError("{} is too long.".format(key.replace("_", " ").capitalize()))
+    return value
+
+
+def _bed_input_decimal(data, key, default="0", minimum=Decimal("0"), maximum=None):
+    try:
+        value = Decimal(str(data.get(key, default)))
+    except (InvalidOperation, TypeError, ValueError):
+        raise BedFacilitiesError("{} must be a valid number.".format(key.replace("_", " ").capitalize()))
+    if not value.is_finite() or value < minimum or (maximum is not None and value > maximum):
+        raise BedFacilitiesError("{} is outside the allowed range.".format(key.replace("_", " ").capitalize()))
+    return value
+
+
+def _bed_input_floor(data):
+    value = data.get("floor")
+    if value in (None, "", "Not specified"):
+        return None
+    try:
+        floor = int(value)
+    except (TypeError, ValueError):
+        raise BedFacilitiesError("Floor must be a whole number.")
+    if floor < 0 or floor > 100:
+        raise BedFacilitiesError("Floor must be between 0 and 100.")
+    return floor
+
+
+def _bed_record_from_rate_card(rate_card, saved=None):
+    saved = saved or {}
+    timeline = saved.get("timeline", [])
+    if not isinstance(timeline, list):
+        raise BedFacilitiesError("Bed-facility timeline is invalid.", status=500)
+    return {
+        "bed_id": str(saved.get("bed_id") or "BED-" + str(rate_card.id)),
+        "bed_no": rate_card.bed_no,
+        "bed_room_id": rate_card.bed_room_id,
+        "status": saved.get("status", "Available"),
+        "wing": str(saved.get("wing") or ""),
+        "floor": saved.get("floor"),
+        "room": str(saved.get("room") or rate_card.bed_no),
+        "type": str(saved.get("type") or rate_card.bed_room.name),
+        "tax": saved.get("tax", 0),
+        "extra": saved.get("extra", 0),
+        "note": str(saved.get("note") or ""),
+        "maint_note": str(saved.get("maint_note") or ""),
+        "patient": saved.get("patient"),
+        "timeline": timeline,
+        "updated_at": saved.get("updated_at") or _bed_timestamp(rate_card.updated_at),
+    }
+
+
+def _new_timeline_entry(status, detail, timestamp):
+    color = {
+        "Available": "green",
+        "Occupied": "blue",
+        "Cleaning": "orange",
+        "Maintenance": "red",
+    }.get(status, "blue")
+    return {"c": color, "t": detail, "s": _bed_display_time(timestamp)}
+
+
+def _next_bed_number(hospital, bed_room, bed_label, room):
+    for source in (room, bed_label):
+        match = re.search(r"(\d+)$", str(source or ""))
+        if match:
+            return int(match.group(1))
+    current_max = HospitalRoomRateCard.objects.filter(
+        hospital=hospital,
+        bed_room=bed_room,
+    ).aggregate(max_bed_no=Max("bed_no"))["max_bed_no"]
+    return (current_max or 0) + 1
+
+
+def _handle_hospital_bed_action(request, hospital, collection, data):
+    action = _bed_input_text(data, "action", required=True, maximum=30)
+    state_document = collection.find_one({"_id": hospital.id}) or {}
+    state_beds = state_document.get("beds", {})
+    if not isinstance(state_beds, dict):
+        raise BedFacilitiesError("Bed-facility state is invalid.", status=500)
+
+    if action == "create":
+        bed_label = _bed_input_text(data, "bed_id", required=True, maximum=60).upper()
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,59}", bed_label):
+            raise BedFacilitiesError("Bed ID may contain only letters, numbers, hyphens, and underscores.")
+        try:
+            category_id = int(data.get("category_id"))
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Choose a bed category.")
+        bed_room = HospitalBedRoom.objects.filter(id=category_id).first()
+        if not bed_room:
+            raise BedFacilitiesError("The selected bed category was not found.", status=404)
+        price = _bed_input_decimal(
+            data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
+        )
+        tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
+        extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
+        wing = _bed_input_text(data, "wing", maximum=100)
+        if wing == "Not specified":
+            wing = ""
+        floor = _bed_input_floor(data)
+        room = _bed_input_text(data, "room", maximum=50)
+        bed_type = _bed_input_text(data, "type", required=True, maximum=100)
+        category_name = _bed_facility_category_name(bed_room.name)
+        if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
+            raise BedFacilitiesError("Choose a valid bed type for the selected category.")
+        note = _bed_input_text(data, "note", maximum=120)
+        status = _bed_input_text(data, "status", required=True, maximum=20)
+        if status not in BED_EDITABLE_STATUSES:
+            raise BedFacilitiesError("Choose a valid initial bed status.")
+
+        existing_data = _build_hospital_bed_data(hospital, request, collection)
+        if any(bed["id"].lower() == bed_label.lower() for bed in existing_data["beds"]):
+            raise BedFacilitiesError("A bed with this ID already exists.", status=409)
+
+        bed_no = _next_bed_number(hospital, bed_room, bed_label, room)
+        timestamp = timezone.now()
+        record = {
+            "bed_id": bed_label,
+            "bed_no": bed_no,
+            "bed_room_id": bed_room.id,
+            "status": status,
+            "wing": wing,
+            "floor": floor,
+            "room": room or str(bed_no),
+            "type": bed_type,
+            "tax": float(tax),
+            "extra": float(extra),
+            "note": note,
+            "maint_note": "",
+            "patient": None,
+            "timeline": [_new_timeline_entry(status, "Bed created", timestamp)],
+            "updated_at": timestamp.isoformat(),
+        }
+        activity = _bed_activity(
+            bed_label,
+            "New bed added to inventory",
+            bed_room.name,
+            bed_room.name,
+            status,
+        )
+        with transaction.atomic():
+            rate_card = HospitalRoomRateCard.objects.create(
+                hospital=hospital,
+                bed_room=bed_room,
+                ac=False,
+                days=1,
+                price=price,
+                bed_no=bed_no,
+                is_active=True,
+            )
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_card.id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed added."}
+
+    if action == "snapshot":
+        requested = data.get("categories")
+        if not isinstance(requested, list):
+            raise BedFacilitiesError("Bed-status counts are required.")
+        current_data = _build_hospital_bed_data(hospital, request, collection)
+        current_categories = {int(item["id"]): item for item in current_data["categories"]}
+        beds_by_room = {}
+        for bed in current_data["beds"]:
+            if bed["archived"]:
+                continue
+            beds_by_room.setdefault(int(bed["room_id"]), []).append(bed)
+        updates = {}
+        activities = []
+        seen_room_ids = set()
+        timestamp = timezone.now()
+        for item in requested:
+            if not isinstance(item, dict):
+                raise BedFacilitiesError("Invalid bed-status category.")
+            try:
+                room_id = int(item.get("room_id"))
+            except (TypeError, ValueError):
+                raise BedFacilitiesError("Invalid bed-status category.")
+            category = current_categories.get(room_id)
+            if not category or room_id in seen_room_ids:
+                raise BedFacilitiesError("A bed category is invalid or duplicated.")
+            seen_room_ids.add(room_id)
+            counts = {}
+            for name in ("available", "cleaning", "maintenance"):
+                try:
+                    value = int(item.get(name))
+                except (TypeError, ValueError):
+                    raise BedFacilitiesError("Bed-status counts must be whole numbers.")
+                if value < 0:
+                    raise BedFacilitiesError("Bed-status counts cannot be negative.")
+                counts[name] = value
+            non_occupied = category["total"] - category["occupied"]
+            if sum(counts.values()) != non_occupied:
+                raise BedFacilitiesError(
+                    "{}: Available, Cleaning, and Maintenance must total {}.".format(
+                        category["name"], non_occupied
+                    )
+                )
+            if all(counts[name] == category[name] for name in counts):
+                continue
+            room_ids = set(category.get("room_ids", [room_id]))
+            adjustable = [
+                bed
+                for bed in sorted(
+                    (
+                        bed
+                        for category_room_id in room_ids
+                        for bed in beds_by_room.get(int(category_room_id), [])
+                    ),
+                    key=lambda row: row["rate_id"],
+                )
+                if bed["status"] != "Occupied" and not bed["protected"]
+            ]
+            if len(adjustable) != non_occupied:
+                raise BedFacilitiesError(
+                    "{} has beds reserved by an active appointment and cannot be changed in a snapshot.".format(
+                        category["name"]
+                    ),
+                    status=409,
+                )
+            position = 0
+            changed = False
+            for status, key in (
+                ("Available", "available"),
+                ("Cleaning", "cleaning"),
+                ("Maintenance", "maintenance"),
+            ):
+                for bed in adjustable[position:position + counts[key]]:
+                    saved = state_beds.get(str(bed["rate_id"]), {})
+                    rate_card = HospitalRoomRateCard.objects.get(
+                        id=bed["rate_id"], hospital=hospital
+                    )
+                    record = _bed_record_from_rate_card(rate_card, saved)
+                    if record["status"] != status:
+                        changed = True
+                        record["status"] = status
+                        record["updated_at"] = timestamp.isoformat()
+                        record["timeline"] = list(record["timeline"] or [])
+                        record["timeline"].append(
+                            _new_timeline_entry(status, "Bed status updated", timestamp)
+                        )
+                        updates[rate_card.id] = record
+                position += counts[key]
+            if changed:
+                activities.append(_bed_activity(
+                    category["name"],
+                    "Bed counts updated",
+                    category["name"],
+                    category["name"],
+                    "Available",
+                    icon="sync",
+                ))
+        if seen_room_ids != set(current_categories):
+            raise BedFacilitiesError("All active bed categories must be included in the update.")
+        if updates:
+            _persist_bed_updates(collection, hospital.id, updates, activities)
+        return {
+            "success": True,
+            "message": "Bed status updated." if updates else "No changes to save.",
+        }
+
+    try:
+        rate_id = int(data.get("rate_id"))
+    except (TypeError, ValueError):
+        raise BedFacilitiesError("Bed identifier is invalid.")
+    rate_card = HospitalRoomRateCard.objects.filter(
+        id=rate_id,
+        hospital=hospital,
+    ).select_related("bed_room").first()
+    if not rate_card:
+        raise BedFacilitiesError("Bed not found.", status=404)
+    saved = state_beds.get(str(rate_id), {})
+    current_record = _bed_record_from_rate_card(rate_card, saved)
+    current_data = _build_hospital_bed_data(hospital, request, collection)
+    current_bed = next(
+        (bed for bed in current_data["beds"] if bed["rate_id"] == rate_id),
+        None,
+    )
+    if not current_bed:
+        raise BedFacilitiesError("Bed not found.", status=404)
+    now = timezone.now()
+
+    if action == "update":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("Deleted beds cannot be edited.", status=409)
+        try:
+            category_id = int(data.get("category_id"))
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Choose a bed category.")
+        bed_room = HospitalBedRoom.objects.filter(id=category_id).first()
+        if not bed_room:
+            raise BedFacilitiesError("The selected bed category was not found.", status=404)
+        if current_bed["status"] == "Occupied" and (
+            bed_room.id != rate_card.bed_room_id
+            or str(data.get("room", "")).strip() != current_record["room"]
+        ):
+            raise BedFacilitiesError("The location of an occupied bed cannot be changed.", status=409)
+        price = _bed_input_decimal(
+            data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
+        )
+        tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
+        extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
+        wing = _bed_input_text(data, "wing", maximum=100)
+        floor = _bed_input_floor(data)
+        room = _bed_input_text(data, "room", maximum=50)
+        bed_type = _bed_input_text(data, "type", required=True, maximum=100)
+        category_name = _bed_facility_category_name(bed_room.name)
+        if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
+            raise BedFacilitiesError("Choose a valid bed type for the selected category.")
+        note = _bed_input_text(data, "note", maximum=120)
+        if wing == "Not specified":
+            wing = ""
+        record = _bed_record_from_rate_card(rate_card, saved)
+        new_bed_no = rate_card.bed_no
+        if room != current_record["room"] or bed_room.id != rate_card.bed_room_id:
+            new_bed_no = _next_bed_number(hospital, bed_room, current_bed["id"], room)
+        record.update({
+            "bed_room_id": bed_room.id,
+            "bed_no": new_bed_no,
+            "wing": wing,
+            "floor": floor,
+            "room": room or str(new_bed_no),
+            "type": bed_type,
+            "tax": float(tax),
+            "extra": float(extra),
+            "note": note,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(current_bed["status"], "Bed details updated", now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed details updated",
+            bed_room.name,
+            bed_room.name,
+            current_bed["status"],
+        )
+        with transaction.atomic():
+            rate_card.bed_room = bed_room
+            rate_card.price = price
+            rate_card.bed_no = new_bed_no
+            rate_card.save(update_fields=["bed_room", "price", "bed_no", "updated_at"])
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_card.id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed updated."}
+
+    if action == "assign":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("Deleted beds cannot be assigned.", status=409)
+        if current_bed["status"] == "Occupied":
+            raise BedFacilitiesError("This bed is already occupied.", status=409)
+        patient_name = _bed_input_text(data, "patient_name", required=True, maximum=150)
+        patient_id = _bed_input_text(data, "patient_id", required=True, maximum=80)
+        admitted_at = _bed_input_text(data, "admitted_at", required=True, maximum=40)
+        try:
+            admitted = datetime.fromisoformat(admitted_at)
+        except ValueError:
+            raise BedFacilitiesError("Choose a valid admission date and time.")
+        if timezone.is_naive(admitted):
+            admitted = timezone.make_aware(admitted, timezone.get_current_timezone())
+        try:
+            days = int(data.get("days"))
+            age = int(data.get("age")) if data.get("age") not in (None, "") else None
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Age and length of stay must be whole numbers.")
+        if days < 1 or (age is not None and age < 0):
+            raise BedFacilitiesError("Age and length of stay are invalid.")
+        patient = {
+            "name": patient_name,
+            "id": patient_id,
+            "age": age if age is not None else "",
+            "type": _bed_input_text(data, "admission_type", maximum=60),
+            "billing": _bed_input_text(data, "billing_mode", maximum=60),
+            "admitted": _bed_display_time(admitted),
+            "days": days,
+            "note": _bed_input_text(data, "note", maximum=120),
+        }
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": "Occupied",
+            "patient": patient,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry("Occupied", "Patient admitted · " + patient["admitted"], now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed marked as occupied",
+            patient_name + " admitted",
+            rate_card.bed_room.name,
+            "Occupied",
+            icon="bed",
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Bed assigned to {}.".format(patient_name)}
+
+    if action == "discharge":
+        if current_bed["status"] != "Occupied" or current_bed["protected"]:
+            raise BedFacilitiesError(
+                "This bed is not a manually assigned admission and cannot be discharged here.",
+                status=409,
+            )
+        if data.get("confirmed") is not True:
+            raise BedFacilitiesError("Confirm the discharge before continuing.")
+        discharged_at = _bed_input_text(data, "discharged_at", required=True, maximum=40)
+        try:
+            discharged_time = datetime.fromisoformat(discharged_at)
+        except ValueError:
+            raise BedFacilitiesError("Choose a valid discharge date and time.")
+        if timezone.is_naive(discharged_time):
+            discharged_time = timezone.make_aware(
+                discharged_time, timezone.get_current_timezone()
+            )
+        discharge_note = _bed_input_text(data, "note", maximum=120)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": "Cleaning",
+            "patient": None,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(
+            "Cleaning",
+            "Patient discharged, cleaning initiated · " + _bed_display_time(discharged_time),
+            now,
+        ))
+        if discharge_note:
+            record["timeline"].append(_new_timeline_entry(
+                "Cleaning", "Discharge note: " + discharge_note, now
+            ))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Patient discharged, cleaning initiated",
+            discharge_note or "Bed cleaning started after discharge",
+            rate_card.bed_room.name,
+            "Cleaning",
+            icon="cleaning_services",
+            color="text-yellow-500",
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Patient discharged; bed moved to cleaning."}
+
+    if action == "status":
+        status = _bed_input_text(data, "status", required=True, maximum=20)
+        if status not in BED_EDITABLE_STATUSES:
+            raise BedFacilitiesError("Choose a valid operational status.")
+        if not rate_card.is_active or current_bed["protected"]:
+            raise BedFacilitiesError("This bed cannot be changed.", status=409)
+        if current_bed["status"] == "Occupied":
+            raise BedFacilitiesError("Discharge the patient before changing bed status.", status=409)
+        if current_bed["status"] == "Cleaning" and status == "Available" and data.get("available_confirmed") is not True:
+            raise BedFacilitiesError("Confirm that cleaning has been completed.")
+        if current_bed["status"] == "Maintenance" and status == "Available" and data.get("maintenance_complete_confirmed") is not True:
+            raise BedFacilitiesError("Confirm that maintenance has been completed.")
+        maintenance_note = _bed_input_text(data, "maintenance_note", maximum=120)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": status,
+            "maint_note": maintenance_note if status == "Maintenance" else "",
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        detail = {
+            "Available": "Marked available",
+            "Cleaning": "Marked for cleaning",
+            "Maintenance": "Marked for maintenance",
+        }[status]
+        record["timeline"].append(_new_timeline_entry(status, detail, now))
+        activity = _bed_activity(
+            current_bed["id"],
+            detail,
+            maintenance_note if status == "Maintenance" else rate_card.bed_room.name,
+            rate_card.bed_room.name,
+            status,
+            icon="build" if status == "Maintenance" else ("cleaning_services" if status == "Cleaning" else "bed"),
+            color="text-red-500" if status == "Maintenance" else ("text-yellow-500" if status == "Cleaning" else "text-shazam-blue"),
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Bed status updated."}
+
+    if action == "delete":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("This bed is already deleted.", status=409)
+        if current_bed["status"] == "Occupied" or current_bed["protected"]:
+            raise BedFacilitiesError("Discharge or complete the active appointment before deleting this bed.", status=409)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({"archived": True, "updated_at": now.isoformat()})
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(current_bed["status"], "Bed removed from inventory", now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed removed from inventory",
+            rate_card.bed_room.name,
+            rate_card.bed_room.name,
+            current_bed["status"],
+            icon="delete",
+            color="text-red-500",
+        )
+        with transaction.atomic():
+            rate_card.is_active = False
+            rate_card.save(update_fields=["is_active", "updated_at"])
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed removed from inventory."}
+
+    raise BedFacilitiesError("Unsupported bed-facility action.")
+
+
+@dashboard_login_required
+def hospital_bed_facilities_api(request):
+    user = request.user_obj
+    if user.user_type != "hospital":
+        return JsonResponse({"success": False, "error": "Unauthorized."}, status=403)
+    hospital = HospitalProfile.objects.filter(user=user).first()
+    if not hospital:
+        return JsonResponse({"success": False, "error": "Hospital profile not found."}, status=404)
+
+    try:
+        collection = _bed_facility_collection()
+        if request.method == "GET":
+            bed_data = _build_hospital_bed_data(hospital, request, collection)
+            if request.GET.get("export") == "csv":
+                return _hospital_bed_facilities_csv_response(bed_data["beds"])
+            return JsonResponse(bed_data)
+        if request.method != "POST":
+            return JsonResponse({"success": False, "error": "Method not allowed."}, status=405)
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"success": False, "error": "Invalid JSON request."}, status=400)
+        if not isinstance(data, dict):
+            return JsonResponse({"success": False, "error": "Invalid request body."}, status=400)
+        result = _handle_hospital_bed_action(request, hospital, collection, data)
+        return JsonResponse(result)
+    except BedFacilitiesError as error:
+        return JsonResponse(
+            {"success": False, "error": error.message},
+            status=error.status,
+        )
+    except PyMongoError:
+        logger.exception("Hospital bed-facility storage failed for hospital %s", hospital.id)
+        return JsonResponse(
+            {"success": False, "error": "Bed-facility storage is temporarily unavailable."},
+            status=503,
+        )
 
 
 # Hospital Services APIs

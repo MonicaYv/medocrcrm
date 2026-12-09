@@ -20,6 +20,7 @@ from subscription.models import SubscriptionHistory
 from django.views.decorators.http import require_GET, require_POST
 from .utils import dashboard_login_required, get_common_context, get_theme_colors
 from history.views import get_hospital_bed_inventory
+from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
 from .models import SettingMenu, CouponPerformance,  CalendarEvent, TrendingCoupon
 from django.db.models import (
@@ -107,6 +108,30 @@ def get_dashboard_appointment_date_range(request, today):
         start_date = end_date = today
 
     return date_filter, start_date, end_date
+
+
+def _group_hospital_bed_summaries(room_summaries):
+    categories = {
+        name: {
+            "name": name,
+            "total": 0,
+            "occupied": 0,
+            "available": 0,
+            "cleaning": 0,
+            "maintenance": 0,
+        }
+        for name in ("General Ward", "Private Rooms", "ICU")
+    }
+    unmapped = set()
+    for room in room_summaries:
+        category_name = _bed_facility_category_name(room["name"])
+        if category_name is None:
+            unmapped.add(room["name"])
+            continue
+        category = categories[category_name]
+        for field in ("total", "occupied", "available", "cleaning", "maintenance"):
+            category[field] += room[field]
+    return list(categories.values()), sorted(unmapped)
 
 
 def build_media_url(path):
@@ -1510,9 +1535,27 @@ def dashboard_home(request):
                     request.session.get("hospital_bed_assignments", {}),
                 )
             )
+            bed_inventory_by_room, unmapped_bed_categories = (
+                _group_hospital_bed_summaries(bed_inventory_by_room)
+            )
+            if unmapped_bed_categories:
+                warning = "Unmapped bed categories are not shown: {}.".format(
+                    ", ".join(unmapped_bed_categories)
+                )
+                bed_inventory_warning = " ".join(
+                    part for part in (bed_inventory_warning, warning) if part
+                )
             bed_capacity = len(bed_inventory)
             occupied_beds = sum(bed.is_occupied for bed in bed_inventory)
-            available_beds = bed_capacity - occupied_beds
+            available_beds = sum(
+                bed.operational_status == "Available" for bed in bed_inventory
+            )
+            cleaning_beds = sum(
+                bed.operational_status == "Cleaning" for bed in bed_inventory
+            )
+            maintenance_beds = sum(
+                bed.operational_status == "Maintenance" for bed in bed_inventory
+            )
             bed_occupancy_percent = (
                 round((occupied_beds / bed_capacity) * 100)
                 if bed_capacity
@@ -1861,6 +1904,8 @@ def dashboard_home(request):
                 'bed_capacity': bed_capacity,
                 'occupied_beds': occupied_beds,
                 'available_beds': available_beds,
+                'cleaning_beds': cleaning_beds,
+                'maintenance_beds': maintenance_beds,
                 'bed_occupancy_percent': bed_occupancy_percent,
                 'bids_won': bids_won,
                 'bids_lost': bids_lost,

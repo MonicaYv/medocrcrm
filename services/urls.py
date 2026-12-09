@@ -29,4 +29,5 @@ urlpatterns = [
     path('hospital/category-services/', views.get_hospital_category_services, name='get_hospital_category_services'),
     path('hospital/services/<int:rate_id>/delete/', views.delete_hospital_service, name='delete_hospital_service'),
     path('hospital/rooms/<int:rate_id>/delete/', views.delete_hospital_room, name='delete_hospital_room'),
+    path('hospital/beds/facilities-api/', views.hospital_bed_facilities_api, name='hospital_bed_facilities_api'),
 ]
