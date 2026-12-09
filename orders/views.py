@@ -6,7 +6,8 @@ from django.http import JsonResponse
 from django.core.paginator import Paginator
 from dashboard.utils import dashboard_login_required, get_common_context
 from orders.models import PurchaseMedicine, UserPurchase, OrderStatusChoices
-from registration.models import PharmacyProfile
+from registration.models import PharmacyProfile, LabProfile
+from appointments.models import LabAppointments
 from django.views.decorators.http import require_POST
 from services.models import PharmacyBidding
 from orders.utils import pharmacy_order_local_time
@@ -338,3 +339,87 @@ def order_invoice(request, order_id):
         "txn_id": "N/A",
     })
 
+
+@dashboard_login_required
+def lab_orders(request):
+    user = request.user_obj
+
+    context = get_common_context(request, user)
+
+    lab = LabProfile.objects.filter(user=user).first()
+
+    if not lab:
+        return render(request, "lab/orders.html", {
+            **context,
+            "orders": [],
+            "total_orders": 0,
+            "scheduled_count": 0,
+            "completed_count": 0,
+            "cancelled_count": 0,
+        })
+
+    orders_qs = (
+        LabAppointments.objects
+        .filter(accepted_lab=lab)
+        .select_related(
+            "user",
+            "user__userprofile",
+            "test_type",
+            "test_description",
+            "test_package",
+            "address",
+        )
+        .order_by("-created_at")
+    )
+
+    search_query = request.GET.get("search", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    if search_query.isdigit():
+        orders_qs = orders_qs.filter(id=int(search_query))
+
+    # if status_filter:
+    #     orders_qs = orders_qs.filter(status__iexact=status_filter)
+    if status_filter and status_filter.lower() != "all":
+        orders_qs = orders_qs.filter(status__iexact=status_filter)
+
+    total_orders = LabAppointments.objects.filter(
+        accepted_lab=lab
+    ).count()
+
+
+    pending_count = LabAppointments.objects.filter(
+       accepted_lab=lab,
+       status="Pending"
+    ).count()
+
+    scheduled_count = LabAppointments.objects.filter(
+        accepted_lab=lab,
+        status="Accepted"
+    ).count()
+
+    completed_count = LabAppointments.objects.filter(
+        accepted_lab=lab,
+        status="Completed"
+    ).count()
+
+    cancelled_count = LabAppointments.objects.filter(
+        accepted_lab=lab,
+        status="Cancelled"
+    ).count()
+
+    paginator = Paginator(orders_qs, 10)
+    page_obj = paginator.get_page(request.GET.get("page", 1))
+
+    context.update({
+        "orders": page_obj,
+        "total_orders": total_orders,
+        "pending_count": pending_count,
+        "scheduled_count": scheduled_count,
+        "completed_count": completed_count,
+        "cancelled_count": cancelled_count,
+        "search_query": search_query,
+        "status_filter": status_filter,
+    })
+
+    return render(request, "lab/orders.html", context)
