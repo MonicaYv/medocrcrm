@@ -1,350 +1,950 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+  const page = $("#offers-page");
+  if (!page) return;
 
-  /* =====================  MAIN TABS  ===================== */
   const tabs = $$(".ob-tab");
   const panels = $$(".ob-panel");
-  const controls = $("#list-controls");
-  let currentTab = "new-requests";
-
-  // Count-badge colours are toggled directly here (no dependency on group-data-[...] variants)
-  const BADGE_ON = ["bg-shazam-blue", "border-shazam-blue", "text-white"];
-  const BADGE_OFF = ["bg-white", "border-slate-200", "text-slate-700"];
-
-  function showTab(name) {
-    currentTab = name;
-    panels.forEach((p) => p.classList.toggle("hidden", p.id !== `tab-${name}`));
-    tabs.forEach((t) => {
-      const on = t.dataset.tab === name;
-      t.dataset.on = on ? "true" : "false";
-      t.dataset.active.split(" ").forEach((c) => t.classList.toggle(c, on));
-      t.classList.toggle("border-transparent", !on);
-      t.classList.toggle("text-slate-600", !on);
-
-      const badge = $("[data-badge]", t);
-      if (badge) {
-        BADGE_ON.forEach((c) => badge.classList.toggle(c, on));
-        BADGE_OFF.forEach((c) => badge.classList.toggle(c, !on));
-      }
-    });
-    controls.classList.toggle("hidden", name === "auto-bid");
-    // urgency filter only exists on New Requests
-    $$("[data-only]").forEach((el) => el.classList.toggle("hidden", el.dataset.only !== name));
-    resetFilters();
-  }
-  tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
-  $$("[data-tab-jump]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabJump)));
-
-  /* =====================  FILTERS + PAGINATION  ===================== */
-  const searchInput = $("#ob-search");
-  const filterBar = $("#filter-bar");
-  const DEFAULTS = { mode: "All Modes", urgency: "All Urgency", from: "", to: "", min: "", max: "" };
-  let F = { ...DEFAULTS };
-  const pageState = {}; // per tab: { page, size }
-
-  const fmt = (iso) => {
-    if (!iso) return "";
-    const [y, m, d] = iso.split("-");
-    const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    return `${+d} ${M[+m - 1]} ${y}`;
+  const search = $("#offer-search");
+  const modeFilter = $("#offer-mode-filter");
+  const requestModal = $("#request-modal");
+  const bidDetailsModal = $("#bid-details-modal");
+  const acceptedDetailsModal = $("#accepted-details-modal");
+  const acceptedUpdateStatusModal = $("#accepted-update-status-modal");
+  const completedDetailsModal = $("#completed-details-modal");
+  const appointmentDetailsModal = $("#appointment-details-modal");
+  const successModal = $("#bid-success-modal");
+  const csrfToken = $('#bid-csrf input[name="csrfmiddlewaretoken"]').value;
+  const state = {
+    activeTab: "new-requests",
+    data: null,
+    selectedRequest: null,
+    selectedBid: null,
+    selectedAccepted: null,
+    acceptedStatusPreview: null,
+    selectedCompleted: null,
+    savedBidId: null,
+    editingBid: null,
+    saving: false,
   };
 
-  function closeMenus(except) {
-    $$("[data-dd-menu]").forEach((m) => {
-      if (m !== except) m.classList.add("hidden");
-    });
+  const escapeHtml = (value) =>
+    String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[char]);
+  const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+  const titleCase = (value) => String(value || "")
+    .replace(/[_-]+/g, " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const csrfHeaders = { "X-CSRFToken": csrfToken };
+  const syncAutoBidSettings = (enabled, pending = false) => {
+    document.dispatchEvent(new CustomEvent("medocr:auto-bid-state", {
+      detail: { enabled: Boolean(enabled), pending },
+    }));
+  };
+
+  function showError(message, target = $("#offers-error")) {
+    target.textContent = message;
+    target.classList.remove("hidden");
   }
 
-  function getState(tab) {
-    if (!pageState[tab]) pageState[tab] = { page: 1, size: 8 };
-    return pageState[tab];
+  function hideError(target) {
+    target.textContent = "";
+    target.classList.add("hidden");
   }
 
-  // keepPage = true when only the page number / size changed (not the filters)
-  function applyFilters(keepPage) {
-    const panel = $(`#tab-${currentTab}`);
-    if (!panel || currentTab === "auto-bid") return;
-    const st = getState(currentTab);
-    if (!keepPage) st.page = 1;
-
-    const q = searchInput.value.trim().toLowerCase();
-    const rows = $$("tbody tr[data-row]", panel);
-    const matched = [];
-
-    rows.forEach((tr) => {
-      const d = tr.dataset;
-      let ok = true;
-      if (q && !tr.textContent.toLowerCase().includes(q)) ok = false;
-      if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
-      if (F.urgency !== DEFAULTS.urgency && d.urgency && d.urgency !== F.urgency) ok = false;
-      if (F.from && d.date < F.from) ok = false;
-      if (F.to && d.date > F.to) ok = false;
-      if (F.min !== "" && +d.price < +F.min) ok = false;
-      if (F.max !== "" && +d.price > +F.max) ok = false;
-      if (ok) matched.push(tr);
-    });
-
-    const pages = Math.max(1, Math.ceil(matched.length / st.size));
-    st.page = Math.min(st.page, pages);
-    const start = (st.page - 1) * st.size;
-    const end = start + st.size;
-
-    rows.forEach((tr) => {
-      const idx = matched.indexOf(tr);
-      tr.classList.toggle("hidden", idx < start || idx >= end); // idx -1 (no match) is hidden too
-    });
-
-    const empty = $("tr[data-empty]", panel);
-    if (empty) empty.classList.toggle("hidden", matched.length !== 0);
-
-    const label = $(".ob-showing", panel);
-    if (label) {
-      label.textContent = matched.length
-        ? `Showing ${start + 1}-${Math.min(end, matched.length)} of ${matched.length}`
-        : "Showing 0 of 0";
-    }
-    const pageLabel = $(".ob-page", panel);
-    if (pageLabel) pageLabel.textContent = `${st.page}/${pages}`;
-    const prev = $(".ob-prev", panel);
-    const next = $(".ob-next", panel);
-    if (prev) prev.disabled = st.page <= 1;
-    if (next) next.disabled = st.page >= pages;
-    const sizeSel = $(".ob-size", panel);
-    if (sizeSel) sizeSel.value = String(st.size);
+  function showModal(modal) {
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
   }
 
-  // pagination controls
-  $$(".ob-panel").forEach((panel) => {
-    const tab = panel.id.replace("tab-", "");
-    const prev = $(".ob-prev", panel);
-    const next = $(".ob-next", panel);
-    const size = $(".ob-size", panel);
-    if (prev) prev.addEventListener("click", () => { getState(tab).page--; applyFilters(true); });
-    if (next) next.addEventListener("click", () => { getState(tab).page++; applyFilters(true); });
-    if (size) size.addEventListener("change", () => {
-      const st = getState(tab);
-      st.size = +size.value;
-      st.page = 1;
-      applyFilters(true);
-    });
-  });
-
-  function markSelected(menu, value) {
-    const sel = (menu.dataset.sel || "").split(" ");
-    $$(".ob-opt", menu).forEach((o) => {
-      const on = o.dataset.v === value;
-      sel.forEach((c) => o.classList.toggle(c, on));
-      o.classList.toggle("text-slate-800", !on);
-    });
+  function closeModal(modal) {
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
   }
 
-  function resetFilters() {
-    F = { ...DEFAULTS };
-    searchInput.value = "";
-    $$("[data-dd]").forEach((dd) => {
-      const label = $("[data-dd-label]", dd);
-      const menu = $("[data-dd-menu]", dd);
-      const opt = $(".ob-opt", menu);
-      if (opt) {
-        label.textContent = opt.dataset.v;
-        markSelected(menu, opt.dataset.v);
-      } else if (menu.contains($("#range-from"))) {
-        label.textContent = "Custom Range";
-      } else {
-        label.textContent = "Price Range";
+  function setTab(name) {
+    state.activeTab = name;
+    tabs.forEach((tab) => {
+      const active = tab.dataset.tab === name;
+      tab.dataset.on = String(active);
+      tab.classList.toggle("border-shazam-blue", active);
+      tab.classList.toggle("text-shazam-blue", active);
+      tab.classList.toggle("border-transparent", !active);
+      tab.classList.toggle("text-slate-600", !active);
+      const badge = $("[data-badge]", tab);
+      if (badge) {
+        badge.classList.toggle("bg-shazam-blue", active);
+        badge.classList.toggle("border-shazam-blue", active);
+        badge.classList.toggle("text-white", active);
+        badge.classList.toggle("bg-white", !active);
+        badge.classList.toggle("border-slate-200", !active);
+        badge.classList.toggle("text-slate-700", !active);
       }
     });
-    ["#range-from", "#range-to", "#price-min", "#price-max"].forEach((id) => ($(id).value = ""));
-    closeMenus();
+    panels.forEach((panel) => panel.classList.toggle("hidden", panel.id !== `tab-${name}`));
+    $("#list-controls").classList.toggle("hidden", name === "auto-bid");
     applyFilters();
   }
 
-  $("#filter-toggle").addEventListener("click", () => {
-    filterBar.classList.toggle("hidden");
-    filterBar.classList.toggle("flex");
-    closeMenus();
-  });
-
-  $$("[data-dd-trigger]").forEach((t) =>
-    t.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const menu = $("[data-dd-menu]", t.closest("[data-dd]"));
-      closeMenus(menu);
-      menu.classList.toggle("hidden");
-    })
-  );
-
-  // single-choice lists (mode, urgency)
-  $$(".ob-opt").forEach((o) =>
-    o.addEventListener("click", () => {
-      const dd = o.closest("[data-dd]");
-      F[o.dataset.filter] = o.dataset.v;
-      $("[data-dd-label]", dd).textContent = o.dataset.v;
-      markSelected($("[data-dd-menu]", dd), o.dataset.v);
-      closeMenus();
-      applyFilters();
-    })
-  );
-
-  // range cards (date, price)
-  $$("[data-range-apply]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const dd = b.closest("[data-dd]");
-      const label = $("[data-dd-label]", dd);
-      if (b.dataset.rangeApply === "date") {
-        F.from = $("#range-from").value;
-        F.to = $("#range-to").value;
-        label.textContent = F.from || F.to ? `${fmt(F.from) || "Any"} - ${fmt(F.to) || "Any"}` : "Custom Range";
-      } else {
-        F.min = $("#price-min").value;
-        F.max = $("#price-max").value;
-        label.textContent =
-          F.min !== "" || F.max !== "" ? `\u20B9${F.min || 0} - ${F.max !== "" ? "\u20B9" + F.max : "Any"}` : "Price Range";
-      }
-      closeMenus();
-      applyFilters();
-    })
-  );
-  $$("[data-range-cancel]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const isDate = b.dataset.rangeCancel === "date";
-      const ids = isDate ? ["#range-from", "#range-to"] : ["#price-min", "#price-max"];
-      ids.forEach((id) => ($(id).value = ""));
-      if (isDate) {
-        F.from = F.to = "";
-        $("[data-dd-label]", b.closest("[data-dd]")).textContent = "Custom Range";
-      } else {
-        F.min = F.max = "";
-        $("[data-dd-label]", b.closest("[data-dd]")).textContent = "Price Range";
-      }
-      closeMenus();
-      applyFilters();
-    })
-  );
-
-  $("#filter-reset").addEventListener("click", resetFilters);
-  searchInput.addEventListener("input", () => applyFilters());
-  $$("[data-dd-menu]").forEach((m) => m.addEventListener("click", (e) => e.stopPropagation()));
-  document.addEventListener("click", () => closeMenus());
-
-  /* =====================  MODALS  ===================== */
-  function openModal(id) {
-    const m = document.getElementById(id);
-    if (!m) return;
-    m.classList.remove("hidden");
-    m.classList.add("flex");
-  }
-  function closeModal(m) {
-    m.classList.add("hidden");
-    m.classList.remove("flex");
-  }
-  function closeAll() {
-    $$(".ob-modal").forEach(closeModal);
+  function currentRows() {
+    if (!state.data) return [];
+    return {
+      "new-requests": state.data.requests,
+      "my-bids": state.data.my_bids,
+      accepted: state.data.accepted,
+      completed: state.data.completed,
+    }[state.activeTab] || [];
   }
 
-  /* ---------- Bid details ---------- */
-  const subtabs = $$(".bd-subtab");
-  const panes = $$(".bd-pane");
-  const activeSub = ["font-semibold", "text-shazam-blue", "underline"];
-  let currentBid = ""; // bid currently shown in the Bid Details popup
+  function rowMatches(item) {
+    const query = search.value.trim().toLowerCase();
+    const dateFrom = $("#offer-date-from").value;
+    const dateTo = $("#offer-date-to").value;
+    const priceMin = $("#offer-price-min").value;
+    const priceMax = $("#offer-price-max").value;
+    const amount = Number(
+      state.activeTab === "new-requests" ? item.budget : item.total_bid_amount,
+    );
+    const date = item.proposal_date || item.scheduled_date;
+    const mode = item.proposal_mode || item.consultation_mode;
+    return (
+      (!query || `${item.request_id} ${item.patient_name} ${item.purpose}`.toLowerCase().includes(query)) &&
+      (!modeFilter.value || mode === modeFilter.value) &&
+      (!$("#offer-urgency").value || titleCase(item.service_type) === $("#offer-urgency").value) &&
+      (!dateFrom || !date || date >= dateFrom) &&
+      (!dateTo || !date || date <= dateTo) &&
+      (priceMin === "" || amount >= Number(priceMin)) &&
+      (priceMax === "" || amount <= Number(priceMax))
+    );
+  }
 
-  function showSubtab(id) {
-    panes.forEach((p) => p.classList.toggle("hidden", p.id !== id));
-    subtabs.forEach((b) => {
-      const on = b.dataset.subtab === id;
-      activeSub.forEach((c) => b.classList.toggle(c, on));
-      b.classList.toggle("text-slate-800", !on);
+  function emptyRow(colspan, message) {
+    return `<tr><td colspan="${colspan}" class="px-4 py-10 text-center text-slate-500">${escapeHtml(message)}</td></tr>`;
+  }
+
+  function button(action, id, label, icon = "visibility") {
+    return `<button type="button" data-action="${action}" data-id="${id}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" class="inline-flex items-center justify-center rounded-md px-2 py-1 text-shazam-blue hover:bg-blue-50"><span class="material-symbols-outlined text-xl">${icon}</span></button>`;
+  }
+
+  function patientCell(name, detail = "") {
+    const initials = String(name || "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part.charAt(0))
+      .join("")
+      .toUpperCase() || "?";
+    return `<div class="mx-auto flex w-48 items-center gap-2 text-left">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">${escapeHtml(initials)}</span>
+      <span><span class="block text-[16px] font-semibold leading-tight text-black">${escapeHtml(name)}</span>${detail ? `<span class="block text-[15px] text-gray-400">${escapeHtml(detail)}</span>` : ""}</span>
+    </div>`;
+  }
+
+  function visitTypeBadge(mode) {
+    const label = titleCase(mode);
+    const normalized = String(mode || "").toLowerCase();
+    const color = normalized.includes("clinic")
+      ? "bg-emerald-50 text-emerald-700"
+      : normalized.includes("home")
+        ? "bg-amber-50 text-amber-700"
+        : "bg-sky-50 text-sky-700";
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(label || "Not specified")}</span>`;
+  }
+
+  function statusBadge(status) {
+    const normalized = String(status || "").toLowerCase();
+    const colors = {
+      pending: "bg-amber-50 text-amber-700",
+      accepted: "bg-sky-100 text-shazam-blue",
+      completed: "bg-emerald-50 text-emerald-700",
+      rejected: "bg-rose-50 text-rose-700",
+      cancelled: "bg-slate-100 text-slate-600",
+      expired: "bg-rose-50 text-rose-700",
+    };
+    const color = colors[normalized] || "bg-slate-100 text-slate-600";
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(titleCase(status))}</span>`;
+  }
+
+  function serviceBadge(service) {
+    const normalized = String(service || "").toLowerCase();
+    const color = normalized.includes("emergency")
+      ? "bg-rose-50 text-rose-700"
+      : "bg-sky-50 text-sky-700";
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(titleCase(service) || "Not specified")}</span>`;
+  }
+
+  function clockTime(value) {
+    const match = /^(\d{1,2}):(\d{2})/.exec(String(value || ""));
+    if (!match) return value || "Not specified";
+    const hour = Number(match[1]);
+    return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? "PM" : "AM"}`;
+  }
+
+  function renderRequests() {
+    const rows = state.data.requests.filter(rowMatches);
+    $("#requests-body").innerHTML = rows.length ? rows.map((item) => `
+      <tr data-id="${item.id}" class="hover:bg-slate-50">
+        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
+        <td class="max-w-64 px-2 py-3 text-black">${escapeHtml(item.health_issue)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.requested_at || "Not specified")}</td>
+        <td class="px-2 py-3">${visitTypeBadge(item.consultation_mode)}</td>
+        <td class="px-2 py-3">${serviceBadge(item.service_type)}</td>
+        <td class="whitespace-nowrap px-2 py-3 text-shazam-blue">${money(item.budget)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(clockTime(item.scheduled_time))}</td>
+        <td class="px-2 py-3">${statusBadge(item.status)}</td>
+        <td class="whitespace-nowrap px-2 py-3">
+          ${button("view-request-bid", item.id, "View Bid")}
+        </td>
+      </tr>`).join("") : emptyRow(10, "No matching open requests.");
+  }
+
+  function renderMyBids() {
+    const rows = state.data.my_bids.filter(rowMatches);
+    $("#my-bids-body").innerHTML = rows.length ? rows.map((item) => `
+      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
+        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.bid_number)}</td>
+        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
+        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
+        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.submitted_at)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${money(item.budget)}</td>
+        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
+        <td class="whitespace-nowrap px-2 py-3">
+          ${button("view-bid", item.bid_id, "View bid")}
+        </td>
+      </tr>`).join("") : emptyRow(9, "No matching bids.");
+  }
+
+  function renderAccepted() {
+    const rows = state.data.accepted.filter(rowMatches);
+    $("#accepted-body").innerHTML = rows.length ? rows.map((item) => `
+      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
+        <td class="px-2 py-3"><span class="block font-semibold text-black">${escapeHtml(item.purpose)}</span><span class="block text-[15px] text-gray-400">${escapeHtml(item.patient_name)}</span></td>
+        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
+        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
+        <td class="whitespace-nowrap px-2 py-3">${money(item.budget)}</td>
+        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
+        <td class="px-2 py-3">${button("view-accepted", item.bid_id, "View accepted appointment")}</td>
+      </tr>`).join("") : emptyRow(7, "No matching accepted bids.");
+  }
+
+  function renderCompleted() {
+    const rows = state.data.completed.filter(rowMatches);
+    $("#completed-body").innerHTML = rows.length ? rows.map((item) => `
+      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
+        <td class="px-2 py-3"><span class="block font-semibold text-black">${escapeHtml(item.purpose)}</span>${item.description !== item.purpose ? `<span class="block text-[15px] text-gray-400">${escapeHtml(item.description)}</span>` : ""}</td>
+        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
+        <td class="px-2 py-3">${escapeHtml(item.location || "Not specified")}</td>
+        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
+        <td class="px-2 py-3 text-slate-500">Not rated</td>
+        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
+        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
+        <td class="px-2 py-3">${button("view-completed", item.bid_id, "View completed consultation")}</td>
+      </tr>`).join("") : emptyRow(9, "No matching completed consultations.");
+  }
+
+  function renderCounts() {
+    Object.entries(state.data.counts).forEach(([name, count]) => {
+      const tabName = name === "new_requests" ? "new-requests" : name.replaceAll("_", "-");
+      const badge = $(`.ob-tab[data-tab="${tabName}"] [data-badge]`);
+      if (badge) badge.textContent = String(count);
+    });
+    Object.entries(state.data.stats).forEach(([name, value]) => {
+      const target = $(`[data-stat="${name}"]`);
+      if (target) target.textContent = name === "completed_amount" ? money(value) : String(value);
     });
   }
-  subtabs.forEach((b) => b.addEventListener("click", () => showSubtab(b.dataset.subtab)));
 
-  function configureBidDetails(status, bid) {
-    const won = status === "won";
-    if (bid) {
-      $("#bd-bid").textContent = bid;
-      currentBid = bid;
-    }
-    $("#bd-badge-won").classList.toggle("hidden", !won);
-    $("#bd-badge-pending").classList.toggle("hidden", won);
-    $("#bd-banner-won").classList.toggle("hidden", !won);
-    $("#bd-banner-pending").classList.toggle("hidden", won);
-    $("#bd-footer-won").classList.toggle("hidden", !won);
-    $("#bd-footer-pending").classList.toggle("hidden", won);
-    showSubtab("bd-overview");
+  function renderAll() {
+    renderCounts();
+    renderRequests();
+    renderMyBids();
+    renderAccepted();
+    renderCompleted();
+    populateModeFilters();
   }
 
-  /* ---------- Withdraw bid ---------- */
-  const normalize = (s) => s.replace(/\s+/g, " ").trim();
-
-  function updateMyBidsCount() {
-    const count = $$("#tab-my-bids tbody tr[data-row]").length;
-    const badge = $('.ob-tab[data-tab="my-bids"] [data-badge]');
-    if (badge) badge.textContent = count;
-  }
-
-  $("#wd-confirm").addEventListener("click", () => {
-    const row = $$("#tab-my-bids tbody tr[data-row]").find(
-      (tr) => normalize(tr.cells[0].textContent) === normalize(currentBid)
-    );
-    if (row) row.remove();
-    updateMyBidsCount();
-    closeAll();
-    applyFilters(true);
-  });
-
-  /* ---------- Edit bid: step 1 -> step 2 ---------- */
-  const steps = $$(".eb-step");
-  const confirmBox = $("#eb-confirm");
-  const saveBtn = $("#eb-save");
-  const showStep = (n) => steps.forEach((s) => s.classList.toggle("hidden", s.id !== `eb-step-${n}`));
-  function resetEditBid() {
-    showStep(1);
-    confirmBox.checked = false;
-    saveBtn.disabled = true;
-  }
-  $("#eb-review").addEventListener("click", () => showStep(2));
-  $("#eb-back").addEventListener("click", () => showStep(1));
-  confirmBox.addEventListener("change", () => (saveBtn.disabled = !confirmBox.checked));
-
-  /* ---------- Open / close wiring ---------- */
-  document.addEventListener("click", (e) => {
-    const opener = e.target.closest("[data-open]");
-    if (opener && !opener.disabled) {
-      const target = opener.dataset.open;
-      if (target === "bid-saved" && opener.dataset.bid) $("#bs-bid").textContent = opener.dataset.bid;
-      if (target === "bid-details") configureBidDetails(opener.dataset.status, opener.dataset.bid);
-      if (target === "edit-bid") resetEditBid();
-      if (target === "withdraw-bid") $("#wd-bid").textContent = currentBid;
-      closeAll();
-      openModal(target);
-      return;
-    }
-    const closer = e.target.closest("[data-close]");
-    if (closer) {
-      const m = closer.closest(".ob-modal");
-      if (m) closeModal(m);
-      return;
-    }
-    if (e.target.classList.contains("ob-modal")) closeModal(e.target);
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAll();
-  });
-
-  /* ---------- Submit bid: consultation mode cards ---------- */
-  const modeCards = $$(".mode-card");
-  modeCards.forEach((card) =>
-    card.addEventListener("click", () => {
-      modeCards.forEach((c) => {
-        c.classList.remove(...c.dataset.on.split(" "));
-        c.classList.add(...c.dataset.off.split(" "));
+  function populateModeFilters() {
+    const previous = modeFilter.value;
+    const modes = new Set(state.data.available_modes);
+    ["requests", "my_bids", "accepted", "completed"].forEach((key) => {
+      state.data[key].forEach((item) => {
+        const mode = item.proposal_mode || item.consultation_mode;
+        if (mode) modes.add(mode);
       });
-      card.classList.remove(...card.dataset.off.split(" "));
-      card.classList.add(...card.dataset.on.split(" "));
-    })
-  );
+    });
+    modeFilter.innerHTML = '<option value="">All visit types</option>' +
+      Array.from(modes).sort().map((mode) =>
+        `<option value="${escapeHtml(mode)}">${escapeHtml(titleCase(mode))}</option>`
+      ).join("");
+    if (modes.has(previous)) modeFilter.value = previous;
+  }
 
-  showSubtab("bd-overview");
-  showTab("new-requests");
+  function applyFilters() {
+    if (!state.data) return;
+    renderRequests();
+    renderMyBids();
+    renderAccepted();
+    renderCompleted();
+  }
+
+  async function loadOffers() {
+    state.data = null;
+    $$("[data-badge]").forEach((badge) => {
+      badge.textContent = "—";
+    });
+    $$("[data-stat]").forEach((stat) => {
+      stat.textContent = "—";
+    });
+    $("#requests-body").innerHTML = "";
+    $("#my-bids-body").innerHTML = "";
+    $("#accepted-body").innerHTML = "";
+    $("#completed-body").innerHTML = "";
+    $("#offers-loading").classList.remove("hidden");
+    hideError($("#offers-error"));
+    try {
+      const response = await fetch(page.dataset.dataUrl, {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Unable to load offers and bids.");
+      }
+      state.data = payload;
+      renderAll();
+      $("#autobid-toggle").checked = payload.auto_bid_enabled;
+      $("#autobid-label").textContent = `Auto Bid: ${payload.auto_bid_enabled ? "On" : "Off"}`;
+      syncAutoBidSettings(payload.auto_bid_enabled);
+    } catch (error) {
+      showError(error.message || "Unable to load offers and bids.");
+    } finally {
+      $("#offers-loading").classList.add("hidden");
+    }
+  }
+
+  function fillModeOptions(selectedMode) {
+    const select = $("#bid-mode");
+    const modes = new Set(state.data.available_modes);
+    if (selectedMode) modes.add(selectedMode);
+    select.innerHTML = '<option value="">Select visit type</option>' +
+      Array.from(modes).sort().map((mode) =>
+        `<option value="${escapeHtml(mode)}">${escapeHtml(titleCase(mode))}</option>`
+      ).join("");
+    if (selectedMode) {
+      const matching = Array.from(select.options).find(
+        (option) => option.value.toLowerCase() === selectedMode.toLowerCase(),
+      );
+      if (matching) select.value = matching.value;
+    }
+  }
+
+  function showRequestStep(step) {
+    const review = step === "review";
+    $("#request-modal-title").textContent = review
+      ? "Review Details"
+      : state.editingBid ? "Update Your Bid" : "Request Details";
+    $("#request-details-panel").classList.toggle("hidden", review);
+    $("#review-details-panel").classList.toggle("hidden", !review);
+    $("#review-bid").classList.toggle("hidden", review);
+    $("#review-footer-actions").classList.toggle("hidden", !review);
+    $$(".request-step").forEach((button) => {
+      const active = button.dataset.requestStep === step;
+      button.classList.toggle("border-shazam-blue", active);
+      button.classList.toggle("text-shazam-blue", active);
+      button.classList.toggle("font-semibold", active);
+      button.classList.toggle("border-transparent", !active);
+      button.classList.toggle("text-slate-600", !active);
+    });
+  }
+
+  function openRequest(item, bid = null) {
+    state.selectedRequest = item;
+    state.editingBid = bid;
+    $("#request-modal-title").textContent = bid ? "Update Your Bid" : "Request Details";
+    $("#request-modal-subtitle").textContent = bid
+      ? `${item.request_id} · ${item.patient_name}`
+      : "";
+    $("#request-patient").textContent = item.patient_name;
+    $("#request-purpose").textContent = item.purpose;
+    $("#request-budget").textContent = money(item.budget);
+    $("#request-visit-type").textContent = titleCase(item.consultation_mode);
+    $("#bid-fee").value = bid ? bid.service_charges : "";
+    fillModeOptions(bid ? bid.proposal_mode : item.consultation_mode);
+    $("#bid-date").value = bid ? bid.proposal_date : item.scheduled_date;
+    $("#bid-time").value = bid ? bid.proposal_time : item.scheduled_time;
+    $("#bid-note").value = bid ? bid.note_to_patient : "";
+    $("#bid-reviewed").checked = false;
+    $("#save-bid").disabled = false;
+    $("#save-bid").textContent = "Save Updated Bid";
+    hideError($("#request-form-error"));
+    hideError($("#review-form-error"));
+    showRequestStep("request");
+    showModal(requestModal);
+  }
+
+  function reviewRequest() {
+    const formFields = [$("#bid-fee"), $("#bid-mode"), $("#bid-date"), $("#bid-time")];
+    const invalid = formFields.find((field) => !field.reportValidity());
+    if (invalid) return;
+    $("#review-request-patient").textContent =
+      `${state.selectedRequest.request_id} · ${state.selectedRequest.username}`;
+    $("#review-request-purpose").textContent =
+      `${titleCase(state.selectedRequest.service_type)} / ${state.selectedRequest.purpose}`;
+    $("#review-fee").textContent = money($("#bid-fee").value);
+    $("#review-mode").textContent = titleCase($("#bid-mode").value);
+    $("#review-budget").textContent = money(state.selectedRequest.budget);
+    $("#review-time").textContent =
+      `${$("#bid-date").value} · ${$("#bid-time").value}`;
+    $("#review-note").textContent = $("#bid-note").value.trim() || "—";
+    hideError($("#request-form-error"));
+    hideError($("#review-form-error"));
+    showRequestStep("review");
+  }
+
+  function setBidDetailsTab(tabName) {
+    $$("[data-bid-tab]").forEach((tab) => {
+      const active = tab.dataset.bidTab === tabName;
+      tab.setAttribute("aria-selected", String(active));
+      tab.classList.toggle("border-shazam-blue", active);
+      tab.classList.toggle("text-shazam-blue", active);
+      tab.classList.toggle("font-semibold", active);
+      tab.classList.toggle("border-transparent", !active);
+      tab.classList.toggle("text-slate-600", !active);
+    });
+    $$("[data-bid-panel]").forEach((panel) => {
+      panel.classList.toggle("hidden", panel.dataset.bidPanel !== tabName);
+    });
+    const activity = tabName === "activity";
+    $("#bid-standard-footer-actions").classList.toggle("hidden", activity);
+    $("#bid-activity-footer-actions").classList.toggle("hidden", !activity);
+  }
+
+  function openBidDetails(item) {
+    const hasBid = item.bid_id !== undefined && item.bid_id !== null;
+    const status = String(item.bid_status || "").toLowerCase();
+    state.selectedBid = item;
+    $("#details-bid-id").textContent = item.bid_number || (hasBid ? `BID-${item.bid_id}` : "Not available");
+    $("#details-request-id").textContent = item.request_id || "Not available";
+    $("#details-user-name").textContent = item.username || item.patient_name || "Not available";
+    $("#details-requirement").textContent = item.purpose || "—";
+    $("#details-amount").textContent = hasBid && item.total_bid_amount != null
+      ? money(item.total_bid_amount)
+      : "Not available";
+    $("#details-budget").textContent = item.budget != null
+      ? money(item.budget)
+      : "Not available";
+    $("#details-mode").textContent =
+      titleCase(item.proposal_mode || item.consultation_mode) || "Not available";
+    $("#details-appointment").textContent = hasBid
+      ? item.proposed_at || item.scheduled_at || "Not available"
+      : "Not proposed";
+    $("#details-submitted").textContent = hasBid
+      ? item.submitted_at || "Not available"
+      : "Not submitted";
+    $("#details-consultation-fee").textContent =
+      hasBid && item.service_charges != null ? money(item.service_charges) : "Not available";
+    $("#details-service-mode").textContent = hasBid
+      ? titleCase(item.proposal_mode || item.consultation_mode) || "Not available"
+      : "Not proposed";
+    $("#details-proposed-date").textContent = hasBid
+      ? item.proposal_date || item.scheduled_date || "Not available"
+      : "Not proposed";
+    $("#details-note").textContent = hasBid
+      ? item.note_to_patient || "—"
+      : "No bid has been submitted.";
+    $("#activity-submitted-title").textContent = hasBid
+      ? "Bid Submitted"
+      : "No Bid Submitted";
+    $("#activity-submitted-at").textContent = hasBid
+      ? item.submitted_at || "Submission date unavailable"
+      : "No bid activity is recorded for this request.";
+    $("#activity-outcome").textContent = !hasBid
+      ? "No bid submitted"
+      : status === "pending" ? "Pending Decision" : titleCase(item.bid_status);
+    $("#bid-activity-message").textContent = "";
+    $("#bid-activity-message").classList.add("hidden");
+    const editable = hasBid && status === "pending" && item.is_editable;
+    $("[data-bid-details-action='withdraw']").disabled = !editable;
+    $("[data-bid-details-action='edit']").disabled = !editable;
+    $("[data-bid-details-action='simulate']").disabled = !hasBid;
+    setBidDetailsTab("overview");
+    showModal(bidDetailsModal);
+  }
+
+  function syncAcceptedStatusControls() {
+    $$('input[name="accepted-next-status"]').forEach((input) => {
+      const label = input.closest("label");
+      label.classList.toggle("border-blue-200", input.checked);
+      label.classList.toggle("bg-blue-50", input.checked);
+      label.classList.toggle("border-slate-200", !input.checked);
+      label.classList.toggle("bg-white", !input.checked);
+    });
+    $$('input[name="accepted-arrival-time"]').forEach((input) => {
+      const label = input.closest("label");
+      label.classList.toggle("border-shazam-blue", input.checked);
+      label.classList.toggle("bg-blue-50", input.checked);
+      label.classList.toggle("text-shazam-blue", input.checked);
+      label.classList.toggle("border-slate-200", !input.checked);
+      label.classList.toggle("bg-white", !input.checked);
+      label.classList.toggle("text-slate-800", !input.checked);
+    });
+    const selectedStatus = $('input[name="accepted-next-status"]:checked');
+    if (selectedStatus) {
+      $("#accepted-confirm-status").textContent = `Confirm ${selectedStatus.value}`;
+    }
+  }
+
+  function openAcceptedDetails(item) {
+    const patientName = item.patient_name || "Patient";
+    const initials = patientName.trim().split(/\s+/).slice(0, 2)
+      .map((part) => part.charAt(0)).join("").toUpperCase();
+    state.selectedAccepted = item;
+    $("#accepted-modal-request-id").textContent = item.request_id || "Request ID unavailable";
+    $("#accepted-patient-initials").textContent = initials || "?";
+    $("#accepted-patient-name").textContent = patientName;
+    $("#accepted-patient-context").textContent = [
+      item.speciality,
+      item.location,
+    ].filter(Boolean).join(" · ") || "Appointment details";
+    $("#accepted-primary").textContent = item.health_issue || item.purpose || "Not specified";
+    $("#accepted-purpose").textContent = item.health_issue || item.purpose || "Not specified";
+    $("#accepted-visit-type").textContent =
+      titleCase(item.proposal_mode || item.consultation_mode) || "Not specified";
+    const statusPreview = state.acceptedStatusPreview;
+    const displayedStatus = statusPreview && statusPreview.bidId === item.bid_id
+      ? statusPreview.status
+      : item.status || item.bid_status;
+    $("#accepted-status").textContent = titleCase(displayedStatus) || "Accepted";
+    $("#accepted-appointment-time").textContent =
+      item.proposed_at || item.scheduled_at || "Not specified";
+    $("#accepted-patient-budget").textContent =
+      item.budget == null ? "Not available" : money(item.budget);
+    $("#accepted-location").textContent = item.location || "Not specified";
+    $("#accepted-total-bid").textContent =
+      item.total_bid_amount == null ? "Not available" : money(item.total_bid_amount);
+    $("#accepted-time-left").textContent = timeUntilAppointment(item);
+    $("#accepted-on").textContent = item.accepted_at || "Date unavailable";
+    $("#accepted-progress-request").textContent = item.requested_at || "Date unavailable";
+    $("#accepted-progress-bid").textContent = item.submitted_at || "Date unavailable";
+    $("#accepted-progress-accepted").textContent = item.accepted_at || "Date unavailable";
+    $("#accepted-progress-scheduled").textContent =
+      item.proposed_at || item.scheduled_at || "Pending";
+    const contactLink = $("#accepted-contact-customer");
+    contactLink.href = "#";
+    contactLink.setAttribute("aria-disabled", "true");
+    contactLink.classList.add("pointer-events-none", "opacity-50");
+    hideError($("#accepted-contact-error"));
+    showModal(acceptedDetailsModal);
+    fetchAppointmentDetails(item).then((appointment) => {
+      if (state.selectedAccepted.bid_id !== item.bid_id) return;
+      const phone = String(appointment.phone || "").replace(/[^\d+]/g, "");
+      if (!phone) {
+        showError("Customer phone number is unavailable.", $("#accepted-contact-error"));
+        return;
+      }
+      contactLink.href = `tel:${phone}`;
+      contactLink.setAttribute("aria-disabled", "false");
+      contactLink.classList.remove("pointer-events-none", "opacity-50");
+    }).catch((error) => {
+      if (state.selectedAccepted.bid_id === item.bid_id) {
+        showError(error.message || "Unable to load customer contact details.", $("#accepted-contact-error"));
+      }
+    });
+  }
+
+  function timeUntilAppointment(item) {
+    const date = item.proposal_date || item.scheduled_date;
+    if (!date) return "Not available";
+    const time = item.proposal_time || item.scheduled_time || "00:00";
+    const appointmentTime = new Date(`${date}T${time}`);
+    const minutesLeft = Math.ceil((appointmentTime.getTime() - Date.now()) / 60000);
+    if (!Number.isFinite(minutesLeft)) return "Not available";
+    if (minutesLeft <= 0) return "Appointment time passed";
+    const days = Math.floor(minutesLeft / 1440);
+    const hours = Math.floor((minutesLeft % 1440) / 60);
+    const minutes = minutesLeft % 60;
+    if (days) return `${days}d ${hours}h`;
+    if (hours) return `${hours}h ${minutes}m`;
+    return `${minutes}m`;
+  }
+
+  async function fetchAppointmentDetails(item) {
+    const url = page.dataset.appointmentDetailUrl.replace(/0\/?$/, `${item.id}/`);
+    const response = await fetch(url, { credentials: "same-origin" });
+    const payload = await response.json();
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.message || "Unable to load appointment details.");
+    }
+    return payload.appointment;
+  }
+
+  async function openCompletedDetails(item) {
+    state.selectedCompleted = item;
+    const patientName = item.patient_name || "Patient";
+    const initials = patientName.trim().split(/\s+/).slice(0, 2)
+      .map((part) => part.charAt(0)).join("").toUpperCase();
+    $("#completed-modal-request-id").textContent = item.request_id || "Request ID unavailable";
+    $("#completed-patient-initials").textContent = initials || "?";
+    $("#completed-patient-name").textContent = patientName;
+    $("#completed-patient-location").textContent = item.location || "Location unavailable";
+    $("#completed-consultation-purpose").textContent =
+      item.health_issue || item.purpose || "Consultation";
+    $("#completed-consultation-mode").textContent = [
+      titleCase(item.proposal_mode || item.consultation_mode),
+      titleCase(item.service_type),
+    ].filter(Boolean).join(" · ") || "Consultation details unavailable";
+    $("#completed-appointment-time").textContent =
+      item.proposed_at || item.scheduled_at || "Date and time unavailable";
+    $("#completed-appointment-location").textContent = item.location || "Location unavailable";
+    $("#completed-request-id").textContent = item.request_id || "Not available";
+    $("#completed-bid-amount").textContent =
+      item.total_bid_amount == null ? "Not available" : money(item.total_bid_amount);
+    $("#completed-earnings").textContent =
+      item.total_bid_amount == null ? "Not available" : money(item.total_bid_amount);
+    $("#completed-on").textContent = item.completed_at || "Date unavailable";
+    $("#completed-progress-request").textContent = item.requested_at || "Date unavailable";
+    $("#completed-progress-bid").textContent = item.submitted_at || "Date unavailable";
+    $("#completed-progress-finished").textContent = item.completed_at || "Date unavailable";
+    $("#completed-contact-customer").href = "#";
+    $("#completed-contact-customer").setAttribute("aria-disabled", "true");
+    $("#completed-contact-customer").classList.add("pointer-events-none", "opacity-50");
+    hideError($("#completed-contact-error"));
+    showModal(completedDetailsModal);
+
+    try {
+      const appointment = await fetchAppointmentDetails(item);
+      if (state.selectedCompleted.bid_id !== item.bid_id) return;
+      const phone = String(appointment.phone || "").replace(/[^\d+]/g, "");
+      if (!phone) {
+        showError("Customer phone number is unavailable.", $("#completed-contact-error"));
+        return;
+      }
+      const contactLink = $("#completed-contact-customer");
+      contactLink.href = `tel:${phone}`;
+      contactLink.setAttribute("aria-disabled", "false");
+      contactLink.classList.remove("pointer-events-none", "opacity-50");
+    } catch (error) {
+      if (state.selectedCompleted.bid_id === item.bid_id) {
+        showError(error.message || "Unable to load customer contact details.", $("#completed-contact-error"));
+      }
+    }
+  }
+
+  async function viewAppointment(item) {
+    const appointment = await fetchAppointmentDetails(item);
+    $("#appointment-view-patient").textContent = appointment.patient_name || "—";
+    $("#appointment-view-id").textContent = appointment.order_id || `DOC-${appointment.id}`;
+    $("#appointment-view-demographic").textContent =
+      `${appointment.age || "—"} / ${appointment.gender || "—"}`;
+    $("#appointment-view-phone").textContent = appointment.phone || "—";
+    $("#appointment-view-date").textContent = appointment.appointment_date || "—";
+    $("#appointment-view-mode").textContent =
+      titleCase(appointment.consultation_type) || "—";
+    $("#appointment-view-service").textContent =
+      titleCase(appointment.service_type) || "—";
+    $("#appointment-view-budget").textContent =
+      appointment.budget === null || appointment.budget === undefined
+        ? "—"
+        : money(appointment.budget);
+    $("#appointment-view-address").textContent = appointment.address || "—";
+    $("#appointment-view-details").textContent = appointment.details || "—";
+    showModal(appointmentDetailsModal);
+  }
+
+  function downloadCompletedReceipt() {
+    const item = state.selectedCompleted;
+    if (!item) return;
+    const receipt = [
+      "MedOCR Doctor Consultation Completion Summary",
+      `Request ID: ${item.request_id || "Not available"}`,
+      `Bid ID: ${item.bid_number || `BID-${item.bid_id}`}`,
+      `Patient: ${item.patient_name || "Not available"}`,
+      `Consultation: ${item.health_issue || item.purpose || "Not available"}`,
+      `Mode: ${titleCase(item.proposal_mode || item.consultation_mode) || "Not available"}`,
+      `Appointment: ${item.proposed_at || item.scheduled_at || "Not available"}`,
+      `Completed on: ${item.completed_at || "Not available"}`,
+      `Consultation amount: ${item.total_bid_amount == null ? "Not available" : money(item.total_bid_amount)}`,
+      "This summary reflects the completed consultation record and is not a payment-provider receipt.",
+    ].join("\r\n");
+    const blob = new Blob([receipt], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `consultation-receipt-${item.bid_id}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function saveBid() {
+    if (state.saving) return;
+    if (!$("#bid-reviewed").checked) {
+      showError("Please confirm that you reviewed the offer and your availability.", $("#review-form-error"));
+      return;
+    }
+    state.saving = true;
+    const saveButton = $("#save-bid");
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving…";
+    hideError($("#review-form-error"));
+    const formData = new FormData();
+    formData.set("appointment_id", String(state.selectedRequest.id));
+    formData.set("service_charges", $("#bid-fee").value);
+    formData.set("consultation_mode", $("#bid-mode").value);
+    formData.set("proposed_date", $("#bid-date").value);
+    formData.set("proposed_time", $("#bid-time").value);
+    formData.set("note_to_patient", $("#bid-note").value.trim());
+    formData.set("reviewed", "true");
+    if (state.editingBid) formData.set("bid_id", String(state.editingBid.bid_id));
+    try {
+      const response = await fetch(page.dataset.bidUrl, {
+        method: "POST",
+        headers: csrfHeaders,
+        body: formData,
+        credentials: "same-origin",
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Unable to save this bid.");
+      }
+      const savedBidId = payload.bid && payload.bid.bid_id;
+      if (!savedBidId) {
+        throw new Error("Bid was saved but its ID was not returned.");
+      }
+      state.savedBidId = Number(savedBidId);
+      $("#bid-success-number").textContent = `Bid ID: BID-${savedBidId}`;
+      closeModal(requestModal);
+      await loadOffers();
+      showModal(successModal);
+    } catch (error) {
+      showError(error.message || "Unable to save this bid.", $("#review-form-error"));
+    } finally {
+      state.saving = false;
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Updated Bid";
+    }
+  }
+
+  async function submitExistingAction(url, values) {
+    const formData = new FormData();
+    Object.entries(values).forEach(([key, value]) => formData.set(key, String(value)));
+    const response = await fetch(url, {
+      method: "POST",
+      headers: csrfHeaders,
+      body: formData,
+      credentials: "same-origin",
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.success) {
+      throw new Error(payload.message || "Unable to update this offer.");
+    }
+    await loadOffers();
+  }
+
+  tabs.forEach((tab) => tab.addEventListener("click", () => setTab(tab.dataset.tab)));
+  $("#offer-search").addEventListener("input", applyFilters);
+  $("#offer-filter-toggle").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    const expanded = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!expanded));
+    $("#offer-filter-panel").classList.toggle("hidden", expanded);
+    button.classList.toggle("border-shazam-blue", !expanded);
+    button.classList.toggle("bg-blue-50", !expanded);
+    button.classList.toggle("text-shazam-blue", !expanded);
+  });
+  ["#offer-mode-filter", "#offer-urgency", "#offer-date-from", "#offer-date-to", "#offer-price-min", "#offer-price-max"]
+    .forEach((selector) => $(selector).addEventListener("input", applyFilters));
+  $("#review-bid").addEventListener("click", reviewRequest);
+  $("#cancel-review").addEventListener("click", () => showRequestStep("request"));
+  $("#save-bid").addEventListener("click", saveBid);
+  $("#completed-download-receipt").addEventListener("click", downloadCompletedReceipt);
+  $("#accepted-update-status").addEventListener("click", () => {
+    if (!state.selectedAccepted) return;
+    $("#status-modal-subtitle").textContent = [
+      state.selectedAccepted.request_id,
+      titleCase(state.selectedAccepted.proposal_mode || state.selectedAccepted.consultation_mode),
+    ].filter(Boolean).join(" · ");
+    $("#accepted-status-preview-note").classList.add("hidden");
+    syncAcceptedStatusControls();
+    closeModal(acceptedDetailsModal);
+    showModal(acceptedUpdateStatusModal);
+  });
+  $("button[data-close-modal]", acceptedUpdateStatusModal).addEventListener("click", () => {
+    closeModal(acceptedUpdateStatusModal);
+    if (state.selectedAccepted) openAcceptedDetails(state.selectedAccepted);
+  });
+  $$('input[name="accepted-next-status"]').forEach((input) =>
+    input.addEventListener("change", syncAcceptedStatusControls)
+  );
+  $$('input[name="accepted-arrival-time"]').forEach((input) =>
+    input.addEventListener("change", syncAcceptedStatusControls)
+  );
+  $("#accepted-confirm-status").addEventListener("click", () => {
+    const nextStatus = $('input[name="accepted-next-status"]:checked').value;
+    const arrivalTime = $('input[name="accepted-arrival-time"]:checked').value;
+    const shouldShareLocation = $("#accepted-share-location").checked;
+    const shareLocation = shouldShareLocation
+      ? "Live location sharing is on."
+      : "Live location sharing is off.";
+    const note = $("#accepted-status-preview-note");
+    note.textContent =
+      `Preview only: ${nextStatus}, ${arrivalTime}-minute estimated arrival. ${shareLocation} This status update is not saved.`;
+    note.classList.remove("hidden");
+    const selectedAccepted = state.selectedAccepted;
+    if (!selectedAccepted) return;
+    state.acceptedStatusPreview = {
+      bidId: selectedAccepted.bid_id,
+      status: nextStatus,
+      arrivalTime,
+      shouldShareLocation,
+    };
+    closeModal(acceptedUpdateStatusModal);
+    openAcceptedDetails(selectedAccepted);
+  });
+  $("#bid-reviewed").addEventListener("change", () => hideError($("#review-form-error")));
+  $$("[data-request-step]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.dataset.requestStep === "review") reviewRequest();
+      else showRequestStep("request");
+    });
+  });
+  document.addEventListener("click", (event) => {
+    const bidTab = event.target.closest("[data-bid-tab]");
+    if (bidTab) {
+      setBidDetailsTab(bidTab.dataset.bidTab);
+      return;
+    }
+    const bidDetailsAction = event.target.closest("[data-bid-details-action]");
+    if (bidDetailsAction) {
+      const item = state.selectedBid;
+      if (!item) return;
+      if (bidDetailsAction.dataset.bidDetailsAction === "view-appointment") {
+        viewAppointment(item).catch((error) =>
+          showError(error.message || "Unable to load appointment details.")
+        );
+      } else if (bidDetailsAction.dataset.bidDetailsAction === "edit") {
+        if (item.bid_status !== "pending" || !item.is_editable) return;
+        closeModal(bidDetailsModal);
+        openRequest(item, item);
+        $("#request-visit-type").textContent = titleCase(item.consultation_mode);
+      } else if (bidDetailsAction.dataset.bidDetailsAction === "withdraw") {
+        if (
+          item.bid_status !== "pending" ||
+          !item.is_editable ||
+          !window.confirm(`Withdraw bid ${item.bid_number}?`)
+        ) return;
+        submitExistingAction(page.dataset.cancelUrl, {
+          bid_id: item.bid_id,
+        }).then(() => closeModal(bidDetailsModal)).catch((error) =>
+          showError(error.message || "Unable to withdraw bid.")
+        );
+      } else if (bidDetailsAction.dataset.bidDetailsAction === "simulate") {
+        const message = $("#bid-activity-message");
+        message.textContent =
+          "Decision simulation is unavailable for saved bids. No bid status was changed.";
+        message.classList.remove("hidden");
+      }
+      return;
+    }
+    const action = event.target.closest("[data-action]");
+    if (action) {
+      if (action.dataset.action === "view-saved-bid") {
+        const bids = state.data
+          ? [...state.data.my_bids, ...state.data.accepted, ...state.data.completed]
+          : [];
+        const savedBid = bids.find((bid) => bid.bid_id === state.savedBidId);
+        closeModal(successModal);
+        setTab("my-bids");
+        if (savedBid) {
+          openBidDetails(savedBid);
+        } else {
+          showError("The saved bid details could not be loaded. Refresh My Bids and try again.");
+        }
+        return;
+      }
+      const id = Number(action.dataset.id);
+      if (action.dataset.action === "view-request-bid") {
+        const item = state.data.requests.find((row) => row.id === id);
+        if (item) openRequest(item);
+      } else if (action.dataset.action === "view-accepted") {
+        const item = state.data.accepted.find((row) => row.bid_id === id);
+        if (item) openAcceptedDetails(item);
+      } else if (action.dataset.action === "view-completed") {
+        const item = state.data.completed.find((row) => row.bid_id === id);
+        if (item) openCompletedDetails(item);
+      } else {
+        const item = [...state.data.my_bids, ...state.data.accepted, ...state.data.completed]
+          .find((row) => row.bid_id === id);
+        if (item) openBidDetails(item);
+      }
+      return;
+    }
+    const closeButton = event.target.closest("[data-close-modal]");
+    if (closeButton) {
+      const modal = closeButton.closest("[data-modal]");
+      if (modal) closeModal(modal);
+    } else if (event.target.matches("[data-modal]")) {
+      closeModal(event.target);
+    }
+  });
+
+  $("#autobid-toggle").addEventListener("change", async (event) => {
+    const toggle = event.currentTarget;
+    const requestedValue = toggle.checked;
+    toggle.disabled = true;
+    syncAutoBidSettings(requestedValue, true);
+    try {
+      const response = await fetch(page.dataset.autobidUrl, {
+        method: "POST",
+        headers: { ...csrfHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify({ enable: requestedValue }),
+        credentials: "same-origin",
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.detail || payload.message || "Unable to update Auto Bid.");
+      }
+      toggle.checked = payload.autobid_enabled;
+      $("#autobid-label").textContent = `Auto Bid: ${payload.autobid_enabled ? "On" : "Off"}`;
+    } catch (error) {
+      toggle.checked = !requestedValue;
+      showError(error.message || "Unable to update Auto Bid.");
+    } finally {
+      toggle.disabled = false;
+      syncAutoBidSettings(toggle.checked);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const bidTab = event.target.closest && event.target.closest("[data-bid-tab]");
+    if (bidTab && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      setBidDetailsTab(bidTab.dataset.bidTab);
+    }
+    if (event.key === "Escape") {
+      if (!appointmentDetailsModal.classList.contains("hidden")) {
+        closeModal(appointmentDetailsModal);
+      } else {
+        [requestModal, bidDetailsModal, successModal].forEach(closeModal);
+      }
+    }
+  });
+
+  setTab("new-requests");
+  loadOffers();
 });

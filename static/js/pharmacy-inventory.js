@@ -294,7 +294,73 @@
         var prescriptionInput = addProductForm.querySelector('input[name="prescription"][value="' + prescription + '"]');
         if (prescriptionInput) prescriptionInput.checked = true;
     }
+/* =====================================================================
+       REUSE THE PRODUCTS "VIEW DETAILS" POPUP FROM OTHER TABS
+       PASTE inside the first IIFE in pharmacy-inventory.js, right AFTER this block:
 
+           allRows.forEach(function(row) {
+               var viewButton = row.querySelector('.view-pharmacy-medicine');
+               ...
+           });
+
+       (it needs allRows + openMedicineDetails, which live in that scope)
+       ===================================================================== */
+    function normName(value) {
+        return (value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function cellText(cell) {
+        return cell ? cell.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    /* find the Products-tab row for a medicine name */
+    function findProductRow(name) {
+        var n = normName(name);
+        if (!n) return null;
+        if (n.indexOf('crocin') === 0) {
+            return allRows.find(function(r) { return r.dataset.id === '1'; }) || null; /* row 1 is stored as "Concin500mg" */
+        }
+        return allRows.find(function(r) {
+            var m = normName(r.dataset.name);
+            return m === n || m.indexOf(n) === 0 || n.indexOf(m) === 0;
+        }) || null;
+    }
+
+    /* which medicine does this row (in another tab) belong to? */
+    function getMedicineNameFromTabRow(row) {
+        if (row.classList.contains('batch-row')) {
+            var p = row.cells[0].querySelector('p');
+            return cellText(p);
+        }
+        if (row.classList.contains('movement-row')) {
+            return cellText(row.cells[1]);
+        }
+        if (row.classList.contains('supplier-row')) {
+            /* supplier -> first purchase order of that supplier -> its product */
+            var supplierKey = normName(cellText(row.cells[0].querySelector('p'))).slice(0, 5);
+            var po = qsa('#inv-tab-purchase tbody tr').find(function(r) {
+                return normName(cellText(r.cells[1])).slice(0, 5) === supplierKey;
+            });
+            return po ? cellText(po.cells[4]) : '';
+        }
+        /* purchase order row */
+        return cellText(row.cells[4]);
+    }
+
+    var otherTabScopes = ['#batch-tbody', '#movement-tbody', '#inv-tab-purchase tbody', '#supplier-tbody'];
+    otherTabScopes.forEach(function(scope) {
+        var host = qs(scope);
+        if (!host) return;
+        host.addEventListener('click', function(event) {
+            var button = event.target.closest('button');
+            if (!button || !host.contains(button)) return;
+            var icon = button.querySelector('.material-symbols-outlined');
+            if (!icon || icon.textContent.trim() !== 'visibility') return;
+            var tabRow = button.closest('tr');
+            var productRow = tabRow ? findProductRow(getMedicineNameFromTabRow(tabRow)) : null;
+            if (productRow) openMedicineDetails(productRow, button); /* same popup as Products tab */
+        });
+    });
     function showAddProductStep(step) {
         activeProductStep = step;
         qsa('.add-product-step', addProductModal).forEach(function(button) {
@@ -372,7 +438,11 @@
         });
     });
     addProductBackButton.addEventListener('click', function() {
-        if (activeProductStep > 1) showAddProductStep(activeProductStep - 1);
+        if (activeProductStep > 1) {
+            showAddProductStep(activeProductStep - 1);
+        } else {
+            closeAddProductModal();
+        }
     });
     addProductContinueButton.addEventListener('click', function() {
         if (activeProductStep < 3) {
@@ -861,15 +931,131 @@
             }
         });
     });
+    var inventoryFilterLabels = {
+        'product-medicine': 'Product Medicine',
+        'batch-status': 'Batch Status',
+        'expiry-status': 'Expiry Status',
+        'stock-availability': 'Stock Availability',
+        location: 'Location',
+        'purchase-cost': 'Purchase Cost'
+    };
+    var productAdvancedFilter = null;
+    var batchAdvancedFilter = null;
+
+    function batchFilterValue(row, filter) {
+        var cells = row.cells;
+        if (filter === 'product-medicine') return cells[0].querySelector('p').textContent.trim();
+        if (filter === 'batch-status') return (row.dataset.batchStatus || '').split(/\s+/).map(function(value) {
+            return value === 'healthy' ? 'Healthy' : value === 'expiring' ? 'Expiring' : value === 'expired' ? 'Expired' : value === 'blocked' ? 'Blocked' : value;
+        });
+        if (filter === 'expiry-status') return (row.dataset.batchStatus || '').split(/\s+/).filter(function(value) {
+            return ['healthy', 'expiring', 'expired'].indexOf(value) !== -1;
+        }).map(function(value) { return value.charAt(0).toUpperCase() + value.slice(1); });
+        if (filter === 'stock-availability') return Number(cells[7].textContent.trim()) > 0 ? 'In Stock' : 'Out of Stock';
+        if (filter === 'location') return cells[9].textContent.trim();
+        if (filter === 'purchase-cost') return cells[8].textContent.trim();
+        return '';
+    }
+
+    function filterValues(filter) {
+        var values = [];
+        batchRows.forEach(function(row) {
+            var value = batchFilterValue(row, filter);
+            (Array.isArray(value) ? value : [value]).forEach(function(item) {
+                if (item && values.indexOf(item) === -1) values.push(item);
+            });
+        });
+        if (filter === 'product-medicine' || filter === 'batch-status' || filter === 'stock-availability') {
+            allRows.forEach(function(row) {
+                var value = filter === 'product-medicine' ? row.querySelector('td p.text-sm.font-bold').textContent.trim() :
+                    filter === 'batch-status' ? (row.dataset.filterStatus || '').replace(/_/g, ' ').replace(/\b\w/g, function(letter) { return letter.toUpperCase(); }) :
+                    Number(row.dataset.qty) > 0 ? 'In Stock' : 'Out of Stock';
+                if (value && values.indexOf(value) === -1) values.push(value);
+            });
+        }
+        return values.sort(function(a, b) { return a.localeCompare(b); });
+    }
+
+    function productMatchesAdvancedFilter(row, filter, value) {
+        var name = (row.dataset.name || '').toLowerCase();
+        if (filter === 'product-medicine') return row.querySelector('td p.text-sm.font-bold').textContent.trim() === value;
+        if (filter === 'batch-status') {
+            var status = (row.dataset.filterStatus || '').replace(/_/g, ' ').replace(/\b\w/g, function(letter) { return letter.toUpperCase(); });
+            return status === value || status.replace(/ /g, '') === value.replace(/ /g, '');
+        }
+        if (filter === 'stock-availability') return (Number(row.dataset.qty) > 0 ? 'In Stock' : 'Out of Stock') === value;
+        var code = (row.innerText.match(/MED-\d+/i) || [''])[0].toLowerCase();
+        return batchRows.some(function(batch) {
+            var related = code ? (batch.dataset.search || '').toLowerCase().includes(code) : (batch.dataset.search || '').toLowerCase().includes(name);
+            if (!related && name) related = (batch.dataset.search || '').toLowerCase().includes(name);
+            var batchValue = batchFilterValue(batch, filter);
+            return related && (Array.isArray(batchValue) ? batchValue.indexOf(value) !== -1 : batchValue === value);
+        });
+    }
+
+    function applyProductAdvancedFilter() { applyFiltersAndSearch(); }
+
+    function applyBatchAdvancedFilter() { applyBatchFilters(); }
+
+    function showFilterValues(menu, category) {
+        menu.dataset.filterCategory = category;
+        menu.classList.add('max-h-80', 'overflow-y-auto');
+        menu.innerHTML = '';
+        var backItem = document.createElement('li');
+        var back = document.createElement('button');
+        back.type = 'button'; back.className = 'w-full rounded-lg px-3 py-3 text-left text-sm font-semibold text-dodger-blue hover:bg-light-dodger-blue';
+        back.textContent = '\u2190 ' + inventoryFilterLabels[category];
+        back.addEventListener('click', function() { restoreFilterCategories(menu); });
+        backItem.appendChild(back); menu.appendChild(backItem);
+        var allItem = document.createElement('li');
+        var allButton = document.createElement('button');
+        allButton.type = 'button'; allButton.className = 'w-full rounded-lg px-3 py-3 text-left text-base text-dark-black hover:bg-light-dodger-blue';
+        allButton.setAttribute('role', 'option'); allButton.dataset.filterValue = ''; allButton.textContent = 'All';
+        allItem.appendChild(allButton); menu.appendChild(allItem);
+        filterValues(category).forEach(function(value) {
+            var item = document.createElement('li');
+            var button = document.createElement('button');
+            button.type = 'button'; button.className = 'w-full rounded-lg px-3 py-3 text-left text-base text-dark-black hover:bg-light-dodger-blue';
+            button.setAttribute('role', 'option'); button.dataset.filterValue = value; button.textContent = value;
+            item.appendChild(button); menu.appendChild(item);
+        });
+        back.focus();
+    }
+
+    function restoreFilterCategories(menu) {
+        menu.dataset.filterCategory = '';
+        menu.classList.remove('max-h-80', 'overflow-y-auto');
+        menu.innerHTML = menu.dataset.categoriesMarkup;
+        var category = qs('[role="option"]', menu);
+        if (category) category.focus();
+    }
+
     qsa('.inventory-filter-menu').forEach(function(menu) {
+        menu.dataset.categoriesMarkup = menu.innerHTML;
         menu.addEventListener('click', function(event) {
+            // Keep menu interactions away from page-level outside-click handlers.
+            event.stopPropagation();
             var option = event.target.closest('[role="option"]');
             if (!option || !menu.contains(option)) return;
-            qsa('[role="option"]', menu).forEach(function(item) {
-                item.setAttribute('aria-selected', String(item === option));
-            });
-            var toggle = menu.closest('.inventory-filter-wrapper').querySelector('.inventory-filter-toggle');
-            toggle.dataset.selectedFilter = option.dataset.filterOption;
+            if (option.dataset.filterOption) {
+                showFilterValues(menu, option.dataset.filterOption);
+                menu.classList.remove('hidden');
+                menu.closest('.inventory-filter-wrapper').querySelector('.inventory-filter-toggle').setAttribute('aria-expanded', 'true');
+                return;
+            }
+            var wrapper = menu.closest('.inventory-filter-wrapper');
+            var toggle = wrapper.querySelector('.inventory-filter-toggle');
+            var filter = menu.dataset.filterCategory;
+            var value = option.dataset.filterValue;
+            toggle.dataset.selectedFilter = filter || '';
+            toggle.dataset.selectedValue = value || '';
+            if (menu.id === 'products-filter-menu') {
+                productAdvancedFilter = filter && value ? { filter: filter, value: value } : null;
+                applyProductAdvancedFilter();
+            } else {
+                batchAdvancedFilter = filter && value ? { filter: filter, value: value } : null;
+                applyBatchAdvancedFilter();
+            }
             menu.classList.add('hidden');
             toggle.setAttribute('aria-expanded', 'false');
             toggle.focus();
@@ -1157,7 +1343,8 @@
             var matchSearch = !q ||
                 (r.dataset.name  && r.dataset.name.includes(q)) ||
                 (r.dataset.category && r.dataset.category.includes(q));
-            return matchFilter && matchSearch;
+            var matchAdvanced = !productAdvancedFilter || productMatchesAdvancedFilter(r, productAdvancedFilter.filter, productAdvancedFilter.value);
+            return matchFilter && matchSearch && matchAdvanced;
         });
         currentPage = 1;
         renderPage();
@@ -1268,7 +1455,11 @@
             var statuses = (row.dataset.batchStatus || '').split(' ');
             var matchesFilter = activeBatchFilter === 'all' || statuses.indexOf(activeBatchFilter) !== -1;
             var matchesSearch = !query || (row.dataset.search || '').toLowerCase().includes(query);
-            var isVisible = matchesFilter && matchesSearch;
+            var matchesAdvanced = !batchAdvancedFilter || (function() {
+                var value = batchFilterValue(row, batchAdvancedFilter.filter);
+                return Array.isArray(value) ? value.indexOf(batchAdvancedFilter.value) !== -1 : value === batchAdvancedFilter.value;
+            })();
+            var isVisible = matchesFilter && matchesSearch && matchesAdvanced;
             row.classList.toggle('hidden', !isVisible);
             if (isVisible) visibleCount++;
         });

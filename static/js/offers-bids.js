@@ -29,6 +29,7 @@
   const filterBar = $("#filter-bar");
   const DEFAULTS = { service: "All Services", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
   let F = { ...DEFAULTS };
+  const pageState = {};
 
   const fmt = (iso) => {
     if (!iso) return "";
@@ -48,7 +49,7 @@
     if (!panel || currentTab === "auto-bid") return;
     const q = searchInput.value.trim().toLowerCase();
     const rows = $$("tbody tr[data-row]", panel);
-    let shown = 0;
+    const matches = [];
     rows.forEach((tr) => {
       const d = tr.dataset;
       let ok = true;
@@ -56,20 +57,52 @@
       if (F.service !== DEFAULTS.service && !tr.textContent.toLowerCase().includes(F.service.toLowerCase())) ok = false;
       if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
       if (F.urgency !== DEFAULTS.urgency && d.urgency && d.urgency !== F.urgency) ok = false;
-      if (F.status !== DEFAULTS.status && !(d.status || tr.textContent).toLowerCase().includes(F.status.toLowerCase())) ok = false;
+      if (F.status !== DEFAULTS.status) {
+        const status = (d.status || tr.textContent).toLowerCase();
+        const requestedStatus = F.status.toLowerCase();
+        const matchesSubmitted = requestedStatus === "submitted" && status.includes("awaiting");
+        if (!status.includes(requestedStatus) && !matchesSubmitted) ok = false;
+      }
       if (F.from && d.date < F.from) ok = false;
       if (F.to && d.date > F.to) ok = false;
       if (F.min !== "" && +d.price < +F.min) ok = false;
       if (F.max !== "" && +d.price > +F.max) ok = false;
-      tr.classList.toggle("hidden", !ok);
-      if (ok) shown++;
+      if (ok) matches.push(tr);
     });
+    const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 8 });
+    const pageCount = Math.max(1, Math.ceil(matches.length / pagination.size));
+    pagination.page = Math.min(pagination.page, pageCount);
+    const start = (pagination.page - 1) * pagination.size;
+    const end = Math.min(start + pagination.size, matches.length);
+    rows.forEach((row) => row.classList.toggle("hidden", true));
+    matches.slice(start, end).forEach((row) => row.classList.remove("hidden"));
     const empty = $("tr[data-empty]", panel);
-    if (empty) empty.classList.toggle("hidden", shown !== 0);
+    if (empty) empty.classList.toggle("hidden", matches.length !== 0);
     const label = $(".ob-showing", panel);
     if (label) {
       const active = q || JSON.stringify(F) !== JSON.stringify(DEFAULTS);
-      label.textContent = active ? `Showing ${shown} of ${rows.length}` : label.dataset.default;
+      label.textContent = matches.length
+        ? `Showing ${start + 1}-${end} of ${matches.length}`
+        : `Showing 0 of ${rows.length}`;
+      if (!active && matches.length === rows.length && rows.length === 0) {
+        label.textContent = label.dataset.default || "Showing 0";
+      }
+    }
+    const footer = $(".ob-showing", panel)?.parentElement;
+    if (footer) {
+      const buttons = $$("button", footer);
+      const previous = buttons[0];
+      const next = buttons[1];
+      const pageLabel = footer.querySelector("span:not(.ob-showing)");
+      if (previous) {
+        previous.disabled = pagination.page <= 1;
+        previous.classList.toggle("opacity-50", previous.disabled);
+      }
+      if (next) {
+        next.disabled = pagination.page >= pageCount;
+        next.classList.toggle("opacity-50", next.disabled);
+      }
+      if (pageLabel) pageLabel.textContent = `${pagination.page}/${pageCount}`;
     }
   }
 
@@ -84,6 +117,7 @@
 
   function resetFilters() {
     F = { ...DEFAULTS };
+    if (pageState[currentTab]) pageState[currentTab].page = 1;
     searchInput.value = "";
     $$("[data-dd]").forEach((dd) => {
       const label = $("[data-dd-label]", dd);
@@ -191,8 +225,9 @@
 
   /* ---------- Accepted appointment calendar ---------- */
   const appointmentCalendarGrid = $("#appointment-calendar-grid");
-  let appointmentCalendarMonth = new Date(2026, 8, 1);
-  let selectedAppointmentDate = new Date(2026, 8, 29);
+  let appointmentCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let selectedAppointmentDate = new Date();
+  let selectedAppointmentTime = "";
   const appointmentDateKey = (date) => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
   const renderAppointmentCalendar = () => {
     if (!appointmentCalendarGrid) return;
@@ -208,10 +243,10 @@
     }).join("");
     const dateTime = $("#appointment-date-time");
     const selectedLabel = $("#appointment-selected-label");
-    if (dateTime) dateTime.textContent = `${selectedAppointmentDate.getDate()} ${selectedAppointmentDate.toLocaleDateString("en-US", { month: "short" })} ${selectedAppointmentDate.getFullYear()}, 04:30 PM`;
+    if (dateTime) dateTime.textContent = `${selectedAppointmentDate.getDate()} ${selectedAppointmentDate.toLocaleDateString("en-US", { month: "short" })} ${selectedAppointmentDate.getFullYear()}, ${selectedAppointmentTime || "Time not set"}`;
     if (selectedLabel) {
-      const isReferenceDate = appointmentDateKey(selectedAppointmentDate) === "2026-09-29";
-      selectedLabel.textContent = `${isReferenceDate ? "Today" : selectedAppointmentDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · 5:00 PM`;
+      const isReferenceDate = appointmentDateKey(selectedAppointmentDate) === appointmentDateKey(new Date());
+      selectedLabel.textContent = `${isReferenceDate ? "Today" : selectedAppointmentDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · ${selectedAppointmentTime || "5:00 PM"}`;
     }
     const summaryTime = $("#appointment-summary-time");
     if (summaryTime) summaryTime.textContent = selectedLabel?.textContent.replace(" · ", ", ") || "Today, 5:00 PM";
@@ -219,6 +254,20 @@
   $("[data-calendar-prev]")?.addEventListener("click", () => {
     appointmentCalendarMonth = new Date(appointmentCalendarMonth.getFullYear(), appointmentCalendarMonth.getMonth() - 1, 1);
     renderAppointmentCalendar();
+
+    function configureAppointmentCalendar(record) {
+      if (record.date) {
+        const [year, month, day] = record.date.split("-").map(Number);
+        selectedAppointmentDate = new Date(year, month - 1, day);
+        appointmentCalendarMonth = new Date(year, month - 1, 1);
+      }
+      selectedAppointmentTime = record.time || "";
+      renderAppointmentCalendar();
+      const dateTime = $("#appointment-date-time");
+      const summary = $("#appointment-summary-time");
+      if (dateTime) dateTime.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
+      if (summary) summary.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
+    }
   });
   $("[data-calendar-next]")?.addEventListener("click", () => {
     appointmentCalendarMonth = new Date(appointmentCalendarMonth.getFullYear(), appointmentCalendarMonth.getMonth() + 1, 1);
@@ -279,16 +328,55 @@
 
   /* ---------- Open / close wiring ---------- */
   document.addEventListener("click", (e) => {
+    const action = e.target.closest("[data-action]");
+    if (action) {
+      e.preventDefault();
+      if (action.dataset.action === "save-request-draft") {
+        saveCurrentDraft().catch((error) => showNotice(error.message, true));
+        return;
+      }
+      if (action.dataset.action === "confirm-withdraw-bid") {
+        withdrawCurrentBid().catch((error) => showNotice(error.message, true));
+        return;
+      }
+      if (action.dataset.action === "share-request") {
+        shareCurrentRequest(action.dataset.recordId).catch((error) => showNotice(error.message, true));
+        return;
+      }
+    }
+    if (e.target.closest("#save-bid-draft")) {
+      e.preventDefault();
+      saveCurrentDraft().catch((error) => showNotice(error.message, true));
+      return;
+    }
+    if (e.target.closest("#submit-bid-action")) {
+      e.preventDefault();
+      submitCurrentBid().catch((error) => showNotice(error.message, true));
+      return;
+    }
     const opener = e.target.closest("[data-open]");
     if (opener && !opener.disabled) {
       const target = opener.dataset.open;
-      if (target === "appointment-details") renderAppointmentCalendar();
+      const recordKey = opener.dataset.recordKey || opener.dataset.recordId;
+      if (recordKey && recordsById.has(String(recordKey))) {
+        currentRecord = recordsById.get(String(recordKey));
+      }
+      if (target === "request-details" && currentRecord) populateRequestDetails(currentRecord);
+      if (target === "submit-bid" && currentRecord) populateBidForm(currentRecord);
+      if (target === "my-bid-awaiting-details" && currentRecord) populateBidDetails("my-bid-awaiting-details", currentRecord);
+      if (target === "my-bid-accepted-details" && currentRecord) populateBidDetails("my-bid-accepted-details", currentRecord);
+      if (target === "completed-request-details" && currentRecord) populateBidDetails("completed-request-details", currentRecord);
+      if (target === "completion-record" && currentRecord) populateBidDetails("completion-record", currentRecord);
+      if (target === "withdraw-bid-confirmation" && currentRecord) {
+        const confirmButton = $("#withdraw-bid-confirm");
+        if (confirmButton) confirmButton.dataset.bidId = currentRecord.bid_id || "";
+      }
+      if (target === "appointment-details" && currentRecord) configureAppointmentCalendar(currentRecord);
       if (target === "prescription-preview") {
         const returnTo = opener.dataset.return || opener.closest(".ob-modal")?.id || "request-details";
         const preview = document.getElementById(target);
         $$('[data-close][data-return]', preview).forEach((button) => (button.dataset.return = returnTo));
       }
-      if (target === "bid-saved" && opener.dataset.bid) $("#bs-bid").textContent = opener.dataset.bid;
       if (target === "bid-details") configureBidDetails(opener.dataset.status, opener.dataset.bid);
       if (target === "edit-bid") resetEditBid();
       closeAll();
@@ -354,6 +442,898 @@
     });
   });
   document.addEventListener("click", () => closeCustomDropdowns());
+
+  /* =====================  HOSPITAL OFFERS DATA  ===================== */
+  const app = $("#hospital-offers-app");
+  const apiUrl = app?.dataset.apiUrl;
+  const csrfToken = app?.dataset.csrfToken || "";
+  let currentRecord = null;
+  let offersData = null;
+  const recordsById = new Map();
+  const draftsByAppointment = new Map();
+  let noticeTimer;
+
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+  const currency = (amount) => amount === null || amount === undefined || amount === ""
+    ? "—"
+    : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(amount));
+  const formatDate = (value) => {
+    if (!value) return "Date not set";
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime()) ? "Date not set" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  };
+  const keyFor = (record) => record.bid_id ? `${record.id}:${record.bid_id}` : String(record.id);
+
+  function showNotice(message, isError = false) {
+    let notice = $("#offers-notice");
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "offers-notice";
+      notice.className = "fixed bottom-5 right-5 z-[70] max-w-sm rounded-lg px-4 py-3 text-sm text-white shadow-lg";
+      document.body.appendChild(notice);
+    }
+    notice.classList.toggle("bg-red-600", isError);
+    notice.classList.toggle("bg-slate-900", !isError);
+    notice.textContent = message;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => notice.classList.add("hidden"), 4000);
+    notice.classList.remove("hidden");
+  }
+
+  async function requestJson(url, options = {}) {
+    const response = await fetch(url, {
+      credentials: "same-origin",
+      ...options,
+      headers: { "X-CSRFToken": csrfToken, ...(options.headers || {}) },
+    });
+    let body;
+    try {
+      body = await response.json();
+    } catch (error) {
+      throw new Error("The server returned an invalid response.");
+    }
+    if (!response.ok || body.success === false) {
+      throw new Error(body.message || body.detail || "The request could not be completed.");
+    }
+    return body;
+  }
+
+  const postJson = (url, body) => requestJson(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const postForm = (url, body) => requestJson(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
+    body: new URLSearchParams(body),
+  });
+
+  function customerCell(record) {
+    const ageGender = [record.age ? `${record.age} yrs` : "", record.gender].filter(Boolean).join(" · ");
+    return `<td class="py-3 px-4"><div class="flex items-center justify-center gap-3">
+      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">${escapeHtml(record.initials || "C")}</span>
+      <div><p class="font-semibold text-shazam-blue text-xs">${escapeHtml(record.request_id)}</p><p class="font-semibold text-dark-black text-sm">${escapeHtml(record.customer)}</p><p class="text-xs font-medium text-grayish-blue-slate">${escapeHtml(ageGender || "Customer")}</p></div>
+    </div></td>`;
+  }
+
+  function statusPill(status) {
+    const color = {
+      New: "bg-[#EFF6FF] border border-[#DBEAFE99] text-shazam-blue",
+      Awaiting: "bg-[#FAF5FF] border border-[#E9D5FFCC] text-[#7E22CE]",
+      Accepted: "bg-[#F6FFF5] border border-[#D5FFDDCC] text-[#22CE50]",
+      Rejected: "bg-report-fff5f6 border border-[#FFD5DBCC] text-[#CE222B]",
+      Withdrawn: "bg-gray-100 border border-gray-200 text-gray-600",
+      Completed: "bg-[#F6FFF5] border border-[#D5FFDDCC] text-[#22CE50]",
+    };
+    return `<span class="rounded-full px-2.5 py-0.5 text-xs ${color[status] || color.New}">${escapeHtml(status)}</span>`;
+  }
+
+  function dateTimeCell(record) {
+    return `${escapeHtml(formatDate(record.date))}<br>${escapeHtml(record.time || "Time not set")}`;
+  }
+
+  function newRequestRow(record) {
+    const key = keyFor(record);
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
+      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
+      <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td><td class="py-3 px-4 text-center text-popup-label text-sm">Open</td>
+      <td class="py-3 px-4 text-center">${statusPill("New")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
+      <button type="button" data-open="request-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
+      <button type="button" data-action="share-request" data-record-id="${escapeHtml(record.id)}" title="Share" class="text-golden-yellow cursor-pointer"><span class="material-symbols-outlined">share_windows</span></button></div></td></tr>`;
+  }
+
+  function myBidRow(record) {
+    const key = keyFor(record);
+    const status = {
+      pending: "Awaiting", accepted: "Accepted", rejected: "Rejected",
+      cancelled: "Withdrawn", completed: "Completed",
+    }[(record.bid_status || "").toLowerCase()] || "Awaiting";
+    const details = status === "Accepted" ? "my-bid-accepted-details"
+      : status === "Awaiting" ? "my-bid-awaiting-details" : "my-bid-rejected";
+    const withdraw = status === "Awaiting"
+      ? `<button type="button" data-open="withdraw-bid-confirmation" data-record-key="${escapeHtml(key)}" title="Withdraw" class="text-[#FF383C] cursor-pointer"><span class="material-symbols-outlined">block</span></button>`
+      : "";
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-price="${escapeHtml(record.bid_amount || 0)}" data-date="${escapeHtml(record.date)}" data-status="${escapeHtml(status)}" class="hover:bg-gray-50">
+      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
+      <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td>
+      <td class="py-3 px-4 text-center text-popup-label text-sm">${escapeHtml(record.available_date ? formatDate(record.available_date) : "—")}</td>
+      <td class="py-3 px-4 text-center">${statusPill(status)}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
+      <button type="button" data-open="${details}" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>${withdraw}</div></td></tr>`;
+  }
+
+  function acceptedRow(record) {
+    const key = keyFor(record);
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-price="${escapeHtml(record.bid_amount || 0)}" data-date="${escapeHtml(record.date)}" data-status="Accepted" class="hover:bg-gray-50">
+      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
+      <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td><td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td>
+      <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
+      <button type="button" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
+      <button type="button" data-open="appointment-details" data-record-key="${escapeHtml(key)}" title="Appointment details" class="text-kyc-green cursor-pointer"><span class="material-symbols-outlined">calendar_today</span></button></div></td></tr>`;
+  }
+
+  function completedRow(record) {
+    const key = keyFor(record);
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-price="${escapeHtml(record.final_amount || record.bid_amount || 0)}" data-date="${escapeHtml(record.date)}" data-status="Completed" class="hover:bg-gray-50">
+      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-3 px-4 text-center">${currency(record.bid_amount)}</td><td class="py-3 px-4 text-center">${currency(record.final_amount)}</td>
+      <td class="py-3 px-4 text-popup-label text-center text-sm">${escapeHtml(record.completed_at ? formatDate(record.completed_at.slice(0, 10)) : "—")}</td>
+      <td class="py-3 px-4 text-center">${statusPill("Completed")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
+      <button type="button" data-open="completed-request-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
+      <button type="button" data-open="completion-record" data-record-key="${escapeHtml(key)}" title="Completion record" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">description</span></button></div></td></tr>`;
+  }
+
+  function renderRows(tab, records, buildRow) {
+    const tbody = $(`#tab-${tab} tbody`);
+    const empty = $("tr[data-empty]", tbody);
+    $$("tr[data-row]", tbody).forEach((row) => row.remove());
+    records.forEach((record) => {
+      const wrapper = document.createElement("tbody");
+      wrapper.innerHTML = buildRow(record).trim();
+      recordsById.set(keyFor(record), record);
+      tbody.insertBefore(wrapper.firstElementChild, empty || null);
+    });
+    if (empty) empty.classList.toggle("hidden", records.length > 0);
+    pageState[tab] = { page: 1, size: pageState[tab]?.size || 8 };
+  }
+
+  function setText(element, value) {
+    if (element) element.textContent = value || "—";
+  }
+
+  function populateRequestDetails(record) {
+    const modal = $("#request-details");
+    setText(modal.querySelector("header p.text-lg"), record.request_id);
+    setText(modal.querySelector("p.text-xl.font-semibold"), record.customer);
+    const avatar = modal.querySelector(".flex.items-center.gap-2\\.5 > span");
+    setText(avatar, record.initials);
+    const personLine = modal.querySelector("p.text-sm.text-grayish-blue-slate");
+    setText(personLine, [record.age ? `${record.age} yrs` : "", record.gender, record.phone].filter(Boolean).join(" · "));
+    const values = $$(".grid.grid-cols-2 > div > p:last-child", modal);
+    [
+      record.service, record.category,
+      record.date_to ? `${formatDate(record.date)} – ${formatDate(record.date_to)}` : formatDate(record.date),
+      `${formatDate(record.date)} · ${record.time || "Time not set"}`,
+      record.room, record.mode, record.address, currency(record.budget),
+    ].forEach((value, index) => setText(values[index], value));
+    const requirement = modal.querySelector(".rounded-2xl.border.border-gray-100.bg-gray-50 p.text-xs");
+    setText(requirement, record.requirement || "No additional requirements were provided.");
+    const bidButton = modal.querySelector('[data-source-request="true"]');
+    if (bidButton) bidButton.dataset.recordKey = keyFor(record);
+  }
+
+  function populateBidForm(record) {
+    currentRecord = record;
+    $("#bid-appointment-id").value = record.id;
+    const summary = $("#submit-bid .mb-4");
+    const lines = summary?.querySelectorAll("p");
+    setText(lines?.[0], record.request_id);
+    setText(lines?.[1], `${record.service} · ${formatDate(record.date)} · ${record.time || "Time not set"}`);
+    setText(lines?.[2], `Customer budget ${currency(record.budget)}`);
+    const price = $("#bid-price");
+    if (price) {
+      price.readOnly = true;
+      price.value = "";
+      price.placeholder = "Calculated from active rate cards";
+    }
+    $("#bid-date").value = draftsByAppointment.get(String(record.id))?.available_date || record.date || "";
+    $("#bid-message").value = draftsByAppointment.get(String(record.id))?.remarks || "";
+    const draft = draftsByAppointment.get(String(record.id));
+    if (draft) {
+      $$("[data-custom-dropdown]").forEach((dropdown, index) => {
+        let value = draft.department;
+        if (index === 0 && draft.available_time) {
+          const [hourPart, minutePart] = draft.available_time.split(":").map(Number);
+          const hour = hourPart % 12 || 12;
+          value = `${hour}:${String(minutePart).padStart(2, "0")} ${hourPart >= 12 ? "PM" : "AM"}`;
+        }
+        const option = Array.from(dropdown.querySelectorAll("[data-value]")).find((item) => item.dataset.value === value);
+        if (option) option.click();
+      });
+    }
+  }
+
+  function populateBidDetails(modalId, record) {
+    const modal = $(`#${modalId}`);
+    const requestId = $$("p", modal).find((element) => /^REQ-H/.test(element.textContent.trim()));
+    setText(requestId, record.request_id);
+    setText(modal.querySelector(".bg-gray-50 p.text-sm.font-semibold"), record.customer);
+    $$("p", modal).filter((element) =>
+      ["Wound Dressing", "General Physician Consultation"].includes(element.textContent.trim())
+    )
+      .forEach((element) => setText(element, record.service));
+    setText(modal.querySelector("p.text-sm.font-bold"), currency(record.bid_amount));
+    const schedule = $$("p", modal).find((element) => element.textContent.includes("29 Sep"));
+    setText(schedule, `${formatDate(record.date)}, ${record.time || "Time not set"}`);
+  }
+
+  const labelKeyByText = [
+    ["visit hospital", "visitHospital"], ["home visit", "homeVisit"],
+    ["patient matches specialty", "patientMatchesSpecialty"], ["regular service", "regularService"],
+    ["quick service", "quickService"], ["consultation mode supported", "consultationModeSupported"],
+    ["within service radius", "withinServiceRadius"], ["matches requested slot", "matchesRequestedSlot"],
+    ["only verified patients", "onlyVerifiedPatients"], ["budget in acceptable range", "budgetAcceptable"],
+    ["exclude blacklisted users", "excludeBlacklistedUsers"], ["only bid when all selected rules match", "allRulesMustMatch"],
+    ["bid submitted", "notifySubmitted"], ["bid accepted", "notifyAccepted"],
+    ["request skipped", "notifySkipped"], ["auto bid paused", "notifyPaused"],
+  ];
+
+  function setAutoSetting(label, enabled) {
+    label.setAttribute("aria-checked", String(Boolean(enabled)));
+    const mark = label.querySelector("span");
+    if (!mark) return;
+    mark.classList.toggle("border-shazam-blue", Boolean(enabled));
+    mark.classList.toggle("bg-shazam-blue", Boolean(enabled));
+    mark.classList.toggle("border-gray-300", !enabled);
+    mark.classList.toggle("bg-white", !enabled);
+  }
+
+  function initializeAutoSettings(settings) {
+    const panel = $("#tab-auto-bid");
+    $$("label", panel).forEach((label) => {
+      const text = label.textContent.replace(/\s+/g, " ").trim().toLowerCase();
+      const match = labelKeyByText.find(([prefix]) => text.startsWith(prefix));
+      if (!label.dataset.autobidSetting && match) label.dataset.autobidSetting = match[1];
+      if (!label.dataset.autobidSetting) return;
+      label.setAttribute("role", "checkbox");
+      label.tabIndex = 0;
+      setAutoSetting(label, settings[label.dataset.autobidSetting] ?? label.getAttribute("aria-checked") !== "false");
+    });
+    $$("[data-autobid-setting]", panel).forEach((input) => {
+      const value = settings[input.dataset.autobidSetting];
+      if (value !== undefined && input.tagName === "SELECT") {
+        const option = Array.from(input.options).find((item) =>
+          item.textContent.trim() === String(value)
+          || (input.dataset.autobidSetting === "radiusKm" && item.textContent.includes(String(value)))
+        );
+        if (option) input.value = option.value;
+      }
+    });
+    $$("[data-available-day]", panel).forEach((button) => {
+      const selected = settings.availableDays
+        ? settings.availableDays.includes(button.dataset.availableDay)
+        : !button.classList.contains("border");
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("bg-shazam-blue", selected);
+      button.classList.toggle("text-white", selected);
+      button.classList.toggle("border", !selected);
+      button.classList.toggle("border-gray-300", !selected);
+      button.classList.toggle("bg-white", !selected);
+      button.classList.toggle("text-gray-400", !selected);
+    });
+    if (settings.maxDailyBids !== undefined) setText($("#bid-limit-val"), settings.maxDailyBids);
+  }
+
+  function collectAutoSettings() {
+    const settings = {};
+    $$("[data-autobid-setting]", $("#tab-auto-bid")).forEach((element) => {
+      if (element.tagName === "SELECT") settings[element.dataset.autobidSetting] = element.value;
+      else if (element.getAttribute("role") === "checkbox") {
+        settings[element.dataset.autobidSetting] = element.getAttribute("aria-checked") === "true";
+      }
+    });
+    const radius = String(settings.radiusKm || "").match(/\d+/);
+    if (radius) settings.radiusKm = Number(radius[0]);
+    settings.availableDays = $$("[data-available-day]", $("#tab-auto-bid"))
+      .filter((button) => button.getAttribute("aria-pressed") === "true")
+      .map((button) => button.dataset.availableDay);
+    settings.maxDailyBids = Number($("#bid-limit-val")?.textContent || 10);
+    return settings;
+  }
+
+  function updateAutoStatus(enabled) {
+    const status = $("#auto-bid-toggle")?.closest(".flex.items-center.gap-2")?.querySelector("span.rounded-full");
+    if (status) {
+      status.textContent = enabled ? "Auto Bid is active" : "Auto Bid is paused";
+      status.classList.toggle("border-gray-300", !enabled);
+      status.classList.toggle("text-gray-600", !enabled);
+    }
+  }
+
+  function bindAutoSettings() {
+    const panel = $("#tab-auto-bid");
+    $$("label", panel).forEach((label) => {
+      if (!label.dataset.autobidSetting) return;
+      label.addEventListener("click", (event) => {
+        event.preventDefault();
+        setAutoSetting(label, label.getAttribute("aria-checked") !== "true");
+      });
+      label.addEventListener("keydown", (event) => {
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          setAutoSetting(label, label.getAttribute("aria-checked") !== "true");
+        }
+      });
+    });
+    $$("[data-available-day]", panel).forEach((button) => button.addEventListener("click", () => {
+      const selected = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("bg-shazam-blue", selected);
+      button.classList.toggle("text-white", selected);
+      button.classList.toggle("border", !selected);
+      button.classList.toggle("border-gray-300", !selected);
+      button.classList.toggle("bg-white", !selected);
+      button.classList.toggle("text-gray-400", !selected);
+    }));
+    $("#bid-limit-dec")?.addEventListener("click", () => setText($("#bid-limit-val"), Math.max(1, Number($("#bid-limit-val").textContent || 10) - 1)));
+    $("#bid-limit-inc")?.addEventListener("click", () => setText($("#bid-limit-val"), Math.min(50, Number($("#bid-limit-val").textContent || 10) + 1)));
+    $("#save-autobid-settings")?.addEventListener("click", async () => {
+      try {
+        await postJson(apiUrl, { action: "save_settings", settings: collectAutoSettings() });
+        showNotice("Auto Bid rules saved.");
+      } catch (error) {
+        showNotice(error.message, true);
+      }
+    });
+    const toggle = $("#auto-bid-toggle");
+    if (toggle) {
+      fetch(app.dataset.autobidUrl, { credentials: "same-origin" })
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.detail || "Auto Bid is unavailable.");
+          toggle.checked = Boolean(body.autobid_enabled);
+          updateAutoStatus(toggle.checked);
+        })
+        .catch((error) => {
+          toggle.checked = false;
+          updateAutoStatus(false);
+          showNotice(error.message, true);
+        });
+      toggle.addEventListener("change", async () => {
+        const requested = toggle.checked;
+        toggle.disabled = true;
+        try {
+          const result = await postJson(app.dataset.autobidUrl, { enable: requested });
+          toggle.checked = Boolean(result.autobid_enabled);
+          updateAutoStatus(toggle.checked);
+          showNotice(result.message || "Auto Bid setting updated.");
+        } catch (error) {
+          toggle.checked = !requested;
+          updateAutoStatus(toggle.checked);
+          showNotice(error.message, true);
+        } finally {
+          toggle.disabled = false;
+        }
+      });
+    }
+  }
+
+  async function saveCurrentDraft() {
+    if (!currentRecord) throw new Error("Choose a request before saving a draft.");
+    if (currentRecord.is_demo) {
+      const draft = {
+        appointment_id: currentRecord.id,
+        bid_amount: $("#bid-price").value || "",
+        available_date: $("#bid-date").value || "",
+        available_time: $('input[name="available_time"]')?.value || "",
+        department: $('input[name="department"]')?.value || "",
+        remarks: $("#bid-message").value || "",
+      };
+      draftsByAppointment.set(String(currentRecord.id), draft);
+      offersData.drafts = [
+        ...offersData.drafts.filter((item) => item.appointment_id !== currentRecord.id),
+        draft,
+      ];
+      closeAll();
+      showNotice("Demo draft saved on this page; no live data was changed.");
+      renderSampleData();
+      return;
+    }
+    await postJson(apiUrl, {
+      action: "save_draft",
+      appointment_id: currentRecord.id,
+      bid_amount: $("#bid-price").value || "",
+      available_date: $("#bid-date").value || "",
+      available_time: $('input[name="available_time"]')?.value || "",
+      department: $('input[name="department"]')?.value || "",
+      remarks: $("#bid-message").value || "",
+    });
+    closeAll();
+    showNotice("Bid draft saved.");
+    await refreshOffers();
+  }
+
+  async function submitCurrentBid() {
+    if (!currentRecord) throw new Error("Choose a request before submitting a bid.");
+    if (currentRecord.is_demo) {
+      const amount = Number(currentRecord.budget) || 1000;
+      const demoBid = {
+        ...currentRecord,
+        bid_id: -Date.now(),
+        bid_amount: amount.toFixed(2),
+        bid_status: "pending",
+        bid_created_at: new Date().toISOString(),
+        available_date: $("#bid-date").value || currentRecord.date,
+        available_time: $('input[name="available_time"]')?.value || "",
+        department: $('input[name="department"]')?.value || "",
+        remarks: $("#bid-message").value || "Sample bid for testing.",
+      };
+      offersData.new_requests = offersData.new_requests.filter((item) => item.id !== currentRecord.id);
+      offersData.my_bids.unshift(demoBid);
+      closeAll();
+      showNotice("Demo bid submitted on this page; no real offer was sent.");
+      renderSampleData();
+      return;
+    }
+    const button = $("#submit-bid-action");
+    button.disabled = true;
+    try {
+      const result = await postForm(app.dataset.placeBidUrl, { appointment_id: currentRecord.id });
+      if (!result.success || !result.bid?.bid_id) throw new Error(result.message || "The bid could not be submitted.");
+      let metadataError = "";
+      try {
+        await postJson(apiUrl, {
+          action: "save_bid_metadata",
+          bid_id: result.bid.bid_id,
+          available_date: $("#bid-date").value || "",
+          available_time: $('input[name="available_time"]')?.value || "",
+          department: $('input[name="department"]')?.value || "",
+        });
+      } catch (error) {
+        metadataError = error.message;
+      }
+      closeAll();
+      showNotice(`${result.message} Bid ID: ${result.bid.bid_id}.`);
+      await refreshOffers();
+      if (metadataError) {
+        showNotice(`Bid submitted, but appointment details were not saved: ${metadataError}`, true);
+      }
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function withdrawCurrentBid() {
+    if (!currentRecord?.bid_id) throw new Error("Choose a pending bid to withdraw.");
+    if (currentRecord.is_demo) {
+      const bid = offersData.my_bids.find((item) => item.bid_id === currentRecord.bid_id);
+      if (!bid || bid.bid_status !== "pending") {
+        throw new Error("Only a pending demo bid can be withdrawn.");
+      }
+      bid.bid_status = "cancelled";
+      closeAll();
+      showNotice("Demo bid withdrawn on this page; no live data was changed.");
+      renderSampleData();
+      return;
+    }
+    const result = await postForm(app.dataset.cancelBidUrl, { bid_id: currentRecord.bid_id });
+    closeAll();
+    showNotice(result.message || "Bid withdrawn.");
+    await refreshOffers();
+  }
+
+  async function shareCurrentRequest(id) {
+    const record = Array.from(recordsById.values()).find((item) => item.id === Number(id));
+    if (!record) throw new Error("The request is no longer available.");
+    const shareData = {
+      title: record.request_id,
+      text: `${record.is_demo ? "[Demo] " : ""}${record.service} request from ${record.customer}`,
+      url: window.location.href,
+    };
+    if (navigator.share) await navigator.share(shareData);
+    else {
+      const shareText = `${shareData.text} - ${shareData.url}`;
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareText);
+      } else {
+        const input = document.createElement("textarea");
+        input.value = shareText;
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        const copied = document.execCommand("copy");
+        input.remove();
+        if (!copied) throw new Error("Sharing is not supported in this browser.");
+      }
+      showNotice("Request link copied.");
+    }
+  }
+
+  function updateStats(data) {
+    $$("[data-stat]").forEach((element) => {
+      const key = element.dataset.stat.replace(/-/g, "_");
+      const value = data.stats[key];
+      if (value !== undefined) element.textContent = key === "win_rate" ? `${value}%` : value;
+    });
+    $$("[data-tab-count]").forEach((element) => {
+      const key = element.dataset.tabCount.replace(/-/g, "_");
+      element.textContent = data.stats[key] ?? 0;
+    });
+    setText($("[data-hospital-name]"), data.hospital_name);
+    const today = new Date(`${data.today}T00:00:00`);
+    setText($("[data-page-date]"), today.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }));
+    const warning = $("[data-expiry-warning]")?.closest(".mx-4");
+    if (warning) warning.classList.toggle("hidden", data.stats.new_requests === 0);
+    setText($("[data-expiry-message]"), `${data.stats.new_requests} request${data.stats.new_requests === 1 ? "" : "s"} waiting for your response.`);
+  }
+
+  function bindPagination() {
+    ["new-requests", "my-bids", "accepted", "completed"].forEach((tab) => {
+      const panel = $(`#tab-${tab}`);
+      const footer = $(".ob-showing", panel)?.parentElement;
+      if (!footer) return;
+      const select = $("select", footer);
+      const buttons = $$("button", footer);
+      select?.addEventListener("change", () => {
+        pageState[tab] = pageState[tab] || { page: 1, size: 8 };
+        pageState[tab].size = Number(select.value) || 8;
+        pageState[tab].page = 1;
+        const previous = currentTab;
+        currentTab = tab;
+        applyFilters();
+        currentTab = previous;
+      });
+      buttons[0]?.addEventListener("click", () => changePage(tab, -1));
+      buttons[1]?.addEventListener("click", () => changePage(tab, 1));
+    });
+  }
+
+  function populateFilterOptions(records) {
+    const addOptions = (filterName, values) => {
+      const selected = $(`[data-filter="${filterName}"]`)?.closest("[data-dd]")?.querySelector("[data-dd-menu]");
+      if (!selected) return;
+      $$(".ob-opt:not(:first-child)", selected).forEach((option) => option.remove());
+      [...new Set(values.filter(Boolean))].sort().forEach((value) => {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "ob-opt block w-full rounded-md px-3 py-2 text-left text-sm text-slate-800 hover:bg-sky-50";
+        option.dataset.filter = filterName;
+        option.dataset.v = value;
+        option.textContent = value;
+        option.addEventListener("click", () => {
+          F[filterName] = value;
+          $("[data-dd-label]", option.closest("[data-dd]")).textContent = value;
+          closeMenus();
+          applyFilters();
+        });
+        selected.appendChild(option);
+      });
+    };
+    addOptions("service", records.map((record) => record.service));
+    addOptions("mode", records.map((record) => record.mode));
+  }
+
+  function changePage(tab, amount) {
+    pageState[tab] = pageState[tab] || { page: 1, size: 8 };
+    pageState[tab].page = Math.max(1, pageState[tab].page + amount);
+    const previous = currentTab;
+    currentTab = tab;
+    applyFilters();
+    currentTab = previous;
+  }
+
+  function sampleData() {
+    const dateAfter = (days) => {
+      const date = new Date();
+      date.setDate(date.getDate() + days);
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+    };
+    const makeRecord = (record) => ({
+      is_demo: true,
+      priority: "Standard",
+      date_to: "",
+      date: dateAfter(1),
+      time: "10:30 AM",
+      age: null,
+      gender: "",
+      phone: "xxxx-xx-4021",
+      address: "Sample address, Pune, Maharashtra",
+      room: "General Ward",
+      category: "Outpatient Care",
+      requirement: "Sample preview record for demonstrating the Offers & Bids page.",
+      ...record,
+    });
+    const newRequests = [
+      makeRecord({
+        id: -901,
+        request_id: "REQ-H3901",
+        customer: "Ananya Deshmukh",
+        initials: "AD",
+        age: 32,
+        gender: "F",
+        phone: "xxxx-xx-1842",
+        service: "Wound Dressing",
+        category: "OPD / Daycare",
+        mode: "Hospital Visit",
+        budget: "1800.00",
+        time: "09:45 AM",
+        room: "Day-care Unit",
+        address: "Kothrud, Pune, Maharashtra",
+        requirement: "Regular dressing for a post-operative wound; patient prefers a morning slot.",
+      }),
+      makeRecord({
+        id: -902,
+        request_id: "REQ-H3902",
+        customer: "Siddharth Kulkarni",
+        initials: "SK",
+        age: 46,
+        gender: "M",
+        phone: "xxxx-xx-7615",
+        service: "Orthopaedic Consultation",
+        category: "Orthopaedics",
+        mode: "Hospital Visit",
+        priority: "Urgent",
+        budget: "3200.00",
+        time: "01:15 PM",
+        room: "Orthopaedic OPD",
+        address: "Baner, Pune, Maharashtra",
+        requirement: "Consultation for a recent knee injury. Imaging is available for review.",
+      }),
+    ];
+    const myBids = [
+      makeRecord({
+        id: -903,
+        bid_id: -1903,
+        request_id: "REQ-H3887",
+        customer: "Meera Patil",
+        initials: "MP",
+        age: 58,
+        gender: "F",
+        phone: "xxxx-xx-9304",
+        service: "Day-care Infusion",
+        category: "Day-care",
+        mode: "Hospital Visit",
+        budget: "6500.00",
+        bid_amount: "6200.00",
+        bid_status: "pending",
+        available_date: dateAfter(2),
+        available_time: "10:00",
+        department: "Day-care Unit",
+        remarks: "Consultation and infusion chair available.",
+        time: "10:00 AM",
+      }),
+      makeRecord({
+        id: -904,
+        bid_id: -1904,
+        request_id: "REQ-H3879",
+        customer: "Rahul Jadhav",
+        initials: "RJ",
+        age: 41,
+        gender: "M",
+        phone: "xxxx-xx-1179",
+        service: "General Medicine Consultation",
+        category: "General Medicine",
+        mode: "Hospital Visit",
+        budget: "1200.00",
+        bid_amount: "1100.00",
+        bid_status: "rejected",
+        available_date: dateAfter(-1),
+        time: "04:30 PM",
+      }),
+    ];
+    const accepted = [
+      makeRecord({
+        id: -905,
+        bid_id: -1905,
+        request_id: "REQ-H3862",
+        customer: "Priya Nair",
+        initials: "PN",
+        age: 35,
+        gender: "F",
+        phone: "xxxx-xx-2861",
+        service: "Planned Admission",
+        category: "Inpatient Admission",
+        mode: "Hospital Visit",
+        budget: "18500.00",
+        bid_amount: "17800.00",
+        bid_status: "accepted",
+        available_date: dateAfter(3),
+        available_time: "11:30",
+        department: "Inpatient Department",
+        time: "11:30 AM",
+      }),
+    ];
+    const completed = [
+      makeRecord({
+        id: -906,
+        bid_id: -1906,
+        request_id: "REQ-H3814",
+        customer: "Vikram Shah",
+        initials: "VS",
+        age: 63,
+        gender: "M",
+        phone: "xxxx-xx-6043",
+        service: "Minor Procedure - Suturing",
+        category: "Minor Procedures",
+        mode: "Hospital Visit",
+        budget: "4200.00",
+        bid_amount: "3900.00",
+        final_amount: "3900.00",
+        bid_status: "completed",
+        date: dateAfter(-4),
+        completed_at: new Date().toISOString(),
+        time: "03:00 PM",
+      }),
+    ];
+    return {
+      demo: true,
+      hospital_name: "Maharashtra Multispeciality",
+      today: dateAfter(0),
+      new_requests: newRequests,
+      my_bids: myBids,
+      accepted,
+      completed,
+      drafts: [],
+      settings: {},
+      stats: {
+        new_requests: newRequests.length,
+        my_bids: myBids.length,
+        accepted: accepted.length,
+        completed: completed.length,
+        submitted_today: 1,
+        awaiting: 1,
+        unattended: newRequests.length,
+        answered: 2,
+        wins: 1,
+        lost: 1,
+        expired: 0,
+        withdrawn: 0,
+        win_rate: 50,
+      },
+    };
+  }
+
+  function renderSampleData() {
+    const data = offersData;
+    if (!data?.demo) return;
+    const bidStatuses = data.my_bids.map((bid) => bid.bid_status);
+    const wins = data.accepted.length
+      + data.completed.length
+      + bidStatuses.filter((status) => status === "accepted" || status === "completed").length;
+    const lost = bidStatuses.filter((status) => status === "rejected" || status === "cancelled").length;
+    const answered = wins + lost;
+    data.stats = {
+      ...data.stats,
+      new_requests: data.new_requests.length,
+      my_bids: data.my_bids.length,
+      accepted: data.accepted.length,
+      completed: data.completed.length,
+      unattended: data.new_requests.filter((item) => !draftsByAppointment.has(String(item.id))).length,
+      awaiting: bidStatuses.filter((status) => status === "pending").length,
+      answered,
+      wins,
+      lost,
+      withdrawn: bidStatuses.filter((status) => status === "cancelled").length,
+      win_rate: answered ? Math.round((wins * 100) / answered) : 0,
+    };
+    recordsById.clear();
+    renderRows("new-requests", data.new_requests, newRequestRow);
+    renderRows("my-bids", data.my_bids, myBidRow);
+    renderRows("accepted", data.accepted, acceptedRow);
+    renderRows("completed", data.completed, completedRow);
+    updateStats(data);
+    populateFilterOptions([
+      ...data.new_requests,
+      ...data.my_bids,
+      ...data.accepted,
+      ...data.completed,
+    ]);
+    setText($("[data-expiry-message]"), "Sample data · changes stay on this page only.");
+    applyFilters();
+  }
+
+  function useSampleData() {
+    offersData = sampleData();
+    draftsByAppointment.clear();
+    renderSampleData();
+  }
+
+  async function refreshOffers() {
+    if (!app || !apiUrl) return;
+    const data = await requestJson(apiUrl);
+    if (
+      !(data.new_requests || []).length
+      && !(data.my_bids || []).length
+      && !(data.accepted || []).length
+      && !(data.completed || []).length
+    ) {
+      useSampleData();
+      initializeAutoSettings(data.settings || {});
+      return;
+    }
+    offersData = data;
+    recordsById.clear();
+    draftsByAppointment.clear();
+    (data.drafts || []).forEach((draft) => draftsByAppointment.set(String(draft.appointment_id), draft));
+    renderRows("new-requests", data.new_requests || [], newRequestRow);
+    renderRows("my-bids", data.my_bids || [], myBidRow);
+    renderRows("accepted", data.accepted || [], acceptedRow);
+    renderRows("completed", data.completed || [], completedRow);
+    updateStats(data);
+    initializeAutoSettings(data.settings || {});
+    populateFilterOptions([
+      ...(data.new_requests || []),
+      ...(data.my_bids || []),
+      ...(data.accepted || []),
+      ...(data.completed || []),
+    ]);
+    applyFilters();
+  }
+
+  function clearInitialRows() {
+    ["new-requests", "my-bids", "accepted", "completed"].forEach((tab) => {
+      const tbody = $(`#tab-${tab} tbody`);
+      $$("tr[data-row]", tbody).forEach((row) => row.remove());
+      const empty = $("tr[data-empty]", tbody);
+      if (empty) empty.classList.remove("hidden");
+    });
+  }
+
+  $("#ob-export")?.addEventListener("click", () => {
+    const panel = $(`#tab-${currentTab}`);
+    if (!panel || currentTab === "auto-bid") {
+      showNotice("Choose a list tab before exporting.", true);
+      return;
+    }
+    const rows = $$("tbody tr[data-row]:not(.hidden)", panel);
+    const lines = [
+      ["Request ID", "Customer", "Service", "Visit type", "Date", "Status", "Amount"],
+      ...rows.map((row) => {
+        const cells = $$("td", row);
+        return [
+          cells[0]?.querySelector("p")?.textContent.trim() || "",
+          cells[0]?.querySelectorAll("p")[1]?.textContent.trim() || "",
+          cells[1]?.textContent.trim() || "",
+          cells[3]?.textContent.trim() || "",
+          cells[2]?.textContent.replace(/\s+/g, " ").trim() || "",
+          row.dataset.status || "",
+          cells[5]?.textContent.trim() || "",
+        ];
+      }),
+    ];
+    const csv = lines.map((line) => line.map((value) => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    link.download = `hospital-${currentTab}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  if (app) {
+    initializeAutoSettings({});
+    bindPagination();
+    bindAutoSettings();
+    clearInitialRows();
+    refreshOffers().catch((error) => {
+      useSampleData();
+      applyFilters();
+      showNotice(`${error.message} Showing demo data; changes stay on this page and are not sent to the server.`, true);
+    });
+  }
 
   showSubtab("bd-overview");
   showTab("new-requests");

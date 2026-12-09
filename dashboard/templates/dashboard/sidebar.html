@@ -50,12 +50,12 @@
 
   <!-- Scrollable area: menu + Refer & Earn card -->
   <nav class="h-[calc(100%-160px)] py-4 overflow-y-auto no-scrollbar pb-8">
-    <ul class="flex flex-col gap-1">
+    <ul class="flex flex-col gap-2">
       {% for menu in sidebar_menu %}
       <li>
         <a
           href="{{ menu.url }}"
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
+          class="flex items-center gap-3 px-6 py-4 w-full transition-colors
                         {% if request.path == menu.url or sidebar_active == menu.name|lower %}
                             bg-{{ secondary_bg }} text-{{ text }} font-semibold active-menu pr-5 border-r-4 border-{{ border }} 
                         {% else %}

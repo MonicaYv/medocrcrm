@@ -52,6 +52,7 @@
     var KEY = "aptSampleRows4";
     var TODAY = "2026-10-12";
     var NOW = "2026-10-12T16:30";
+    var MISSED_APPOINTMENT_PENALTY = 200;
 
     /* ---- Tailwind class tokens (full literals so the Tailwind scanner can see them; shazam-blue comes from your theme) ---- */
     var BTN =
@@ -1870,6 +1871,43 @@ document.addEventListener("click", function (e) {
         return "Paid via payment provider";
       return "Pending";
     }
+    function missedAppointmentsInLastThreeMonths(a) {
+      var now = new Date();
+      var cutoffMonth = now.getMonth() - 3;
+      var cutoffLastDay = new Date(
+        now.getFullYear(),
+        cutoffMonth + 1,
+        0,
+      ).getDate();
+      var cutoff = new Date(
+        now.getFullYear(),
+        cutoffMonth,
+        Math.min(now.getDate(), cutoffLastDay),
+      );
+      cutoff.setHours(0, 0, 0, 0);
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return S.rows.filter(function (row) {
+        if (row.pid !== a.pid || row.status !== "missed" || !row.date)
+          return false;
+        var missedDate = toD(row.date);
+        return missedDate >= cutoff && missedDate <= today;
+      }).length;
+    }
+    function penaltyNotice(a) {
+      if (!a.penaltyApplied) return "";
+      var missedCount = Number(a.missedCountAtPenalty) || 3;
+      return (
+        '<div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">' +
+        '<p class="text-[13px] leading-5 text-red-800">As per policy, a penalty has been applied for missing 3 or more appointments in the last 3 months. You have missed ' +
+        missedCount +
+        ' appointments in the last 3 months. Further missed appointments may attract higher penalties.</p>' +
+        '<div class="shrink-0 rounded-lg border border-red-200 bg-white/70 px-4 py-2 text-right">' +
+        '<div class="text-[11px] font-medium text-red-700">Penalty amount</div>' +
+        '<div class="text-[18px] font-bold leading-6 text-red-900">₹' +
+        Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY) +
+        '</div><div class="text-[11px] text-red-700">(Deducted from your next payout)</div></div></div>'
+      );
+    }
     function invoiceKv(a) {
       return (
         kv([
@@ -1909,7 +1947,8 @@ document.addEventListener("click", function (e) {
             ["Location", a.loc],
             ["Status", STATUS[a.status]],
             ["Payment", paymentText(a)],
-          ]);
+          ]) +
+          penaltyNotice(a);
       } else if (p === "records") {
         var prev = S.rows.filter(function (x) {
           return x.pid === a.pid && x.id !== a.id;
@@ -1992,13 +2031,20 @@ document.addEventListener("click", function (e) {
           cls: "Patient no-show",
           reason: "Patient did not attend",
         };
+        var noShowFields = [
+          ["Classification", ns.cls],
+          ["Reason", ns.reason],
+          ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
+          ["Replacement", a.replacedBy || "Not rescheduled"],
+        ];
+        if (a.penaltyApplied) {
+          noShowFields.push(
+            ["Penalty Charged", "Yes"],
+            ["Penalty Amount", "₹" + Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY)],
+          );
+        }
         h =
-          kv([
-            ["Classification", ns.cls],
-            ["Reason", ns.reason],
-            ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
-            ["Replacement", a.replacedBy || "Not rescheduled"],
-          ]) +
+          kv(noShowFields) +
           '<div class="' +
           NOTE +
           ' mt-2">No automatic rating deduction is applied.</div>';
@@ -2487,6 +2533,12 @@ document.addEventListener("click", function (e) {
         function () {
           var target = a;
           if (a.status === "missed") {
+            var missedCount = missedAppointmentsInLastThreeMonths(a);
+            if (!a.penaltyApplied && missedCount >= 3) {
+              a.penaltyApplied = true;
+              a.penaltyAmount = MISSED_APPOINTMENT_PENALTY;
+              a.missedCountAtPenalty = missedCount;
+            }
             target = JSON.parse(JSON.stringify(a));
             target.id = a.id + "-R";
             target.status = "confirmed";

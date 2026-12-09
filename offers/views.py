@@ -1,5 +1,45 @@
+import json
+from datetime import datetime, timedelta
+from decimal import Decimal, InvalidOperation
+
+from django.core.exceptions import ObjectDoesNotExist
+from django.db import transaction
+from django.db.models import Sum
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_http_methods
+
+from appointments.models import (
+    AppointmentStatus,
+    DoctorAppointment,
+    HealthIssue,
+    HospitalAppointmentStatus,
+    HospitalAppointments,
+)
 from dashboard.utils import dashboard_login_required, get_common_context
+from registration.models import (
+    DoctorProfile,
+    DoctorSpeciality,
+    HospitalProfile,
+    UserProfile,
+)
+from services.models import (
+    DoctorBidStatus,
+    DoctorBidding,
+    DoctorVisitCharge,
+    HospitalBidStatus,
+    HospitalBidding,
+)
+from settings.models import SellerSubscription, SellerType
+
+from .models import (
+    HospitalAutoBidSettings,
+    HospitalBidDraft,
+    HospitalBidMetadata,
+    DoctorBidProposal,
+)
 
 
 # Create your views here.
@@ -11,10 +51,901 @@ def offers_view(request):
         return render(request, "pharmacy_offers.html", context)
 
     elif user.user_type == "doctor":
+        context["doctor_profile"] = DoctorProfile.objects.filter(
+            user=user
+        ).first()
+        context["auto_bid_enabled"] = _autobid_is_enabled(
+            context["doctor_profile"]
+        )
         return render(request, "doctor_offers.html", context)
 
     elif user.user_type == "hospital":
+        context["csrf_token"] = get_token(request)
         return render(request, "hospital_offers.html", context)
 
     elif user.user_type == "lab":
         return render(request, "lab_offers.html", context)
+
+
+def _hospital_for_request(request):
+    if request.user_obj.user_type != "hospital":
+        return None
+    return HospitalProfile.objects.filter(user=request.user_obj).first()
+
+
+def _parse_bid_fields(data):
+    try:
+        amount_value = data.get("bid_amount")
+        amount = Decimal(str(amount_value)) if amount_value not in (None, "") else None
+    except (InvalidOperation, TypeError, ValueError):
+        return None, None, None, None, "Enter a valid bid amount."
+
+    if amount is not None and (
+        not amount.is_finite()
+        or amount <= 0
+        or amount > Decimal("99999999.99")
+    ):
+        return None, None, None, None, "Bid amount must be greater than zero."
+
+    date_value = data.get("available_date") or None
+    time_value = data.get("available_time") or None
+    try:
+        available_date = (
+            datetime.strptime(date_value, "%Y-%m-%d").date()
+            if date_value
+            else None
+        )
+    except (TypeError, ValueError):
+        return None, None, None, None, "Choose a valid available date."
+
+    try:
+        available_time = None
+        if time_value:
+            for time_format in ("%H:%M", "%I:%M %p"):
+                try:
+                    available_time = datetime.strptime(time_value, time_format).time()
+                    break
+                except ValueError:
+                    continue
+            if available_time is None:
+                return None, None, None, None, "Choose a valid available time."
+    except TypeError:
+        return None, None, None, None, "Choose a valid available time."
+
+    department = str(data.get("department") or "").strip()
+    remarks = str(data.get("remarks") or "").strip()
+    if len(department) > 150 or len(remarks) > 255:
+        return None, None, None, None, "Bid details are too long."
+    return amount, available_date, available_time, (department, remarks), None
+
+
+def _local_datetime(value):
+    return timezone.localtime(value) if timezone.is_aware(value) else value
+
+
+def _serialize_appointment(appointment, bid=None, draft=None):
+    patient = None
+    try:
+        patient = appointment.user.userprofile
+    except UserProfile.DoesNotExist:
+        pass
+
+    address = appointment.address
+    customer_name = " ".join(
+        part
+        for part in (
+            getattr(patient, "first_name", None)
+            or getattr(address, "first_name", None),
+            getattr(patient, "last_name", None)
+            or getattr(address, "last_name", None),
+        )
+        if part
+    ) or "Customer"
+    phone = getattr(address, "phone_number", None) or appointment.user.phone_number or ""
+    masked_phone = f"xxxx-xx-{phone[-4:]}" if phone else "Not provided"
+    address_parts = [
+        getattr(address, "address", None),
+        getattr(getattr(address, "city", None), "name", None),
+        getattr(getattr(address, "state", None), "name", None),
+        getattr(address, "pincode", None),
+    ]
+    appointment_date = appointment.preferred_date_from or appointment.created_at
+    local_appointment_date = _local_datetime(appointment_date)
+    date_to = appointment.preferred_date_to
+    local_date_to = _local_datetime(date_to) if date_to else date_to
+    service_name = (
+        appointment.description.description
+        if appointment.description
+        else appointment.category.name
+        if appointment.category
+        else appointment.service_type.name
+        if appointment.service_type
+        else "Healthcare service"
+    )
+    category_name = appointment.category.name if appointment.category else "General"
+    service_mode = (appointment.service_mode or "").strip().lower()
+    priority = "Urgent" if service_mode in ("emergency", "urgent") else "Standard"
+    preferred_mode = (appointment.preferred_mode or "").strip().lower()
+    mode_label = (
+        "Home Visit"
+        if preferred_mode in ("home", "home-service", "home visit")
+        else "Hospital Visit"
+    )
+    amount = (
+        bid.total_bid_amount
+        if bid
+        else draft.bid_amount
+        if draft and draft.bid_amount is not None
+        else None
+    )
+    metadata = HospitalBidMetadata.objects.filter(bid_id=bid.id).first() if bid else None
+    return {
+        "id": appointment.id,
+        "request_id": f"REQ-H{appointment.id}",
+        "customer": customer_name,
+        "initials": "".join(part[0] for part in customer_name.split()[:2]).upper(),
+        "age": getattr(patient, "age", None),
+        "gender": getattr(patient, "gender", "") or "",
+        "phone": masked_phone,
+        "service": service_name,
+        "category": category_name,
+        "mode": mode_label,
+        "priority": priority,
+        "date": local_appointment_date.date().isoformat(),
+        "date_to": local_date_to.date().isoformat()
+        if local_date_to
+        else "",
+        "time": local_appointment_date.strftime("%I:%M %p"),
+        "date_label": local_appointment_date.strftime("%d %b %Y"),
+        "budget": str(appointment.budget) if appointment.budget is not None else None,
+        "status": appointment.status,
+        "service_mode": appointment.service_mode or "",
+        "room": appointment.bed_room.name if appointment.bed_room else "",
+        "address": ", ".join(part for part in address_parts if part),
+        "requirement": appointment.description.description
+        if appointment.description
+        else "",
+        "created_at": appointment.created_at.isoformat(),
+        "bid_id": bid.id if bid else None,
+        "bid_amount": str(amount) if amount is not None else None,
+        "bid_status": bid.bid_status if bid else "",
+        "bid_created_at": bid.created_at.isoformat() if bid else "",
+        "available_date": (
+            metadata.available_date.isoformat()
+            if metadata and metadata.available_date
+            else draft.available_date.isoformat()
+            if draft and draft.available_date
+            else ""
+        ),
+        "available_time": (
+            metadata.available_time.strftime("%H:%M")
+            if metadata and metadata.available_time
+            else draft.available_time.strftime("%H:%M")
+            if draft and draft.available_time
+            else ""
+        ),
+        "department": (
+            metadata.department
+            if metadata
+            else draft.department
+            if draft
+            else ""
+        ),
+        "remarks": bid.remarks if bid else draft.remarks if draft else "",
+        "final_amount": (
+            str(appointment.accepted_total_amount)
+            if appointment.accepted_total_amount is not None
+            else str(appointment.accepted_bid.total_bid_amount)
+            if appointment.accepted_bid_id
+            else None
+        ),
+        "completed_at": appointment.updated_at.isoformat()
+        if appointment.status == HospitalAppointmentStatus.COMPLETED
+        else "",
+    }
+
+
+def _hospital_offers_payload(hospital):
+    bid_rows = list(
+        HospitalBidding.objects.filter(hospital=hospital)
+        .select_related(
+            "appointment__user__userprofile",
+            "appointment__address__city",
+            "appointment__address__state",
+            "appointment__description",
+            "appointment__category",
+            "appointment__service_type",
+            "appointment__bed_room",
+            "appointment__accepted_bid",
+        )
+        .order_by("-created_at", "-id")
+    )
+    drafts = {
+        draft.appointment_id: draft
+        for draft in HospitalBidDraft.objects.filter(hospital_id=hospital.id)
+    }
+    active_bid_by_appointment = {}
+    for bid in bid_rows:
+        if (
+            bid.appointment_id not in active_bid_by_appointment
+            and bid.bid_status
+            in (HospitalBidStatus.PENDING, HospitalBidStatus.ACCEPTED)
+        ):
+            active_bid_by_appointment[bid.appointment_id] = bid
+
+    new_appointments = HospitalAppointments.objects.filter(
+        status=HospitalAppointmentStatus.PENDING
+    ).select_related(
+        "user__userprofile",
+        "address__city",
+        "address__state",
+        "description",
+        "category",
+        "service_type",
+        "bed_room",
+        "accepted_bid",
+    ).order_by("-created_at", "-id")
+    new_requests = [
+        _serialize_appointment(
+            appointment,
+            draft=drafts.get(appointment.id),
+        )
+        for appointment in new_appointments
+        if appointment.id not in active_bid_by_appointment
+    ]
+
+    my_bids = [
+        _serialize_appointment(bid.appointment, bid=bid)
+        for bid in bid_rows
+    ]
+    accepted_appointments = HospitalAppointments.objects.filter(
+        accepted_hospital=hospital,
+        status=HospitalAppointmentStatus.ACCEPTED,
+    ).select_related(
+        "user__userprofile",
+        "address__city",
+        "address__state",
+        "description",
+        "category",
+        "service_type",
+        "bed_room",
+        "accepted_bid",
+    ).order_by("-updated_at", "-id")
+    completed_appointments = HospitalAppointments.objects.filter(
+        accepted_hospital=hospital,
+        status=HospitalAppointmentStatus.COMPLETED,
+    ).select_related(
+        "user__userprofile",
+        "address__city",
+        "address__state",
+        "description",
+        "category",
+        "service_type",
+        "bed_room",
+        "accepted_bid",
+    ).order_by("-updated_at", "-id")
+    accepted = [
+        _serialize_appointment(appointment, bid=appointment.accepted_bid)
+        for appointment in accepted_appointments
+    ]
+    completed = [
+        _serialize_appointment(appointment, bid=appointment.accepted_bid)
+        for appointment in completed_appointments
+    ]
+
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
+    submitted_today = sum(
+        1 for bid in bid_rows if _local_datetime(bid.created_at).date() == today
+    )
+    week_bids = [
+        bid
+        for bid in bid_rows
+        if _local_datetime(bid.created_at).date() >= week_start
+    ]
+    answered_bids = [
+        bid
+        for bid in week_bids
+        if bid.bid_status
+        in (
+            HospitalBidStatus.ACCEPTED,
+            HospitalBidStatus.REJECTED,
+            HospitalBidStatus.CANCELLED,
+            HospitalBidStatus.COMPLETED,
+        )
+    ]
+    won_bids = sum(
+        1
+        for bid in answered_bids
+        if bid.bid_status in (HospitalBidStatus.ACCEPTED, HospitalBidStatus.COMPLETED)
+    )
+    lost_bids = sum(
+        1
+        for bid in answered_bids
+        if bid.bid_status in (HospitalBidStatus.REJECTED, HospitalBidStatus.CANCELLED)
+    )
+    awaiting_bids = sum(
+        1 for bid in bid_rows if bid.bid_status == HospitalBidStatus.PENDING
+    )
+    settings_record = HospitalAutoBidSettings.objects.filter(
+        hospital_id=hospital.id
+    ).first()
+    subscription = (
+        SellerSubscription.objects.filter(
+            seller_type=SellerType.HOSPITAL,
+            seller_profile_id=hospital.id,
+            is_active=True,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+    auto_bid_enabled = bool(
+        subscription
+        and subscription.autobid_enabled
+        and not subscription.is_expired
+    )
+    return {
+        "new_requests": new_requests,
+        "my_bids": my_bids,
+        "accepted": accepted,
+        "completed": completed,
+        "drafts": [
+            {
+                "appointment_id": draft.appointment_id,
+                "bid_amount": str(draft.bid_amount) if draft.bid_amount else "",
+                "available_date": draft.available_date.isoformat()
+                if draft.available_date
+                else "",
+                "available_time": draft.available_time.strftime("%H:%M")
+                if draft.available_time
+                else "",
+                "department": draft.department,
+                "remarks": draft.remarks,
+            }
+            for draft in drafts.values()
+        ],
+        "settings": settings_record.settings if settings_record else {},
+        "auto_bid_enabled": auto_bid_enabled,
+        "stats": {
+            "new_requests": len(new_requests),
+            "my_bids": len(my_bids),
+            "accepted": len(accepted),
+            "completed": len(completed),
+            "submitted_today": submitted_today,
+            "awaiting": awaiting_bids,
+            "unattended": sum(
+                1 for appointment in new_requests
+                if appointment["id"] not in drafts
+            ),
+            "answered": len(answered_bids),
+            "wins": won_bids,
+            "lost": lost_bids,
+            "expired": 0,
+            "withdrawn": sum(
+                1
+                for bid in bid_rows
+                if bid.bid_status == HospitalBidStatus.CANCELLED
+            ),
+            "win_rate": round(won_bids * 100 / len(answered_bids), 1)
+            if answered_bids
+            else 0,
+        },
+        "hospital_name": hospital.hospital_name or "Hospital",
+        "today": today.isoformat(),
+    }
+
+
+def _validate_auto_bid_settings(settings_data):
+    boolean_keys = {
+        "visitHospital",
+        "homeVisit",
+        "patientMatchesSpecialty",
+        "regularService",
+        "quickService",
+        "consultationModeSupported",
+        "withinServiceRadius",
+        "matchesRequestedSlot",
+        "onlyVerifiedPatients",
+        "budgetAcceptable",
+        "excludeBlacklistedUsers",
+        "allRulesMustMatch",
+        "notifySubmitted",
+        "notifyAccepted",
+        "notifySkipped",
+        "notifyPaused",
+    }
+    allowed_keys = boolean_keys | {
+        "radiusKm",
+        "startTime",
+        "endTime",
+        "availableDays",
+        "maxDailyBids",
+    }
+    if set(settings_data) - allowed_keys:
+        return None, "Auto Bid settings contain an unknown option."
+    for key in boolean_keys & settings_data.keys():
+        if type(settings_data[key]) is not bool:
+            return None, "Auto Bid checkboxes must be true or false."
+
+    radius = settings_data.get("radiusKm")
+    if radius is not None and (type(radius) is not int or not 1 <= radius <= 100):
+        return None, "Service radius must be between 1 and 100 km."
+    daily_limit = settings_data.get("maxDailyBids")
+    if daily_limit is not None and (
+        type(daily_limit) is not int or not 1 <= daily_limit <= 50
+    ):
+        return None, "Maximum auto bids per day must be between 1 and 50."
+
+    days = settings_data.get("availableDays")
+    if days is not None and (
+        not isinstance(days, list)
+        or len(days) > 7
+        or not all(isinstance(day, str) for day in days)
+        or len(set(days)) != len(days)
+        or not set(days).issubset({"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"})
+    ):
+        return None, "Choose valid availability days."
+    for key in ("startTime", "endTime"):
+        value = settings_data.get(key)
+        if value is not None:
+            try:
+                datetime.strptime(value, "%I:%M %p")
+            except (TypeError, ValueError):
+                return None, "Choose a valid daily availability time."
+    return settings_data, None
+
+
+@require_http_methods(["GET", "POST"])
+@dashboard_login_required
+def hospital_offers_api(request):
+    hospital = _hospital_for_request(request)
+    if hospital is None:
+        return JsonResponse(
+            {"success": False, "message": "A hospital profile is required."},
+            status=403,
+        )
+
+    if request.method == "GET":
+        return JsonResponse({"success": True, **_hospital_offers_payload(hospital)})
+
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"success": False, "message": "Request body must be valid JSON."},
+            status=400,
+        )
+    if not isinstance(data, dict):
+        return JsonResponse(
+            {"success": False, "message": "Request body must be a JSON object."},
+            status=400,
+        )
+
+    action = data.get("action")
+    if action == "save_settings":
+        settings_data = data.get("settings")
+        if not isinstance(settings_data, dict):
+            return JsonResponse(
+                {"success": False, "message": "Settings must be a JSON object."},
+                status=400,
+            )
+        settings_data, error = _validate_auto_bid_settings(settings_data)
+        if error:
+            return JsonResponse({"success": False, "message": error}, status=400)
+        with transaction.atomic():
+            record, _ = HospitalAutoBidSettings.objects.select_for_update().get_or_create(
+                hospital_id=hospital.id,
+            )
+            record.settings = settings_data
+            record.save(update_fields=["settings", "updated_at"])
+        return JsonResponse({"success": True, "message": "Auto Bid rules saved."})
+
+    if action == "save_bid_metadata":
+        try:
+            bid_id = int(data.get("bid_id"))
+        except (TypeError, ValueError):
+            return JsonResponse(
+                {"success": False, "message": "A valid bid is required."},
+                status=400,
+            )
+        _, available_date, available_time, details, error = _parse_bid_fields(data)
+        if error:
+            return JsonResponse({"success": False, "message": error}, status=400)
+        department, _ = details
+        bid = HospitalBidding.objects.filter(
+            id=bid_id,
+            hospital=hospital,
+        ).first()
+        if bid is None:
+            return JsonResponse(
+                {"success": False, "message": "This bid could not be found."},
+                status=404,
+            )
+        HospitalBidMetadata.objects.update_or_create(
+            bid_id=bid.id,
+            defaults={
+                "available_date": available_date,
+                "available_time": available_time,
+                "department": department,
+            },
+        )
+        HospitalBidDraft.objects.filter(
+            hospital_id=hospital.id,
+            appointment_id=bid.appointment_id,
+        ).delete()
+        return JsonResponse({"success": True, "message": "Bid details saved."})
+
+    if action != "save_draft":
+        return JsonResponse(
+            {"success": False, "message": "Choose a valid Offers action."},
+            status=400,
+        )
+
+    try:
+        appointment_id = int(data.get("appointment_id"))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"success": False, "message": "A valid request is required."},
+            status=400,
+        )
+
+    amount, available_date, available_time, details, error = _parse_bid_fields(data)
+    if error:
+        return JsonResponse({"success": False, "message": error}, status=400)
+    department, remarks = details
+    with transaction.atomic():
+        appointment = HospitalAppointments.objects.select_for_update().filter(
+            id=appointment_id,
+            status=HospitalAppointmentStatus.PENDING,
+        ).first()
+        if appointment is None:
+            return JsonResponse(
+                {"success": False, "message": "This request is no longer available."},
+                status=404,
+            )
+        HospitalBidDraft.objects.update_or_create(
+            hospital_id=hospital.id,
+            appointment_id=appointment.id,
+            defaults={
+                "bid_amount": amount,
+                "available_date": available_date,
+                "available_time": available_time,
+                "department": department,
+                "remarks": remarks,
+            },
+        )
+    return JsonResponse({"success": True, "message": "Bid draft saved."})
+
+
+def _patient_name(appointment):
+    try:
+        profile = appointment.user.userprofile
+    except ObjectDoesNotExist:
+        return "Patient"
+    return " ".join(
+        part for part in [profile.first_name, profile.last_name] if part
+    ).strip() or "Patient"
+
+
+def _appointment_purpose(appointment, issues, specialities):
+    details = (appointment.description or "").strip()
+    if details:
+        return details
+
+    issue_names = [
+        issues[issue_id]
+        for issue_id in appointment.health_issue_ids or []
+        if issue_id in issues
+    ]
+    if issue_names:
+        return ", ".join(issue_names)
+
+    speciality_names = [
+        specialities[speciality_id]
+        for speciality_id in appointment.specialization_ids or []
+        if speciality_id in specialities
+    ]
+    return ", ".join(speciality_names) or "Consultation"
+
+
+def _doctor_format_datetime(value):
+    if not value:
+        return "", "", ""
+    if timezone.is_naive(value):
+        value = timezone.make_aware(value, timezone.get_current_timezone())
+    local_value = timezone.localtime(value)
+    return (
+        local_value.strftime("%d %b %Y, %I:%M %p"),
+        local_value.strftime("%Y-%m-%d"),
+        local_value.strftime("%H:%M"),
+    )
+
+
+def _doctor_address_label(address):
+    if not address:
+        return ""
+    pieces = [
+        address.address,
+        address.city.name if address.city else "",
+        address.state.name if address.state else "",
+    ]
+    return ", ".join(piece for piece in pieces if piece)
+
+
+def _serialize_doctor_appointment(appointment, issues, specialities):
+    scheduled, scheduled_date, scheduled_time = _doctor_format_datetime(
+        appointment.preferred_date_time
+    )
+    patient_name = _patient_name(appointment)
+    purpose = _appointment_purpose(appointment, issues, specialities)
+    address = appointment.address
+    return {
+        "id": appointment.id,
+        "request_id": f"REQ-{appointment.id}",
+        "patient_name": patient_name,
+        "username": patient_name,
+        "initials": "".join(
+            word[0] for word in patient_name.split()[:2] if word
+        ).upper(),
+        "purpose": purpose,
+        "description": appointment.description or purpose,
+        "health_issue": ", ".join(
+            issues[issue_id]
+            for issue_id in appointment.health_issue_ids or []
+            if issue_id in issues
+        ) or purpose,
+        "speciality": ", ".join(
+            specialities[speciality_id]
+            for speciality_id in appointment.specialization_ids or []
+            if speciality_id in specialities
+        ),
+        "budget": str(appointment.budget or Decimal("0.00")),
+        "consultation_mode": appointment.consultation_type or "",
+        "service_type": appointment.service_type or "",
+        "scheduled_at": scheduled,
+        "scheduled_date": scheduled_date,
+        "scheduled_time": scheduled_time,
+        "requested_at": _doctor_format_datetime(appointment.created_at)[0],
+        "location": _doctor_address_label(address),
+        "status": appointment.status,
+        "created_at": appointment.created_at.isoformat(),
+    }
+
+
+def _serialize_doctor_bid(bid, issues, specialities, proposal=None):
+    item = _serialize_doctor_appointment(
+        bid.appointment, issues, specialities
+    )
+    item.update({
+        "bid_id": bid.id,
+        "bid_number": f"BID-{bid.id}",
+        "service_charges": str(bid.service_charges),
+        "visit_charges": str(bid.visit_charges),
+        "total_bid_amount": str(bid.total_bid_amount),
+        "remarks": bid.remarks or "",
+        "bid_status": bid.bid_status,
+        "submitted_at": _doctor_format_datetime(bid.created_at)[0],
+        "proposal_mode": (
+            proposal.consultation_mode
+            if proposal else item["consultation_mode"]
+        ),
+        "proposal_date": (
+            _doctor_format_datetime(proposal.proposed_date_time)[1]
+            if proposal else item["scheduled_date"]
+        ),
+        "proposal_time": (
+            _doctor_format_datetime(proposal.proposed_date_time)[2]
+            if proposal else item["scheduled_time"]
+        ),
+        "proposed_at": (
+            _doctor_format_datetime(proposal.proposed_date_time)[0]
+            if proposal else item["scheduled_at"]
+        ),
+        "note_to_patient": proposal.note_to_patient if proposal else "",
+        "is_editable": (
+            bid.bid_status == DoctorBidStatus.PENDING and bid.is_active
+        ),
+        "accepted_at": (
+            _doctor_format_datetime(bid.updated_at)[0]
+            if bid.bid_status == DoctorBidStatus.ACCEPTED else ""
+        ),
+        "completed_at": (
+            _doctor_format_datetime(bid.updated_at)[0]
+            if bid.bid_status == DoctorBidStatus.COMPLETED else ""
+        ),
+    })
+    return item
+
+
+def _doctor_offers_payload(doctor):
+    pending_bids = DoctorBidding.objects.filter(
+        doctor=doctor,
+        is_active=True,
+        bid_status__in=[DoctorBidStatus.PENDING, DoctorBidStatus.ACCEPTED],
+    )
+    request_queryset = (
+        DoctorAppointment.objects.select_related(
+            "user__userprofile",
+            "address__city",
+            "address__state",
+        )
+        .filter(status=AppointmentStatus.PENDING)
+        .exclude(id__in=pending_bids.values("appointment_id"))
+        .order_by("-created_at")
+    )
+    my_bids_queryset = DoctorBidding.objects.filter(doctor=doctor).exclude(
+        bid_status__in=[
+            DoctorBidStatus.ACCEPTED,
+            DoctorBidStatus.COMPLETED,
+        ]
+    )
+    accepted_queryset = DoctorBidding.objects.filter(
+        doctor=doctor,
+        bid_status=DoctorBidStatus.ACCEPTED,
+    )
+    completed_queryset = DoctorBidding.objects.filter(
+        doctor=doctor,
+        bid_status=DoctorBidStatus.COMPLETED,
+    )
+    counts = {
+        "new_requests": request_queryset.count(),
+        "my_bids": my_bids_queryset.count(),
+        "accepted": accepted_queryset.count(),
+        "completed": completed_queryset.count(),
+    }
+    requests = list(request_queryset)
+    bids = list(
+        DoctorBidding.objects.select_related(
+            "appointment__user__userprofile",
+            "appointment__address__city",
+            "appointment__address__state",
+        )
+        .filter(doctor=doctor)
+        .order_by("-created_at", "-id")
+    )
+    appointments = requests + [bid.appointment for bid in bids]
+    issue_ids = {
+        issue_id
+        for appointment in appointments
+        for issue_id in (appointment.health_issue_ids or [])
+    }
+    speciality_ids = {
+        speciality_id
+        for appointment in appointments
+        for speciality_id in (appointment.specialization_ids or [])
+    }
+    issues = dict(
+        HealthIssue.objects.filter(id__in=issue_ids).values_list("id", "name")
+    )
+    specialities = dict(
+        DoctorSpeciality.objects.filter(id__in=speciality_ids).values_list(
+            "id", "name"
+        )
+    )
+    proposal_by_bid_id = {
+        proposal.bid_id: proposal
+        for proposal in DoctorBidProposal.objects.filter(
+            bid_id__in=[bid.id for bid in bids]
+        )
+    }
+
+    my_bids = [
+        bid for bid in bids
+        if bid.bid_status not in {
+            DoctorBidStatus.ACCEPTED,
+            DoctorBidStatus.COMPLETED,
+        }
+    ]
+    accepted = [
+        bid for bid in bids
+        if bid.bid_status == DoctorBidStatus.ACCEPTED
+    ]
+    completed = [
+        bid for bid in bids
+        if bid.bid_status == DoctorBidStatus.COMPLETED
+    ]
+
+    def serialize_bid(bid):
+        return _serialize_doctor_bid(
+            bid, issues, specialities, proposal_by_bid_id.get(bid.id)
+        )
+
+    available_modes = [
+        charge.visit_type.name
+        for charge in DoctorVisitCharge.objects.filter(doctor=doctor)
+        .select_related("visit_type")
+        .order_by("visit_type__name")
+    ]
+
+    today = timezone.localdate()
+    week_start = today - timedelta(days=today.weekday())
+    week_end = week_start + timedelta(days=7)
+    doctor_bids = DoctorBidding.objects.filter(doctor=doctor)
+    completed_amount = doctor_bids.filter(
+        bid_status=DoctorBidStatus.COMPLETED
+    ).aggregate(total=Sum("total_bid_amount"))["total"] or Decimal("0.00")
+    bid_total = doctor_bids.count()
+    accepted_total = doctor_bids.filter(
+        bid_status__in=[
+            DoctorBidStatus.ACCEPTED,
+            DoctorBidStatus.COMPLETED,
+        ]
+    ).count()
+
+    return {
+        "requests": [
+            _serialize_doctor_appointment(row, issues, specialities)
+            for row in requests
+        ],
+        "my_bids": [serialize_bid(bid) for bid in my_bids],
+        "accepted": [serialize_bid(bid) for bid in accepted],
+        "completed": [serialize_bid(bid) for bid in completed],
+        "available_modes": list(dict.fromkeys(available_modes)),
+        "counts": counts,
+        "stats": {
+            "active_requests": counts["new_requests"],
+            "submitted_today": doctor_bids.filter(
+                created_at__date=today
+            ).count(),
+            "won_this_week": doctor_bids.filter(
+                bid_status__in=[
+                    DoctorBidStatus.ACCEPTED,
+                    DoctorBidStatus.COMPLETED,
+                ],
+                updated_at__date__gte=week_start,
+                updated_at__date__lt=week_end,
+            ).count(),
+            "lost_expired": doctor_bids.filter(
+                bid_status__in=[
+                    DoctorBidStatus.REJECTED,
+                    DoctorBidStatus.EXPIRED,
+                    DoctorBidStatus.CANCELLED,
+                ]
+            ).count(),
+            "completed_amount": str(completed_amount),
+            "win_rate": round(
+                accepted_total * 100 / bid_total, 1
+            ) if bid_total else 0,
+        },
+    }
+
+
+def _autobid_is_enabled(doctor):
+    if not doctor:
+        return False
+    subscription = SellerSubscription.objects.filter(
+        seller_type=SellerType.DOCTOR,
+        seller_profile_id=doctor.id,
+        is_active=True,
+    ).order_by("-created_at").first()
+    if not subscription or not subscription.autobid_enabled:
+        return False
+    expiry_date = subscription.expiry_date
+    if expiry_date is None:
+        return True
+    if timezone.is_naive(expiry_date):
+        expiry_date = timezone.make_aware(
+            expiry_date, timezone.get_current_timezone()
+        )
+    return expiry_date >= timezone.now()
+
+
+@require_GET
+@dashboard_login_required
+def doctor_offers_data(request):
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return JsonResponse(
+            {"success": False, "message": "Unauthorized"},
+            status=403,
+        )
+    doctor = DoctorProfile.objects.filter(user=user).first()
+    if not doctor:
+        return JsonResponse(
+            {"success": False, "message": "Doctor profile not found"},
+            status=404,
+        )
+    payload = _doctor_offers_payload(doctor)
+    payload["success"] = True
+    payload["auto_bid_enabled"] = _autobid_is_enabled(doctor)
+    return JsonResponse(payload)

@@ -35,6 +35,17 @@
 </div>
 <style>
   .crm-main-area { min-width: 0; }
+
+    @media (min-width: 768px) {
+      #sidebar {
+        width: 360px !important;
+        min-width: 360px !important;
+        max-width: 360px !important;
+        flex: 0 0 360px !important;
+      }
+  }
+
+  
   @media (min-width: 768px) {
     body { zoom: 0.8; }
     .crm-app-shell.h-screen { height: 125vh; }
@@ -75,7 +86,8 @@
         {% endblock %}
         <!-- Main Content Area -->
         
-        <div class="flex-1 overflow-y-auto overflow-x-hidden scroll px-4 py-2 pb-8 crm-main-area">
+        <!-- <div class="flex-1 overflow-y-auto overflow-x-hidden scroll px-4 py-2 pb-8 crm-main-area"> -->
+        <div class="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden scroll px-2 py-2 pb-8 crm-main-area">
             {% block content %}
             {% endblock %}
         </div>

@@ -2,120 +2,756 @@
 {% load static %}
 {% block title %}Offers & Bids{% endblock %}
 {% block content %}
-<!-- Font: Nunito. Type scale (same as Settings page): page title 32 · card title 20 · modal title 24 · buttons/labels/tabs 17 · inputs 18 · sub text 16 · pills/notes 15 -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>.offers-bids,.ob-modal{font-family:'Nunito',sans-serif}.offers-bids :is(button,input,select,textarea),.ob-modal :is(button,input,select,textarea){font-family:inherit}</style>
-
-<div class="p-4">
-  <div class="offers-bids relative flex h-full flex-1 flex-col gap-5 overflow-y-auto rounded-[10px] bg-slate-50 p-6 text-dark-gray shadow-(--box-shadow-5) main-content scroll">
-
-    <!-- Sidebar show toggle (kept from old page) -->
-    <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 cursor-pointer items-center justify-center rounded-r-md bg-transparent-living-coral">
-      <span class="material-symbols-outlined bold-weight text-living-coral">arrow_forward_ios</span>
-    </div>
-
-    <!-- Page header -->
-    <div class="flex items-start justify-between gap-4">
-      <div class="space-y-1">
-        <p class="flex items-center gap-2">
+<div
+  id="offers-page"
+  class="p-4 text-slate-800"
+  data-data-url="{% url 'doctor_offers_data' %}"
+  data-bid-url="{% url 'place_bid' %}"
+  data-cancel-url="{% url 'cancel_bid' %}"
+  data-appointment-detail-url="{% url 'appointment_details' 0 %}"
+  data-autobid-url="{% url 'autobid-toggle' %}"
+  data-autobid-enabled="{{ auto_bid_enabled|yesno:'true,false' }}"
+>
+  <div class="space-y-5">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="flex items-center gap-2 text-[26px] font-bold text-slate-900">
           <span class="material-symbols-outlined">work</span>
-          <span class="text-[26px] font-bold leading-[1.25] text-dark-inky-blue sm:text-[32px]">Offers &amp; Bids</span>
+          Offers &amp; Bids
+        </h1>
+        <p class="mt-1 text-[16px] text-slate-500">
+          Manage patient requests and track your bids.
         </p>
-        <p class="text-[16px] text-ashy-blue">Manage your incoming patient requests and track your bid performance</p>
       </div>
-      <div class="flex items-center gap-2 whitespace-nowrap text-[17px] text-popup-label">
-        <span>Auto Bid: ON</span>
-        <label class="relative inline-flex cursor-pointer"><input type="checkbox" checked class="peer sr-only" /><span class="h-5 w-9 rounded-full bg-gray-300 transition peer-checked:bg-shazam-blue after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition after:content-[''] peer-checked:after:translate-x-4"></span></label>
-        <button type="button" data-tab-jump="auto-bid" class="cursor-pointer text-[17px] font-semibold text-shazam-blue">Configure &rarr;</button>
+      <div class="flex items-center gap-3 text-sm">
+        <span id="autobid-label">Auto Bid: Off</span>
+        <label class="relative inline-flex cursor-pointer items-center">
+          <input id="autobid-toggle" type="checkbox" class="peer sr-only" />
+          <span class="h-5 w-9 rounded-full bg-gray-300 transition peer-checked:bg-shazam-blue after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition after:content-[''] peer-checked:after:translate-x-4"></span>
+        </label>
       </div>
-    </div>
+    </header>
 
-    <!-- Stat cards -->
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm space-y-1 "><div class="flex items-center justify-between gap-2"><span class="material-symbols-outlined text-[22px] text-shazam-blue">work</span><span class="text-right text-[15px] text-shazam-blue">&uarr; 8 new today</span></div><p class="text-[26px] font-bold leading-tight text-black">24</p><p class="text-[16px] text-grayish-blue-slate">Active Requests</p></div>
-      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm space-y-1 "><div class="flex items-center justify-between gap-2"><span class="material-symbols-outlined text-[22px] text-shazam-blue">send</span><span class="text-right text-[15px] text-kyc-green">&uarr; 75% response rate</span></div><p class="text-[26px] font-bold leading-tight text-black">18</p><p class="text-[16px] text-grayish-blue-slate">Bid Submitted Today</p></div>
-      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm space-y-1 "><div class="flex items-center justify-between gap-2"><span class="material-symbols-outlined text-[22px] text-golden-yellow">emoji_events</span><span class="text-right text-[15px] text-kyc-green">&uarr; 66% win rate</span></div><p class="text-[26px] font-bold leading-tight text-black">15</p><p class="text-[16px] text-grayish-blue-slate">Bid Won This Week</p></div>
-      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm space-y-1 "><div class="flex items-center justify-between gap-2"><span class="material-symbols-outlined text-[22px] text-red-500">cancel</span><span class="text-right text-[15px] text-golden-yellow">&darr; 3 expired without response</span></div><p class="text-[26px] font-bold leading-tight text-red-500">7</p><p class="text-[16px] text-grayish-blue-slate">Lost/ Expired</p></div>
-      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm space-y-1 col-span-2 lg:col-span-1"><div class="flex items-center justify-between gap-2"><span class="material-symbols-outlined text-[22px] text-kyc-green">check</span><span class="text-right text-[15px] text-kyc-green">Completed</span></div><p class="text-[26px] font-bold leading-tight text-black">&#8377;520</p><p class="text-[16px] text-grayish-blue-slate">Recorded completed consultations</p></div>
-    </div>
-
-    <!-- Main panel -->
-    <div class="space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-
-      <!-- Tabs (count badge colours are toggled from offers-bids.js via [data-badge]) -->
-      <div class="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-b border-gray-100">
-        <button type="button" data-tab="new-requests" data-on="false" data-active="text-shazam-blue border-shazam-blue" class="ob-tab group flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-[17px] font-semibold text-slate-600 cursor-pointer">New Requests<span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-[15px] font-semibold text-slate-700">24</span></button><button type="button" data-tab="my-bids" data-on="false" data-active="text-shazam-blue border-shazam-blue" class="ob-tab group flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-[17px] font-semibold text-slate-600 cursor-pointer">My Bids<span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-[15px] font-semibold text-slate-700">18</span></button><button type="button" data-tab="completed" data-on="false" data-active="text-shazam-blue border-shazam-blue" class="ob-tab group flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-[17px] font-semibold text-slate-600 cursor-pointer">Completed<span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-[15px] font-semibold text-slate-700">24</span></button><button type="button" data-tab="accepted" data-on="false" data-active="text-shazam-blue border-shazam-blue" class="ob-tab group flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-[17px] font-semibold text-slate-600 cursor-pointer">Accepted<span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-[15px] font-semibold text-slate-700">2</span></button><button type="button" data-tab="auto-bid" data-on="false" data-active="text-shazam-blue border-shazam-blue" class="ob-tab group flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-[17px] font-semibold text-slate-600 cursor-pointer"><span class="material-symbols-outlined text-[18px]">settings</span>Auto Bid Settings</button>
+    <section class="grid grid-cols-2 gap-3 lg:grid-cols-5" aria-label="Offer statistics">
+      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+        <p class="text-2xl font-bold" data-stat="active_requests">—</p>
+        <p class="text-sm text-slate-500">Active Requests</p>
       </div>
+      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+        <p class="text-2xl font-bold" data-stat="submitted_today">—</p>
+        <p class="text-sm text-slate-500">Bids Submitted Today</p>
+      </div>
+      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+        <p class="text-2xl font-bold" data-stat="won_this_week">—</p>
+        <p class="text-sm text-slate-500">Bids Won This Week</p>
+      </div>
+      <div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+        <p class="text-2xl font-bold text-red-500" data-stat="lost_expired">—</p>
+        <p class="text-sm text-slate-500">Lost / Expired</p>
+      </div>
+      <div class="col-span-2 rounded-xl border border-slate-100 bg-white p-4 shadow-sm lg:col-span-1">
+        <p class="text-2xl font-bold" data-stat="completed_amount">—</p>
+        <p class="text-sm text-slate-500">Completed Consultations</p>
+      </div>
+    </section>
 
-      <!-- Search + Filter (hidden on Auto Bid tab) -->
-      <div id="list-controls" class="space-y-3">
-        <div id="list-toolbar" class="flex flex-wrap items-center gap-3">
-          <div class="relative min-w-[220px] flex-1">
-            <span class="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-slate-400">search</span>
-            <input id="ob-search" type="text" placeholder="Search patient, appointment or issue..." class="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-10 pr-3.5 text-[18px] text-slate-800 outline-none placeholder:text-slate-400 focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+    <section>
+      <nav class="flex gap-6 overflow-x-auto whitespace-nowrap border-b border-gray-100" aria-label="Offers and bids">
+        <button type="button" data-tab="new-requests" class="ob-tab flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-sm font-semibold text-slate-600">
+          New Requests <span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-xs text-slate-700"></span>
+        </button>
+        <button type="button" data-tab="my-bids" class="ob-tab flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-sm font-semibold text-slate-600">
+          My Bids <span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-xs text-slate-700"></span>
+        </button>
+        <button type="button" data-tab="completed" class="ob-tab flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-sm font-semibold text-slate-600">
+          Completed <span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-xs text-slate-700"></span>
+        </button>
+        <button type="button" data-tab="accepted" class="ob-tab flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-sm font-semibold text-slate-600">
+          Accepted <span data-badge class="rounded-full border border-slate-200 bg-white px-1.5 text-xs text-slate-700"></span>
+        </button>
+        <button type="button" data-tab="auto-bid" class="ob-tab flex items-center gap-2 border-b-2 border-transparent px-1 pb-2 text-sm font-semibold text-slate-600">
+          <span class="material-symbols-outlined text-lg">settings</span>Auto Bid Settings
+        </button>
+      </nav>
+
+      <div id="list-controls" class="py-4">
+        <div id="offer-filter-panel" class="mb-3 hidden rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="offer-mode-filter" class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+              <option value="">All visit types</option>
+            </select>
+            <select id="offer-urgency" class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm">
+              <option value="">All service types</option>
+              <option value="Normal">Normal</option>
+              <option value="Emergency">Emergency</option>
+            </select>
+            <input id="offer-date-from" type="date" aria-label="From date" class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
+            <input id="offer-date-to" type="date" aria-label="To date" class="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
+            <input id="offer-price-min" type="number" min="0" placeholder="Min budget / bid" class="w-36 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
+            <input id="offer-price-max" type="number" min="0" placeholder="Max budget / bid" class="w-36 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm" />
           </div>
-          <button id="filter-toggle" type="button" class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-[18px] py-[9px] text-[17px] font-semibold text-slate-700 transition-colors hover:bg-gray-100">
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="offer-search" type="search" placeholder="Search patient, request or purpose..." class="min-w-[220px] flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-shazam-blue" />
+          <button id="offer-filter-toggle" type="button" aria-controls="offer-filter-panel" aria-expanded="false" class="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            <span class="material-symbols-outlined text-lg">tune</span>
             Filter
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8z" /></svg>
           </button>
         </div>
-        <div id="filter-bar" class="hidden flex-wrap items-center gap-3"><div class="relative" data-dd><button type="button" data-dd-trigger class="flex items-center justify-between gap-6 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[17px] text-slate-800 outline-none cursor-pointer focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"><span data-dd-label>All Modes</span><span class="material-symbols-outlined text-[17px]">keyboard_arrow_down</span></button><div data-dd-menu data-sel="bg-blue-50 text-shazam-blue" class="hidden absolute left-0 top-[calc(100%+6px)] z-30 min-w-[200px] rounded-[14px] border border-slate-200 bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]"><button type="button" data-filter="mode" data-v="All Modes" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] bg-blue-50 text-shazam-blue hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">All Modes</button><button type="button" data-filter="mode" data-v="Clinic Visit" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Clinic Visit</button><button type="button" data-filter="mode" data-v="Home Visit" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Home Visit</button><button type="button" data-filter="mode" data-v="Video Call" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Video Call</button><button type="button" data-filter="mode" data-v="Voice Call" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Voice Call</button></div></div><div class="relative" data-dd data-only="new-requests" id="dd-urgency"><button type="button" data-dd-trigger class="flex items-center justify-between gap-6 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[17px] text-slate-800 outline-none cursor-pointer focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"><span data-dd-label>All Urgency</span><span class="material-symbols-outlined text-[17px]">keyboard_arrow_down</span></button><div data-dd-menu data-sel="bg-blue-50 text-shazam-blue" class="hidden absolute left-0 top-[calc(100%+6px)] z-30 min-w-[200px] rounded-[14px] border border-slate-200 bg-white p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]"><button type="button" data-filter="urgency" data-v="All Urgency" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] bg-blue-50 text-shazam-blue hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">All Urgency</button><button type="button" data-filter="urgency" data-v="Normal" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Normal</button><button type="button" data-filter="urgency" data-v="Priority" class="ob-opt block w-full rounded-lg px-3 py-2 text-left text-[17px] text-slate-800 hover:bg-blue-50 hover:text-shazam-blue cursor-pointer">Priority</button></div></div><div class="relative" data-dd><button type="button" data-dd-trigger class="flex items-center justify-between gap-6 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[17px] text-slate-800 outline-none cursor-pointer focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"><span data-dd-label>Custom Range</span><span class="material-symbols-outlined text-[17px]">calendar_month</span></button><div data-dd-menu class="hidden absolute left-0 top-[calc(100%+6px)] z-30 w-80 space-y-3 rounded-[14px] border border-slate-200 bg-white p-3 shadow-[0_10px_30px_rgba(15,23,42,.12)]"><div class="grid grid-cols-2 gap-3"><label class="space-y-1 text-[17px] text-slate-700"><span class="block">From</span><span class="relative block"><input id="range-from" type="date" class="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[18px] text-slate-700 outline-none focus:border-shazam-blue [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0" /><span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[17px] text-slate-800">calendar_month</span></span></label><label class="space-y-1 text-[17px] text-slate-700"><span class="block">To</span><span class="relative block"><input id="range-to" type="date" class="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[18px] text-slate-700 outline-none focus:border-shazam-blue [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0" /><span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[17px] text-slate-800">calendar_month</span></span></label></div><div class="grid grid-cols-1 gap-2"><button type="button" data-range-cancel="date" class="w-full rounded-lg border border-slate-300 bg-white py-2 text-[17px] font-semibold text-slate-500 cursor-pointer hover:bg-gray-100">Cancel</button><button type="button" data-range-apply="date" class="w-full rounded-lg border border-shazam-blue bg-shazam-blue py-2 text-[17px] font-semibold text-white cursor-pointer hover:opacity-90">Apply</button></div></div></div><div class="relative" data-dd><button type="button" data-dd-trigger class="flex items-center justify-between gap-6 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-[17px] text-slate-800 outline-none cursor-pointer focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"><span data-dd-label>Price Range</span><span class="material-symbols-outlined text-[17px]">keyboard_arrow_down</span></button><div data-dd-menu class="hidden absolute left-0 top-[calc(100%+6px)] z-30 w-80 space-y-3 rounded-[14px] border border-slate-200 bg-white p-3 shadow-[0_10px_30px_rgba(15,23,42,.12)]"><div class="grid grid-cols-2 gap-3"><input id="price-min" type="number" min="0" placeholder="&#8377;Min" class="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[18px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-shazam-blue" /><input id="price-max" type="number" min="0" placeholder="&#8377;Max" class="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-[18px] text-slate-700 outline-none placeholder:text-slate-500 focus:border-shazam-blue" /></div><div class="grid grid-cols-1 gap-2"><button type="button" data-range-cancel="price" class="w-full rounded-lg border border-slate-300 bg-white py-2 text-[17px] font-semibold text-slate-500 cursor-pointer hover:bg-gray-100">Cancel</button><button type="button" data-range-apply="price" class="w-full rounded-lg border border-shazam-blue bg-shazam-blue py-2 text-[17px] font-semibold text-white cursor-pointer hover:opacity-90">Apply</button></div></div></div><button id="filter-reset" type="button" class="px-2 text-[17px] text-slate-600 cursor-pointer hover:text-shazam-blue">Reset Filters</button></div>
       </div>
 
-      <!-- ============ NEW REQUESTS ============ -->
-      <div id="tab-new-requests" class="ob-panel"><div class="overflow-x-auto rounded-lg border border-slate-100"><table class="w-full min-w-[1000px] text-center text-[16px] text-slate-700"><thead><tr class="bg-shazam-blue"><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request ID</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Health Issue</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Requested No</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Mode</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Service</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Budget</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Time</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white"><tr data-row data-mode="Clinic Visit" data-urgency="Priority" data-price="500" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5501</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">DP</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Dolly Paris</span><span class="block text-[15px] text-gray-400">Kidney Stone</span></span></div></td><td class="px-2 py-3 text-black">Kidney Stone</td><td class="px-2 py-3 whitespace-nowrap">Today<br>12:30 PM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Clinic Visit</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Quick Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;500</td><td class="px-2 py-3 whitespace-nowrap text-red-500">18m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-urgency="Normal" data-price="700" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5502</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">SL</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Steve Lamark</span><span class="block text-[15px] text-gray-400">Kidney Stone</span></span></div></td><td class="px-2 py-3 text-black">Vascular Disease</td><td class="px-2 py-3 whitespace-nowrap">Today<br>01:30 PM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span><span class="mt-1 block text-[15px] text-slate-500">15 km away</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;700</td><td class="px-2 py-3 whitespace-nowrap text-orange-500">21m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-100 text-shazam-blue">Bid Sent</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Clinic Visit" data-urgency="Normal" data-price="350" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5503</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">AM</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Arjun Mehta</span><span class="block text-[15px] text-gray-400">Diabetes Management</span></span></div></td><td class="px-2 py-3 text-black">Diabetes Management</td><td class="px-2 py-3 whitespace-nowrap">Today<br>01:30 PM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Clinic Visit</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;350</td><td class="px-2 py-3 whitespace-nowrap text-red-500">12m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-100 text-shazam-blue">Bid Sent</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-urgency="Normal" data-price="250" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5504</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">DV</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Deepak Verma</span><span class="block text-[15px] text-gray-400">Orthopaedic Pain</span></span></div></td><td class="px-2 py-3 text-black">Orthopaedic Pain</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span><span class="mt-1 block text-[15px] text-slate-500">15 km away</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;250</td><td class="px-2 py-3 whitespace-nowrap text-orange-500">28m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Video Call" data-urgency="Priority" data-price="350" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5505</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">NK</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Nisha Kapoor</span><span class="block text-[15px] text-gray-400">Orthopaedic Pain</span></span></div></td><td class="px-2 py-3 text-black">General Consultation</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Video Call</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Quick Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;350</td><td class="px-2 py-3 whitespace-nowrap text-orange-500">28m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Voice Call" data-urgency="Priority" data-price="150" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5506</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">MD</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Mohan Das</span><span class="block text-[15px] text-gray-400">Fever &amp; Cold</span></span></div></td><td class="px-2 py-3 text-black">Fever &amp; Cold</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-violet-50 text-violet-700">Voice Call</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Quick Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;150</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">55m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Clinic Visit" data-urgency="Normal" data-price="400" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5507</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">PS</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Priya Sharma</span><span class="block text-[15px] text-gray-400">Skin Rash</span></span></div></td><td class="px-2 py-3 text-black">Skin Rash</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Clinic Visit</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;400</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">1h 2m left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-urgency="Normal" data-price="550" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5508</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">FA</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Farhan Ahmed</span><span class="block text-[15px] text-gray-400">Back Pain</span></span></div></td><td class="px-2 py-3 text-black">Back Pain</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span><span class="mt-1 block text-[15px] text-slate-500">15 km away</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;550</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">14h left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-gray-100 text-gray-600">Scheduled</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Video Call" data-urgency="Priority" data-price="300" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5509</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">MS</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Monica Singh</span><span class="block text-[15px] text-gray-400">Migraine</span></span></div></td><td class="px-2 py-3 text-black">Migraine</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Video Call</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Quick Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;300</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">15h left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-gray-100 text-gray-600">Scheduled</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Clinic Visit" data-urgency="Normal" data-price="300" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5510</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">MS</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Monica Singh</span><span class="block text-[15px] text-gray-400">Migraine</span></span></div></td><td class="px-2 py-3 text-black">Migraine</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Clinic Visit</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;300</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">15h left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-gray-100 text-gray-600">Scheduled</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Video Call" data-urgency="Normal" data-price="450" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5511</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">AD</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Anjali Desai</span><span class="block text-[15px] text-gray-400">Blood Pressure</span></span></div></td><td class="px-2 py-3 text-black">Blood Pressure</td><td class="px-2 py-3 whitespace-nowrap">Today<br>11:30 AM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Video Call</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Regular Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;450</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">17h left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-urgency="Priority" data-price="650" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 font-medium text-shazam-blue whitespace-nowrap">REQ - 5512</td><td class="px-2 py-3 "><div class="mx-auto flex w-48 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">LS</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Lakshmi S.</span><span class="block text-[15px] text-gray-400">Asthma Consultation</span></span></div></td><td class="px-2 py-3 text-black">Asthma Consultation</td><td class="px-2 py-3 whitespace-nowrap">Tomorrow<br>02:30 PM</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span><span class="mt-1 block text-[15px] text-slate-500">15 km away</span></td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-sky-50 text-sky-700">Quick Service</span></td><td class="px-2 py-3 text-shazam-blue">&#8377;650</td><td class="px-2 py-3 whitespace-nowrap text-kyc-green">18h left</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">New</span></td><td class="px-2 py-3 "><button type="button" data-open="submit-bid" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-empty class="hidden"><td colspan="10" class="py-10 text-center text-[16px] text-slate-500">No results match. Change the search or filters.</td></tr></tbody></table></div><div class="flex flex-wrap items-center justify-between gap-3 pt-4 text-[16px] text-grayish-blue-slate"><span class="ob-showing"></span><div class="flex items-center gap-2"><select class="ob-size rounded-md border border-slate-200 bg-white px-2 py-1 text-[16px]"><option value="8">8</option><option value="16">16</option></select><button type="button" class="ob-prev rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Previous</button><span class="ob-page text-[16px]">1/1</span><button type="button" class="ob-next rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Next</button></div></div></div>
+      <div id="offers-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
+      <div id="offers-loading" class="py-10 text-center text-sm text-slate-500">Loading offers and bids…</div>
 
-      <!-- ============ MY BIDS ============ -->
-      <div id="tab-my-bids" class="ob-panel hidden"><div class="overflow-x-auto rounded-lg border border-slate-100"><table class="w-full min-w-[900px] text-center text-[16px] text-slate-700"><thead><tr class="bg-shazam-blue"><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid ID</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request ID</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid Amount</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Mode</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Submitted At</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Budget</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Outcome</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white"><tr data-row data-mode="Clinic Visit" data-price="500" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 text-black whitespace-nowrap">BID - 8801</td><td class="px-2 py-3 text-shazam-blue underline">REQ-5480</td><td class="px-2 py-3 "><div class="mx-auto flex w-44 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">DP</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Dolly Paris</span></span></div></td><td class="px-2 py-3 font-semibold text-black">&#8377;500</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Clinic Visit</span></td><td class="px-2 py-3 whitespace-nowrap">Today<br>10:05 AM</td><td class="px-2 py-3 font-semibold text-black">&#8377;500</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Pending</span></td><td class="px-2 py-3 "><button type="button" data-open="bid-details" data-status="pending" data-bid="BID - 8801" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-price="700" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 text-black whitespace-nowrap">BID - 8802</td><td class="px-2 py-3 text-shazam-blue underline">REQ-5481</td><td class="px-2 py-3 "><div class="mx-auto flex w-44 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">KC</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Karen Cooper</span></span></div></td><td class="px-2 py-3 font-semibold text-black">&#8377;700</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">Today<br>09:30 AM</td><td class="px-2 py-3 font-semibold text-black">&#8377;700</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Pending</span></td><td class="px-2 py-3 "><button type="button" data-open="bid-details" data-status="pending" data-bid="BID - 8802" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Video Call" data-price="280" data-date="2026-11-13" class="hover:bg-slate-50"><td class="px-2 py-3 text-black whitespace-nowrap">BID - 8803</td><td class="px-2 py-3 text-shazam-blue underline">REQ-5482</td><td class="px-2 py-3 "><div class="mx-auto flex w-44 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">JK</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Josh Kerr</span></span></div></td><td class="px-2 py-3 font-semibold text-black">&#8377;280</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Video Call</span></td><td class="px-2 py-3 whitespace-nowrap">Today<br>08:45 AM</td><td class="px-2 py-3 font-semibold text-black">&#8377;300</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Won</span></td><td class="px-2 py-3 "><button type="button" data-open="bid-details" data-status="won" data-bid="BID - 8803" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Voice Call" data-price="180" data-date="2026-11-12" class="hover:bg-slate-50"><td class="px-2 py-3 text-black whitespace-nowrap">BID - 8807</td><td class="px-2 py-3 text-shazam-blue underline">REQ-5486</td><td class="px-2 py-3 "><div class="mx-auto flex w-44 items-center gap-2 text-left"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">SR</span><span><span class="block text-[16px] font-semibold leading-tight text-black">Pt. Sunita Rao</span></span></div></td><td class="px-2 py-3 font-semibold text-black">&#8377;180</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-violet-50 text-violet-700">Voice Call</span></td><td class="px-2 py-3 whitespace-nowrap">Yesterday<br>03:30 PM</td><td class="px-2 py-3 font-semibold text-black">&#8377;200</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Pending</span></td><td class="px-2 py-3 "><button type="button" data-open="bid-details" data-status="pending" data-bid="BID - 8807" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-empty class="hidden"><td colspan="10" class="py-10 text-center text-[16px] text-slate-500">No results match. Change the search or filters.</td></tr></tbody></table></div><div class="flex flex-wrap items-center justify-between gap-3 pt-4 text-[16px] text-grayish-blue-slate"><span class="ob-showing"></span><div class="flex items-center gap-2"><select class="ob-size rounded-md border border-slate-200 bg-white px-2 py-1 text-[16px]"><option value="8">8</option><option value="16">16</option></select><button type="button" class="ob-prev rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Previous</button><span class="ob-page text-[16px]">1/1</span><button type="button" class="ob-next rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Next</button></div></div></div>
+      <div id="tab-new-requests" class="ob-panel hidden overflow-x-auto">
+        <table class="w-full min-w-[1200px] text-center text-[16px] text-slate-700">
+          <thead>
+            <tr>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request ID</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Health Issue</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Requested No</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Mode</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Service</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Budget</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Time</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="requests-body" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
 
-      <!-- ============ COMPLETED ============ -->
-      <div id="tab-completed" class="ob-panel hidden"><div class="overflow-x-auto rounded-lg border border-slate-100"><table class="w-full min-w-[900px] text-center text-[16px] text-slate-700"><thead><tr class="bg-shazam-blue"><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request Consultation</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Location</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Visit Mode</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Date &amp; Time</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Rating</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Final Amount</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white"><tr data-row data-mode="Home Visit" data-price="280" data-date="2025-03-27" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Fever &amp; Cold</span><span class="block text-[15px] text-gray-400">Basic health consultation</span></td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Patient<br>Aniket</td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Saket Enclave<br>New Delhi</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">27 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 "><span class="block text-black">4.5</span><span class="text-[16px] text-amber-400">&#9733;&#9733;&#9733;&#9733;</span></td><td class="px-2 py-3 text-black">&#8377;280</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Completed</span></td><td class="px-2 py-3 "><button type="button" data-open="request-completed" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-price="500" data-date="2025-03-27" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Headache &amp; Fever</span><span class="block text-[15px] text-gray-400">Need a General Consultation</span></td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Patient<br>Aniket</td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Saket Enclave<br>New Delhi</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">27 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 "><span class="block text-black">4.5</span><span class="text-[16px] text-amber-400">&#9733;&#9733;&#9733;&#9733;</span></td><td class="px-2 py-3 text-black">&#8377;500</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Completed</span></td><td class="px-2 py-3 "><button type="button" data-open="request-completed" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-price="280" data-date="2025-03-27" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Cold &amp; Cough</span><span class="block text-[15px] text-gray-400">Consultation for persistent symptoms</span></td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Patient<br>Aniket</td><td class="px-2 py-3 text-[15px] text-grayish-blue-slate">Saket Enclave<br>New Delhi</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">27 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 "><span class="block text-black">4.5</span><span class="text-[16px] text-amber-400">&#9733;&#9733;&#9733;&#9733;</span></td><td class="px-2 py-3 text-black">&#8377;280</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Completed</span></td><td class="px-2 py-3 "><button type="button" data-open="request-completed" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-empty class="hidden"><td colspan="10" class="py-10 text-center text-[16px] text-slate-500">No results match. Change the search or filters.</td></tr></tbody></table></div><div class="flex flex-wrap items-center justify-between gap-3 pt-4 text-[16px] text-grayish-blue-slate"><span class="ob-showing"></span><div class="flex items-center gap-2"><select class="ob-size rounded-md border border-slate-200 bg-white px-2 py-1 text-[16px]"><option value="8">8</option><option value="16">16</option></select><button type="button" class="ob-prev rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Previous</button><span class="ob-page text-[16px]">1/1</span><button type="button" class="ob-next rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Next</button></div></div></div>
+      <div id="tab-my-bids" class="ob-panel hidden overflow-x-auto">
+        <table class="w-full min-w-[1200px] text-center text-[16px] text-slate-700">
+          <thead>
+            <tr>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid ID</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request ID</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid Amount</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Mode</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Submitted At</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Budget</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Outcome</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="my-bids-body" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
 
-      <!-- ============ ACCEPTED ============ -->
-      <div id="tab-accepted" class="ob-panel hidden"><div class="overflow-x-auto rounded-lg border border-slate-100"><table class="w-full min-w-[800px] text-center text-[16px] text-slate-700"><thead><tr class="bg-shazam-blue"><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Consultation</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid Amount</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Visit Mode</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Appointment</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Submitted Budget</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th><th class="px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Actions</th></tr></thead><tbody class="divide-y divide-slate-100 bg-white"><tr data-row data-mode="Home Visit" data-price="8000" data-date="2025-03-27" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Fever &amp; Cold</span><span class="block text-[15px] text-gray-400">Basic health consultation</span></td><td class="px-2 py-3 text-black">&#8377;8000</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">27 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 text-black">&#8377;7000</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Accepted</span></td><td class="px-2 py-3 "><button type="button" data-open="request-accepted" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Home Visit" data-price="7000" data-date="2025-03-25" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Headache &amp; Fever</span><span class="block text-[15px] text-gray-400">Basic health consultation</span></td><td class="px-2 py-3 text-black">&#8377;7000</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-amber-50 text-amber-700">Home Visit</span></td><td class="px-2 py-3 whitespace-nowrap">25 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 text-black">&#8377;6500</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Accepted</span></td><td class="px-2 py-3 "><button type="button" data-open="request-accepted" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-row data-mode="Video Call" data-price="5000" data-date="2025-03-25" class="hover:bg-slate-50"><td class="px-2 py-3 text-left"><span class="block text-[16px] font-semibold text-black">Cold &amp; Cough</span><span class="block text-[15px] text-gray-400">Consultation for persistent symptoms</span></td><td class="px-2 py-3 text-black">&#8377;5000</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-emerald-50 text-emerald-700">Video Consultation</span></td><td class="px-2 py-3 whitespace-nowrap">25 Mar 2025<br>12:30 PM</td><td class="px-2 py-3 text-black">&#8377;4500</td><td class="px-2 py-3 "><span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] bg-green-100 text-kyc-green">Accepted</span></td><td class="px-2 py-3 "><button type="button" data-open="request-accepted" class="inline-flex items-center text-shazam-blue cursor-pointer"><span class="material-symbols-outlined text-[20px]">visibility</span></button></td></tr><tr data-empty class="hidden"><td colspan="10" class="py-10 text-center text-[16px] text-slate-500">No results match. Change the search or filters.</td></tr></tbody></table></div><div class="flex flex-wrap items-center justify-between gap-3 pt-4 text-[16px] text-grayish-blue-slate"><span class="ob-showing"></span><div class="flex items-center gap-2"><select class="ob-size rounded-md border border-slate-200 bg-white px-2 py-1 text-[16px]"><option value="8">8</option><option value="16">16</option></select><button type="button" class="ob-prev rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Previous</button><span class="ob-page text-[16px]">1/1</span><button type="button" class="ob-next rounded-md border border-slate-200 bg-white px-3 py-1 text-[17px] text-black cursor-pointer disabled:cursor-not-allowed disabled:text-gray-400">Next</button></div></div></div>
+      <div id="tab-completed" class="ob-panel hidden overflow-x-auto">
+        <table class="w-full min-w-[1300px] text-center text-[16px] text-slate-700">
+          <thead>
+            <tr>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Request Consultation</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Location</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Visit Mode</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Date &amp; Time</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Rating</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Final Amount</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Action</th>
+            </tr>
+          </thead>
+          <tbody id="completed-body" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
 
-      <!-- ============ AUTO BID SETTINGS ============ -->
-      <div id="tab-auto-bid" class="ob-panel hidden space-y-5"><div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm "><div class="flex flex-wrap items-center justify-between gap-3"><div><p class="text-[20px] font-semibold text-black">Auto Bid Settings</p><p class="text-[16px] text-grayish-blue-slate">Automatically respond to eligible patient requests.</p></div><div class="flex items-center gap-3"><span class="rounded-full border border-shazam-blue px-2 py-0.5 text-[15px] text-shazam-blue">&bull; Auto Bid is paused</span><label class="relative inline-flex cursor-pointer"><input type="checkbox"  class="peer sr-only" /><span class="h-5 w-9 rounded-full bg-gray-300 transition peer-checked:bg-shazam-blue after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition after:content-[''] peer-checked:after:translate-x-4"></span></label></div></div></div><div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm "><p class="mb-3 text-[20px] font-semibold text-black">Matching preference</p><div class="grid gap-4 md:grid-cols-2"><div class="space-y-1"><label class="text-[17px] text-gray-600">Service radius</label><input type="number" value="10" class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /></div><div class="space-y-1"><label class="text-[17px] text-gray-600">Minimum patient budget (&#8377;)</label><input type="number" value="200" class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /></div><div class="space-y-1"><label class="text-[17px] text-gray-600">Maximum consultation (&#8377;)</label><input type="number" value="10" class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /></div></div></div><div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm "><p class="mb-3 text-[20px] font-semibold text-black">Consultation mode &amp; rate card</p><div class="grid gap-4 md:grid-cols-2"><div class="space-y-2 rounded-lg border border-gray-200 bg-white p-4"><label class="flex items-center gap-2 text-[17px]"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue" />Clinic Visit</label><p class="text-[17px] text-gray-600">Fee(&#8377;)</p><input type="number" value="450" class="w-full rounded-md border border-gray-200 px-3 py-2.5 text-[18px]" /></div><div class="space-y-2 rounded-lg border border-gray-200 bg-white p-4"><label class="flex items-center gap-2 text-[17px]"><input type="checkbox"  class="h-4 w-4 accent-shazam-blue" />Home Visit</label><p class="text-[17px] text-gray-600">Fee(&#8377;)</p><input type="number" value="700" class="w-full rounded-md border border-gray-200 px-3 py-2.5 text-[18px]" /></div><div class="space-y-2 rounded-lg border border-gray-200 bg-white p-4"><label class="flex items-center gap-2 text-[17px]"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue" />Video Call</label><p class="text-[17px] text-gray-600">Fee(&#8377;)</p><input type="number" value="300" class="w-full rounded-md border border-gray-200 px-3 py-2.5 text-[18px]" /></div><div class="space-y-2 rounded-lg border border-gray-200 bg-white p-4"><label class="flex items-center gap-2 text-[17px]"><input type="checkbox"  class="h-4 w-4 accent-shazam-blue" />Voice Call</label><p class="text-[17px] text-gray-600">Fee(&#8377;)</p><input type="number" value="200" class="w-full rounded-md border border-gray-200 px-3 py-2.5 text-[18px]" /></div></div></div><div class="rounded-xl border border-slate-100 bg-white p-4 shadow-sm "><span class="material-symbols-outlined !flex h-8 w-8 items-center justify-center rounded-md border border-shazam-blue text-shazam-blue">check</span><p class="mt-3 text-[20px] font-semibold text-black">You stay in control</p><ol class="my-3 list-inside list-decimal space-y-2 text-[16px] text-gray-700"><li>Set your preferred mode and rate card</li><li>Test which sample requests match</li><li>Review each offer before submission</li></ol><p class="rounded-md bg-gray-50 p-3 text-[15px] text-gray-700">No wallet balance or funds are held in this preview</p></div><label class="flex items-center gap-2 text-[17px]"><input type="checkbox" class="h-4 w-4 accent-shazam-blue" />Include priority requests</label><div class="flex flex-wrap gap-3"><button type="button" class="rounded-md bg-shazam-blue px-4 py-2 text-[17px] text-white cursor-pointer">Save settings</button><button type="button" data-open="test-rules" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-[17px] cursor-pointer">Test saved rules</button><button type="button" data-open="restore-defaults" class="rounded-md border border-gray-300 bg-white px-4 py-2 text-[17px] cursor-pointer">Restore defaults</button></div></div>
+      <div id="tab-accepted" class="ob-panel hidden overflow-x-auto">
+        <table class="w-full min-w-[1100px] text-center text-[16px] text-slate-700">
+          <thead>
+            <tr>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Patient Consultation</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Bid Amount</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Visit Mode</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Appointment</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Submitted Budget</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Status</th>
+              <th class="bg-shazam-blue px-2 py-3 text-[15px] font-semibold uppercase tracking-wide text-white">Action</th>
+            </tr>
+          </thead>
+          <tbody id="accepted-body" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
 
+      <div id="tab-auto-bid" class="ob-panel hidden">
+        <section id="auto-bid-settings" class="w-full rounded-xl border border-slate-200 bg-white p-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Auto Bid Settings</h2>
+              <p class="mt-1 text-xs text-slate-500">Automatically respond to eligible consultation requests.</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span id="autoBidStatus" class="rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs text-blue-600">Auto Bid is paused</span>
+              <label class="relative inline-flex cursor-pointer items-center">
+                <input type="checkbox" id="autoBidEnabled" class="peer sr-only" aria-label="Enable Auto Bid" />
+                <span class="h-5 w-9 rounded-full bg-slate-300 transition peer-checked:bg-blue-500"></span>
+                <span class="absolute left-1 top-1 h-3 w-3 rounded-full bg-white transition peer-checked:translate-x-4"></span>
+              </label>
+            </div>
+          </div>
+
+          <form id="autoBidForm">
+            <h3 class="mb-3 mt-5 text-sm font-bold text-slate-800">Matching preference</h3>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="autoBidServiceRadius" class="mb-2 block text-xs text-slate-600">Service radius (km)</label>
+                <input id="autoBidServiceRadius" type="number" name="serviceRadius" value="10" min="1" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
+              </div>
+              <div>
+                <label for="autoBidMinimumBudget" class="mb-2 block text-xs text-slate-600">Minimum patient budget (₹)</label>
+                <input id="autoBidMinimumBudget" type="number" name="minimumBudget" value="200" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
+              </div>
+              <div>
+                <label for="autoBidMaximumFee" class="mb-2 block text-xs text-slate-600">Maximum consultation fee (₹)</label>
+                <input id="autoBidMaximumFee" type="number" name="maximumFee" value="10" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
+              </div>
+            </div>
+
+            <h3 class="mb-3 mt-5 text-sm font-bold text-slate-800">Consultation mode &amp; rate card</h3>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="rounded-lg border border-slate-200 p-3">
+                <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeClinic" checked />Clinic Visit</label>
+                <label for="autoBidClinicFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <input id="autoBidClinicFee" type="number" name="clinicFee" value="10" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </div>
+              <div class="rounded-lg border border-slate-200 p-3">
+                <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeHome" />Home Visit</label>
+                <label for="autoBidHomeFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <input id="autoBidHomeFee" type="number" name="homeFee" value="700" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </div>
+              <div class="rounded-lg border border-slate-200 p-3">
+                <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeVideo" checked />Video Call</label>
+                <label for="autoBidVideoFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <input id="autoBidVideoFee" type="number" name="videoFee" value="300" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </div>
+              <div class="rounded-lg border border-slate-200 p-3">
+                <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeVoice" />Voice Call</label>
+                <label for="autoBidVoiceFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <input id="autoBidVoiceFee" type="number" name="voiceFee" value="700" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+              </div>
+            </div>
+
+            <div class="mt-4 rounded-lg border border-slate-200 p-4">
+              <span class="inline-flex h-5 w-5 items-center justify-center rounded border border-shazam-blue text-xs text-shazam-blue" aria-hidden="true">✓</span>
+              <h3 class="mb-2 mt-2 text-xs font-bold text-slate-800">You stay in control</h3>
+              <div class="space-y-2 text-xs text-slate-600">
+                <p>1. Set your preferred mode and rate card</p>
+                <p>2. Test which sample requests match</p>
+                <p>3. Review each offer before submission</p>
+              </div>
+              <div class="mt-3 rounded-md bg-blue-50 p-3 text-xs text-slate-600">
+                No wallet balance or funds are held<br />in this preview
+              </div>
+            </div>
+
+            <label class="my-4 flex items-center gap-2 text-xs text-slate-600">
+              <input type="checkbox" name="includePriority" />Include priority requests
+            </label>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="submit" class="rounded-lg bg-blue-500 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-600">Save setting</button>
+              <button type="button" id="testRules" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">Test Saved Rules</button>
+              <button type="button" id="restoreDefaults" class="rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-600 hover:bg-slate-50">Restore defaults</button>
+            </div>
+          </form>
+        </section>
+
+        <div id="rulesModal" class="fixed inset-0 z-[1050] hidden items-center justify-center bg-black/40 p-4">
+          <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-xl bg-white shadow-xl">
+            <div class="border-b border-slate-200 p-4">
+              <p class="text-xs text-slate-400">MEDOCR DOCTOR SELLERS</p>
+              <h2 class="mt-1 text-sm font-bold text-slate-800">Test Saved Auto Bid Rules</h2>
+            </div>
+            <div class="p-4">
+              <p class="mb-3 text-xs font-semibold text-slate-700"><span id="matchCount">0</span> matching sample requests</p>
+              <div id="requestList"></div>
+              <div id="reviewDetails" class="mt-3 hidden rounded-lg border border-slate-200 bg-slate-50 p-3"></div>
+            </div>
+            <div class="flex justify-end border-t border-slate-200 p-3">
+              <button type="button" id="closeRules" class="rounded-lg border border-slate-200 px-4 py-2 text-xs text-slate-600">Close</button>
+            </div>
+          </div>
+        </div>
+        <div id="restoreDefaultsModal" class="fixed inset-0 z-[1050] hidden items-center justify-center bg-black/40 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="restoreDefaultsTitle" class="w-full max-w-md rounded-xl bg-white shadow-xl">
+            <div class="border-b border-slate-200 p-4">
+              <p class="text-xs text-slate-400">MEDOCR DOCTOR SELLERS</p>
+              <h2 id="restoreDefaultsTitle" class="mt-1 text-sm font-bold text-slate-800">Restore Default Rule</h2>
+            </div>
+            <div class="p-4">
+              <p class="text-sm text-slate-600">Your saved matching preference and rate card will be replaced with the sample default.</p>
+            </div>
+            <div class="flex justify-end gap-2 border-t border-slate-200 p-3">
+              <button type="button" id="keepAutoBidSettings" class="rounded-lg border border-slate-200 px-4 py-2 text-xs text-slate-600 hover:bg-slate-50">Keep settings</button>
+              <button type="button" id="confirmRestoreDefaults" class="rounded-lg bg-blue-500 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-600">Restore default</button>
+            </div>
+          </div>
+        </div>
+        <div id="autoBidToast" role="status" class="fixed bottom-5 right-5 z-[1060] hidden rounded-lg bg-slate-800 px-4 py-3 text-xs text-white"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="request-modal" data-modal class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4">
+  <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+    <header class="flex items-start justify-between border-b border-gray-200 px-6 py-5">
+      <div>
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">MEDOCR DOCTER SELLER</p>
+        <h2 class="text-xl font-semibold text-slate-900" id="request-modal-title">Request Details</h2>
+        <p class="mt-1 text-sm text-slate-500" id="request-modal-subtitle"></p>
+      </div>
+      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
+    </header>
+    <div class="space-y-4 bg-slate-50 px-5 py-5 sm:px-6">
+      <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <p id="request-patient" class="font-semibold text-slate-900"></p>
+        <p id="request-purpose" class="mt-1 text-sm text-slate-600"></p>
+        <p class="mt-1 text-sm text-slate-600">Patient Budget: <span id="request-budget" class="font-semibold"></span></p>
+        <p class="mt-1 text-sm text-shazam-blue">Requested Visit Type: <span id="request-visit-type"></span></p>
+      </div>
+      <nav class="flex gap-6 border-b border-gray-200 text-sm">
+        <button type="button" data-request-step="request" class="request-step border-b-2 border-shazam-blue pb-2 font-semibold text-shazam-blue">Request Details</button>
+        <button type="button" data-request-step="review" class="request-step border-b-2 border-transparent pb-2 text-slate-600">Review Details</button>
+      </nav>
+
+      <section id="request-details-panel" class="space-y-4">
+        <label class="block text-sm font-medium text-slate-700">Your Consultation Fee (₹)
+          <input id="bid-fee" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
+        </label>
+        <label class="block text-sm font-medium text-slate-700">Consultation Mode
+          <select id="bid-mode" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5"></select>
+        </label>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="block text-sm font-medium text-slate-700">Proposed Date
+            <input id="bid-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
+          </label>
+          <label class="block text-sm font-medium text-slate-700">Proposed Time
+            <input id="bid-time" type="time" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
+          </label>
+        </div>
+        <label class="block text-sm font-medium text-slate-700">Note to Patient
+          <textarea id="bid-note" rows="3" maxlength="4000" class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5"></textarea>
+        </label>
+        <div id="request-form-error" role="alert" class="hidden text-sm text-red-600"></div>
+      </section>
+
+      <section id="review-details-panel" class="hidden space-y-4">
+        <div>
+          <p id="review-request-patient" class="font-semibold text-slate-900"></p>
+          <p id="review-request-purpose" class="text-sm text-slate-600"></p>
+        </div>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-lg border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Consultation Fee</p><p id="review-fee" class="mt-1 font-semibold"></p></div>
+          <div class="rounded-lg border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Consultation Mode</p><p id="review-mode" class="mt-1 font-semibold"></p></div>
+          <div class="rounded-lg border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Patient Budget</p><p id="review-budget" class="mt-1 font-semibold"></p></div>
+          <div class="rounded-lg border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Proposed Time</p><p id="review-time" class="mt-1 font-semibold"></p></div>
+        </div>
+        <div class="rounded-lg border border-slate-200 bg-white p-3">
+          <p class="text-xs text-slate-500">Your Note</p><p id="review-note" class="mt-1 whitespace-pre-wrap text-sm"></p>
+        </div>
+        <label class="flex items-start gap-2 text-sm text-slate-700">
+          <input id="bid-reviewed" type="checkbox" class="mt-1 accent-shazam-blue" />
+          <span>I have reviewed this offer and my availability.</span>
+        </label>
+        <div id="review-form-error" role="alert" class="hidden text-sm text-red-600"></div>
+      </section>
+    </div>
+    <footer class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">
+      <button id="review-bid" type="button" class="rounded-lg bg-shazam-blue px-5 py-2.5 text-sm font-semibold text-white">Review Details</button>
+      <div id="review-footer-actions" class="hidden flex flex-wrap justify-end gap-2">
+        <button id="cancel-review" type="button" class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Cancel</button>
+        <button id="save-bid" type="button" class="rounded-lg bg-shazam-blue px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Save Updated Bid</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="bid-details-modal" data-modal class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4">
+  <div class="w-full max-w-xl rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+      <div>
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
+        <h2 class="text-xl font-semibold text-slate-900">Bid Details</h2>
+      </div>
+      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
+    </header>
+    <div class="space-y-4 px-5 py-5 text-sm sm:px-6">
+      <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
+        <div><p class="text-xs text-slate-500">Bid ID</p><p id="details-bid-id" class="mt-1 font-semibold text-slate-900"></p></div>
+        <div><p class="text-xs text-slate-500">Request ID</p><p id="details-request-id" class="mt-1 font-semibold text-slate-900"></p></div>
+        <div><p class="text-xs text-slate-500">User Name</p><p id="details-user-name" class="mt-1 font-semibold text-slate-900"></p></div>
+      </div>
+
+      <div role="tablist" aria-label="Bid details" class="flex gap-6 overflow-x-auto border-b border-slate-200 text-sm">
+        <span role="tab" tabindex="0" aria-selected="true" aria-controls="bid-overview-panel" data-bid-tab="overview" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-shazam-blue pb-2 font-semibold text-shazam-blue">Overview</span>
+        <span role="tab" tabindex="0" aria-selected="false" aria-controls="bid-request-panel" data-bid-tab="request" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-slate-600">Request Details</span>
+        <span role="tab" tabindex="0" aria-selected="false" aria-controls="bid-activity-panel" data-bid-tab="activity" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-slate-600">Activity</span>
+      </div>
+
+      <section id="bid-overview-panel" role="tabpanel" data-bid-panel="overview">
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Requirement</p><p id="details-requirement" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Bid Amount</p><p id="details-amount" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Patient Budget</p><p id="details-budget" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Consultation Mode</p><p id="details-mode" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Appointment Proposed</p><p id="details-appointment" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Submitted On</p><p id="details-submitted" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section id="bid-request-panel" role="tabpanel" data-bid-panel="request" class="hidden">
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Consultation Fee</p><p id="details-consultation-fee" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Additional Fee</p><p class="mt-1 font-semibold text-slate-900">Not Included</p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Service Mode</p><p id="details-service-mode" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4"><p class="text-xs text-slate-500">Proposed Date</p><p id="details-proposed-date" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-4 sm:col-span-2"><p class="text-xs text-slate-500">Your Note to the Patient</p><p id="details-note" class="mt-1 whitespace-pre-wrap font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section id="bid-activity-panel" role="tabpanel" data-bid-panel="activity" class="hidden">
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <ol class="space-y-5">
+            <li class="relative flex gap-3">
+              <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs text-white">1</span>
+              <div><p id="activity-submitted-title" class="font-semibold text-slate-900">Bid Submitted</p><p id="activity-submitted-at" class="mt-1 text-slate-500"></p></div>
+            </li>
+            <li class="relative flex gap-3">
+              <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs text-amber-700">2</span>
+              <div><p class="font-semibold text-slate-900">Current Outcome</p><p id="activity-outcome" class="mt-1 text-slate-500"></p></div>
+            </li>
+          </ol>
+          <p id="bid-activity-message" role="status" class="mt-4 hidden rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800"></p>
+        </div>
+      </section>
+    </div>
+    <footer class="flex justify-end border-t border-gray-200 px-6 py-4">
+      <div id="bid-standard-footer-actions" class="flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
+        <button type="button" data-bid-details-action="view-appointment" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">View Appointment</button>
+      </div>
+      <div id="bid-activity-footer-actions" class="hidden flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
+        <button type="button" data-bid-details-action="withdraw" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-50">Withdraw Bid</button>
+        <button type="button" data-bid-details-action="edit" class="rounded-lg border border-shazam-blue px-4 py-2 text-sm font-semibold text-shazam-blue disabled:cursor-not-allowed disabled:opacity-50">Edit Bid</button>
+        <button type="button" data-bid-details-action="simulate" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">Simulate Decision</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="accepted-details-modal" data-modal class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4">
+  <div class="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+      <div>
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
+        <h2 class="text-xl font-semibold text-slate-900">Request Details</h2>
+        <p id="accepted-modal-request-id" class="mt-1 text-sm text-slate-500"></p>
+      </div>
+      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
+    </header>
+
+    <div class="space-y-5 bg-slate-50 px-5 py-5 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-white p-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span id="accepted-patient-initials" class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-shazam-blue font-semibold text-white"></span>
+          <div class="min-w-0">
+            <p id="accepted-patient-name" class="font-semibold text-slate-900"></p>
+            <p id="accepted-patient-context" class="mt-1 text-sm text-slate-500"></p>
+          </div>
+        </div>
+        <a id="accepted-contact-customer" href="#" aria-disabled="true" class="pointer-events-none inline-flex items-center gap-2 rounded-lg border border-shazam-blue px-4 py-2 text-sm font-semibold text-shazam-blue opacity-50">
+          <span class="material-symbols-outlined text-base">call</span>
+          Contact Customer
+        </a>
+      </div>
+      <p id="accepted-contact-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"></p>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Patient's Consultation Details</h3>
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3">
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Primary</p><p id="accepted-primary" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Purpose</p><p id="accepted-purpose" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Visit Type</p><p id="accepted-visit-type" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Appointment Details</h3>
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-3">
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Patient Location</p><p id="accepted-location" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Requested Date &amp; Time</p><p id="accepted-appointment-time" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Patient Budget</p><p id="accepted-patient-budget" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Bid Details</h3>
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-4">
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Your Bid</p><p id="accepted-total-bid" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Order Status</p><p id="accepted-status" class="mt-1 font-semibold text-emerald-700"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Time Left</p><p id="accepted-time-left" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="bg-white p-3"><p class="text-xs text-slate-500">Accepted On</p><p id="accepted-on" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-3 font-semibold text-slate-800">Progress</h3>
+        <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">1</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Request Received</p>
+            <p id="accepted-progress-request" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">2</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Bid Submitted</p>
+            <p id="accepted-progress-bid" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">3</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Bid Accepted</p>
+            <p id="accepted-progress-accepted" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+          <li class="rounded-lg border border-slate-200 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-500">4</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Consultation Scheduled</p>
+            <p id="accepted-progress-scheduled" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <footer class="flex justify-end border-t border-gray-200 px-6 py-4">
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Cancel</button>
+        <button id="accepted-update-status" type="button" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">Update Status</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<div id="accepted-update-status-modal" data-modal class="fixed inset-0 z-[1030] hidden items-center justify-center bg-black/50 p-4">
+  <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+    <header class="border-b border-gray-200 px-6 py-5">
+      <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
+      <h2 class="text-xl font-semibold text-slate-900">Update Status</h2>
+      <p id="status-modal-subtitle" class="mt-1 text-sm text-slate-500"></p>
+    </header>
+    <div class="space-y-4 bg-slate-50 px-5 py-5 sm:px-6">
+      <fieldset class="space-y-2">
+        <legend class="mb-2 text-sm font-semibold text-slate-800">Next Status</legend>
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-3">
+          <input type="radio" name="accepted-next-status" value="On Route" checked class="mt-1 accent-shazam-blue" />
+          <span><span class="block text-sm font-semibold">On Route</span><span class="mt-1 block text-xs text-slate-500">Tell the patient you have left for the visit.</span></span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+          <input type="radio" name="accepted-next-status" value="Arrived" class="mt-1 accent-shazam-blue" />
+          <span><span class="block text-sm font-semibold">Arrived</span><span class="mt-1 block text-xs text-slate-500">Available after On Route.</span></span>
+        </label>
+        <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3">
+          <input type="radio" name="accepted-next-status" value="Start Consultation" class="mt-1 accent-shazam-blue" />
+          <span><span class="block text-sm font-semibold">Start Consultation</span><span class="mt-1 block text-xs text-slate-500">Available after Arrived.</span></span>
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend class="mb-2 text-sm font-semibold text-slate-800">Estimated Arrival</legend>
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer rounded-lg border border-slate-200 bg-white p-3 text-center text-sm"><input type="radio" name="accepted-arrival-time" value="15" class="sr-only" />15 min</label>
+          <label class="cursor-pointer rounded-lg border border-shazam-blue bg-blue-50 p-3 text-center text-sm text-shazam-blue"><input type="radio" name="accepted-arrival-time" value="30" checked class="sr-only" />30 min</label>
+          <label class="cursor-pointer rounded-lg border border-slate-200 bg-white p-3 text-center text-sm"><input type="radio" name="accepted-arrival-time" value="45" class="sr-only" />45 min</label>
+        </div>
+      </fieldset>
+
+      <label class="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3">
+        <span><span class="block text-sm font-semibold text-slate-800">Share Live Location</span><span class="mt-1 block text-xs text-slate-500">Allow the patient to track your route.</span></span>
+        <input id="accepted-share-location" type="checkbox" checked class="h-4 w-4 accent-shazam-blue" />
+      </label>
+      <p id="accepted-status-preview-note" role="status" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Preview only. This status update is not saved.</p>
+    </div>
+    <footer class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">
+      <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Keep Settings</button>
+      <button id="accepted-confirm-status" type="button" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">Confirm On Route</button>
+    </footer>
+  </div>
+</div>
+
+<div id="completed-details-modal" data-modal class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4">
+  <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+      <div>
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
+        <h2 class="text-xl font-semibold text-slate-900">Request Details</h2>
+        <p id="completed-modal-request-id" class="mt-1 text-sm text-slate-500"></p>
+      </div>
+      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
+    </header>
+
+    <div class="space-y-4 bg-slate-50 px-5 py-5 sm:px-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-blue-200 bg-white p-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <span id="completed-patient-initials" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shazam-blue font-semibold text-white"></span>
+          <div class="min-w-0">
+            <p id="completed-patient-name" class="font-semibold text-slate-900"></p>
+            <p id="completed-patient-location" class="mt-1 text-sm text-slate-500"></p>
+          </div>
+        </div>
+        <a id="completed-contact-customer" href="#" aria-disabled="true" class="pointer-events-none inline-flex items-center gap-2 rounded-lg border border-shazam-blue px-3 py-2 text-sm font-semibold text-shazam-blue opacity-50">
+          <span class="material-symbols-outlined text-base">call</span>
+          Contact Customer
+        </a>
+      </div>
+      <p id="completed-contact-error" role="alert" class="hidden rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"></p>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Consultation Details</h3>
+        <div class="rounded-xl border border-slate-200 bg-white p-4">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p id="completed-consultation-purpose" class="font-semibold text-slate-900"></p>
+              <p id="completed-consultation-mode" class="mt-1 text-sm text-slate-600"></p>
+            </div>
+            <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">Completed</span>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Appointment Details</h3>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Appointment Date &amp; Time</p><p id="completed-appointment-time" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-xs text-slate-500">Consultation Location</p><p id="completed-appointment-location" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-2 font-semibold text-slate-800">Order Summary</h3>
+        <div class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+          <div><p class="text-xs text-slate-500">Request ID</p><p id="completed-request-id" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div><p class="text-xs text-slate-500">Accepted Bid</p><p id="completed-bid-amount" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div><p class="text-xs text-slate-500">Consultation Earnings</p><p id="completed-earnings" class="mt-1 font-semibold text-slate-900"></p></div>
+          <div><p class="text-xs text-slate-500">Order Status</p><p class="mt-1 font-semibold text-emerald-700">Completed</p></div>
+          <div class="col-span-2 sm:col-span-2"><p class="text-xs text-slate-500">Completed On</p><p id="completed-on" class="mt-1 font-semibold text-slate-900"></p></div>
+        </div>
+      </section>
+
+      <section>
+        <h3 class="mb-3 font-semibold text-slate-800">Consultation Progress</h3>
+        <ol class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">1</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Request Received</p>
+            <p id="completed-progress-request" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">2</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Bid Submitted</p>
+            <p id="completed-progress-bid" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">3</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Bid Accepted</p>
+            <p class="mt-1 text-xs text-slate-500">Accepted</p>
+          </li>
+          <li class="rounded-lg border border-blue-100 bg-white p-3 text-center">
+            <span class="mx-auto flex h-7 w-7 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">4</span>
+            <p class="mt-2 text-xs font-semibold text-slate-800">Consultation Completed</p>
+            <p id="completed-progress-finished" class="mt-1 text-xs text-slate-500"></p>
+          </li>
+        </ol>
+      </section>
+    </div>
+
+    <footer class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">
+      <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
+      <button id="completed-download-receipt" type="button" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">
+        <span class="material-symbols-outlined mr-1 align-middle text-base">download</span>Download Receipt
+      </button>
+    </footer>
+  </div>
+</div>
+
+<div id="appointment-details-modal" data-modal class="fixed inset-0 z-[1020] hidden items-center justify-center bg-black/50 p-4">
+  <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+      <div>
+        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
+        <h2 class="text-xl font-semibold text-slate-900">Appointment Details</h2>
+      </div>
+      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
+    </header>
+    <div class="grid grid-cols-1 gap-3 px-6 py-5 text-sm sm:grid-cols-2">
+      <div><p class="text-xs text-slate-500">Patient</p><p id="appointment-view-patient" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Appointment ID</p><p id="appointment-view-id" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Age / Gender</p><p id="appointment-view-demographic" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Phone</p><p id="appointment-view-phone" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Date &amp; Time</p><p id="appointment-view-date" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Consultation Mode</p><p id="appointment-view-mode" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Service Type</p><p id="appointment-view-service" class="mt-1 font-semibold"></p></div>
+      <div><p class="text-xs text-slate-500">Budget</p><p id="appointment-view-budget" class="mt-1 font-semibold"></p></div>
+      <div class="sm:col-span-2"><p class="text-xs text-slate-500">Address</p><p id="appointment-view-address" class="mt-1 font-semibold"></p></div>
+      <div class="sm:col-span-2"><p class="text-xs text-slate-500">Details</p><p id="appointment-view-details" class="mt-1 whitespace-pre-wrap font-semibold"></p></div>
+    </div>
+    <footer class="flex justify-end border-t border-gray-200 px-6 py-4">
+      <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
+    </footer>
+  </div>
+</div>
+
+<div id="bid-success-modal" data-modal class="fixed inset-0 z-[1010] hidden items-center justify-center bg-black/50 p-4">
+  <div class="w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-xl">
+
+    <header class="border-b border-slate-200 px-8 py-6 text-left">
+      <p class="mb-2 text-base font-bold uppercase tracking-[0.16em] text-slate-400">
+        MEDOCR DOCTER SELLER
+      </p>
+      <h2 class="text-2xl font-semibold text-slate-900">
+        Bid Saved Successfully!
+      </h2>
+    </header>
+
+    <div class="bg-slate-50 px-8 py-8 text-center">
+      <span class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-green-100">
+      <span class="material-symbols-outlined text-5xl font-bold text-green-600">
+        check
+      </span>
+    </span>
+
+      <p id="bid-success-number" class="mt-4 font-semibold text-slate-700"></p>
+
+      <!-- Footer Actions -->
+      <div class="-mx-8 border-t border-slate-200 bg-white px-8 py-5 flex justify-end gap-3">
+    <button
+        type="button"
+        data-close-modal
+        class="rounded-lg border border-slate-300 px-6 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100">
+        Cancel
+    </button>
+
+    <button
+        type="button"
+        id="view-bid-btn"
+        data-action="view-saved-bid"
+        class="rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white hover:opacity-90">
+        View Bid
+    </button>
+</div>
     </div>
   </div>
 </div>
 
-<!-- ======================= POPUPS ======================= -->
-
-<!-- Submit Your Bid (New Requests) -->
-<div id="submit-bid" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-2xl max-h-[92vh] overflow-y-auto scroll rounded-2xl bg-white shadow-xl"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Submit Your Bid</p><p class="text-[15px] text-shazam-blue">REQ-5501 Pt Dolly Paris</p></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined text-slate-900">cancel</span></button></div><div class="space-y-4 bg-slate-50 px-6 py-5"><div class="flex items-center justify-between gap-3 rounded-xl border border-shazam-blue bg-sky-50 p-3"><div class="flex items-center gap-3"><span class="flex h-9 w-9 items-center justify-center rounded-full bg-shazam-blue text-[17px] font-semibold text-white">DP</span><div><p class="text-[17px] font-semibold text-black">Dolly Paris</p><p class="text-[15px] text-gray-700">25F +91 754862465655</p><p class="text-[15px] text-gray-700">Wound Dressing Hospital Based procedures</p></div></div><div class="space-y-1 text-right"><p class="text-[17px] font-semibold text-black">Kidney Stone</p><p class="flex items-center justify-end gap-2 text-[15px]"><span class="text-shazam-blue">Hospital Visit</span><span class="rounded-full px-2 py-0.5 bg-red-100 text-red-600">Emergency</span><span class="text-shazam-blue">Budget : 500</span></p></div></div><div class="space-y-1"><p class="text-[17px] font-semibold text-black">Your Consultation Fee</p><div class="flex items-center gap-2"><span class="text-[16px]">&#8377;</span><input type="number" value="480" class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /></div><p class="text-[15px] text-grayish-blue-slate">Patient budget &#8377;500 Suggested &#8377;450 - 480</p></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Select Consultation Mode</p><div class="grid grid-cols-2 gap-3"><button type="button" data-mode class="mode-card rounded-lg border border-shazam-blue bg-sky-50 p-3 text-left text-[17px] cursor-pointer" data-on="border-shazam-blue bg-sky-50" data-off="border-gray-200 bg-white"><span class="block font-medium text-black">Clinic Visit</span><span class="text-shazam-blue">&#8377;450</span></button><button type="button" data-mode class="mode-card rounded-lg border border-gray-200 bg-white p-3 text-left text-[17px] cursor-pointer" data-on="border-shazam-blue bg-sky-50" data-off="border-gray-200 bg-white"><span class="block font-medium text-black">Home Visit</span><span class="text-shazam-blue">&#8377;700</span></button><button type="button" data-mode class="mode-card rounded-lg border border-gray-200 bg-white p-3 text-left text-[17px] cursor-pointer" data-on="border-shazam-blue bg-sky-50" data-off="border-gray-200 bg-white"><span class="block font-medium text-black">Video Call</span><span class="text-shazam-blue">&#8377;300</span></button><button type="button" data-mode class="mode-card rounded-lg border border-gray-200 bg-white p-3 text-left text-[17px] cursor-pointer" data-on="border-shazam-blue bg-sky-50" data-off="border-gray-200 bg-white"><span class="block font-medium text-black">Voice Call</span><span class="text-shazam-blue">&#8377;200</span></button></div></div><div class="space-y-1"><p class="text-[17px] font-semibold text-black">Preferred Appointment Time</p><div class="grid grid-cols-2 gap-3"><input type="date" class="rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /><input type="time" class="rounded-md border border-gray-200 bg-white px-3 py-2 text-[18px]" /></div></div><div class="space-y-1"><p class="text-[17px] font-semibold text-black">Add a Note (Optional)</p><textarea rows="4" class="w-full rounded-md border border-gray-200 bg-white p-3 text-[18px]" placeholder="Hello I am available to assist with your kidney stone concern..."></textarea></div><p class="rounded bg-yellow-50 px-2 py-1 text-[15px] text-amber-700">Earn 2.8 Credit points on this service completion</p></div><div class="flex gap-3 border-t border-gray-200 px-6 py-4"><button type="button" data-close class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer border border-gray-300 bg-white text-slate-700">Cancel</button><button type="button" data-open="bid-saved" data-bid="BID - 8805" class="flex flex-1 items-center justify-center gap-2 rounded-md bg-shazam-blue py-2 text-[17px] text-white cursor-pointer"><span class="material-symbols-outlined text-[17px]">send</span>Save Bid</button></div></div></div>
-
-<!-- Bid Details (Overview / Offer Details / Activity) -->
-<div id="bid-details" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Bid Details</p></div></div><div class="space-y-4 bg-slate-50 px-6 py-5"><div class="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-5"><div class="flex items-center gap-4"><span class="flex h-14 w-14 items-center justify-center rounded-full bg-shazam-blue text-[20px] font-semibold text-white">GS</span><div><p id="bd-bid" class="text-[20px] font-semibold text-slate-900">Bid - 88045</p><p class="text-[16px] text-slate-500">REQ-5505 Pt Rajan Mehat</p></div></div><span id="bd-badge-pending" class="rounded-md bg-amber-50 px-3 py-1 text-[17px] font-medium text-amber-700">Pending Decision</span><span id="bd-badge-won" class="hidden rounded-md bg-green-100 px-3 py-1 text-[17px] font-medium text-kyc-green">Won</span></div><div class="flex gap-8 rounded-lg bg-white px-6 py-3 text-[17px]"><button type="button" data-subtab="bd-overview" class="bd-subtab cursor-pointer font-semibold text-shazam-blue underline">Overview</button><button type="button" data-subtab="bd-offer" class="bd-subtab cursor-pointer text-slate-800">Offer Details</button><button type="button" data-subtab="bd-activity" class="bd-subtab cursor-pointer text-slate-800">Activity</button></div><div id="bd-overview" class="bd-pane space-y-4"><div class="grid grid-cols-2 gap-x-6 gap-y-5 rounded-xl border border-gray-200 bg-white p-6"><div><p class="text-[16px] text-slate-500">Requirement</p><p class="mt-1 font-semibold text-slate-900">Wound care assessment</p></div><div><p class="text-[16px] text-slate-500">Bid amount</p><p class="mt-1 font-semibold text-slate-900">&#8377; 480</p></div><div><p class="text-[16px] text-slate-500">Patient budget</p><p class="mt-1 font-semibold text-slate-900">&#8377; 500</p></div><div><p class="text-[16px] text-slate-500">Consultation mode</p><p class="mt-1 font-semibold text-slate-900">Clinic Visit</p></div><div><p class="text-[16px] text-slate-500">Appointment Proposed</p><p class="mt-1 font-semibold text-slate-900">31 Oct 10:30 AM</p></div><div><p class="text-[16px] text-slate-500">Submitted</p><p class="mt-1 font-semibold text-slate-900">26 Oct</p></div></div><p id="bd-banner-pending" class="flex items-center gap-3 rounded-lg border border-shazam-blue bg-white px-4 py-3 text-[16px] text-shazam-blue"><span class="material-symbols-outlined text-[20px]">description</span>Waiting for the patient's decision. Submission is not a confirmed appointment.</p><p id="bd-banner-won" class="hidden rounded-lg border border-green-500 bg-white px-4 py-3 text-[16px] text-kyc-green">The sample patient accepted your offer. View the linked appointment for confirmation details.</p></div><div id="bd-offer" class="bd-pane hidden"><div class="space-y-5 rounded-xl border border-gray-200 bg-white p-6"><div class="grid grid-cols-2 gap-x-6 gap-y-5"><div><p class="text-[16px] text-slate-500">Consultation fee</p><p class="mt-1 font-semibold text-slate-900">&#8377; 480</p></div><div><p class="text-[16px] text-slate-500">Additional fees</p><p class="mt-1 font-semibold text-slate-900">Not included; require separate agreement</p></div><div><p class="text-[16px] text-slate-500">Service mode</p><p class="mt-1 font-semibold text-slate-900">Clinic Visit</p></div><div><p class="text-[16px] text-slate-500">Proposed date</p><p class="mt-1 font-semibold text-slate-900">31 Oct</p></div></div><div><p class="font-semibold text-slate-900">Your note to the patient</p><p class="mt-1 text-[16px] text-slate-500">Consultation fee includes the scheduled consultation. Additional services require separate confirmation.</p></div></div></div><div id="bd-activity" class="bd-pane hidden"><div class="relative rounded-xl bg-slate-100 px-4 py-5"><span class="absolute bottom-7 left-[21px] top-7 w-0.5 bg-slate-700"></span><div class="relative pl-9"><span class="absolute left-0 top-1 h-3.5 w-3.5 rounded-full bg-sky-300"></span><p class="text-[17px] font-medium text-slate-900">Sample bid submitted</p><p class="text-[16px] text-slate-500">27/10/2026 10:46 am IST</p></div><div class="relative mt-10 pl-9"><span class="absolute left-0 top-1 h-3.5 w-3.5 rounded-full bg-sky-300"></span><p class="text-[17px] font-medium text-slate-900">Current outcome: Pending Decision</p><p class="text-[16px] text-slate-500">Patient decision pending</p></div></div></div></div><div class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4"><button type="button" data-close class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer border border-gray-300 bg-white text-slate-700">Close</button><div id="bd-footer-pending" class="flex gap-2"><button type="button" data-open="withdraw-bid" class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer border border-red-500 bg-white text-red-500 hover:bg-red-50">Withdraw bid</button><button type="button" data-open="edit-bid" class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer bg-shazam-blue text-white">Edit Bid</button><button type="button"  class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer border border-gray-300 bg-white text-slate-700">Simulate decision</button></div><div id="bd-footer-won" class="hidden"><button type="button" data-close class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer bg-shazam-blue text-white">View Appointment</button></div></div></div></div>
-
-<!-- Withdraw bid confirmation -->
-<div id="withdraw-bid" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-xl"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Withdraw bid?</p></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined text-slate-900">cancel</span></button></div><div class="flex flex-col items-center gap-2 px-6 py-8 text-center text-[16px] text-slate-500"><span class="material-symbols-outlined mb-2 !flex h-16 w-16 items-center justify-center rounded-full bg-red-50 text-3xl text-red-500">undo</span><p id="wd-bid" class="text-[17px] font-semibold text-slate-900">BID - 8801</p><p>This offer will be removed and the patient will no longer see it.</p><p>This action cannot be undone.</p></div><div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4"><button type="button" data-close class="rounded-md border border-gray-300 bg-white px-4 py-2 text-[17px] font-medium text-slate-700 cursor-pointer">Keep bid</button><button type="button" id="wd-confirm" class="rounded-md bg-red-500 px-4 py-2 text-[17px] font-medium text-white cursor-pointer hover:opacity-90">Withdraw bid</button></div></div></div>
-
-<!-- Edit Bid: step 1 (Offer details) and step 2 (Review) -->
-<div id="edit-bid" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto scroll rounded-2xl bg-white shadow-xl"><div id="eb-step-1" class="eb-step"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Bid Details</p></div></div><div class="space-y-4 bg-slate-50 px-6 py-5"><div class="space-y-1 rounded-xl border border-gray-200 bg-white p-5"><p class="text-[16px] text-slate-500">REQ-5505 Pt Rajan Mehat</p><p class="text-[20px] font-semibold text-slate-900">Wound care assessment</p><p class="text-[16px] text-slate-500">Patient budget <span class="font-semibold">&#8377; 500 Requested Clinic Visit</span></p></div><div class="flex gap-6 rounded-lg bg-white px-6 py-3 text-[17px]"><span class="font-semibold text-shazam-blue underline">1 Offer details</span><span class="text-slate-800">2 Review</span></div><div class="space-y-5"><div class="space-y-2"><label class="text-[17px] text-slate-600">Your consultation fee(&#8377;)</label><input type="number" value="480" class="h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-[18px] text-slate-800" /></div><div class="space-y-2"><label class="text-[17px] text-slate-600">Consultation mode</label><input type="text" value="Clinic Visit" readonly class="h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-[18px] text-slate-800 text-slate-500" /></div><div class="grid grid-cols-2 gap-4"><div class="space-y-2"><label class="text-[17px] text-slate-600">Proposed Date</label><div class="relative"><input type="date" class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-[18px] text-slate-700 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0" /><span class="material-symbols-outlined pointer-events-none absolute right-3 top-3 text-[17px] text-slate-800">calendar_month</span></div></div><div class="space-y-2"><label class="text-[17px] text-slate-600">Time(IST)</label><div class="relative"><input type="time" class="h-11 w-full rounded-lg border border-gray-200 bg-white px-3 text-[18px] text-slate-700 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0" /><span class="material-symbols-outlined pointer-events-none absolute right-3 top-3 text-[17px] text-slate-800">schedule</span></div></div></div><div class="space-y-2"><label class="text-[17px] text-slate-600">Note to Patient (optional)</label><textarea rows="4" class="w-full rounded-xl border border-gray-200 bg-white p-4 text-[18px] text-slate-500">Consultation fee includes the scheduled consultation. Additional services require separate confirmation.</textarea></div></div></div><div class="flex justify-end gap-2 border-t border-gray-200 px-6 py-4"><button type="button" data-close class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer border border-gray-300 bg-white text-slate-700">Close</button><button type="button" id="eb-review" class="rounded-md px-4 py-2 text-[17px] font-medium cursor-pointer bg-shazam-blue text-white">Review bid</button></div></div><div id="eb-step-2" class="eb-step hidden"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Review Your Bid</p></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined text-slate-900">cancel</span></button></div><div class="flex items-center gap-8 border-b border-gray-100 px-6 py-4 text-[16px]"><span class="flex items-center gap-2 text-slate-800"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-[17px]">1</span>Offer details</span><span class="flex items-center gap-2 font-medium text-shazam-blue"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-sky-100 text-[17px]">2</span>Review</span></div><div class="space-y-4 px-6 py-6"><p class="text-[20px] font-semibold text-slate-900">REQ-5505 Pt Rajan Mehta</p><div class="space-y-5 rounded-xl border border-gray-200 bg-white p-6"><div class="grid grid-cols-2 gap-x-6 gap-y-5"><div><p class="text-[16px] text-slate-500">Consultation fee</p><p class="mt-1 font-semibold text-slate-900">&#8377; 480</p></div><div><p class="text-[16px] text-slate-500">Mode</p><p class="mt-1 font-semibold text-slate-900">Clinic Visit</p></div><div><p class="text-[16px] text-slate-500">Patient budget</p><p class="mt-1 font-semibold text-slate-900">&#8377; 500</p></div><div><p class="text-[16px] text-slate-500">Time</p><p class="mt-1 font-semibold text-slate-900">10:30 AM IST</p></div></div><div><p class="font-semibold text-slate-900">Your note</p><p class="mt-1 text-[16px] text-slate-500">Consultation fee includes the scheduled consultation. Additional services require separate confirmation.</p></div><label class="flex cursor-pointer items-center gap-3 text-[17px] text-slate-600"><span class="relative flex h-9 w-9 items-center justify-center rounded-lg border border-gray-300 bg-white has-checked:border-shazam-blue has-checked:bg-shazam-blue"><input type="checkbox" id="eb-confirm" class="peer sr-only" /><span class="material-symbols-outlined text-[20px] text-white opacity-0 peer-checked:opacity-100">check</span></span>I have reviewed this offer and my availability</label></div></div><div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4"><button type="button" id="eb-back" class="w-40 rounded-md border border-shazam-blue bg-white py-2 text-[17px] font-medium text-shazam-blue cursor-pointer">Back</button><button type="button" id="eb-save" data-open="bid-saved" data-bid="BID - 8805" disabled class="w-40 rounded-md bg-shazam-blue py-2 text-[17px] font-medium text-white cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">Save Updated Bid</button></div></div></div></div>
-
-<!-- Bid saved successfully -->
-<div id="bid-saved" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-xl"><div class="flex items-start justify-between border-b border-gray-200 px-6 pb-4 pt-5"><div><p class="text-[15px] tracking-wide text-slate-500">MEDOCR DOCTOR SELLERS</p><p class="mt-1 text-[24px] font-semibold text-slate-900">Bid saved successfully</p></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined text-slate-900">cancel</span></button></div><div class="flex flex-col items-center gap-1 px-6 py-8 text-center text-[16px] text-slate-500"><span class="material-symbols-outlined mb-3 !flex h-16 w-16 items-center justify-center rounded-full bg-green-50 text-3xl text-green-500">check</span><p id="bs-bid" class="text-[17px] font-semibold text-slate-900">BID - 8805</p><p>Your offer is awaiting the sample patient decision</p><p>Demo only. No real patient was contacted</p></div><div class="flex justify-end gap-3 border-t border-gray-200 px-6 py-4"><button type="button" data-close class="w-44 rounded-md border border-shazam-blue bg-white py-2 text-[17px] font-medium text-shazam-blue cursor-pointer">Cancel</button><button type="button" data-open="bid-details" data-status="pending" data-bid="BID - 8805" class="w-44 rounded-md bg-shazam-blue py-2 text-[17px] font-medium text-white cursor-pointer">View Bid</button></div></div></div>
-
-<!-- Request Details (Accepted) -->
-<div id="request-accepted" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="max-h-[92vh] w-full max-w-xl space-y-4 overflow-y-auto scroll rounded-xl bg-white p-5"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="material-symbols-outlined !flex h-9 w-9 items-center justify-center rounded-md bg-sky-100 text-shazam-blue">description</span><div><p class="text-[20px] font-semibold text-black">Request Details</p><p class="text-[15px] text-grayish-blue-slate">REQ-5506</p></div></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined">cancel</span></button></div><div class="flex items-center justify-between rounded-lg border border-shazam-blue p-3"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-shazam-blue text-[17px] font-semibold text-white">DA</span><div><p class="text-[16px] font-semibold text-black">Dr Aarav Sharma</p><p class="text-[15px] text-grayish-blue-slate">General Physician New Delhi</p><p class="text-[15px] text-grayish-blue-slate">Goregaon &middot; 4.1 km</p></div></div><button type="button" class="rounded-md border border-shazam-blue px-3 py-1.5 text-[15px] text-shazam-blue cursor-pointer">Contact Customer</button></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Patient / Consultation Details</p><div class="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-lg border border-gray-200 p-3 text-[15px] "><div><p class="font-semibold text-black">Fever &amp; Cold</p><p class="text-grayish-blue-slate">Primary</p></div><div><p class="font-semibold text-black">Basic Health consultation</p><p class="text-grayish-blue-slate">Consultation Type</p></div><div><p class="font-semibold text-black">Home Visit</p><p class="text-grayish-blue-slate">Visit Types</p></div></div></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Appointment Details</p><div class="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-lg border border-gray-200 p-3 text-[15px] "><div><p class="text-grayish-blue-slate">Patient Location</p><p class="font-semibold text-black">Goregaon Mumbai</p></div><div><p class="text-grayish-blue-slate">Requested Date &amp; Time</p><p class="font-semibold text-black">27 Mar 2025<br>12:30 PM</p></div><div><p class="text-grayish-blue-slate">Patient Budget</p><p class="font-semibold text-black">&#8377;480</p></div></div></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Bid Details</p><div class="grid grid-cols-1 gap-3 sm:grid-cols-4 rounded-lg border border-gray-200 p-3 text-[15px] "><div><p class="text-grayish-blue-slate">Your Bid</p><p class="font-semibold text-black">&#8377;7000</p></div><div><p class="text-grayish-blue-slate">Order Status</p><span class="rounded-full px-2 py-0.5 bg-green-100 text-kyc-green">In Progress</span></div><div><p class="text-grayish-blue-slate">Time Left</p><p class="font-semibold text-orange-500">32m</p></div><div><p class="text-grayish-blue-slate">Accepted On</p><p class="font-semibold text-black">22 Jul 2025</p></div></div></div><div class="space-y-3"><p class="text-[17px] font-semibold text-black">Order Progress</p><div class="grid grid-cols-4 gap-1 text-center text-[15px]"><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Request Accepted</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Bid Submitted</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Bill Accepted</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full border border-gray-300 bg-gray-100"></span><p class="text-grayish-blue-slate">Consultation Scheduled</p></div></div></div><div class="flex gap-3 border-t border-gray-100 pt-4"><button type="button" data-close class="flex-1 rounded-md border border-gray-400 py-2 text-[17px] cursor-pointer">Close</button><button type="button" class="flex-1 rounded-md bg-shazam-blue py-2 text-[17px] text-white cursor-pointer">Update Status</button></div></div></div>
-
-<!-- Request Details (Completed) -->
-<div id="request-completed" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="max-h-[92vh] w-full max-w-xl space-y-4 overflow-y-auto scroll rounded-xl bg-white p-5"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="material-symbols-outlined !flex h-9 w-9 items-center justify-center rounded-md bg-sky-100 text-shazam-blue">description</span><div><p class="text-[20px] font-semibold text-black">Request Details</p><p class="text-[15px] text-grayish-blue-slate">REQ-5506</p></div></div><button type="button" data-close class="cursor-pointer"><span class="material-symbols-outlined">cancel</span></button></div><div class="flex items-center justify-between rounded-lg border border-shazam-blue p-3"><div class="flex items-center gap-3"><span class="flex h-10 w-10 items-center justify-center rounded-full bg-shazam-blue text-[17px] font-semibold text-white">PS</span><div><p class="text-[16px] font-semibold text-black">Pooja Sharma</p><p class="text-[15px] text-grayish-blue-slate">Goregaon &middot; 4.1 km</p></div></div><button type="button" class="rounded-md border border-shazam-blue px-3 py-1.5 text-[15px] text-shazam-blue cursor-pointer">Contact Customer</button></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Medicine Details</p><div class="flex items-center justify-between rounded-lg border border-gray-200 p-3"><div><p class="text-[17px] font-semibold text-black">Crocin 500mg Tablet</p><p class="text-[15px] text-grayish-blue-slate">Vitamin C 500mg</p><p class="mt-1 flex gap-2 text-[15px]"><span class="rounded-full px-2 py-0.5 bg-green-100 text-kyc-green">Verified</span><span class="rounded-full px-2 py-0.5 bg-green-100 text-kyc-green">Available</span></p></div><div class="text-right text-[15px]"><p class="text-grayish-blue-slate">QTY</p><p class="text-[16px] font-semibold text-black">2 strips</p></div></div></div><div class="space-y-2"><p class="text-[17px] font-semibold text-black">Fulfillment Details</p><div class="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-lg border border-gray-200 p-3 text-[15px] "><div><p class="font-semibold text-black">Home Delivery</p><p class="text-grayish-blue-slate">Within 45 min</p></div><div><p class="text-grayish-blue-slate">Customer Address</p><p class="font-semibold text-black">Goregaon, Mumbai</p><p class="text-grayish-blue-slate">(Near Goregaon Station)</p></div></div><div class="rounded-lg border border-gray-200 bg-gray-50 p-3 text-[15px]"><p class="mb-2 font-semibold text-black">Order Summary</p><div class="grid grid-cols-2 gap-3 sm:grid-cols-4"><div><p class="text-grayish-blue-slate">ORDER ID</p><p class="font-semibold text-black">REQ-5498</p></div><div><p class="text-grayish-blue-slate">ACCEPTED BID</p><p class="font-semibold text-black">&#8377;480</p></div><div><p class="text-grayish-blue-slate">PAYMENT / EARNING</p><p class="font-semibold text-black">&#8377;480</p></div><div><p class="text-grayish-blue-slate">ORDER STATUS</p><span class="rounded-full px-2 py-0.5 bg-green-100 text-kyc-green">Delivered</span></div></div></div></div><div class="space-y-3"><p class="text-[17px] font-semibold text-black">Order Progress</p><div class="grid grid-cols-4 gap-1 text-center text-[15px]"><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Request Accepted</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Preparing Order</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Out for Delivery</p></div><div><span class="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">&#10003;</span><p class="font-medium text-shazam-blue">Delivered</p></div></div></div><div class="flex gap-3 border-t border-gray-100 pt-4"><button type="button" data-close class="flex-1 rounded-md border border-gray-400 py-2 text-[17px] cursor-pointer">Close</button><button type="button" class="flex-1 rounded-md bg-shazam-blue py-2 text-[17px] text-white cursor-pointer">Download Receipt</button></div></div></div>
-
-<!-- Test saved auto bid rules -->
-<div id="test-rules" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl"><div class="space-y-1 border-b border-gray-100 px-6 py-4"><p class="text-[17px] text-grayish-blue-slate">MEDOCR DOCTOR SELLERS</p><p class="text-[20px] font-semibold text-black">Test Saved Auto Bid Rules</p></div><div class="space-y-3 p-6"><p class="text-[16px] font-semibold text-black">4 matching sample requests</p><div class="flex items-center justify-between rounded-lg border border-gray-200 p-3"><div><p class="text-[16px] font-semibold text-black">REQ-5515 Joint pain consultation</p><p class="text-[17px] text-grayish-blue-slate">Video call &middot; 7 km &middot; Budget &#8377;300</p></div><button type="button" class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Review</button></div><div class="flex items-center justify-between rounded-lg border border-gray-200 p-3"><div><p class="text-[16px] font-semibold text-black">REQ-5517 &middot; General consultation</p><p class="text-[17px] text-grayish-blue-slate">Clinic Visit &middot; 9 km &middot; Budget &#8377;500</p></div><button type="button" class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Review</button></div><div class="flex items-center justify-between rounded-lg border border-gray-200 p-3"><div><p class="text-[16px] font-semibold text-black">REQ-5521 &middot; Wound care assessment</p><p class="text-[17px] text-grayish-blue-slate">Clinic Visit &middot; 4 km &middot; Budget &#8377;500</p></div><button type="button" class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Review</button></div><div class="flex items-center justify-between rounded-lg border border-gray-200 p-3"><div><p class="text-[16px] font-semibold text-black">REQ-5523 &middot; Joint pain consultation</p><p class="text-[17px] text-grayish-blue-slate">Video Call &middot; 6 km &middot; Budget &#8377;300</p></div><button type="button" class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Review</button></div></div><div class="flex justify-end gap-3 border-t border-gray-100 px-6 py-4"><button type="button" data-close class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Close</button></div></div></div>
-
-<!-- Restore default rules -->
-<div id="restore-defaults" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4"><div class="w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-xl"><div class="space-y-1 border-b border-gray-100 px-6 py-4"><p class="text-[17px] text-grayish-blue-slate">MEDOCR DOCTOR SELLERS</p><p class="text-[20px] font-semibold text-black">Restore default rules?</p></div><div class="p-6"><p class="rounded-lg border border-gray-200 px-4 py-3 text-center text-[17px] text-gray-700">Your saved matching preference and rate card will be replaced with the sample defaults.</p></div><div class="flex justify-end gap-3 border-t border-gray-100 px-6 py-4"><button type="button" data-close class="rounded-md border border-gray-300 px-4 py-1.5 text-[17px] cursor-pointer">Keep settings</button><button type="button" data-close class="rounded-md bg-shazam-blue px-4 py-1.5 text-[17px] text-white cursor-pointer">Restore defaults</button></div></div></div>
-
+<form id="bid-csrf" class="hidden">{% csrf_token %}</form>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/offers-bids.js' %}"></script>
 <script src="{% static 'js/doctor-offers.js' %}"></script>
+<script src="{% static 'js/auto-bid-settings.js' %}"></script>
 {% endblock %}

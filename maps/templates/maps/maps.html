@@ -19,8 +19,10 @@
             </span>
         </div>
         <!-- Map View -->
-        <div class="relative map-view mt-4 mx-4 z-0">
-            <div id="map" class="rounded-lg" style="height: 82vh;"></div>
+        <!-- <div class="relative map-view mt-4 mx-4 z-0"> -->
+        <div class="relative map-view mt-4 mx-4 z-0 flex-1 min-h-0">
+            <!-- <div id="map" class="rounded-lg" style="height: 82vh;"></div> -->
+             <div id="map" class="rounded-lg" style="height: 100%; min-height: calc(100vh - 180px);"></div>
             <div class="absolute top-5 z-1000 flex flex-wrap gap-8 ml-14">
             <div class="bg-pale-lavender backdrop-blur-sm shadow-[4px_4px_10px_2px_#00000026] rounded-md flex p-2 px-4">
                 <div class="flex items-center gap-2">
@@ -138,7 +140,7 @@
                     </p>
                 </div>
                 <!-- Filter Dropdown -->
-                {% comment %} <div class="relative dropdown">
+                <div class="relative dropdown">
                     <button class="filterToggle  flex items-center border border-slate-gray rounded-md p-1 w-8 h-8  cursor-pointer">
                     <span class="material-symbols-outlined flex justify-center items-center">tune</span>
                     </button>
@@ -153,7 +155,7 @@
                     <div class="datepicker-container hidden px-4 pb-3 absolute  right-43 z-100">
                     <div class="datepicker-inline border border-black rounded-md" inline-datepicker data-date="06/23/2025"></div>
                     </div>
-                </div> {% endcomment %}
+                </div>
                 </div>
             </div>
             <div class="flex flex-wrap gap-5 items-center justify-end xl:justify-start w-full">
@@ -197,9 +199,17 @@
                         <span class="">View</span>
                     </button>
                     <div class="filterDropdown absolute right-0 top-12 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-20 z-1000">
-                        <div class="p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded">1 Week</div>
+                        <!-- <div class="p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded">1 Week</div>
                         <div class="p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded">2 Week</div>
-                        <div class="p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded">3 Week</div>
+                        <div class="p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded">3 Week</div> -->
+                     
+                        <div class="nearby-view-option p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded" data-nearby-range="week">1 Week</div>
+
+                        <div class="nearby-view-option p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded" data-nearby-range="2weeks">2 Week</div>
+
+                        <div class="nearby-view-option p-2 pl-4 cursor-pointer hover:bg-{{ text }} hover:text-white rounded" data-nearby-range="3weeks">3 Week</div>
+
+
                     </div>
                 </div> {% endcomment %}
             </div>
