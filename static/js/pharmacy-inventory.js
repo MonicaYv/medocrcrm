@@ -294,7 +294,73 @@
         var prescriptionInput = addProductForm.querySelector('input[name="prescription"][value="' + prescription + '"]');
         if (prescriptionInput) prescriptionInput.checked = true;
     }
+/* =====================================================================
+       REUSE THE PRODUCTS "VIEW DETAILS" POPUP FROM OTHER TABS
+       PASTE inside the first IIFE in pharmacy-inventory.js, right AFTER this block:
 
+           allRows.forEach(function(row) {
+               var viewButton = row.querySelector('.view-pharmacy-medicine');
+               ...
+           });
+
+       (it needs allRows + openMedicineDetails, which live in that scope)
+       ===================================================================== */
+    function normName(value) {
+        return (value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function cellText(cell) {
+        return cell ? cell.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    /* find the Products-tab row for a medicine name */
+    function findProductRow(name) {
+        var n = normName(name);
+        if (!n) return null;
+        if (n.indexOf('crocin') === 0) {
+            return allRows.find(function(r) { return r.dataset.id === '1'; }) || null; /* row 1 is stored as "Concin500mg" */
+        }
+        return allRows.find(function(r) {
+            var m = normName(r.dataset.name);
+            return m === n || m.indexOf(n) === 0 || n.indexOf(m) === 0;
+        }) || null;
+    }
+
+    /* which medicine does this row (in another tab) belong to? */
+    function getMedicineNameFromTabRow(row) {
+        if (row.classList.contains('batch-row')) {
+            var p = row.cells[0].querySelector('p');
+            return cellText(p);
+        }
+        if (row.classList.contains('movement-row')) {
+            return cellText(row.cells[1]);
+        }
+        if (row.classList.contains('supplier-row')) {
+            /* supplier -> first purchase order of that supplier -> its product */
+            var supplierKey = normName(cellText(row.cells[0].querySelector('p'))).slice(0, 5);
+            var po = qsa('#inv-tab-purchase tbody tr').find(function(r) {
+                return normName(cellText(r.cells[1])).slice(0, 5) === supplierKey;
+            });
+            return po ? cellText(po.cells[4]) : '';
+        }
+        /* purchase order row */
+        return cellText(row.cells[4]);
+    }
+
+    var otherTabScopes = ['#batch-tbody', '#movement-tbody', '#inv-tab-purchase tbody', '#supplier-tbody'];
+    otherTabScopes.forEach(function(scope) {
+        var host = qs(scope);
+        if (!host) return;
+        host.addEventListener('click', function(event) {
+            var button = event.target.closest('button');
+            if (!button || !host.contains(button)) return;
+            var icon = button.querySelector('.material-symbols-outlined');
+            if (!icon || icon.textContent.trim() !== 'visibility') return;
+            var tabRow = button.closest('tr');
+            var productRow = tabRow ? findProductRow(getMedicineNameFromTabRow(tabRow)) : null;
+            if (productRow) openMedicineDetails(productRow, button); /* same popup as Products tab */
+        });
+    });
     function showAddProductStep(step) {
         activeProductStep = step;
         qsa('.add-product-step', addProductModal).forEach(function(button) {
