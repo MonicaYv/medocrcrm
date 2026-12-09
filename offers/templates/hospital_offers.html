@@ -2,7 +2,12 @@
 & Bids{% endblock %} {% block content %}
 
 <div class="p-4">
-  <div
+  <div id="hospital-offers-app"
+    data-api-url="{% url 'hospital-offers-api' %}"
+    data-place-bid-url="{% url 'place_bid' %}"
+    data-cancel-bid-url="{% url 'cancel_bid' %}"
+    data-autobid-url="{% url 'autobid-toggle' %}"
+    data-csrf-token="{{ csrf_token }}"
     class="offers-bids bg-white relative text-dark-gray main-content h-full flex-1 flex flex-col gap-4 overflow-y-auto scroll p-2">
     <!-- Sidebar show toggle -->
     <div
@@ -20,14 +25,14 @@
         <p class="text-sm text-ashy-blue font-medium">
           Review service requests, submit bids, and manage your hospital offers.
         </p>
-        <p class="text-sm text-ashy-blue font-medium">
+        <p class="text-sm text-ashy-blue font-medium" data-page-date>
           Tuesday 29 September 2026
         </p>
-        <p class="text-sm font-bold text-black">
+        <p class="text-sm font-bold text-black" data-hospital-name>
           Lifecare Multispeciality Hospital
         </p>
       </div>
-      <button type="button"
+      <button type="button" id="ob-export"
         class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 text-sm text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
         <span class="material-symbols-outlined">upload</span>
         Export
@@ -39,14 +44,14 @@
       class="rounded-xl bg-shazam-blue border border-kyc-medium-gray text-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
       <div class="space-y-1">
         <p class="text-xs font-semibold">This Week</p>
-        <p class="text-2xl font-bold">66.7%</p>
+        <p class="text-2xl font-bold" data-stat="win-rate">0%</p>
         <p class="text-[10px] opacity-70">
-          Historical performance · 12 wins / 10 answered
+          Historical performance · <span data-stat="wins">0</span> wins / <span data-stat="answered">0</span> answered
         </p>
       </div>
       <div class="flex flex-col items-end gap-1 text-right">
         <span class="material-symbols-outlined">trophy</span>
-        <p class="text-[10px] font-semibold">18 answered · 12 Won · 6 Lost</p>
+        <p class="text-[10px] font-semibold"><span data-stat="answered">0</span> answered · <span data-stat="wins">0</span> Won · <span data-stat="lost">0</span> Lost</p>
       </div>
     </div>
 
@@ -60,9 +65,9 @@
           </div>
           <span class="text-xs rounded-full border border-shazam-blue text-shazam-blue px-2 py-0.5">New Requests</span>
         </div>
-        <p class="text-[32px] font-bold text-dark-black">8</p>
+        <p class="text-[32px] font-bold text-dark-black" data-stat="new_requests">0</p>
         <p class="text-xs text-grayish-blue-slate">
-          5 unattended · 3 awaiting response
+          <span data-stat="unattended">0</span> unattended · <span data-stat="awaiting">0</span> awaiting response
         </p>
       </div>
 
@@ -74,8 +79,8 @@
           </div>
           <span class="text-xs rounded-full border border-instant-orange text-instant-orange px-2 py-0.5">My Bids</span>
         </div>
-        <p class="text-[32px] font-bold text-dark-black">4</p>
-        <p class="text-xs text-grayish-blue-slate">Today</p>
+        <p class="text-[32px] font-bold text-dark-black" data-stat="my_bids">0</p>
+        <p class="text-xs text-grayish-blue-slate"><span data-stat="submitted_today">0</span> submitted today</p>
       </div>
 
       <!-- Accepted -->
@@ -86,7 +91,7 @@
           </div>
           <span class="text-xs rounded-full border border-kyc-green text-kyc-green px-2 py-0.5">Accepted</span>
         </div>
-        <p class="text-[32px] font-bold text-dark-black">3</p>
+        <p class="text-[32px] font-bold text-dark-black" data-stat="accepted">0</p>
         <p class="text-xs text-grayish-blue-slate">Customer accepted</p>
       </div>
 
@@ -99,9 +104,9 @@
           <span class="text-xs rounded-full border border-golden-yellow text-golden-yellow px-2 py-0.5">Awaiting
             Response</span>
         </div>
-        <p class="text-[32px] font-bold text-dark-black">3</p>
+        <p class="text-[32px] font-bold text-dark-black" data-stat="awaiting">0</p>
         <p class="text-xs text-grayish-blue-slate">
-          1 lost · 1 expired · 1 withdrawn
+          <span data-stat="lost">0</span> lost · <span data-stat="expired">0</span> expired · <span data-stat="withdrawn">0</span> withdrawn
         </p>
       </div>
     </div>
@@ -113,22 +118,22 @@
         <button type="button" data-tab="new-requests" data-active="text-shazam-blue border-shazam-blue font-medium"
           class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
           New Request
-          <span class="rounded-full bg-shazam-blue px-1.5 text-[10px] text-white min-w-4.5 text-center">5</span>
+          <span data-tab-count="new-requests" class="rounded-full bg-shazam-blue px-1.5 text-[10px] text-white min-w-4.5 text-center">0</span>
         </button>
         <button type="button" data-tab="my-bids" data-active="text-shazam-blue border-shazam-blue font-medium"
           class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
           My Bids
-          <span class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">3</span>
+          <span data-tab-count="my-bids" class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
         <button type="button" data-tab="accepted" data-active="text-shazam-blue border-shazam-blue font-medium"
           class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
           Accepted
-          <span class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">5</span>
+          <span data-tab-count="accepted" class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
         <button type="button" data-tab="completed" data-active="text-shazam-blue border-shazam-blue font-medium"
           class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
           Completed
-          <span class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">5</span>
+          <span data-tab-count="completed" class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
         <button type="button" data-tab="auto-bid" data-active="text-shazam-blue border-shazam-blue font-medium"
           class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
@@ -275,11 +280,11 @@
         <!-- Expiry warning -->
         <div
           class="mx-4 mb-6 flex items-center justify-between rounded-xl bg-soft-ivory border border-instant-orange px-4 py-2.5 text-sm">
-          <span class="flex items-center gap-2 text-instant-orange">
+          <span class="flex items-center gap-2 text-instant-orange" data-expiry-warning>
             <span class="material-symbols-outlined">info</span>
-            2 requests expire within 15 minutes.
+            <span data-expiry-message>Requests waiting for your response.</span>
           </span>
-          <button type="button" class="text-instant-orange font-medium text-sm cursor-pointer hover:underline">
+          <button type="button" data-tab-jump="new-requests" class="text-instant-orange font-medium text-sm cursor-pointer hover:underline">
             Review Now →
           </button>
         </div>
@@ -1275,7 +1280,7 @@
               <span class="rounded-full bg-blue-50 px-3 py-0.5 text-xs font-medium text-shazam-blue">Rules</span>
             </div>
             <div class="grid grid-cols-2 gap-x-4 gap-y-3">
-              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label data-autobid-setting="visitHospital" role="checkbox" tabindex="0" aria-checked="true" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <span
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-shazam-blue bg-shazam-blue">
                   <svg class="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
@@ -1285,7 +1290,7 @@
                 </span>
                 Visit Hospital
               </label>
-              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label data-autobid-setting="homeVisit" role="checkbox" tabindex="0" aria-checked="true" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <span
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-shazam-blue bg-shazam-blue">
                   <svg class="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
@@ -1304,7 +1309,7 @@
                   <circle cx="12" cy="9" r="2.5" />
                 </svg>
                 <div class="relative">
-                  <select
+                  <select data-autobid-setting="radiusKm"
                     class="appearance-none rounded-md border border-gray-200 bg-white pl-2 pr-6 py-1 text-sm text-gray-700 cursor-pointer focus:outline-none focus:border-shazam-blue">
                     <option>Radius: 15 km</option>
                     <option>Radius: 10 km</option>
@@ -1317,7 +1322,7 @@
                   </svg>
                 </div>
               </div>
-              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label data-autobid-setting="patientMatchesSpecialty" role="checkbox" tabindex="0" aria-checked="true" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <span
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-shazam-blue bg-shazam-blue">
                   <svg class="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
@@ -1337,7 +1342,7 @@
               <span class="rounded-full bg-blue-50 px-3 py-0.5 text-xs font-medium text-shazam-blue">Preferences</span>
             </div>
             <div class="space-y-3">
-              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label data-autobid-setting="regularService" role="checkbox" tabindex="0" aria-checked="true" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <span
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-shazam-blue bg-shazam-blue">
                   <svg class="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
@@ -1348,7 +1353,7 @@
                 Regular service
                 <span class="text-xs text-gray-400">( within 24-48 hours )</span>
               </label>
-              <label class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <label data-autobid-setting="quickService" role="checkbox" tabindex="0" aria-checked="true" class="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                 <span
                   class="flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 border-shazam-blue bg-shazam-blue">
                   <svg class="w-3 h-3 text-white" viewBox="0 0 12 12" fill="none">
@@ -1380,7 +1385,7 @@
               </div>
               <div class="flex items-center gap-2 ml-auto">
                 <div class="relative">
-                  <select
+                  <select data-autobid-setting="startTime"
                     class="appearance-none rounded-lg border border-gray-200 bg-white pl-3 pr-8 py-1.5 text-sm text-gray-700 cursor-pointer focus:outline-none focus:border-shazam-blue">
                     <option>09:00 AM</option>
                     <option>08:00 AM</option>
@@ -1393,7 +1398,7 @@
                 </div>
                 <span class="text-gray-400">—</span>
                 <div class="relative">
-                  <select
+                  <select data-autobid-setting="endTime"
                     class="appearance-none rounded-lg border border-gray-200 bg-white pl-3 pr-8 py-1.5 text-sm text-gray-700 cursor-pointer focus:outline-none focus:border-shazam-blue">
                     <option>09:00 PM</option>
                     <option>08:00 PM</option>
@@ -1417,31 +1422,31 @@
                 Available days
               </div>
               <div class="flex flex-wrap gap-1.5 ml-auto">
-                <button type="button"
+                <button type="button" data-available-day="Mon"
                   class="day-btn h-8 w-8 rounded-full bg-shazam-blue text-white text-xs font-semibold cursor-pointer">
                   Mon
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Tue"
                   class="day-btn h-8 w-8 rounded-full bg-shazam-blue text-white text-xs font-semibold cursor-pointer">
                   Tue
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Wed"
                   class="day-btn h-8 w-8 rounded-full bg-shazam-blue text-white text-xs font-semibold cursor-pointer">
                   Wed
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Thu"
                   class="day-btn h-8 w-8 rounded-full bg-shazam-blue text-white text-xs font-semibold cursor-pointer">
                   Thu
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Fri"
                   class="day-btn h-8 w-8 rounded-full bg-shazam-blue text-white text-xs font-semibold cursor-pointer">
                   Fri
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Sat"
                   class="day-btn h-8 w-8 rounded-full border border-gray-300 bg-white text-gray-400 text-xs font-semibold cursor-pointer hover:border-shazam-blue hover:text-shazam-blue">
                   Sat
                 </button>
-                <button type="button"
+                <button type="button" data-available-day="Sun"
                   class="day-btn h-8 w-8 rounded-full border border-gray-300 bg-white text-gray-400 text-xs font-semibold cursor-pointer hover:border-shazam-blue hover:text-shazam-blue">
                   Sun
                 </button>
@@ -1622,7 +1627,7 @@
             </span>
             No auto-bid activity yet. Enable Auto Bid to get started.
           </div>
-          <button type="button"
+          <button type="button" id="save-autobid-settings"
             class="shrink-0 rounded-lg bg-shazam-blue px-5 py-2.5 text-sm font-semibold text-white cursor-pointer hover:opacity-90 transition-opacity">
             Save Changes
           </button>
@@ -1652,11 +1657,12 @@
       </p>
       <p class="mt-1 text-xs text-grayish-blue-slate">Customer budget ₹700</p>
     </div>
-    <form class="space-y-3" onsubmit="return false;">
+    <form id="offer-bid-form" class="space-y-3" onsubmit="return false;">
+      <input id="bid-appointment-id" type="hidden" />
       <label class="block text-sm font-medium text-dark-gray" for="bid-price">
-        Bid price (₹)
+        Rate-card bid price (₹)
         <span class="text-living-coral">*</span>
-        <input id="bid-price" type="number" min="1" placeholder="₹700"
+        <input id="bid-price" type="number" min="1" readonly placeholder="Calculated from active rate cards"
           class="mt-1.5 block h-11 w-full rounded-xl border border-kyc-medium-gray px-3 text-sm outline-none focus:border-shazam-blue" />
       </label>
       <label class="block text-sm font-medium text-dark-gray" for="bid-date">
@@ -1742,11 +1748,11 @@
         Time remaining: 18m
       </p>
       <div class="grid grid-cols-2 gap-2">
-        <button type="button" data-close
+        <button type="button" id="save-bid-draft" data-close
           class="h-9 rounded-lg border border-shazam-blue text-xs text-shazam-blue cursor-pointer">
           Save as Draft
         </button>
-        <button type="button" data-open="bid-saved" data-bid="BID - 8805"
+        <button type="button" id="submit-bid-action"
           class="h-9 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">
           Submit Bid
         </button>
@@ -1895,11 +1901,11 @@
       </ol>
     </div>
     <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-3.5 py-3">
-      <button type="button" data-close
+      <button type="button" data-action="save-request-draft" data-close
         class="h-8 rounded-lg border border-shazam-blue text-xs font-medium text-shazam-blue cursor-pointer">
         Save as Draft
       </button>
-      <button type="button" data-open="submit-bid"
+      <button type="button" data-open="submit-bid" data-source-request="true"
         class="h-8 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">
         Bid
       </button>
@@ -2620,7 +2626,7 @@
         class="h-9 rounded-lg border border-shazam-blue bg-white text-xs font-medium text-shazam-blue cursor-pointer">
         Keep It
       </button>
-      <button type="button" data-close
+      <button type="button" data-action="confirm-withdraw-bid"
         class="h-9 rounded-lg bg-red-500 text-xs font-semibold text-white cursor-pointer">
         Withdraw
       </button>
@@ -2755,29 +2761,4 @@
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
 <script src="{% static 'js/offers-bids.js' %}"></script>
-<script>
-  // Day toggle buttons
-  document.querySelectorAll(".day-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const active = btn.classList.contains("bg-shazam-blue");
-      btn.classList.toggle("bg-shazam-blue", !active);
-      btn.classList.toggle("text-white", !active);
-      btn.classList.toggle("border-transparent", !active);
-      btn.classList.toggle("border", active);
-      btn.classList.toggle("border-gray-300", active);
-      btn.classList.toggle("bg-white", active);
-      btn.classList.toggle("text-gray-400", active);
-    });
-  });
-
-  // Bid limit counter
-  const bidVal = document.getElementById("bid-limit-val");
-  document.getElementById("bid-limit-dec")?.addEventListener("click", () => {
-    const v = parseInt(bidVal.textContent);
-    if (v > 1) bidVal.textContent = v - 1;
-  });
-  document.getElementById("bid-limit-inc")?.addEventListener("click", () => {
-    bidVal.textContent = parseInt(bidVal.textContent) + 1;
-  });
-</script>
 {% endblock %}
