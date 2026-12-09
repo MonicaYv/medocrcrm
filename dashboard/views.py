@@ -22,6 +22,8 @@ from .utils import dashboard_login_required, get_common_context, get_theme_color
 from history.views import get_hospital_bed_inventory
 from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
+from django.apps import apps
+from services.models import LabRatePackage
 from .models import SettingMenu, CouponPerformance,  CalendarEvent, TrendingCoupon
 from django.db.models import (
     Avg,
@@ -952,197 +954,821 @@ def dashboard_home(request):
             context["sidebar_active"] = "home"
             return render(request, "dashboard/home_pharmacy.html", context)
 
-        # ================= LAB =================
+        # # ================= LAB =================
+        # elif user_type == 'lab':
+        #     lab_profile = LabProfile.objects.filter(user=user).first()
+        #     if not lab_profile:
+        #         return redirect("lab_kyc")
+        #     today = timezone.localdate()
+        #     date_filter = request.GET.get("date_filter", "today")
+
+        #     if date_filter == "week":
+        #         start_date = today - timedelta(days=6)
+        #         end_date = today
+        #     elif date_filter == "month":
+        #         start_date = today - timedelta(days=29)
+        #         end_date = today
+        #     elif date_filter == "custom":
+        #         try:
+        #             start_date = datetime.strptime(
+        #                 request.GET.get("start_date", ""), "%Y-%m-%d"
+        #             ).date()
+        #             end_date = datetime.strptime(
+        #                 request.GET.get("end_date", ""), "%Y-%m-%d"
+        #             ).date()
+        #             if start_date > end_date:
+        #                 start_date, end_date = end_date, start_date
+        #         except (TypeError, ValueError):
+        #             start_date = end_date = today
+        #     else:
+        #         date_filter = "today"
+        #         start_date = end_date = today
+
+        #     today_appointments = filter_appointments_between_dates(
+        #         LabAppointments.objects.filter(accepted_lab=lab_profile),
+        #         "lab",
+        #         start_date,
+        #         end_date,
+        #     )
+
+        #     confirmed_count = today_appointments.filter(
+        #        status="Accepted" 
+        #     ).count()
+
+        #     pending_count = today_appointments.filter(
+        #         status="Pending" 
+        #     ).count()
+
+        #     total_appointments = today_appointments.count()
+
+        #     contact_person = ContactPerson.objects.filter(
+        #         profile_type="lab",
+        #         profile=user
+        #     ).order_by('-id').first()
+        #     print("=" * 60   )
+        #     print("LOGGED USER ID =", user.id)
+        #     print("LOGGED USER EMAIL =", user.email)
+        #     print("LOGGED USER TYPE =", user.user_type)
+        #     print("CONTACT PERSON =", contact_person)
+        #     print("=" * 60)
+        #     print("========== CONTACT PERSON ==========")
+        #     print("USER ID =", user.id)
+
+        #     if contact_person:
+        #         print("CONTACT ID =", contact_person.id)
+        #         print("NAME =", contact_person.name)
+        #         print("PHONE =", contact_person.phone_number)
+        #         print("ROLE =", contact_person.role)
+        #     else:
+        #         print("CONTACT PERSON NOT FOUND")
+
+        #     most_requested = (
+        #         LabAppointments.objects
+        #         .filter(accepted_lab=lab_profile)
+        #         .values("test_type__name")
+        #         .annotate(total=Count("id"))
+        #         .order_by("-total")
+        #         .first()
+        #     )
+
+        #     most_requested_test = (
+        #         most_requested["test_type__name"]
+        #         if most_requested else "N/A"
+        #     )
+
+        #     most_requested_count = (
+        #        most_requested["total"]
+        #        if most_requested else 0
+        #     )
+        #     print("LAB ID =", lab_profile.id)
+
+        #     all_appts = LabAppointments.objects.filter(
+        #         accepted_lab=lab_profile
+        #     )
+
+        #     print("TOTAL LAB APPOINTMENTS =", all_appts.count())
+
+        #     accepted_appts = all_appts.filter(
+        #         status="Accepted"
+        #     )
+ 
+        #     print("ACCEPTED =", accepted_appts.count())
+
+        #     # scheduled_appointments = LabAppointments.objects.all()[:3]
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #     accepted_lab=lab_profile,
+        #     #     status="Accepted"
+        #     # ).order_by("preferred_date_time")[:3]
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #    accepted_lab=lab_profile
+        #     # ).order_by("preferred_date_time")[:3]
+        #     scheduled_appointments = LabAppointments.objects.filter(
+        #         accepted_lab=lab_profile
+        #     ).exclude(
+        #         status="Cancelled"
+        #     ).order_by("preferred_date_time")[:3]
+        #     print("LAB ID =", lab_profile.id)
+        #     print("SCHEDULED =", scheduled_appointments.count())
+
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #     accepted_lab=lab_profile,
+        #     #     status="Accepted"
+        #     # ).select_related(
+        #     #   "test_type",
+        #     #    "user"
+        #     # ).order_by("preferred_date_time")[:3]
+
+        #     # appointment_requests = LabAppointments.objects.filter(
+        #     #     status="Pending"
+        #     # ).order_by("-created_at")[:5]
+        #     # appointment_requests = LabAppointments.objects.filter(
+        #     #    status="Pending",
+               
+        #     # ).order_by("-created_at")[:5]
+        #     appointment_requests = LabAppointments.objects.filter(
+        #         status="Pending"
+        #     ).exclude(
+        #         lab_bids__lab=lab_profile,
+        #         lab_bids__bid_status__in=[LabBidStatus.PENDING, LabBidStatus.ACCEPTED],
+        #     ).distinct().order_by("-created_at")[:5]
+        #     print("\n===== APPOINTMENT REQUESTS =====")
+
+        #     for a in appointment_requests:
+        #         print(
+        #             a.id,
+        #             a.user_id,
+        #             a.user.userprofile.first_name,
+        #             a.user.userprofile.profile_photo_path
+        #         )  
+        #     print("\n===== SCHEDULED =====")
+
+        #     for appointment in scheduled_appointments:
+        #         print(
+        #             appointment.id,
+        #             appointment.user.id,
+        #             appointment.user.userprofile.first_name,
+        #             appointment.user.userprofile.profile_photo_path
+        #         )
+
+        #     context.update({
+        #         'lab_profile': lab_profile,
+        #         'today_appointments': total_appointments,
+        #         'date_filter': date_filter,
+        #         'start_date': start_date,
+        #         'end_date': end_date,
+        #         'confirmed_count': confirmed_count,
+        #         'pending_count': pending_count,
+        #         'contact_person': contact_person,
+        #         'user_display_name': lab_profile.lab_name,
+        #         'most_requested_test': most_requested_test,
+        #         'most_requested_count': most_requested_count,
+        #         'scheduled_appointments': scheduled_appointments,
+        #         'appointment_requests': appointment_requests,
+        #         'quotes_given': LabBidding.objects.filter(lab=lab_profile).count(),
+                
+        #         'active_bids': LabBidding.objects.filter(
+        #             lab=lab_profile,
+        #             bid_status__in=[
+        #                 LabBidStatus.PENDING,
+        #                 LabBidStatus.ACCEPTED
+        #             ]
+        #         ).count(),
+        #         'orders_won': LabAppointments.objects.filter(
+        #             accepted_lab=lab_profile,
+        #             status="Accepted"
+        #         ).count(),
+        #         'pending_orders': LabAppointments.objects.filter(
+        #             accepted_lab=lab_profile,
+        #             status="Pending"
+        #         ).count(),
+        #         'events': CalendarEvent.objects.all().order_by('date'),
+        #         'user': user,
+        #     })
+        #     return render(request, "dashboard/home_lab.html", context)
+
+         # ================= LAB =================
         elif user_type == 'lab':
-            lab_profile = LabProfile.objects.filter(user=user).first()
-            if not lab_profile:
-                return redirect("lab_kyc")
-            today = timezone.localdate()
-            date_filter = request.GET.get("date_filter", "today")
 
-            if date_filter == "week":
-                start_date = today - timedelta(days=6)
-                end_date = today
-            elif date_filter == "month":
-                start_date = today - timedelta(days=29)
-                end_date = today
-            elif date_filter == "custom":
-                try:
-                    start_date = datetime.strptime(
-                        request.GET.get("start_date", ""), "%Y-%m-%d"
-                    ).date()
-                    end_date = datetime.strptime(
-                        request.GET.get("end_date", ""), "%Y-%m-%d"
-                    ).date()
-                    if start_date > end_date:
-                        start_date, end_date = end_date, start_date
-                except (TypeError, ValueError):
-                    start_date = end_date = today
-            else:
-                date_filter = "today"
-                start_date = end_date = today
-
-            today_appointments = filter_appointments_between_dates(
-                LabAppointments.objects.filter(accepted_lab=lab_profile),
-                "lab",
-                start_date,
-                end_date,
+            lab_profile = (
+                LabProfile.objects
+                .select_related("city", "state", "lab_timing")
+                .filter(user=user)
+                .first()
             )
 
-            confirmed_count = today_appointments.filter(
-               status="Accepted" 
+            if not lab_profile:
+                return redirect("lab_kyc")
+
+            today = timezone.localdate()
+            now = timezone.localtime()
+
+            # --------------------------------------------------
+            # DATE FILTER
+            # --------------------------------------------------
+
+            date_filter, start_date, end_date = (
+                get_dashboard_appointment_date_range(request, today)
+            )
+
+            all_lab_appointments = LabAppointments.objects.filter(
+                accepted_lab=lab_profile
+            )
+
+            overview_appointments = filter_appointments_between_dates(
+                all_lab_appointments,
+                "lab",
+                start_date,
+                end_date
+            )
+
+            total_appointments = overview_appointments.count()
+
+            confirmed_count = overview_appointments.filter(
+                status=AppointmentStatus.ACCEPTED
             ).count()
 
-            pending_count = today_appointments.filter(
-                status="Pending" 
+            pending_count = overview_appointments.filter(
+                status=AppointmentStatus.PENDING
             ).count()
 
-            total_appointments = today_appointments.count()
+            # --------------------------------------------------
+            # CONTACT PERSON
+            # --------------------------------------------------
 
             contact_person = ContactPerson.objects.filter(
                 profile_type="lab",
                 profile=user
-            ).order_by('-id').first()
-            print("=" * 60   )
-            print("LOGGED USER ID =", user.id)
-            print("LOGGED USER EMAIL =", user.email)
-            print("LOGGED USER TYPE =", user.user_type)
-            print("CONTACT PERSON =", contact_person)
-            print("=" * 60)
-            print("========== CONTACT PERSON ==========")
-            print("USER ID =", user.id)
+            ).order_by("-id").first()
 
-            if contact_person:
-                print("CONTACT ID =", contact_person.id)
-                print("NAME =", contact_person.name)
-                print("PHONE =", contact_person.phone_number)
-                print("ROLE =", contact_person.role)
-            else:
-                print("CONTACT PERSON NOT FOUND")
+            # --------------------------------------------------
+            # LAB TIMING / OPEN STATUS
+            # --------------------------------------------------
 
-            most_requested = (
-                LabAppointments.objects
-                .filter(accepted_lab=lab_profile)
-                .values("test_type__name")
-                .annotate(total=Count("id"))
-                .order_by("-total")
-                .first()
+            lab_timing = lab_profile.lab_timing
+
+            lab_open_status = "Hours not configured"
+            lab_hours = "Not configured"
+
+            if lab_timing:
+                if lab_timing.open_time and lab_timing.close_time:
+
+                    lab_hours = (
+                        f"{lab_timing.open_time.strftime('%I:%M %p')}"
+                        f" – "
+                        f"{lab_timing.close_time.strftime('%I:%M %p')}"
+                    )
+
+                    current_day = today.strftime("%A").lower()
+                    configured_day = (
+                        lab_timing.day_of_week or ""
+                    ).strip().lower()
+
+                    if (
+                        lab_timing.is_active
+                        and configured_day == current_day
+                        and lab_timing.open_time <= now.time()
+                        <= lab_timing.close_time
+                    ):
+                        lab_open_status = "Open"
+                    else:
+                        lab_open_status = "Closed"
+
+            # --------------------------------------------------
+            # LAB SERVICES / TAGS
+            # --------------------------------------------------
+
+            lab_tags = list(
+                lab_profile.services.filter(
+                    is_active=True
+                ).values_list("name", flat=True)
             )
+
+            # --------------------------------------------------
+            # TODAY'S SCHEDULE
+            # --------------------------------------------------
+
+            today_schedule_qs = (
+                all_lab_appointments
+                .filter(
+                    preferred_date_time__date=today,
+                    status__in=[
+                        AppointmentStatus.ACCEPTED,
+                        AppointmentStatus.COMPLETED
+                    ]
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package"
+                )
+                .order_by("preferred_date_time")
+            )
+
+            today_schedule_count = today_schedule_qs.count()
+
+            scheduled_appointments = list(today_schedule_qs[:4])
+
+            # Accepted appointments represent scheduled work.
+            # Change only the in-memory display status.
+            # The database status remains unchanged.
+            for appointment in scheduled_appointments:
+
+                if appointment.status == AppointmentStatus.ACCEPTED:
+                    appointment.status = "Scheduled"
+
+            # --------------------------------------------------
+            # HOME COLLECTIONS / LAB VISITS
+            # --------------------------------------------------
+
+            home_mode_values = [
+                "home",
+                "home collection",
+                "home_collection",
+                "home-service",
+                "home_service"
+            ]
+
+            home_collection_filter = (
+                Q(preferred_mode__in=home_mode_values)
+                | Q(service_type__in=home_mode_values)
+            )
+
+            today_home_collections = today_schedule_qs.filter(
+                home_collection_filter
+            ).count()
+
+            today_lab_visits = today_schedule_qs.exclude(
+                home_collection_filter
+            ).count()
+
+            # --------------------------------------------------
+            # LAB TECHNICIANS
+            # --------------------------------------------------
+
+            technician_model = next(
+                (
+                    model
+                    for model in apps.get_models()
+                    if model.__name__ == "LabTechnician"
+                ),
+                None
+            )
+
+            total_technicians = 0
+            available_collectors = 0
+
+            if technician_model:
+
+                technicians = technician_model.objects.filter(
+                    lab=lab_profile
+                )
+
+                total_technicians = technicians.count()
+
+                # Active technicians are treated as available.
+                # Detailed availability scheduling is not present
+                # in the shared model definition.
+                available_collectors = technicians.filter(
+                    status__iexact="active"
+                ).count()
+
+            # --------------------------------------------------
+            # LAB BIDDING
+            # --------------------------------------------------
+
+            lab_bids = LabBidding.objects.filter(
+                lab=lab_profile
+            )
+
+            current_week_start = today - timedelta(days=6)
+            previous_week_start = today - timedelta(days=13)
+            previous_week_end = today - timedelta(days=7)
+
+            current_week_bids = lab_bids.filter(
+                created_at__date__range=(
+                    current_week_start,
+                    today
+                )
+            )
+
+            previous_week_bids = lab_bids.filter(
+                created_at__date__range=(
+                    previous_week_start,
+                    previous_week_end
+                )
+            )
+
+            # Accepted and completed bids = wins.
+            bids_won = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED
+                ]
+            ).count()
+
+            # Rejected and cancelled bids = losses.
+            bids_lost = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).count()
+
+            # Answered means resolved bids.
+            # Pending bids are excluded.
+            bids_answered = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED,
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).count()
+
+            win_rate = (
+                round((bids_won / bids_answered) * 100, 1)
+                if bids_answered else 0
+            )
+
+            # --------------------------------------------------
+            # AVERAGE BID RESPONSE TIME
+            # --------------------------------------------------
+
+            response_duration = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED,
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).aggregate(
+                average=Avg(
+                    ExpressionWrapper(
+                        F("updated_at") - F("created_at"),
+                        output_field=DurationField()
+                    )
+                )
+            )["average"]
+
+            if response_duration:
+
+                total_seconds = int(
+                    response_duration.total_seconds()
+                )
+
+                hours, remainder = divmod(total_seconds, 3600)
+                minutes = remainder // 60
+
+                if hours:
+                    avg_bid_response = f"{hours}h {minutes}m"
+                else:
+                    avg_bid_response = f"{minutes}m"
+
+            else:
+                avg_bid_response = "—"
+
+            # --------------------------------------------------
+            # PREVIOUS WEEK PERFORMANCE
+            # --------------------------------------------------
+
+            previous_week_wins = previous_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED
+                ]
+            ).count()
+
+            week_difference = bids_won - previous_week_wins
+
+            if week_difference > 0:
+                week_trend = f"+{week_difference} wins vs previous week"
+            elif week_difference < 0:
+                week_trend = f"{week_difference} wins vs previous week"
+            else:
+                week_trend = "No change vs previous week"
+
+            week_range = (
+                f"{current_week_start.strftime('%d %b')}"
+                f" – {today.strftime('%d %b %Y')}"
+            )
+
+            # --------------------------------------------------
+            # ORDERS COMPLETED TODAY
+            # --------------------------------------------------
+
+            orders_completed_today = all_lab_appointments.filter(
+                status=AppointmentStatus.COMPLETED,
+                preferred_date_time__date=today
+            ).count()
+
+            # --------------------------------------------------
+            # NEW TEST REQUESTS
+            # --------------------------------------------------
+
+            appointment_requests = (
+                LabAppointments.objects
+                .filter(
+                    status=AppointmentStatus.PENDING
+                )
+                .exclude(
+                    lab_bids__lab=lab_profile,
+                    lab_bids__bid_status__in=[
+                        LabBidStatus.PENDING,
+                        LabBidStatus.ACCEPTED
+                    ]
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package",
+                    "address"
+                )
+                .distinct()
+                .order_by("-created_at")[:5]
+            )
+
+            # --------------------------------------------------
+            # REPORTS DUE TODAY
+            # --------------------------------------------------
+
+            # The shared LabAppointments model does not contain
+            # report_status / uploaded_at / verified_at fields.
+            #
+            # For the initial dashboard implementation, completed
+            # appointments scheduled today are listed for review.
+            # This is an appointment-based approximation, not a
+            # verified report workflow status.
+
+            report_appointments = (
+                all_lab_appointments
+                .filter(
+                    status=AppointmentStatus.COMPLETED,
+                    preferred_date_time__date=today
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package"
+                )
+                .order_by("preferred_date_time")
+            )
+
+            reports_due = []
+
+            for appointment in report_appointments:
+
+                patient_profile = getattr(
+                    appointment.user,
+                    "userprofile",
+                    None
+                )
+
+                patient_name = ""
+
+                if patient_profile:
+                    patient_name = (
+                        f"{patient_profile.first_name or ''} "
+                        f"{patient_profile.last_name or ''}"
+                    ).strip()
+
+                test_name = ""
+
+                if appointment.test_type:
+                    test_name = appointment.test_type.name
+
+                elif appointment.test_package:
+                    test_name = appointment.test_package.packages
+
+                else:
+                    test_name = "Diagnostic Test"
+
+                reports_due.append({
+                    "order_id": f"LAB-{appointment.id}",
+                    "patient_name": patient_name or "Patient",
+                    "test_name": test_name,
+                    "due_by": (
+                        appointment.preferred_date_time.strftime(
+                            "%d %b %Y"
+                        )
+                        if appointment.preferred_date_time
+                        else "—"
+                    ),
+                    "status": "Awaiting review",
+                    "url": "#",
+                    "appointment_id": appointment.id
+                })
+
+            awaiting_review = len(reports_due)
+
+            # --------------------------------------------------
+            # TEST & COLLECTION READINESS
+            # --------------------------------------------------
+
+            lab_rate_packages = LabRatePackage.objects.filter(
+                lab=lab_profile
+            )
+
+            total_tests = lab_rate_packages.count()
+
+            accepting_tests = lab_rate_packages.filter(
+                is_active=True
+            ).count()
+
+            unavailable_tests = lab_rate_packages.filter(
+                is_active=False
+            ).count()
+
+            # --------------------------------------------------
+            # MOST REQUESTED TEST THIS WEEK
+            # --------------------------------------------------
+
+            lab_related_appointments = (
+                LabAppointments.objects
+                .filter(
+                    Q(accepted_lab=lab_profile)
+                    | Q(lab_bids__lab=lab_profile),
+                    preferred_date_time__date__range=(
+                        current_week_start,
+                        today
+                    )
+                )
+                .values("test_type__name")
+                .annotate(total=Count("id", distinct=True))
+                .order_by("-total")
+            )
+
+            most_requested = lab_related_appointments.first()
 
             most_requested_test = (
                 most_requested["test_type__name"]
-                if most_requested else "N/A"
+                if most_requested and most_requested["test_type__name"]
+                else "—"
             )
 
             most_requested_count = (
-               most_requested["total"]
-               if most_requested else 0
-            )
-            print("LAB ID =", lab_profile.id)
-
-            all_appts = LabAppointments.objects.filter(
-                accepted_lab=lab_profile
+                most_requested["total"]
+                if most_requested else 0
             )
 
-            print("TOTAL LAB APPOINTMENTS =", all_appts.count())
+            # --------------------------------------------------
+            # COLLECTION WINDOW
+            # --------------------------------------------------
 
-            accepted_appts = all_appts.filter(
-                status="Accepted"
+            home_collection_times = (
+                LabAppointments.objects
+                .filter(
+                    Q(accepted_lab=lab_profile)
+                    | Q(lab_bids__lab=lab_profile),
+                    preferred_date_time__isnull=False,
+                    preferred_date_time__date__range=(
+                        current_week_start,
+                        today
+                    )
+                )
+                .filter(home_collection_filter)
+                .values_list("preferred_date_time", flat=True)
+                .distinct()
             )
- 
-            print("ACCEPTED =", accepted_appts.count())
 
-            # scheduled_appointments = LabAppointments.objects.all()[:3]
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #     accepted_lab=lab_profile,
-            #     status="Accepted"
-            # ).order_by("preferred_date_time")[:3]
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #    accepted_lab=lab_profile
-            # ).order_by("preferred_date_time")[:3]
-            scheduled_appointments = LabAppointments.objects.filter(
-                accepted_lab=lab_profile
-            ).exclude(
-                status="Cancelled"
-            ).order_by("preferred_date_time")[:3]
-            print("LAB ID =", lab_profile.id)
-            print("SCHEDULED =", scheduled_appointments.count())
+            collection_hours = [
+                appointment_time.hour
+                for appointment_time in home_collection_times
+            ]
 
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #     accepted_lab=lab_profile,
-            #     status="Accepted"
-            # ).select_related(
-            #   "test_type",
-            #    "user"
-            # ).order_by("preferred_date_time")[:3]
+            if collection_hours:
 
-            # appointment_requests = LabAppointments.objects.filter(
-            #     status="Pending"
-            # ).order_by("-created_at")[:5]
-            # appointment_requests = LabAppointments.objects.filter(
-            #    status="Pending",
-               
-            # ).order_by("-created_at")[:5]
-            appointment_requests = LabAppointments.objects.filter(
-                status="Pending"
-            ).exclude(
-                lab_bids__lab=lab_profile,
-                lab_bids__bid_status__in=[LabBidStatus.PENDING, LabBidStatus.ACCEPTED],
-            ).distinct().order_by("-created_at")[:5]
-            print("\n===== APPOINTMENT REQUESTS =====")
+                earliest_hour = min(collection_hours)
+                latest_hour = max(collection_hours)
 
-            for a in appointment_requests:
-                print(
-                    a.id,
-                    a.user_id,
-                    a.user.userprofile.first_name,
-                    a.user.userprofile.profile_photo_path
-                )  
-            print("\n===== SCHEDULED =====")
-
-            for appointment in scheduled_appointments:
-                print(
-                    appointment.id,
-                    appointment.user.id,
-                    appointment.user.userprofile.first_name,
-                    appointment.user.userprofile.profile_photo_path
+                collection_window = (
+                    f"{earliest_hour:02d}:00 – "
+                    f"{latest_hour:02d}:00"
                 )
 
+            else:
+                collection_window = "Not available"
+
+            # --------------------------------------------------
+            # HOME COLLECTION HOURS
+            # --------------------------------------------------
+
+            # LabTiming stores lab opening hours only.
+            # Separate home-collection hours are not present.
+            home_collection_hours = "Not configured"
+
+            # --------------------------------------------------
+            # CUSTOMER RATINGS
+            # --------------------------------------------------
+
+            # No Lab-level customer rating/review model was
+            # available in the shared model definitions.
+            customer_rating = None
+            review_count = 0
+
+            # --------------------------------------------------
+            # COVERAGE
+            # --------------------------------------------------
+
+            # No coverage radius/distance field was available
+            # in the shared LabProfile / service models.
+            coverage_km = None
+
+            # --------------------------------------------------
+            # CONTEXT
+            # --------------------------------------------------
+
             context.update({
-                'lab_profile': lab_profile,
-                'today_appointments': total_appointments,
-                'date_filter': date_filter,
-                'start_date': start_date,
-                'end_date': end_date,
-                'confirmed_count': confirmed_count,
-                'pending_count': pending_count,
-                'contact_person': contact_person,
-                'user_display_name': lab_profile.lab_name,
-                'most_requested_test': most_requested_test,
-                'most_requested_count': most_requested_count,
-                'scheduled_appointments': scheduled_appointments,
-                'appointment_requests': appointment_requests,
-                'quotes_given': LabBidding.objects.filter(lab=lab_profile).count(),
-                
-                'active_bids': LabBidding.objects.filter(
-                    lab=lab_profile,
+
+                # Profile
+                "lab_profile": lab_profile,
+                "contact_person": contact_person,
+                "user_display_name": lab_profile.lab_name,
+                "lab_open_status": lab_open_status,
+                "lab_hours": lab_hours,
+                "lab_tags": lab_tags,
+                "home_collection_hours": home_collection_hours,
+
+                # Overview
+                "date_filter": date_filter,
+                "start_date": start_date,
+                "end_date": end_date,
+                "today_appointments": today_schedule_count,
+                "confirmed_count": confirmed_count,
+                "pending_count": pending_count,
+
+                # Schedule
+                "scheduled_appointments": scheduled_appointments,
+
+                # Overview cards
+                "home_collections": today_home_collections,
+                "lab_visits": today_lab_visits,
+                "total_technicians": total_technicians,
+                "available_collectors": available_collectors,
+                "awaiting_review": awaiting_review,
+                "customer_rating": customer_rating,
+                "review_count": review_count,
+
+                # Weekly performance
+                "week_range": week_range,
+                "bids_won": bids_won,
+                "bids_lost": bids_lost,
+                "bids_answered": bids_answered,
+                "orders_completed_today": orders_completed_today,
+                "win_rate": win_rate,
+                "avg_bid_response": avg_bid_response,
+                "week_trend": week_trend,
+
+                # Reports
+                "reports_due": reports_due,
+
+                # Requests
+                "appointment_requests": appointment_requests,
+
+                # Test readiness
+                "total_tests": total_tests,
+                "accepting_tests": accepting_tests,
+                "unavailable_tests": unavailable_tests,
+                "coverage_km": coverage_km,
+
+                # Insights
+                "most_requested_test": most_requested_test,
+                "most_requested_count": most_requested_count,
+                "collection_window": collection_window,
+
+                # Existing dashboard values
+                "quotes_given": lab_bids.count(),
+                "active_bids": lab_bids.filter(
                     bid_status__in=[
                         LabBidStatus.PENDING,
                         LabBidStatus.ACCEPTED
                     ]
                 ).count(),
-                'orders_won': LabAppointments.objects.filter(
-                    accepted_lab=lab_profile,
-                    status="Accepted"
+
+                "orders_won": all_lab_appointments.filter(
+                    status=AppointmentStatus.ACCEPTED
                 ).count(),
-                'pending_orders': LabAppointments.objects.filter(
-                    accepted_lab=lab_profile,
-                    status="Pending"
+
+                "pending_orders": all_lab_appointments.filter(
+                    status=AppointmentStatus.PENDING
                 ).count(),
-                'events': CalendarEvent.objects.all().order_by('date'),
-                'user': user,
+
+                "events": CalendarEvent.objects.all().order_by("date"),
+                "user": user,
             })
-            return render(request, "dashboard/home_lab.html", context)
+
+            context["sidebar_active"] = "home"
+
+            return render(
+                request,
+                "dashboard/home_lab.html",
+                context
+            )
+
+
+
 
         # ================= DOCTOR =================
         elif user_type == 'doctor':

@@ -134,73 +134,264 @@ def get_routes(request):
 
     return JsonResponse({'error': f"All routing servers failed: {last_exception}"}, status=500)
 
+# @require_POST
+# @csrf_exempt
+# def get_amenities(request):
+#     """
+#     Expects JSON body:
+#     {   "lat": 18.5204,
+#         "lng": 73.8567,
+#         "type": "hospital"    # one of: hospital, pharmacy, doctor, lab }
+#     Returns JSON response:{ "amenities": [
+#         {
+#             "title": "...",
+#         }…]}
+#     """
+#     try:
+#         body = json.loads(request.body)
+#         lat = float(body.get("lat"))
+#         lng = float(body.get("lng"))
+#         amenity_type = body.get("type", "").lower()
+#         range = body.get("range", 1000)
+#     except (ValueError, TypeError, json.JSONDecodeError):
+#         return JsonResponse({"error": "Invalid payload"}, status=400)
+
+#     if amenity_type not in ("hospital", "pharmacy", "doctor", "lab"):
+#         return JsonResponse({"error": "Unknown amenity type"}, status=400)
+
+#     coll = settings.MONGO_COLLECTIONS[amenity_type]
+#     query = {
+#         "location": {
+#             "$near": {
+#                 "$geometry": {"type": "Point", "coordinates": [lng, lat]},
+#                 "$maxDistance": range
+#             }
+#         }
+#     }
+
+#     try:
+#         docs = list(coll.find(query).limit(100))
+#     except PyMongoError:
+#         return JsonResponse(
+#             {"error": "Nearby locations are temporarily unavailable. Please try again shortly."},
+#             status=503,
+#         )
+#     amenities = []
+#     for d in docs:
+#         coords = d.get("location", {}).get("coordinates", [None, None])
+#         amenities.append({
+#             "mongo_id":     str(d.get("_id")),
+#             "type":          amenity_type,
+#             "title":         d.get("title"),
+#             "rating":        d.get("rating"),
+#             "reviews":       d.get("reviews"),
+#             "website":       d.get("website"),
+#             "phone_number":  d.get("phone_number"),
+#             "address":       d.get("address"),
+#             "latitude":      d.get("location", {}).get("coordinates", [])[1],
+#             "longitude":     d.get("location", {}).get("coordinates", [])[0],
+#             "opening_hours": d.get("opening_hours"),
+#             "tags": {
+#                 "payment_modes":    d.get("payment_accepted"),
+#                 "delivery_options": d.get("delivery_options"),
+#                 "visit_policy":     d.get("visit_policy"),
+#                 'parking':         d.get("parking"),
+#                 'wifi':            d.get("wifi_availability"),
+#             }
+#         })
+
+#     return JsonResponse({"amenities": amenities})
+
+# def haversine(lat1, lon1, lat2, lon2):
+#     R = 6371
+#     d_lat = radians(lat2 - lat1)
+#     d_lon = radians(lon2 - lon1)
+#     a = sin(d_lat/2)**2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(d_lon/2)**2
+#     return R * 2 * atan2(sqrt(a), sqrt(1-a))
+
+# SEARCH_COLLECTIONS = {
+#     "doctor": settings.MONGO_COLLECTIONS["doctor"],
+#     "hospital": settings.MONGO_COLLECTIONS["hospital"],
+#     "lab": settings.MONGO_COLLECTIONS["lab"],
+#     "pharmacy": settings.MONGO_COLLECTIONS["pharmacy"],
+# }
+
 @require_POST
 @csrf_exempt
 def get_amenities(request):
     """
-    Expects JSON body:
-    {   "lat": 18.5204,
-        "lng": 73.8567,
-        "type": "hospital"    # one of: hospital, pharmacy, doctor, lab }
-    Returns JSON response:{ "amenities": [
-        {
-            "title": "...",
-        }…]}
+    Fetch nearby hospitals, pharmacies, doctors and labs.
+
+    Expected JSON:
+    {
+        "lat": 30.7398563,
+        "lng": 76.7823014,
+        "type": "lab",
+        "range": 100000
+    }
     """
+
+    # 1. Validate request data
     try:
         body = json.loads(request.body)
+
         lat = float(body.get("lat"))
         lng = float(body.get("lng"))
+
         amenity_type = body.get("type", "").lower()
-        range = body.get("range", 1000)
+
+        range_m = float(body.get("range", 1000))
+
     except (ValueError, TypeError, json.JSONDecodeError):
-        return JsonResponse({"error": "Invalid payload"}, status=400)
+        return JsonResponse(
+            {"error": "Invalid payload"},
+            status=400
+        )
 
-    if amenity_type not in ("hospital", "pharmacy", "doctor", "lab"):
-        return JsonResponse({"error": "Unknown amenity type"}, status=400)
+    # 2. Validate location and category
+    if not (-90 <= lat <= 90) or not (-180 <= lng <= 180):
+        return JsonResponse(
+            {"error": "Invalid latitude or longitude"},
+            status=400
+        )
 
+    if range_m <= 0:
+        return JsonResponse(
+            {"error": "Range must be greater than zero"},
+            status=400
+        )
+
+    if amenity_type not in (
+        "hospital",
+        "pharmacy",
+        "doctor",
+        "lab"
+    ):
+        return JsonResponse(
+            {"error": "Unknown amenity type"},
+            status=400
+        )
+
+    # 3. Get MongoDB collection
     coll = settings.MONGO_COLLECTIONS[amenity_type]
+
     query = {
         "location": {
             "$near": {
-                "$geometry": {"type": "Point", "coordinates": [lng, lat]},
-                "$maxDistance": range
+                "$geometry": {
+                    "type": "Point",
+                    "coordinates": [lng, lat]
+                },
+                "$maxDistance": range_m
             }
         }
     }
 
+    # 4. Fetch nearby records
     try:
-        docs = list(coll.find(query).limit(100))
+        docs = list(
+            coll.find(query).limit(100)
+        )
+
     except PyMongoError:
         return JsonResponse(
-            {"error": "Nearby locations are temporarily unavailable. Please try again shortly."},
-            status=503,
+            {
+                "error": (
+                    "Nearby locations are temporarily unavailable. "
+                    "Please try again shortly."
+                )
+            },
+            status=503
         )
+
+    # 5. Prepare response
     amenities = []
+
     for d in docs:
-        coords = d.get("location", {}).get("coordinates", [None, None])
+
+        location = d.get("location") or {}
+        coordinates = location.get("coordinates") or []
+
+        # MongoDB GeoJSON coordinates: [longitude, latitude]
+        if len(coordinates) >= 2:
+            longitude = coordinates[0]
+            latitude = coordinates[1]
+        else:
+            # Fallback to top-level coordinates
+            longitude = d.get("longitude")
+            latitude = d.get("latitude")
+
+        # Skip records without valid coordinates
+        if latitude is None or longitude is None:
+            continue
+
+        # Calculate distance from user's location
+        distance_km = haversine(
+            lat,
+            lng,
+            float(latitude),
+            float(longitude)
+        )
+
+        # Extract opening hours
+        opening_hours = d.get("opening_hours") or {}
+
+        # Extract category information
+        payment_accepted = d.get("payment_accepted") or []
+        accessibility = d.get("accessibility") or []
+        parking = d.get("parking") or []
+        delivery_options = d.get("delivery_options") or []
+        visit_policy = d.get("visit_policy") or []
+        wifi_availability = d.get("wifi_availability") or []
+        others = d.get("others") or []
+        all_tags = d.get("all_tags") or []
+
         amenities.append({
-            "mongo_id":     str(d.get("_id")),
-            "type":          amenity_type,
-            "title":         d.get("title"),
-            "rating":        d.get("rating"),
-            "reviews":       d.get("reviews"),
-            "website":       d.get("website"),
-            "phone_number":  d.get("phone_number"),
-            "address":       d.get("address"),
-            "latitude":      d.get("location", {}).get("coordinates", [])[1],
-            "longitude":     d.get("location", {}).get("coordinates", [])[0],
-            "opening_hours": d.get("opening_hours"),
+
+            # Basic information
+            "mongo_id": str(d.get("_id")),
+            "type": amenity_type,
+            "title": d.get("title") or "Unnamed Location",
+
+            # Contact information
+            "phone_number": d.get("phone_number"),
+            "website": d.get("website"),
+            "address": d.get("address"),
+
+            # Location
+            "latitude": float(latitude),
+            "longitude": float(longitude),
+            "distance": round(distance_km, 2),
+            "distance_km": round(distance_km, 2),
+
+            # Ratings
+            "rating": d.get("rating"),
+            "reviews": d.get("reviews"),
+
+            # Business timings
+            "opening_hours": opening_hours,
+
+            # All available tags
+            "all_tags": all_tags,
+
             "tags": {
-                "payment_modes":    d.get("payment_accepted"),
-                "delivery_options": d.get("delivery_options"),
-                "visit_policy":     d.get("visit_policy"),
-                'parking':         d.get("parking"),
-                'wifi':            d.get("wifi_availability"),
+                "payment_modes": payment_accepted,
+                "accessibility": accessibility,
+                "parking": parking,
+                "delivery_options": delivery_options,
+                "visit_policy": visit_policy,
+                "wifi": wifi_availability,
+                "others": others
             }
         })
 
-    return JsonResponse({"amenities": amenities})
+    # 6. Return response
+    return JsonResponse({
+        "success": True,
+        "type": amenity_type,
+        "count": len(amenities),
+        "amenities": amenities
+    })
 
 def haversine(lat1, lon1, lat2, lon2):
     R = 6371
@@ -216,131 +407,342 @@ SEARCH_COLLECTIONS = {
     "pharmacy": settings.MONGO_COLLECTIONS["pharmacy"],
 }
 
+
+
 @dashboard_login_required
 @require_POST
 def search_by_name(request):
+
+    # 1. Validate request
     try:
         data = json.loads(request.body)
+
         query = data.get("q", "").strip()
         user_lat = float(data.get("lat"))
         user_lng = float(data.get("lng"))
+
     except (ValueError, TypeError, json.JSONDecodeError):
-        return JsonResponse({"error": "Invalid input"}, status=400)
+        return JsonResponse(
+            {"error": "Invalid input"},
+            status=400
+        )
+
+    if not (-90 <= user_lat <= 90) or not (-180 <= user_lng <= 180):
+        return JsonResponse(
+            {"error": "Invalid latitude or longitude"},
+            status=400
+        )
 
     if not query:
-        return JsonResponse({"results": []})
+        return JsonResponse({
+            "results": [],
+            "places": None
+        })
 
     results = []
-    places = []
 
-    for type_key, collection in SEARCH_COLLECTIONS.items():
-        matches = collection.find({
-            "title": {"$regex": query, "$options": "i"},
-            "location": {
-                "$near": {
-                    "$geometry": {
-                        "type": "Point",
-                        "coordinates": [user_lng, user_lat]
+    # Escape special regex characters in search query
+    safe_query = re.escape(query)
+
+    # 2. Search all healthcare collections
+    try:
+
+        for type_key, collection in SEARCH_COLLECTIONS.items():
+
+            matches = collection.find({
+                "title": {
+                    "$regex": safe_query,
+                    "$options": "i"
+                },
+                "location": {
+                    "$near": {
+                        "$geometry": {
+                            "type": "Point",
+                            "coordinates": [user_lng, user_lat]
+                        }
                     }
                 }
-            }
-        }).limit(10)
-        for doc in matches:
-            coords = doc.get("location", {}).get("coordinates", [None, None])
-            if coords[0] is None or coords[1] is None:
-                continue
-            
-            rating = float(doc.get("rating") or 0)
-            review_count = int(doc.get("reviews") or 0)
-            raw_services = (
-                doc.get("services") or doc.get("available_services") or
-                doc.get("medical_services") or doc.get("service_types") or
-                doc.get("service_type") or doc.get("specialties") or
-                doc.get("specialities") or doc.get("specialty") or
-                doc.get("speciality") or doc.get("service") or []
-            )
-            if isinstance(raw_services, str):
-                services = [part.strip() for part in raw_services.replace(";", ",").split(",") if part.strip()]
-            elif isinstance(raw_services, dict):
-                services = [str(raw_services.get("name") or raw_services.get("title") or "").strip()]
-                services = [service for service in services if service]
-            elif isinstance(raw_services, (list, tuple)):
-                services = [
-                    str(item.get("name") or item.get("title") or item.get("label") or "").strip()
-                    if isinstance(item, dict) else str(item).strip()
-                    for item in raw_services
-                ]
-                services = [service for service in services if service]
-            else:
-                services = []
+            }).limit(10)
 
-            raw_is_open = doc.get(
-                "is_open",
-                doc.get("open_now", doc.get("is_open_now", doc.get("currently_open", doc.get("open", doc.get("open_status")))))
-            )
-            if not isinstance(raw_is_open, bool):
-                status = str(raw_is_open or doc.get("status") or "").strip().lower()
-                raw_is_open = True if status in {"open", "opened", "true", "1"} else (
-                    False if status in {"closed", "close", "false", "0"} else None
+            for doc in matches:
+
+                # 3. Extract coordinates
+                location = doc.get("location") or {}
+                coords = location.get("coordinates") or []
+
+                if len(coords) >= 2:
+                    longitude = coords[0]
+                    latitude = coords[1]
+                else:
+                    longitude = doc.get("longitude")
+                    latitude = doc.get("latitude")
+
+                if latitude is None or longitude is None:
+                    continue
+
+                latitude = float(latitude)
+                longitude = float(longitude)
+
+                # 4. Rating and reviews
+                rating = float(doc.get("rating") or 0)
+                review_count = int(doc.get("reviews") or 0)
+
+                # 5. Calculate distance
+                distance = haversine(
+                    user_lat,
+                    user_lng,
+                    latitude,
+                    longitude
                 )
 
+                # 6. Extract MongoDB tags
+                payment_accepted = doc.get("payment_accepted") or []
+                accessibility = doc.get("accessibility") or []
+                parking = doc.get("parking") or []
+                delivery_options = doc.get("delivery_options") or []
+                visit_policy = doc.get("visit_policy") or []
+                wifi_availability = doc.get("wifi_availability") or []
+                others = doc.get("others") or []
+
+                # 7. Prepare search result
+                results.append({
+
+                    "mongo_id": str(doc.get("_id")),
+
+                    "type": type_key,
+
+                    "title": doc.get("title") or "Unnamed Location",
+
+                    "rating": rating,
+
+                    "reviews": review_count,
+
+                    "phone_number": doc.get("phone_number"),
+
+                    "email": doc.get("email"),
+
+                    "website": doc.get("website"),
+
+                    "address": doc.get("address"),
+
+                    "latitude": latitude,
+
+                    "longitude": longitude,
+
+                    "distance": round(distance, 2),
+
+                    "distance_km": round(distance, 2),
+
+                    "opening_hours": doc.get("opening_hours") or {},
+
+                    "all_tags": doc.get("all_tags") or [],
+
+                    "tags": {
+
+                        "payment_modes": payment_accepted,
+
+                        "accessibility": accessibility,
+
+                        "delivery_options": delivery_options,
+
+                        "visit_policy": visit_policy,
+
+                        "parking": parking,
+
+                        "wifi": wifi_availability,
+
+                        "others": others
+                    }
+                })
+
+    except PyMongoError:
+        return JsonResponse(
+            {
+                "error": "Search service temporarily unavailable."
+            },
+            status=503
+        )
+
+    # 8. Sort results by distance, rating and reviews
+    results.sort(
+        key=lambda x: (
+            x["distance"],
+            -x["rating"],
+            -x["reviews"]
+        )
+    )
+
+    # 9. Return top 5 results
+    return JsonResponse({
+        "results": results[:5],
+        "places": None
+    })
+
+
+@require_POST
+def search_autocomplete(request):
+    try:
+        data = json.loads(request.body)
+        query = data.get("q", "").strip()
+        if not query:
+            return JsonResponse({"results": []})
+    except (ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid request"}, status=400)
+
+    try:
+        response = requests.get(
+            "http://122.170.111.109:3090/api",
+            params={"q": query},
+            timeout=3
+        )
+        response.raise_for_status()
+        photon_data = response.json()
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=500)
+
+    results = []
+    for feature in photon_data.get("features", []):
+        geometry = feature.get("geometry", {}).get("coordinates", [None, None])
+        props = feature.get("properties", {})
+        if geometry[0] is not None and geometry[1] is not None:
             results.append({
-                "mongo_id": str(doc.get("_id")),
-                "type": type_key,
-                "title": doc.get("title"),
-                "rating": rating,
-                "reviews": review_count,
-                "services": services,
-                "is_open": raw_is_open,
-                "opening_hours": doc.get("opening_hours"),
-                "phone_number": doc.get("phone_number"),
-                "email": doc.get("email", ""),
-                "address": doc.get("address"),
-                "latitude": coords[1],
-                "longitude": coords[0],
-                "distance": haversine(user_lat, user_lng, coords[1], coords[0]),
-                "tags": {
-                    "payment_modes":    doc.get("payment_modes"),
-                    "delivery_options": doc.get("delivery_options"),
-                    "visit_policy":     doc.get("visit_policy")
-                }
+                "name": props.get("name") or props.get("street") or "Unnamed",
+                "city": props.get("city"),
+                "country": props.get("country"),
+                "latitude": geometry[1],
+                "longitude": geometry[0],
+                "label": props.get("label")
             })
 
-    # matches = settings.PLACES_COORDINATES.find({
-    #     "full_text": {"$regex": query, "$options": "i"},
-    #     "location": {
-    #         "$near": {
-    #             "$geometry": {
-    #                 "type": "Point",
-    #                 "coordinates": [user_lng, user_lat]
-    #             }
-    #         }
-    #     }
-    # })
-    # for place in matches:
-    #     coords = place.get("location", {}).get("coordinates", [None, None])
-    #     if coords[0] is None or coords[1] is None:
-    #         continue
+    return JsonResponse({"results": results})
 
-    #     places.append({
-    #         "mongo_id": str(place.get("_id")),
-    #         "name": place.get("name"),
-    #         "type": place.get("type"),
-    #         "class": place.get("class"),
-    #         "latitude": coords[1],
-    #         "longitude": coords[0],
-    #         "distance": haversine(user_lat, user_lng, coords[1], coords[0]),
-    #         "country_code": place.get("country_code"),
-    #         "osm_type": place.get("osm_type"),
-    #         "importance": place.get("importance"),
-    #         "full_text": place.get("full_text")
-    #     })
+
+
+# @dashboard_login_required
+# @require_POST
+# def search_by_name(request):
+#     try:
+#         data = json.loads(request.body)
+#         query = data.get("q", "").strip()
+#         user_lat = float(data.get("lat"))
+#         user_lng = float(data.get("lng"))
+#     except (ValueError, TypeError, json.JSONDecodeError):
+#         return JsonResponse({"error": "Invalid input"}, status=400)
+
+#     if not query:
+#         return JsonResponse({"results": []})
+
+#     results = []
+#     places = []
+
+#     for type_key, collection in SEARCH_COLLECTIONS.items():
+#         matches = collection.find({
+#             "title": {"$regex": query, "$options": "i"},
+#             "location": {
+#                 "$near": {
+#                     "$geometry": {
+#                         "type": "Point",
+#                         "coordinates": [user_lng, user_lat]
+#                     }
+#                 }
+#             }
+#         }).limit(10)
+#         for doc in matches:
+#             coords = doc.get("location", {}).get("coordinates", [None, None])
+#             if coords[0] is None or coords[1] is None:
+#                 continue
+            
+#             rating = float(doc.get("rating") or 0)
+#             review_count = int(doc.get("reviews") or 0)
+#             raw_services = (
+#                 doc.get("services") or doc.get("available_services") or
+#                 doc.get("medical_services") or doc.get("service_types") or
+#                 doc.get("service_type") or doc.get("specialties") or
+#                 doc.get("specialities") or doc.get("specialty") or
+#                 doc.get("speciality") or doc.get("service") or []
+#             )
+#             if isinstance(raw_services, str):
+#                 services = [part.strip() for part in raw_services.replace(";", ",").split(",") if part.strip()]
+#             elif isinstance(raw_services, dict):
+#                 services = [str(raw_services.get("name") or raw_services.get("title") or "").strip()]
+#                 services = [service for service in services if service]
+#             elif isinstance(raw_services, (list, tuple)):
+#                 services = [
+#                     str(item.get("name") or item.get("title") or item.get("label") or "").strip()
+#                     if isinstance(item, dict) else str(item).strip()
+#                     for item in raw_services
+#                 ]
+#                 services = [service for service in services if service]
+#             else:
+#                 services = []
+
+#             raw_is_open = doc.get(
+#                 "is_open",
+#                 doc.get("open_now", doc.get("is_open_now", doc.get("currently_open", doc.get("open", doc.get("open_status")))))
+#             )
+#             if not isinstance(raw_is_open, bool):
+#                 status = str(raw_is_open or doc.get("status") or "").strip().lower()
+#                 raw_is_open = True if status in {"open", "opened", "true", "1"} else (
+#                     False if status in {"closed", "close", "false", "0"} else None
+#                 )
+
+#             results.append({
+#                 "mongo_id": str(doc.get("_id")),
+#                 "type": type_key,
+#                 "title": doc.get("title"),
+#                 "rating": rating,
+#                 "reviews": review_count,
+#                 "services": services,
+#                 "is_open": raw_is_open,
+#                 "opening_hours": doc.get("opening_hours"),
+#                 "phone_number": doc.get("phone_number"),
+#                 "email": doc.get("email", ""),
+#                 "address": doc.get("address"),
+#                 "latitude": coords[1],
+#                 "longitude": coords[0],
+#                 "distance": haversine(user_lat, user_lng, coords[1], coords[0]),
+#                 "tags": {
+#                     "payment_modes":    doc.get("payment_modes"),
+#                     "delivery_options": doc.get("delivery_options"),
+#                     "visit_policy":     doc.get("visit_policy")
+#                 }
+#             })
+
+#     # matches = settings.PLACES_COORDINATES.find({
+#     #     "full_text": {"$regex": query, "$options": "i"},
+#     #     "location": {
+#     #         "$near": {
+#     #             "$geometry": {
+#     #                 "type": "Point",
+#     #                 "coordinates": [user_lng, user_lat]
+#     #             }
+#     #         }
+#     #     }
+#     # })
+#     # for place in matches:
+#     #     coords = place.get("location", {}).get("coordinates", [None, None])
+#     #     if coords[0] is None or coords[1] is None:
+#     #         continue
+
+#     #     places.append({
+#     #         "mongo_id": str(place.get("_id")),
+#     #         "name": place.get("name"),
+#     #         "type": place.get("type"),
+#     #         "class": place.get("class"),
+#     #         "latitude": coords[1],
+#     #         "longitude": coords[0],
+#     #         "distance": haversine(user_lat, user_lng, coords[1], coords[0]),
+#     #         "country_code": place.get("country_code"),
+#     #         "osm_type": place.get("osm_type"),
+#     #         "importance": place.get("importance"),
+#     #         "full_text": place.get("full_text")
+#     #     })
         
-    # places.sort(key=lambda x: (x["distance"], -x["importance"]))
-    results.sort(key=lambda x: (x["distance"], -x["rating"], -x["reviews"]))
+#     # places.sort(key=lambda x: (x["distance"], -x["importance"]))
+#     results.sort(key=lambda x: (x["distance"], -x["rating"], -x["reviews"]))
     
-    # Limit results to top 5 for both
-    return JsonResponse({"results": results[:5], "places": None})
+#     # Limit results to top 5 for both
+#     return JsonResponse({"results": results[:5], "places": None})
 
 # @require_POST
 # def search_autocomplete(request):
