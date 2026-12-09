@@ -15,6 +15,8 @@ staticfiles/
 */migrations
 !offers/migrations/
 !offers/migrations/*.py
+!payout/migrations/
+!payout/migrations/*.py
 seller_frontend/
 # Node.js
 node_modules/

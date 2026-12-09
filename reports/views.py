@@ -35,6 +35,10 @@ from services.models import (
     PharmacyBidStatus,
     PharmacyMedicine,
 )
+from reports.revenue import (
+    hospital_cancelled_revenue_appointments,
+    hospital_revenue_appointments,
+)
 
 from django.shortcuts import render
 from dashboard.utils import (
@@ -911,10 +915,9 @@ def hospital_report_data(request):
     previous_end = start_date - timedelta(days=1)
     appointments = base.filter(created_at__date__range=(start_date, end_date))
     previous_appointments = base.filter(created_at__date__range=(previous_start, previous_end))
-    won_statuses = [HospitalAppointmentStatus.ACCEPTED, HospitalAppointmentStatus.COMPLETED]
     cancelled_statuses = [HospitalAppointmentStatus.CANCELLED, HospitalAppointmentStatus.NO_SHOW]
-    won = appointments.filter(accepted_hospital=hospital, status__in=won_statuses)
-    previous_won = previous_appointments.filter(accepted_hospital=hospital, status__in=won_statuses)
+    won = hospital_revenue_appointments(appointments, hospital)
+    previous_won = hospital_revenue_appointments(previous_appointments, hospital)
     revenue = won.aggregate(total=Sum("accepted_total_amount"))["total"] or Decimal("0")
     previous_revenue = previous_won.aggregate(total=Sum("accepted_total_amount"))["total"] or Decimal("0")
     if revenue >= 10000000:
@@ -923,15 +926,13 @@ def hospital_report_data(request):
         formatted_revenue = f"₹{revenue / 100000:.2f} L"
     else:
         formatted_revenue = f"₹{revenue:.2f}"
-    cancelled_revenue = appointments.filter(
-        accepted_hospital=hospital,
-        status__in=cancelled_statuses,
+    cancelled_revenue = hospital_cancelled_revenue_appointments(
+        appointments, hospital
     ).aggregate(
         total=Sum("accepted_total_amount")
     )["total"] or Decimal("0")
-    previous_cancelled_revenue = previous_appointments.filter(
-        accepted_hospital=hospital,
-        status__in=cancelled_statuses,
+    previous_cancelled_revenue = hospital_cancelled_revenue_appointments(
+        previous_appointments, hospital
     ).aggregate(
         total=Sum("accepted_total_amount")
     )["total"] or Decimal("0")

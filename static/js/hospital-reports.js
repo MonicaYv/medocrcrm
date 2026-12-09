@@ -74,7 +74,7 @@
   }
   function download(name, text, type) {
     var a = document.createElement('a');
-    var url = URL.createObjectURL(new Blob([text], { type: type || 'text/plain' }));
+    var url = URL.createObjectURL(new Blob(['\uFEFF', text], { type: type || 'text/plain' }));
     a.href = url;
     a.download = name;
     document.body.appendChild(a);
@@ -550,6 +550,15 @@
     });
   }
 
+  var lastActiveRefresh = Date.now();
+  function refreshReportOnReturn() {
+    if (document.visibilityState === 'hidden' || Date.now() - lastActiveRefresh < 1500) return;
+    lastActiveRefresh = Date.now();
+    loadReport();
+  }
+  document.addEventListener('visibilitychange', refreshReportOnReturn);
+  window.addEventListener('focus', refreshReportOnReturn);
+
   /* ================= dropdowns ================= */
   function closeMenus() { $$('.hr-menu.open').forEach(function (m) { m.classList.remove('open'); }); }
   $$('.hr-dd').forEach(function (dd) {
@@ -694,7 +703,14 @@
   $$('#hrFormats button').forEach(function (b) {
     b.addEventListener('click', function () {
       exFormat = b.getAttribute('data-format');
-      $$('#hrFormats button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      $$('#hrFormats button').forEach(function (x) {
+        var selected = x === b;
+        x.classList.toggle('active', selected);
+        x.classList.toggle('bg-white', selected);
+        x.classList.toggle('text-gray-800', selected);
+        x.classList.toggle('shadow-sm', selected);
+        x.classList.toggle('text-gray-500', !selected);
+      });
     });
   });
 
@@ -702,6 +718,21 @@
   function safeSpreadsheetValue(value) {
     var text = String(value === null || value === undefined ? '' : value);
     return /^[\u0000-\u0020\u00a0\ufeff]*[=+\-@]/.test(text) ? "'" + text : text;
+  }
+  function excelColumnWidth(header) {
+    var widths = {
+      'Metric': 220, 'Value': 125, 'Request ID': 95, 'Bid ID': 95,
+      'Patient': 150, 'Service': 150, 'Department': 150, 'Visit Type': 115,
+      'Date': 145, 'Date & Time': 165, 'Status': 110, 'Budget': 100,
+      'Accepted Amount': 130, 'Amount': 115, 'Revenue': 115, 'Share': 85,
+      'Period': 125, 'Bookings': 100, 'Count': 90,
+      'Current Period': 125, 'Previous Period': 125
+    };
+    return widths[header] || 120;
+  }
+  function excelNumericColumn(header) {
+    return ['Value', 'Revenue', 'Share', 'Bookings', 'Count', 'Amount', 'Budget',
+      'Accepted Amount', 'Current Period', 'Previous Period'].indexOf(header) >= 0;
   }
   function exportTables(M, rows, sections) {
     var out = [], data = rows || { appointments: [], bids: [] };
@@ -781,9 +812,25 @@
       }
       var html = '<h2>' + esc(exType) + '</h2><p>' + esc(HOSPITAL) + '<br>Period: ' + esc(period) + '<br>Generated: ' + esc(stamp) + '</p>' +
         tables.map(function (tb) {
-          return '<h3>' + esc(tb.title) + '</h3><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:12px"><tr>' +
-            tb.head.map(function (head) { return '<th style="background:#eef5ff;text-align:left">' + esc(head) + '</th>'; }).join('') + '</tr>' +
-            tb.rows.map(function (row) { return '<tr>' + row.map(function (cell) { return '<td>' + esc(exFormat === 'xls' ? safeSpreadsheetValue(cell) : cell === null || cell === undefined ? '' : cell) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
+          var colgroup = exFormat === 'xls'
+            ? '<colgroup>' + tb.head.map(function (head) {
+              var width = excelColumnWidth(head);
+              return '<col width="' + width + '" style="width:' + width + 'px">';
+            }).join('') + '</colgroup>'
+            : '';
+          return '<h3>' + esc(tb.title) + '</h3><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:12px">' +
+            colgroup + '<tr>' +
+            tb.head.map(function (head) {
+              return '<th style="background:#eef5ff;text-align:left">' + esc(head) + '</th>';
+            }).join('') + '</tr>' +
+            tb.rows.map(function (row) {
+              return '<tr>' + row.map(function (cell, index) {
+                var header = tb.head[index];
+                var style = exFormat === 'xls' && excelNumericColumn(header) ? ' style="text-align:right;white-space:nowrap"' : '';
+                var value = exFormat === 'xls' ? safeSpreadsheetValue(cell) : cell === null || cell === undefined ? '' : cell;
+                return '<td' + style + '>' + esc(value) + '</td>';
+              }).join('') + '</tr>';
+            }).join('') + '</table>';
         }).join('');
       if (exFormat === 'csv') {
         var q = function (cell) { return '"' + safeSpreadsheetValue(cell).replace(/"/g, '""') + '"'; };
@@ -795,7 +842,9 @@
         });
         download(base + '.csv', csv.join('\r\n'), 'text/csv;charset=utf-8');
       } else if (exFormat === 'xls') {
-        download(base + '.xls', '<html><head><meta charset="utf-8"></head><body style="font-family:Arial">' + html + '</body></html>', 'application/vnd.ms-excel');
+        var excelHtml = '<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;padding:18px}h2{font-size:18pt;margin:0 0 8px}h3{font-size:13pt;margin:18px 0 6px;page-break-after:avoid}p{margin:0 0 12px}table{border-collapse:collapse;table-layout:auto;margin:0 0 16px}th,td{border:1px solid #cbd5e1;padding:5px 8px;vertical-align:middle;white-space:nowrap}th{font-weight:bold}</style></head><body>' +
+          html.replace(/₹/g, '&#8377;') + '</body></html>';
+        download(base + '.xls', excelHtml, 'application/vnd.ms-excel;charset=utf-8');
       } else {
         var printDocument = printFrame && printFrame.contentDocument;
         var printWindow = printFrame && printFrame.contentWindow;
