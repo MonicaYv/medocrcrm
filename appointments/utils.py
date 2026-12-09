@@ -1,7 +1,7 @@
 # appointments/utils.py
 
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone as datetime_timezone
 
 from django.db.models import DateField, F
 from django.db.models.functions import Cast, Coalesce
@@ -49,6 +49,13 @@ VISIT_TYPE_FILTER_KEYS = {
     "clinic_visit": "clinic",
     "in_clinic_visit": "clinic",
 }
+
+def appointment_local_datetime_for_storage(value):
+    """Preserve local wall time in legacy timestamp-without-time-zone columns."""
+    if timezone.is_naive(value):
+        value = timezone.make_aware(value, timezone.get_current_timezone())
+    local_wall_time = timezone.localtime(value).replace(tzinfo=None)
+    return local_wall_time.replace(tzinfo=datetime_timezone.utc)
 
 
 def _normalize_visit_type(value):
