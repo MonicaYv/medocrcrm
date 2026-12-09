@@ -6,11 +6,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>.offers-bids,.ob-modal{font-family:'Nunito',sans-serif}.offers-bids :is(button,input,select,textarea),.ob-modal :is(button,input,select,textarea){font-family:inherit}</style>
+<style>.offers-bids,.ob-modal{font-family:'Nunito',sans-serif}.offers-bids :is(button,input,select,textarea),.ob-modal :is(button,input,select,textarea){font-family:inherit}.offers-bids .ob-panel>.overflow-x-auto{border:0;border-radius:0}</style>
 
 <div class="p-4">
-  <div class="offers-bids relative flex h-full flex-1 flex-col gap-5 overflow-y-auto rounded-[10px] bg-slate-50 p-6 text-dark-gray shadow-(--box-shadow-5) main-content scroll">
-
+  <div class="offers-bids relative flex h-full flex-1 flex-col gap-5 overflow-y-auto text-dark-gray main-content scroll">
     <!-- Sidebar show toggle (kept from old page) -->
     <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 cursor-pointer items-center justify-center rounded-r-md bg-transparent-living-coral">
       <span class="material-symbols-outlined bold-weight text-living-coral">arrow_forward_ios</span>
@@ -42,7 +41,7 @@
     </div>
 
     <!-- Main panel -->
-    <div class="space-y-4 rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
+    <div class="space-y-4">
 
       <!-- Tabs (count badge colours are toggled from offers-bids.js via [data-badge]) -->
       <div class="no-scrollbar flex gap-6 overflow-x-auto whitespace-nowrap border-b border-gray-100">

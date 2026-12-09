@@ -136,6 +136,36 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
                 "Unable to load hospital bed-facility state for hospital %s",
                 hospital.id,
             )
+        try:
+            workflow_bookings = mongo_db["hospital_booking_workflow"].find(
+                {
+                    "hospital_id": hospital.id,
+                    "state.status": {"$in": ["Checked in", "In progress"]},
+                },
+                {"state.bed_rate_id": 1},
+            )
+            beds_by_id = {str(bed.id): bed for bed in beds}
+            for document in workflow_bookings:
+                state = document.get("state", {})
+                if not isinstance(state, dict):
+                    continue
+                rate_id = str(state.get("bed_rate_id") or "")
+                bed = beds_by_id.get(rate_id)
+                if not bed:
+                    continue
+                facility_statuses[rate_id] = "Occupied"
+                save_assignment({
+                    "bed_id": rate_id,
+                    "bed_no": bed.bed_no,
+                    "bed_room_id": bed.bed_room_id,
+                    "patient_name": "",
+                    "disease": "",
+                })
+        except PyMongoError:
+            logger.exception(
+                "Unable to load active hospital booking bed assignments for hospital %s",
+                hospital.id,
+            )
 
     if isinstance(session_assignments, dict):
         for assignment in session_assignments.values():
