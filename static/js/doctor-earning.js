@@ -109,7 +109,7 @@
     for (i = 0; i < ticks.length; i++) {
       var y = PT + (H - PT - PB) * (i / (ticks.length - 1));
       out += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y + '" y2="' + y + '" class="stroke-slate-100"/>' +
-        '<text x="' + (PL - 8) + '" y="' + (y + 4) + '" text-anchor="end" class="fill-grayish-blue-slate text-[11px]">' + ticks[i] + "</text>";
+        '<text x="' + (PL - 8) + '" y="' + (y + 4) + '" text-anchor="end" class="fill-grayish-blue-slate text-[10px]">' + ticks[i] + "</text>";
     }
     out += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" class="stroke-slate-200"/>';
     var slot = (W - PL - PR) / data.length;
