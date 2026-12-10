@@ -9,7 +9,18 @@ urlpatterns = [
     path('get-services/', views.get_lab_services, name='get_lab_services'),
     path('delete-service/<str:service_type>/<int:service_id>/',views.delete_lab_service,name='delete_lab_service'),
     path('update-service/<str:service_type>/<int:service_id>/',views.update_lab_service,name='update_lab_service'),
+    # LAB BIDDING
+    path('lab-bidding/new-requests/', views.get_lab_new_requests, name='get_lab_new_requests'),
+    path('lab-bidding/submit/<int:appointment_id>/', views.submit_lab_bid, name='submit_lab_bid'),
+    path('lab-bidding/my-bids/', views.get_lab_my_bids, name='get_lab_my_bids'),
 
+    path('lab-bidding/update/<int:bid_id>/', views.update_lab_bid, name='update_lab_bid'),
+    path('lab-bidding/cancel/<int:bid_id>/', views.cancel_lab_bid, name='cancel_lab_bid'),
+    path('lab-bidding/details/<int:bid_id>/', views.get_lab_bid_details, name='get_lab_bid_details'),
+    path('lab-bidding/accepted-orders/', views.get_lab_accepted_orders, name='get_lab_accepted_orders'),
+    path('lab-bidding/completed-orders/', views.get_lab_completed_orders, name='get_lab_completed_orders'),
+    path('lab-bidding/auto-bid-settings/', views.get_lab_auto_bid_settings, name='get_lab_auto_bid_settings'),
+    path('lab-bidding/auto-bid-settings/save/', views.save_lab_auto_bid_settings, name='save_lab_auto_bid_settings'),
     # DOCTOR
     path('services/add-doctor-services/', views.save_doctor_services, name='save_doctor_services'),
     path('doctor-services/', views.get_doctor_services, name='get_doctor_services'),

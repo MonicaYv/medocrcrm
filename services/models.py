@@ -234,6 +234,51 @@ class LabBidding(models.Model):
     class Meta:
         db_table = "lab_bidding"
 
+
+
+class LabAutoBidSettings(models.Model):
+    lab = models.OneToOneField(
+        "registration.LabProfile",
+        on_delete=models.CASCADE,
+        related_name="auto_bid_settings"
+    )
+
+    is_enabled = models.BooleanField(default=False)
+
+    home_collection = models.BooleanField(default=True)
+    lab_visit = models.BooleanField(default=False)
+
+    service_radius = models.PositiveIntegerField(default=10)
+    min_budget = models.DecimalField(max_digits=10, decimal_places=2, default=500)
+    max_budget = models.DecimalField(max_digits=10, decimal_places=2, default=3000)
+
+    require_full_test_kit = models.BooleanField(default=True)
+    exclude_expired_tests = models.BooleanField(default=True)
+    max_overlapping_bids = models.PositiveIntegerField(default=5)
+    test_validity_hours = models.PositiveIntegerField(default=24)
+
+    business_hours_enabled = models.BooleanField(default=True)
+    business_hours_start = models.TimeField(default="09:00")
+    business_hours_end = models.TimeField(default="17:00")
+
+    bid_validity_minutes = models.PositiveIntegerField(default=30)
+    delivery_estimate_enabled = models.BooleanField(default=True)
+    delivery_estimate_minutes = models.PositiveIntegerField(default=60)
+
+    max_bids_per_day = models.PositiveIntegerField(default=15)
+    max_total_exposure = models.DecimalField(max_digits=12, decimal_places=2, default=10000)
+
+    notify_bid_submitted = models.BooleanField(default=True)
+    notify_bid_accepted = models.BooleanField(default=True)
+    notify_request_skipped = models.BooleanField(default=True)
+    notify_auto_bid_paused = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "lab_auto_bid_settings"
+
 class LabTestCategory(models.Model):
     name = models.CharField(max_length=100, unique=True)
 
