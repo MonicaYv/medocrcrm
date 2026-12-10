@@ -21,8 +21,9 @@ from reports.revenue import (
     hospital_cancelled_revenue_appointments,
     hospital_revenue_appointments,
 )
+from services.models import DoctorBidding, DoctorBidStatus
 
-from .models import HospitalPayoutMethod
+from .models import DoctorPayoutMethod, HospitalPayoutMethod
 
 
 STATUS_LABELS = {
@@ -50,6 +51,13 @@ def payout_view(request):
     if user.user_type == "pharmacy":
         return render(request, "pharmacy_payout.html", context)
     if user.user_type == "doctor":
+        try:
+            doctor = user.doctor_profile
+        except (AttributeError, ObjectDoesNotExist):
+            doctor = None
+        context["doctor_name"] = (
+            doctor.full_name if doctor and doctor.full_name else "Doctor"
+        )
         return render(request, "doctor_payout.html", context)
     if user.user_type == "hospital":
         try:
@@ -71,6 +79,16 @@ def _hospital_for_request(request):
         return None
     try:
         return user.hospital_profile
+    except (AttributeError, ObjectDoesNotExist):
+        return None
+
+
+def _doctor_for_request(request):
+    user = getattr(request, "user_obj", None)
+    if not user or not user.is_active or user.user_type != "doctor":
+        return None
+    try:
+        return user.doctor_profile
     except (AttributeError, ObjectDoesNotExist):
         return None
 
@@ -353,6 +371,316 @@ def _hospital_earnings_data(hospital, start_date, end_date, range_label):
     }
 
 
+def _doctor_mode_label(value):
+    normalized = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+    labels = {
+        "clinic_visit": "Clinic Visit",
+        "home_visit": "Home Visit",
+        "video_call": "Video Call",
+        "voice_call": "Voice Call",
+        "audio_call": "Audio Call",
+        "chat": "Chat",
+    }
+    return labels.get(normalized, str(value or "Unspecified").replace("_", " ").title())
+
+
+def _doctor_patient_name(appointment):
+    try:
+        profile = appointment.user.userprofile
+    except UserProfile.DoesNotExist:
+        return f"Patient #{appointment.user_id}"
+    name = " ".join(
+        part for part in (profile.first_name, profile.last_name or "") if part
+    ).strip()
+    return name or f"Patient #{appointment.user_id}"
+
+
+def _doctor_transaction(bid):
+    appointment = bid.appointment
+    local_updated = timezone.localtime(bid.updated_at)
+    status = (
+        "Completed"
+        if bid.bid_status == DoctorBidStatus.COMPLETED
+        else "Cancelled"
+        if bid.bid_status in {
+            DoctorBidStatus.CANCELLED,
+            DoctorBidStatus.REJECTED,
+            DoctorBidStatus.EXPIRED,
+        }
+        else "Pending"
+    )
+    amount = (
+        bid.total_bid_amount
+        if bid.bid_status == DoctorBidStatus.COMPLETED
+        else Decimal("0")
+    )
+    return {
+        "id": f"TXN-DOC-{bid.pk:06d}",
+        "appointmentId": f"APT-{appointment.pk:06d}",
+        "ts": local_updated.isoformat(),
+        "date": local_updated.strftime("%d %b %Y"),
+        "patient": _doctor_patient_name(appointment),
+        "mode": _doctor_mode_label(appointment.consultation_type),
+        "gross": float(amount),
+        "commission": None,
+        "net": None,
+        "status": status,
+        "booking": f"BK-DOC-{appointment.pk:06d}",
+    }
+
+
+def _doctor_earnings_data(doctor, start_date, end_date, range_label):
+    bids = DoctorBidding.objects.filter(
+        doctor=doctor,
+        updated_at__date__range=(start_date, end_date),
+    ).select_related("appointment__user__userprofile")
+    completed_bids = bids.filter(bid_status=DoctorBidStatus.COMPLETED)
+    gross = completed_bids.aggregate(total=Sum("total_bid_amount"))["total"] or Decimal("0")
+    completed_count = completed_bids.count()
+    all_bid_count = bids.count()
+
+    trend_buckets = _period_buckets(start_date, end_date, 7)
+    trend_values = [Decimal("0")] * len(trend_buckets)
+    completed_rows = (
+        completed_bids.annotate(earning_date=TruncDate("updated_at"))
+        .values("earning_date")
+        .annotate(amount=Sum("total_bid_amount"))
+    )
+    for row in completed_rows:
+        earning_date = row["earning_date"]
+        for index, (first, last, _) in enumerate(trend_buckets):
+            if first <= earning_date <= last:
+                trend_values[index] += row["amount"] or Decimal("0")
+                break
+
+    mode_totals = {}
+    for bid in completed_bids:
+        mode = _doctor_mode_label(bid.appointment.consultation_type)
+        mode_totals[mode] = mode_totals.get(mode, Decimal("0")) + (
+            bid.total_bid_amount or Decimal("0")
+        )
+    total_mode_amount = sum(mode_totals.values(), Decimal("0"))
+    mode_rows = [
+        {
+            "name": mode,
+            "amount": float(amount),
+            "pct": round(float(amount) / float(total_mode_amount) * 100, 1)
+            if total_mode_amount
+            else 0,
+        }
+        for mode, amount in sorted(
+            mode_totals.items(), key=lambda item: (-item[1], item[0])
+        )
+    ]
+
+    day_totals = {}
+    for bid in completed_bids:
+        day = timezone.localtime(bid.updated_at).strftime("%A")
+        day_totals[day] = day_totals.get(day, Decimal("0")) + (
+            bid.total_bid_amount or Decimal("0")
+        )
+    top_day = max(day_totals, key=day_totals.get) if day_totals else "No earnings"
+
+    raw_status_counts = dict(
+        bids.values("appointment__status")
+        .annotate(total=Count("pk"))
+        .values_list("appointment__status", "total")
+    )
+    status_counts = {}
+    for status_value, count in raw_status_counts.items():
+        normalized = (
+            str(status_value or "")
+            .strip()
+            .lower()
+            .replace("_", " ")
+            .replace("-", " ")
+        )
+        status_name = {
+            "completed": "Completed",
+            "accepted": "Accepted",
+            "pending": "Pending",
+            "cancelled": "Cancelled",
+            "no show": "No Show",
+        }.get(normalized)
+        if status_name:
+            status_counts[status_name] = status_counts.get(status_name, 0) + count
+    status_rows = []
+    colors = {
+        "Completed": "#10b981",
+        "Accepted": "#2563eb",
+        "Pending": "#f59e0b",
+        "Cancelled": "#c4b5fd",
+        "No Show": "#ef4444",
+    }
+    for status_name in ("Completed", "Accepted", "Pending", "Cancelled", "No Show"):
+        count = status_counts.get(status_name, 0)
+        status_rows.append(
+            {
+                "name": status_name,
+                "count": count,
+                "pct": round(count / all_bid_count * 100, 1)
+                if all_bid_count
+                else 0,
+                "color": colors[status_name],
+            }
+        )
+
+    period_days = (end_date - start_date).days + 1
+    previous_end = start_date - timedelta(days=1)
+    previous_start = previous_end - timedelta(days=period_days - 1)
+    previous_gross = (
+        DoctorBidding.objects.filter(
+            doctor=doctor,
+            bid_status=DoctorBidStatus.COMPLETED,
+            updated_at__date__range=(previous_start, previous_end),
+        ).aggregate(total=Sum("total_bid_amount"))["total"]
+        or Decimal("0")
+    )
+    gross_change = (
+        round(float((gross - previous_gross) / previous_gross * 100), 1)
+        if previous_gross
+        else None
+    )
+
+    transactions = [
+        _doctor_transaction(bid)
+        for bid in bids.order_by("-updated_at", "-pk")
+    ]
+    history_buckets = _period_buckets(
+        timezone.localdate() - timedelta(days=89),
+        timezone.localdate(),
+        4,
+    )
+    history_bids = DoctorBidding.objects.filter(
+        doctor=doctor,
+        bid_status=DoctorBidStatus.COMPLETED,
+        updated_at__date__range=(history_buckets[0][0], timezone.localdate()),
+    )
+    history_values = [Decimal("0")] * len(history_buckets)
+    for row in (
+        history_bids.annotate(earning_date=TruncDate("updated_at"))
+        .values("earning_date")
+        .annotate(amount=Sum("total_bid_amount"))
+    ):
+        for index, (first, last, _) in enumerate(history_buckets):
+            if first <= row["earning_date"] <= last:
+                history_values[index] += row["amount"] or Decimal("0")
+                break
+
+    return {
+        "doctorName": doctor.full_name or "Doctor",
+        "range": {
+            "start": start_date.isoformat(),
+            "end": end_date.isoformat(),
+            "label": _earnings_range_display(start_date, end_date, range_label),
+        },
+        "stats": {
+            "gross": float(gross),
+            "commission": None,
+            "net": None,
+            "paid": None,
+            "average": float(gross / completed_count) if completed_count else 0,
+            "completedCount": completed_count,
+            "bidCount": all_bid_count,
+            "acceptedBidCount": bids.filter(
+                bid_status__in=(
+                    DoctorBidStatus.ACCEPTED,
+                    DoctorBidStatus.COMPLETED,
+                )
+            ).count(),
+            "noShowCount": status_counts.get("No Show", 0),
+            "grossChangePct": gross_change,
+        },
+        "paymentTrackingAvailable": False,
+        "commissionTrackingAvailable": False,
+        "trend": {
+            "labels": [label for _, _, label in trend_buckets],
+            "values": [float(value) for value in trend_values],
+        },
+        "modeRows": mode_rows,
+        "topDay": top_day,
+        "statusRows": status_rows,
+        "history": {
+            "labels": [label for _, _, label in history_buckets],
+            "values": [float(value) for value in history_values],
+        },
+        "transactions": transactions,
+    }
+
+
+@dashboard_login_required
+@require_http_methods(["GET"])
+def doctor_earnings_data(request):
+    doctor = _doctor_for_request(request)
+    if not doctor:
+        return JsonResponse({"error": "An active doctor account is required."}, status=403)
+    try:
+        start_date, end_date, range_label = _earnings_range(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+    response = JsonResponse(
+        _doctor_earnings_data(doctor, start_date, end_date, range_label)
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@dashboard_login_required
+@require_http_methods(["GET"])
+def doctor_earnings_export(request):
+    doctor = _doctor_for_request(request)
+    if not doctor:
+        return JsonResponse({"error": "An active doctor account is required."}, status=403)
+    try:
+        start_date, end_date, range_label = _earnings_range(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
+    data = _doctor_earnings_data(doctor, start_date, end_date, range_label)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "Doctor earnings statement",
+            data["doctorName"],
+            data["range"]["label"],
+        ]
+    )
+    writer.writerow([])
+    writer.writerow(
+        [
+            "Transaction",
+            "Appointment",
+            "Date",
+            "Patient",
+            "Mode",
+            "Gross",
+            "Status",
+        ]
+    )
+    for transaction in data["transactions"]:
+        writer.writerow(
+            [
+                transaction["id"],
+                transaction["appointmentId"],
+                transaction["date"],
+                transaction["patient"],
+                transaction["mode"],
+                transaction["gross"],
+                transaction["status"],
+            ]
+        )
+    response = HttpResponse(
+        "\ufeff" + output.getvalue(),
+        content_type="text/csv; charset=utf-8",
+    )
+    response["Content-Disposition"] = (
+        f'attachment; filename="doctor-earnings-{start_date.isoformat()}-{end_date.isoformat()}.csv"'
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @dashboard_login_required
 @require_http_methods(["GET"])
 def hospital_earnings_data(request):
@@ -381,6 +709,163 @@ def _serialize_payout_method(method):
         "status": method.status,
         "isDefault": method.is_default,
     }
+
+
+def _serialize_doctor_payout_method(method):
+    return {
+        "id": method.pk,
+        "bank": method.bank_name,
+        "holder": method.account_holder_name,
+        "last4": method.account_last4,
+        "ifsc": method.ifsc_code,
+        "type": method.account_type,
+        "status": method.status,
+        "isDefault": method.is_default,
+    }
+
+
+def _doctor_payout_methods_for(doctor_id):
+    return [
+        _serialize_doctor_payout_method(method)
+        for method in DoctorPayoutMethod.objects.filter(doctor_id=doctor_id)
+    ]
+
+
+@dashboard_login_required
+@require_http_methods(["GET", "POST"])
+def doctor_payout_methods(request):
+    doctor = _doctor_for_request(request)
+    if not doctor:
+        return JsonResponse({"error": "An active doctor account is required."}, status=403)
+    if request.method == "GET":
+        response = JsonResponse({"methods": _doctor_payout_methods_for(doctor.pk)})
+        response["Cache-Control"] = "no-store"
+        return response
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"error": "Send valid JSON data."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Send a payout method action."}, status=400)
+
+    action = payload.get("action")
+    method_data = payload.get("method", {})
+    if not isinstance(action, str) or not isinstance(method_data, dict):
+        return JsonResponse({"error": "Send valid payout method details."}, status=400)
+
+    if action in {"remove", "set_default"}:
+        try:
+            method_id = int(payload.get("id"))
+        except (TypeError, ValueError):
+            return JsonResponse({"error": "Select a valid payout method."}, status=400)
+        with transaction.atomic():
+            try:
+                method = DoctorPayoutMethod.objects.select_for_update().get(
+                    pk=method_id, doctor_id=doctor.pk
+                )
+            except DoctorPayoutMethod.DoesNotExist:
+                return JsonResponse({"error": "Payout method not found."}, status=404)
+            if action == "remove":
+                was_default = method.is_default
+                method.delete()
+            else:
+                DoctorPayoutMethod.objects.filter(doctor_id=doctor.pk).update(
+                    is_default=False
+                )
+                method.is_default = True
+                method.save(update_fields=["is_default", "updated_at"])
+                was_default = False
+            if action == "remove" and was_default:
+                replacement = DoctorPayoutMethod.objects.filter(
+                    doctor_id=doctor.pk
+                ).first()
+                if replacement:
+                    replacement.is_default = True
+                    replacement.save(update_fields=["is_default", "updated_at"])
+        response = JsonResponse({"methods": _doctor_payout_methods_for(doctor.pk)})
+        response["Cache-Control"] = "no-store"
+        return response
+
+    if action not in {"add", "update"}:
+        return JsonResponse(
+            {"error": "Choose add, update, remove, or set_default."}, status=400
+        )
+
+    holder = method_data.get("holder", "")
+    bank = method_data.get("bank", "")
+    ifsc = method_data.get("ifsc", "")
+    account_type = method_data.get("type", "")
+    last4 = method_data.get("last4")
+    holder = holder.strip() if isinstance(holder, str) else ""
+    bank = bank.strip() if isinstance(bank, str) else ""
+    ifsc = ifsc.strip().upper() if isinstance(ifsc, str) else ""
+    account_type = account_type.strip() if isinstance(account_type, str) else ""
+    last4 = str(last4).strip() if last4 is not None else ""
+    if not holder or len(holder) > 180:
+        return JsonResponse({"error": "Enter a valid account holder name."}, status=400)
+    if not bank or len(bank) > 120:
+        return JsonResponse({"error": "Enter a valid bank name."}, status=400)
+    if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", ifsc):
+        return JsonResponse({"error": "Enter a valid IFSC code."}, status=400)
+    if account_type not in DoctorPayoutMethod.AccountType.values:
+        return JsonResponse({"error": "Choose a valid account type."}, status=400)
+
+    with transaction.atomic():
+        if action == "add":
+            if not re.fullmatch(r"\d{4}", last4):
+                return JsonResponse({"error": "Enter a valid account number."}, status=400)
+            is_default = not DoctorPayoutMethod.objects.filter(
+                doctor_id=doctor.pk
+            ).exists()
+            if method_data.get("isDefault") is True:
+                DoctorPayoutMethod.objects.filter(doctor_id=doctor.pk).update(
+                    is_default=False
+                )
+                is_default = True
+            DoctorPayoutMethod.objects.create(
+                doctor_id=doctor.pk,
+                bank_name=bank,
+                account_holder_name=holder,
+                account_last4=last4,
+                ifsc_code=ifsc,
+                account_type=account_type,
+                status="Pending verification",
+                is_default=is_default,
+            )
+        else:
+            try:
+                method_id = int(method_data.get("id"))
+            except (TypeError, ValueError):
+                return JsonResponse({"error": "Select a valid payout method."}, status=400)
+            try:
+                method = DoctorPayoutMethod.objects.select_for_update().get(
+                    pk=method_id, doctor_id=doctor.pk
+                )
+            except DoctorPayoutMethod.DoesNotExist:
+                return JsonResponse({"error": "Payout method not found."}, status=404)
+            last4 = last4 or method.account_last4
+            if not re.fullmatch(r"\d{4}", last4):
+                return JsonResponse({"error": "Enter a valid account number."}, status=400)
+            changed = (
+                method.bank_name != bank
+                or method.account_holder_name != holder
+                or method.account_last4 != last4
+                or method.ifsc_code != ifsc
+                or method.account_type != account_type
+            )
+            method.bank_name = bank
+            method.account_holder_name = holder
+            method.account_last4 = last4
+            method.ifsc_code = ifsc
+            method.account_type = account_type
+            if changed:
+                method.status = "Pending verification"
+            method.save()
+
+    response = JsonResponse({"methods": _doctor_payout_methods_for(doctor.pk)})
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def _payout_methods_for(hospital_id):

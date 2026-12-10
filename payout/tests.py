@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -12,12 +13,15 @@ from reports.revenue import (
 )
 
 from .views import (
+    _doctor_mode_label,
+    _doctor_transaction,
     _earnings_range,
     _earnings_range_display,
     _export_sections,
     hospital_earnings_export,
     _safe_spreadsheet_cell,
     _serialize_payout_method,
+    _serialize_doctor_payout_method,
 )
 
 
@@ -132,6 +136,56 @@ class EarningsExportTests(SimpleTestCase):
 
         self.assertEqual(result["last4"], "4821")
         self.assertNotIn("account_number", result)
+
+    def test_doctor_payout_method_response_only_exposes_account_last_four(self):
+        method = SimpleNamespace(
+            pk=7,
+            bank_name="Example Bank",
+            account_holder_name="Example Doctor",
+            account_last4="7391",
+            ifsc_code="EXAM0001234",
+            account_type="Savings",
+            status="Pending verification",
+            is_default=True,
+        )
+
+        result = _serialize_doctor_payout_method(method)
+
+        self.assertEqual(result["last4"], "7391")
+        self.assertNotIn("account_number", result)
+
+    def test_doctor_transaction_uses_completed_bid_value_and_patient_profile(self):
+        appointment = SimpleNamespace(
+            pk=42,
+            user_id=9,
+            user=SimpleNamespace(
+                userprofile=SimpleNamespace(
+                    first_name="Jane",
+                    last_name="Doe",
+                )
+            ),
+            consultation_type="video_call",
+        )
+        bid = SimpleNamespace(
+            pk=13,
+            appointment=appointment,
+            total_bid_amount=Decimal("1250.00"),
+            bid_status="completed",
+            updated_at=timezone.now(),
+        )
+
+        result = _doctor_transaction(bid)
+
+        self.assertEqual(result["patient"], "Jane Doe")
+        self.assertEqual(result["mode"], "Video Call")
+        self.assertEqual(result["gross"], 1250.0)
+        self.assertEqual(result["status"], "Completed")
+        self.assertIsNone(result["commission"])
+        self.assertIsNone(result["net"])
+
+    def test_doctor_mode_label_normalizes_known_values(self):
+        self.assertEqual(_doctor_mode_label("clinic_visit"), "Clinic Visit")
+        self.assertEqual(_doctor_mode_label("voice-call"), "Voice Call")
 
     def test_transaction_exports_generate_each_supported_file_format(self):
         data = {

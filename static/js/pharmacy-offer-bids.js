@@ -153,19 +153,119 @@
     a.download = 'offers-bids.csv'; a.click();
   };
 
+  const dateRangePicker = $('#dateRangePicker');
+  const dateRangeCalendar = $('#dateRangeCalendar');
+  const dateRangeApply = $('#dateRangeApply');
+  const dateRangeError = $('#dateRangeError');
+  let selectedDateRange = null;
+  let pendingStartDate = '';
+  let pendingEndDate = '';
+
+  function closeDateRangePicker() {
+    dateRangePicker.classList.add('hidden');
+    dateRangePicker.style.display = 'none';
+  }
+
+  function formatDateRangeValue(value) {
+    if (!value) return '';
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  function updateDateRangeControls() {
+    $('#dateRangeStart').textContent = formatDateRangeValue(pendingStartDate) || 'Select start date';
+    $('#dateRangeEnd').textContent = formatDateRangeValue(pendingEndDate) || 'Select end date';
+    dateRangeApply.disabled = !pendingStartDate || !pendingEndDate;
+    dateRangeError.classList.add('hidden');
+    if (window.jQuery && window.jQuery.fn.datepicker) {
+      window.jQuery(dateRangeCalendar).datepicker('refresh');
+    }
+  }
+
+  if (window.jQuery && window.jQuery.fn.datepicker) {
+    window.jQuery(dateRangeCalendar).datepicker({
+      dateFormat: 'yy-mm-dd',
+      changeMonth: true,
+      changeYear: true,
+      beforeShowDay(date) {
+        const value = window.jQuery.datepicker.formatDate('yy-mm-dd', date);
+        const classes = [];
+        if (value === pendingStartDate) classes.push('date-range-selected-start');
+        if (value === pendingEndDate) classes.push('date-range-selected-end');
+        if (pendingStartDate && pendingEndDate && value > pendingStartDate && value < pendingEndDate) {
+          classes.push('date-range-between');
+        }
+        return [true, classes.join(' '), ''];
+      },
+      onSelect(value) {
+        if (!pendingStartDate || pendingEndDate) {
+          pendingStartDate = value;
+          pendingEndDate = '';
+        } else {
+          pendingEndDate = value;
+          if (pendingEndDate < pendingStartDate) {
+            [pendingStartDate, pendingEndDate] = [pendingEndDate, pendingStartDate];
+          }
+        }
+        updateDateRangeControls();
+      },
+    });
+  }
+
+  dateRangeApply.addEventListener('click', () => {
+    if (!pendingStartDate || !pendingEndDate) {
+      dateRangeError.classList.remove('hidden');
+      return;
+    }
+    selectedDateRange = { start: pendingStartDate, end: pendingEndDate };
+    $('#dateLbl').textContent =
+      `${formatDateRangeValue(selectedDateRange.start)} - ${formatDateRangeValue(selectedDateRange.end)}`;
+    closeDateRangePicker();
+  });
+
+  $('#dateRangeCancel').addEventListener('click', () => {
+    closeDateRangePicker();
+    dateRangeError.classList.add('hidden');
+  });
+
   /* date dropdown */
   document.addEventListener('click', e => {
     const dd = $('#dateDd'), menu = dd.querySelector('[data-menu]');
-    if (e.target.closest('[data-dd]')) { menu.classList.toggle('hidden'); return; }
+    if (e.target.closest('[data-dd]')) {
+      menu.classList.toggle('hidden');
+      closeDateRangePicker();
+      return;
+    }
     const opt = e.target.closest('[data-menu] button');
     if (opt) {
-      $('#dateLbl').textContent = opt.textContent;
       menu.querySelectorAll('button').forEach(b => {
         const on = b === opt;
         b.classList.toggle('bg-light-dodger-blue', on); b.classList.toggle('text-dodger-blue', on); b.classList.toggle('text-gray-700', !on);
       });
+      if (opt.textContent.trim() === 'Custom Range') {
+        pendingStartDate = selectedDateRange ? selectedDateRange.start : '';
+        pendingEndDate = selectedDateRange ? selectedDateRange.end : '';
+        updateDateRangeControls();
+        menu.classList.add('hidden');
+        dateRangePicker.classList.remove('hidden');
+        dateRangePicker.style.display = 'block';
+        if (window.jQuery && window.jQuery.fn.datepicker) {
+          window.jQuery(dateRangeCalendar).datepicker('setDate', pendingStartDate || new Date());
+        }
+        return;
+      }
+      selectedDateRange = null;
+      $('#dateLbl').textContent = opt.textContent.trim();
+      closeDateRangePicker();
     }
-    if (!e.target.closest('#dateDd') || opt) menu.classList.add('hidden');
+    if (!e.target.closest('#dateDd')) {
+      menu.classList.add('hidden');
+      closeDateRangePicker();
+    }
   });
 
   /* ---------- Auto bid (both toggles stay in sync) ---------- */
