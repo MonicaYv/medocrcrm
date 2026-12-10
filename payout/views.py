@@ -14,16 +14,17 @@ from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from appointments.models import HospitalAppointmentStatus, HospitalAppointments
+from appointments.models import HospitalAppointmentStatus, HospitalAppointments,LabAppointments,AppointmentStatus
 from dashboard.utils import dashboard_login_required, get_common_context
-from registration.models import UserProfile
+
+from registration.models import UserProfile, LabProfile
 from reports.revenue import (
     hospital_cancelled_revenue_appointments,
     hospital_revenue_appointments,
 )
 from services.models import DoctorBidding, DoctorBidStatus
 
-from .models import DoctorPayoutMethod, HospitalPayoutMethod
+from .models import DoctorPayoutMethod, HospitalPayoutMethod, LabPayoutMethod
 
 
 STATUS_LABELS = {
@@ -82,6 +83,14 @@ def _hospital_for_request(request):
     except (AttributeError, ObjectDoesNotExist):
         return None
 
+def _lab_for_request(request):
+    user = getattr(request, "user_obj", None)
+
+    if not user or not user.is_active or user.user_type != "lab":
+        return None
+
+    return LabProfile.objects.filter(user=user).first()
+
 
 def _doctor_for_request(request):
     user = getattr(request, "user_obj", None)
@@ -91,6 +100,216 @@ def _doctor_for_request(request):
         return user.doctor_profile
     except (AttributeError, ObjectDoesNotExist):
         return None
+
+def _lab_for_request(request):
+    user = getattr(request, "user_obj", None)
+
+    if not user or not user.is_active or user.user_type != "lab":
+        return None
+
+    return LabProfile.objects.filter(user=user).first()
+
+
+
+def _serialize_lab_payout_method(method):
+    return {
+        "id": method.pk,
+        "bank": method.bank_name,
+        "holder": method.account_holder_name,
+        "last4": method.account_last4,
+        "ifsc": method.ifsc_code,
+        "type": method.account_type,
+        "status": method.status,
+        "isDefault": method.is_default,
+    }
+
+
+def _lab_payout_methods_for(lab_id):
+    return [
+        _serialize_lab_payout_method(method)
+        for method in LabPayoutMethod.objects.filter(lab_id=lab_id)
+    ]
+
+
+@dashboard_login_required
+@require_http_methods(["GET", "POST"])
+def lab_payout_methods(request):
+    lab = _lab_for_request(request)
+
+    if not lab:
+        return JsonResponse(
+            {"error": "An active lab account is required."},
+            status=403
+        )
+
+    if request.method == "GET":
+        response = JsonResponse({
+            "methods": _lab_payout_methods_for(lab.pk)
+        })
+        response["Cache-Control"] = "no-store"
+        return response
+
+    try:
+        payload = json.loads(request.body.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return JsonResponse({"error": "Send valid JSON data."}, status=400)
+
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Invalid request data."}, status=400)
+
+    action = payload.get("action")
+    method_data = payload.get("method", {})
+
+    if not isinstance(action, str) or not isinstance(method_data, dict):
+        return JsonResponse({"error": "Invalid payout method details."}, status=400)
+
+    # if action not in {"add", "update"}:
+    #     return JsonResponse({"error": "Choose add or update."}, status=400)
+
+
+    if action in {"remove", "set_default"}:
+        try:
+            method_id = int(payload.get("id"))
+        except (TypeError, ValueError):
+            return JsonResponse(
+               {"error": "Select a valid payout method."},
+               status=400
+            )
+
+        with transaction.atomic():
+
+            try:
+                method = LabPayoutMethod.objects.select_for_update().get(
+                  pk=method_id,
+                  lab_id=lab.pk
+                )
+            except LabPayoutMethod.DoesNotExist:
+                return JsonResponse(
+                   {"error": "Payout method not found."},
+                   status=404
+                )
+
+            if action == "remove":
+                was_default = method.is_default
+                method.delete()
+
+                if was_default:
+                    replacement = LabPayoutMethod.objects.filter(
+                       lab_id=lab.pk
+                    ).first()
+
+                    if replacement:
+                       replacement.is_default = True
+                       replacement.save(update_fields=["is_default", "updated_at"])
+
+            else:
+                LabPayoutMethod.objects.filter(
+                   lab_id=lab.pk
+                ).update(is_default=False)
+
+                method.is_default = True
+                method.save(update_fields=["is_default", "updated_at"])
+
+        return JsonResponse({
+            "methods": _lab_payout_methods_for(lab.pk)
+        })
+
+    if action not in {"add", "update"}:
+        return JsonResponse(
+            {"error": "Choose add, update, remove, or set_default."},
+            status=400
+        )
+
+    holder = str(method_data.get("holder", "")).strip()
+    bank = str(method_data.get("bank", "")).strip()
+    ifsc = str(method_data.get("ifsc", "")).strip().upper()
+    account_type = str(method_data.get("type", "")).strip()
+    last4 = str(method_data.get("last4", "")).strip()
+
+    if not holder or len(holder) > 180:
+        return JsonResponse({"error": "Enter a valid account holder name."}, status=400)
+
+    if not bank or len(bank) > 120:
+        return JsonResponse({"error": "Enter a valid bank name."}, status=400)
+
+    if not re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", ifsc):
+        return JsonResponse({"error": "Enter a valid IFSC code."}, status=400)
+
+    if account_type not in LabPayoutMethod.AccountType.values:
+        return JsonResponse({"error": "Choose a valid account type."}, status=400)
+
+    with transaction.atomic():
+
+        if action == "add":
+            if not re.fullmatch(r"\d{4}", last4):
+                return JsonResponse({"error": "Enter last 4 account digits."}, status=400)
+
+            is_default = not LabPayoutMethod.objects.filter(
+                lab_id=lab.pk
+            ).exists()
+
+            if method_data.get("isDefault") is True:
+                LabPayoutMethod.objects.filter(
+                    lab_id=lab.pk
+                ).update(is_default=False)
+                is_default = True
+
+            LabPayoutMethod.objects.create(
+                lab_id=lab.pk,
+                bank_name=bank,
+                account_holder_name=holder,
+                account_last4=last4,
+                ifsc_code=ifsc,
+                account_type=account_type,
+                status="Pending verification",
+                is_default=is_default,
+            )
+
+        else:
+            try:
+                method_id = int(method_data.get("id"))
+                method = LabPayoutMethod.objects.select_for_update().get(
+                    pk=method_id,
+                    lab_id=lab.pk
+                )
+            except (TypeError, ValueError, LabPayoutMethod.DoesNotExist):
+                return JsonResponse({"error": "Payout method not found."}, status=404)
+
+            if not last4:
+                last4 = method.account_last4
+
+            if not re.fullmatch(r"\d{4}", last4):
+                return JsonResponse({"error": "Enter valid account digits."}, status=400)
+
+            changed = (
+                method.bank_name != bank
+                or method.account_holder_name != holder
+                or method.account_last4 != last4
+                or method.ifsc_code != ifsc
+                or method.account_type != account_type
+            )
+
+            method.bank_name = bank
+            method.account_holder_name = holder
+            method.account_last4 = last4
+            method.ifsc_code = ifsc
+            method.account_type = account_type
+
+            if changed:
+                method.status = "Pending verification"
+
+            method.save()
+
+    response = JsonResponse({
+        "methods": _lab_payout_methods_for(lab.pk)
+    })
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+
+
+
 
 
 def _earnings_range(request):
@@ -218,6 +437,46 @@ def _serialize_earning(appointment):
         "booking": booking,
     }
 
+def _serialize_lab_earning(appointment):
+    if appointment.test_type:
+        service = appointment.test_type.name
+    elif appointment.test_description:
+        service = appointment.test_description.description
+    elif appointment.test_package:
+        service = appointment.test_package.packages
+    else:
+        service = "Lab Test"
+
+    event_time = appointment.updated_at
+    local_event_time = (
+        timezone.localtime(event_time)
+        if timezone.is_aware(event_time)
+        else event_time
+    )
+
+    status_labels = {
+        AppointmentStatus.PENDING: "Pending",
+        AppointmentStatus.ACCEPTED: "Accepted",
+        AppointmentStatus.COMPLETED: "Completed",
+        AppointmentStatus.CANCELLED: "Cancelled",
+    }
+
+    return {
+        "id": f"APT-{appointment.pk:06d}",
+        "ts": local_event_time.isoformat(),
+        "desc": f"{service} booking",
+        "service": service,
+        "patient": _patient_name(appointment),
+        "amount": float(appointment.accepted_total_amount or 0),
+        "status": status_labels.get(
+            appointment.status, appointment.status
+        ),
+        "type": "Lab test booking",
+        "booking": f"BK-LAB-{appointment.pk:06d}",
+    }
+
+
+
 
 def _earnings_range_display(start_date, end_date, range_label):
     if start_date == end_date:
@@ -235,6 +494,176 @@ def _earnings_range_display(start_date, end_date, range_label):
             f"{end_date.day} {end_date:%b %Y}"
         )
     return f"{range_label}: {dates}"
+
+
+def _lab_earnings_data(lab, start_date, end_date, range_label):
+    appointments = LabAppointments.objects.filter(
+        accepted_lab=lab,
+        created_at__date__range=(start_date, end_date),
+    ).select_related(
+        "test_type",
+        "test_description",
+        "test_package",
+        "user__userprofile",
+    )
+
+    completed = appointments.filter(
+        status=AppointmentStatus.COMPLETED
+    )
+
+    gross = (
+        completed.aggregate(total=Sum("accepted_total_amount"))["total"]
+        or Decimal("0")
+    )
+
+    completed_count = completed.count()
+    total_appointments = appointments.count()
+
+    trend_buckets = _period_buckets(start_date, end_date, 7)
+    line_buckets = _period_buckets(start_date, end_date, 4)
+
+    trend_values = _amounts_by_bucket(completed, trend_buckets)
+    line_values = _amounts_by_bucket(completed, line_buckets)
+
+    status_colors = {
+        AppointmentStatus.COMPLETED: "#10b981",
+        AppointmentStatus.ACCEPTED: "#2563eb",
+        AppointmentStatus.PENDING: "#f59e0b",
+        AppointmentStatus.CANCELLED: "#ef4444",
+    }
+
+    status_counts = dict(
+        appointments.values("status")
+        .annotate(total=Count("pk"))
+        .values_list("status", "total")
+    )
+
+    status_order = [
+        AppointmentStatus.COMPLETED,
+        AppointmentStatus.ACCEPTED,
+        AppointmentStatus.PENDING,
+        AppointmentStatus.CANCELLED,
+    ]
+
+    status = [
+        {
+            "name": status_value,
+            "count": status_counts.get(status_value, 0),
+            "amount": f"{status_counts.get(status_value, 0)} bookings",
+            "pct": round(
+                status_counts.get(status_value, 0) / total_appointments * 100,
+                1,
+            ) if total_appointments else 0,
+            "color": status_colors[status_value],
+        }
+        for status_value in status_order
+    ]
+
+    service_totals = {}
+
+    for appointment in completed:
+        if appointment.test_type:
+            service = appointment.test_type.name
+        elif appointment.test_description:
+            service = appointment.test_description.description
+        elif appointment.test_package:
+            service = appointment.test_package.packages
+        else:
+            service = "Other services"
+
+        service_totals[service] = (
+            service_totals.get(service, Decimal("0"))
+            + (appointment.accepted_total_amount or Decimal("0"))
+        )
+
+    service_rows = [
+        {"name": name, "amount": float(amount)}
+        for name, amount in sorted(
+            service_totals.items(),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+    ]
+
+    transactions = [
+        _serialize_lab_earning(appointment)
+        for appointment in appointments.filter(
+            accepted_total_amount__gt=0
+        ).order_by("-updated_at", "-pk")
+    ]
+
+    now = timezone.localdate()
+    month_buckets = _period_buckets(now - timedelta(days=89), now, 4)
+
+    history_bookings = LabAppointments.objects.filter(
+        accepted_lab=lab,
+        status=AppointmentStatus.COMPLETED,
+        created_at__date__range=(month_buckets[0][0], now),
+    )
+
+    return {
+        "labName": getattr(lab, "lab_name", None) or "Lab",
+        "range": {
+            "start": start_date.isoformat(),
+            "end": end_date.isoformat(),
+            "label": _earnings_range_display(
+                start_date, end_date, range_label
+            ),
+        },
+        "stats": {
+            "gross": float(gross),
+            "reportedRevenue": float(gross),
+            "cancelledRevenue": 0,
+            "netRecorded": None,
+            "revenueBookingCount": completed_count,
+            "completedCount": completed_count,
+            "averageRevenuePerBooking": (
+                float(gross / completed_count) if completed_count else 0
+            ),
+            "appointmentCount": total_appointments,
+        },
+        "paymentTrackingAvailable": False,
+        "settlementTrackingAvailable": False,
+        "trend": {
+            "labels": [label for _, _, label in trend_buckets],
+            "values": trend_values,
+        },
+        "line": {
+            "labels": [label for _, _, label in line_buckets],
+            "revenue": [amount / 100000 for amount in line_values],
+            "completed": [amount / 100000 for amount in line_values],
+        },
+        "topServices": [
+            {
+                "name": row["name"],
+                "value": row["amount"],
+                "label": f"₹{row['amount']:,.0f}",
+            }
+            for row in service_rows[:5]
+        ],
+        "categories": [
+            {
+                "name": row["name"],
+                "pct": round(
+                    row["amount"] / float(gross) * 100, 1
+                ) if gross else 0,
+                "color": ["#2563eb", "#7c3aed", "#10b981", "#f59e0b"][
+                    index % 4
+                ],
+            }
+            for index, row in enumerate(service_rows)
+        ],
+        "status": status,
+        "history": {
+            "labels": [label for _, _, label in month_buckets],
+            "values": _amounts_by_bucket(
+                history_bookings, month_buckets
+            ),
+        },
+        "transactions": transactions,
+        "serviceRows": service_rows,
+        "categoryRows": service_rows,
+    }
 
 
 def _hospital_earnings_data(hospital, start_date, end_date, range_label):
@@ -693,6 +1122,29 @@ def hospital_earnings_data(request):
         return JsonResponse({"error": str(error)}, status=400)
     response = JsonResponse(
         _hospital_earnings_data(hospital, start_date, end_date, range_label)
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@dashboard_login_required
+@require_http_methods(["GET"])
+def lab_earnings_data(request):
+    lab = _lab_for_request(request)
+
+    if not lab:
+        return JsonResponse(
+            {"error": "An active lab account is required."},
+            status=403
+        )
+
+    try:
+        start_date, end_date, range_label = _earnings_range(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
+    response = JsonResponse(
+        _lab_earnings_data(lab, start_date, end_date, range_label)
     )
     response["Cache-Control"] = "no-store"
     return response
