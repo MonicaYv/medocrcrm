@@ -21,6 +21,8 @@ urlpatterns = [
     path('lab-bidding/completed-orders/', views.get_lab_completed_orders, name='get_lab_completed_orders'),
     path('lab-bidding/auto-bid-settings/', views.get_lab_auto_bid_settings, name='get_lab_auto_bid_settings'),
     path('lab-bidding/auto-bid-settings/save/', views.save_lab_auto_bid_settings, name='save_lab_auto_bid_settings'),
+    path("import-tests/", views.import_lab_tests, name="import_lab_tests"),
+    path("download-template/", views.download_lab_tests_template, name="download_lab_tests_template"),
     # DOCTOR
     path('services/add-doctor-services/', views.save_doctor_services, name='save_doctor_services'),
     path('doctor-services/', views.get_doctor_services, name='get_doctor_services'),

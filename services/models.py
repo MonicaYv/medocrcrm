@@ -366,6 +366,138 @@ class LabRateMode(models.Model):
     def __str__(self):
         return f"{self.lab_id} - {self.mode_type.name}"
 
+
+
+class LabRatePackage(models.Model):
+
+    STATUS_CHOICES = [
+        ("active", "Active"),
+        ("draft", "Draft"),
+        ("paused", "Paused"),
+        ("archived", "Archived"),
+    ]
+
+    lab = models.ForeignKey(
+        "registration.LabProfile",
+        on_delete=models.CASCADE
+    )
+
+    category = models.ForeignKey(
+        LabTestCategory,
+        on_delete=models.CASCADE
+    )
+
+    package = models.ForeignKey(
+        LabTestPackageMaster,
+        on_delete=models.CASCADE
+    )
+
+    days = models.ForeignKey(
+        LabDays,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True
+    )
+
+    # New fields for Lab Tests UI
+    code = models.CharField(max_length=50, blank=True, null=True)
+
+    description = models.TextField(blank=True, null=True)
+
+    markers = models.JSONField(default=list, blank=True)
+
+    prep_required = models.BooleanField(default=False)
+
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
+
+    compare_price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True
+    )
+
+    lab_visit = models.BooleanField(default=True)
+
+    home_collection = models.BooleanField(default=True)
+
+    radius = models.CharField(max_length=50, default="5 km")
+
+    home_fee = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="active"
+    )
+
+    is_active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "lab_rate_package"
+
+class LabTestDetails(models.Model):
+    id = models.BigAutoField(primary_key=True)
+
+    lab = models.ForeignKey(
+        "registration.LabProfile",
+        on_delete=models.CASCADE,
+        db_column="lab_id"
+    )
+
+    category = models.ForeignKey(
+        LabTestCategory,
+        on_delete=models.CASCADE,
+        db_column="category_id"
+    )
+
+    # package = models.ForeignKey(
+    #     LabTestPackageMaster,
+    #     on_delete=models.CASCADE,
+    #     db_column="package_id"
+    # )
+    package = models.ForeignKey(
+       LabTestPackageMaster,
+       on_delete=models.CASCADE,
+       db_column="package_id",
+       null=True,
+       blank=True
+    )
+
+    name = models.CharField(max_length=255)
+    code = models.CharField(max_length=255, null=True, blank=True)
+    description = models.TextField(null=True, blank=True)
+    markers = models.JSONField(default=list, null=True, blank=True)
+
+    prep_required = models.BooleanField(default=False, null=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True)
+    compare_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    lab_visit = models.BooleanField(default=True, null=True)
+    home_collection = models.BooleanField(default=True, null=True)
+
+    radius = models.CharField(max_length=255, default="5 km", null=True)
+    home_fee = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True)
+
+    status = models.CharField(max_length=50, default="draft", null=True)
+
+    created_at = models.DateTimeField(null=True)
+    updated_at = models.DateTimeField(null=True)
+
+    class Meta:
+        db_table = "lab_test_details"
+        managed = False
 ## Pharmacy
 class PharmacyBidding(models.Model):
     order = models.ForeignKey(

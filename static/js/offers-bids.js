@@ -27,7 +27,8 @@
   /* =====================  FILTERS  ===================== */
   const searchInput = $("#ob-search");
   const filterBar = $("#filter-bar");
-  const DEFAULTS = { service: "All Services", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
+  // const DEFAULTS = { service: "All Services", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
+  const DEFAULTS = { service: "All Tests", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
   let F = { ...DEFAULTS };
   const pageState = {};
 
@@ -55,7 +56,8 @@
       let ok = true;
       if (q && !tr.textContent.toLowerCase().includes(q)) ok = false;
       if (F.service !== DEFAULTS.service && !tr.textContent.toLowerCase().includes(F.service.toLowerCase())) ok = false;
-      if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
+      // if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
+      if (F.mode !== DEFAULTS.mode && (d.mode || "").toLowerCase() !== F.mode.toLowerCase()) ok = false;
       if (F.urgency !== DEFAULTS.urgency && d.urgency && d.urgency !== F.urgency) ok = false;
       if (F.status !== DEFAULTS.status) {
         const status = (d.status || tr.textContent).toLowerCase();

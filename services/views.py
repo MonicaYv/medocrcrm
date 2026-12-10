@@ -3,8 +3,11 @@ import io
 import json
 import os
 import logging
+import csv
+import io
 import re
 from datetime import datetime
+from django.http import HttpResponse
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
 from django.db import transaction
@@ -22,6 +25,7 @@ from .models import (
     LabBidding,
     LabRatePackage, 
     LabTestCategory, 
+    LabTestDetails,
     LabTestPackageMaster, 
     LabModeType, 
     LabRegion, 
@@ -258,6 +262,111 @@ def services(request):
         })
 
         return render(request, 'hospital/services.html', context)
+
+
+@dashboard_login_required
+@require_POST
+def import_lab_tests(request):
+    lab = request.user_obj.lab_profile
+
+    uploaded_file = request.FILES.get("file")
+    import_type = request.POST.get("type", "tests")
+
+    if not uploaded_file:
+        return JsonResponse({
+            "success": False,
+            "message": "Please select a CSV file"
+        }, status=400)
+
+    if not uploaded_file.name.lower().endswith(".csv"):
+        return JsonResponse({
+            "success": False,
+            "message": "Only CSV files are supported"
+        }, status=400)
+
+    try:
+        content = uploaded_file.read().decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(content))
+
+        required_columns = {
+            "name", "code", "category_id", "description",
+            "price", "status"
+        }
+
+        if not reader.fieldnames or not required_columns.issubset(
+            set(reader.fieldnames)
+        ):
+            return JsonResponse({
+                "success": False,
+                "message": "CSV columns are missing. Please use the correct template."
+            }, status=400)
+
+        imported = 0
+        errors = []
+
+        for row_number, row in enumerate(reader, start=2):
+            try:
+                name = (row.get("name") or "").strip()
+                code = (row.get("code") or "").strip()
+
+                if not name or not code:
+                    raise ValueError("Test name and code are required")
+
+                category = LabTestCategory.objects.get(
+                    id=row.get("category_id")
+                )
+
+                markers_raw = row.get("markers") or ""
+                markers = [
+                    item.strip()
+                    for item in markers_raw.split("|")
+                    if item.strip()
+                ]
+
+                obj = LabTestDetails.objects.create(
+                    lab=lab,
+                    category=category,
+                    package=None,
+                    name=name,
+                    code=code,
+                    description=row.get("description") or "",
+                    markers=markers,
+                    prep_required=(row.get("prep_required") or "").lower() in ("true", "1", "yes"),
+                    price=Decimal(row.get("price") or "0"),
+                    compare_price=(
+                        Decimal(row["compare_price"])
+                        if row.get("compare_price")
+                        else None
+                    ),
+                    lab_visit=(row.get("lab_visit") or "").lower() in ("true", "1", "yes"),
+                    home_collection=(row.get("home_collection") or "").lower() in ("true", "1", "yes"),
+                    radius=row.get("radius") or "5 km",
+                    home_fee=Decimal(row.get("home_fee") or "0"),
+                    status=row.get("status") or "draft",
+                    created_at=timezone.now(),
+                    updated_at=timezone.now()
+                )
+
+                imported += 1
+
+            except (LabTestCategory.DoesNotExist, InvalidOperation, ValueError, TypeError) as exc:
+                errors.append({
+                    "row": row_number,
+                    "message": str(exc)
+                })
+
+        return JsonResponse({
+            "success": True,
+            "message": f"{imported} tests imported successfully",
+            "imported": imported,
+            "errors": errors
+        })
+
+    except Exception as exc:
+        return JsonResponse({
+            "success": False,
+            "message": str(exc)
+        }, status=400)
     
 @dashboard_login_required
 def save_lab_services(request):
@@ -403,6 +512,34 @@ def get_lab_services(request):
         "collection_modes": collection_modes
     })
 
+# @dashboard_login_required
+# @require_POST
+# def delete_lab_service(request, service_type, service_id):
+#     lab = request.user_obj.lab_profile
+
+#     if service_type == "test-package":
+#         obj = get_object_or_404(
+#             LabRatePackage,
+#             id=service_id,
+#             lab=lab
+#         )
+#         obj.delete()
+#         return JsonResponse({"success": True})
+
+#     if service_type == "collection-mode":
+#         obj = get_object_or_404(
+#             LabRateMode,
+#             id=service_id,
+#             lab=lab
+#         )
+#         obj.delete()
+#         return JsonResponse({"success": True})
+
+#     return JsonResponse({
+#         "success": False,
+#         "error": "Invalid service type"
+#     }, status=400)
+
 @dashboard_login_required
 @require_POST
 def delete_lab_service(request, service_type, service_id):
@@ -410,12 +547,16 @@ def delete_lab_service(request, service_type, service_id):
 
     if service_type == "test-package":
         obj = get_object_or_404(
-            LabRatePackage,
+            LabTestDetails,
             id=service_id,
             lab=lab
         )
         obj.delete()
-        return JsonResponse({"success": True})
+
+        return JsonResponse({
+            "success": True,
+            "message": "Test deleted successfully"
+        })
 
     if service_type == "collection-mode":
         obj = get_object_or_404(
@@ -424,37 +565,147 @@ def delete_lab_service(request, service_type, service_id):
             lab=lab
         )
         obj.delete()
-        return JsonResponse({"success": True})
+
+        return JsonResponse({
+            "success": True,
+            "message": "Collection mode deleted successfully"
+        })
 
     return JsonResponse({
         "success": False,
-        "error": "Invalid service type"
+        "message": "Invalid service type"
     }, status=400)
 
+
+
+
+# @dashboard_login_required
+# @require_POST
+# def update_lab_service(request, service_type, service_id):
+#     lab = request.user_obj.lab_profile
+#     data = json.loads(request.body)
+
+#     price = data.get("price") or 0
+
+#     if service_type == "test-package":
+#         obj = get_object_or_404(
+#             LabRatePackage,
+#             id=service_id,
+#             lab=lab
+#         )
+
+#         category = LabTestCategory.objects.get(id=data.get("category_id"))
+#         package = LabTestPackageMaster.objects.get(id=data.get("package_id"))
+
+#         obj.category = category
+#         obj.package = package
+#         obj.price = price
+#         obj.save()
+
+#         return JsonResponse({"success": True})
+
+#     if service_type == "collection-mode":
+#         obj = get_object_or_404(
+#             LabRateMode,
+#             id=service_id,
+#             lab=lab
+#         )
+
+#         mode = LabModeType.objects.get(id=data.get("mode_id"))
+#         region = LabRegion.objects.get(id=data.get("region_id"))
+
+#         obj.mode_type = mode
+#         obj.region = region
+#         obj.price = price
+#         obj.save()
+
+#         return JsonResponse({"success": True})
+
+#     return JsonResponse({"success": False}, status=400)
 @dashboard_login_required
 @require_POST
 def update_lab_service(request, service_type, service_id):
     lab = request.user_obj.lab_profile
-    data = json.loads(request.body)
 
-    price = data.get("price") or 0
+    try:
+        data = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid JSON data"
+        }, status=400)
 
     if service_type == "test-package":
         obj = get_object_or_404(
-            LabRatePackage,
+            LabTestDetails,
             id=service_id,
             lab=lab
         )
 
-        category = LabTestCategory.objects.get(id=data.get("category_id"))
-        package = LabTestPackageMaster.objects.get(id=data.get("package_id"))
+        try:
+            category_id = data.get("category_id")
+            if not category_id:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Please select a category"
+                }, status=400)
 
-        obj.category = category
-        obj.package = package
-        obj.price = price
-        obj.save()
+            category = LabTestCategory.objects.get(id=category_id)
 
-        return JsonResponse({"success": True})
+            package = None
+            if data.get("package_id"):
+                package = LabTestPackageMaster.objects.get(
+                    id=data["package_id"]
+                )
+
+            obj.name = data.get("name", obj.name).strip()
+            obj.code = data.get("code", obj.code).strip()
+            obj.category = category
+            obj.package = package
+            obj.description = data.get("description", "")
+            obj.markers = data.get("markers", [])
+            obj.prep_required = bool(data.get("prep_required", False))
+
+            obj.price = Decimal(str(data.get("price") or "0"))
+
+            compare_price = data.get("compare_price")
+            obj.compare_price = (
+                Decimal(str(compare_price))
+                if compare_price not in (None, "")
+                else None
+            )
+
+            obj.lab_visit = bool(data.get("lab_visit", False))
+            obj.home_collection = bool(data.get("home_collection", False))
+            obj.radius = data.get("radius") or "5 km"
+            obj.home_fee = Decimal(str(data.get("home_fee") or "0"))
+            obj.status = data.get("status") or obj.status
+            obj.updated_at = timezone.now()
+
+            obj.save()
+
+            return JsonResponse({
+                "success": True,
+                "message": "Test updated successfully"
+            })
+
+        except LabTestCategory.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid category"
+            }, status=400)
+
+        except LabTestPackageMaster.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid package"
+            }, status=400)
+
+        except (InvalidOperation, ValueError, TypeError):
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid price or field value"
+            }, status=400)
 
     if service_type == "collection-mode":
         obj = get_object_or_404(
@@ -463,17 +714,30 @@ def update_lab_service(request, service_type, service_id):
             lab=lab
         )
 
-        mode = LabModeType.objects.get(id=data.get("mode_id"))
-        region = LabRegion.objects.get(id=data.get("region_id"))
+        try:
+            mode = LabModeType.objects.get(id=data.get("mode_id"))
 
-        obj.mode_type = mode
-        obj.region = region
-        obj.price = price
-        obj.save()
+            region = None
+            if data.get("region_id"):
+                region = LabRegion.objects.get(id=data["region_id"])
 
-        return JsonResponse({"success": True})
+            obj.mode_type = mode
+            obj.region = region
+            obj.price = data.get("price") or 0
+            obj.save()
 
-    return JsonResponse({"success": False}, status=400)
+            return JsonResponse({"success": True})
+
+        except (LabModeType.DoesNotExist, LabRegion.DoesNotExist):
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid collection mode or region"
+            }, status=400)
+
+    return JsonResponse({
+        "success": False,
+        "message": "Invalid service type"
+    }, status=400)
 
 @dashboard_login_required
 @require_POST
@@ -2882,3 +3146,247 @@ def save_lab_auto_bid_settings(request):
             "success": False,
             "error": str(e)
         }, status=400)
+    
+
+@dashboard_login_required
+def get_lab_services(request):
+    lab = request.user_obj.lab_profile
+
+    sub = SellerSubscription.objects.filter(
+        seller_type="lab",
+        seller_profile_id=lab.id,
+        is_active=True,
+        is_enabled=True
+    ).first()
+
+    has_premium = bool(sub and not sub.is_expired)
+
+    # Fetch tests from the new lab_test_details table
+    tests = LabTestDetails.objects.filter(
+        lab=lab
+    ).select_related(
+        "category", "package"
+    ).order_by("-updated_at", "-created_at")
+
+    test_packages = []
+
+    for p in tests:
+        test_packages.append({
+            "id": p.id,
+            "type": "test",
+            "name": p.name,
+            "code": p.code or "",
+            "category_id": p.category_id,
+            "category": p.category.name,
+            "package_id": p.package_id,
+            "package": p.package.name,
+            "description": p.description or "",
+            "markers": p.markers or [],
+            "prep_required": p.prep_required,
+            "price": str(p.price or 0),
+            "compare_price": str(p.compare_price) if p.compare_price is not None else "",
+            "lab_visit": p.lab_visit,
+            "home_collection": p.home_collection,
+            "radius": p.radius or "5 km",
+            "home_fee": str(p.home_fee or 0),
+            "status": p.status or "draft",
+            "updated_at": p.updated_at.isoformat() if p.updated_at else ""
+        })
+
+    # Preserve existing collection mode functionality
+    modes = LabRateMode.objects.filter(
+        lab=lab
+    ).select_related("mode_type", "region")
+
+    collection_modes = []
+
+    for m in modes:
+        collection_modes.append({
+            "id": m.id,
+            "type": "collection-mode",
+            "mode_id": m.mode_type.id,
+            "region_id": m.region.id if m.region else None,
+            "mode": m.mode_type.name,
+            "region": m.region.name if m.region else "",
+            "price": str(m.price)
+        })
+
+    return JsonResponse({
+        "success": True,
+        "has_premium": has_premium,
+        "test_packages": test_packages,
+        "collection_modes": collection_modes
+    })
+
+
+
+
+@dashboard_login_required
+@require_POST
+def save_lab_services(request):
+    try:
+        data = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid JSON data"
+        }, status=400)
+
+    lab = request.user_obj.lab_profile
+
+    services = data.get("services", [])
+    collections = data.get("collections", [])
+
+    saved_services = []
+    saved_collections = []
+
+    # Save new Lab Tests
+    for s in services:
+        try:
+            category_id = s.get("category_id")
+            if not category_id:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Please select a test category"
+                }, status=400)
+
+            category = LabTestCategory.objects.get(id=category_id)
+
+            package = None
+            package_id = s.get("package_id")
+            if package_id:
+                package = LabTestPackageMaster.objects.get(id=package_id)
+
+            price = Decimal(str(s.get("price") or "0"))
+            compare_price = (
+                Decimal(str(s["compare_price"]))
+                if s.get("compare_price") not in (None, "")
+                else None
+            )
+            home_fee = Decimal(str(s.get("home_fee") or "0"))
+
+            obj = LabTestDetails.objects.create(
+                lab=lab,
+                category=category,
+                package=package,
+                name=s.get("name", "").strip(),
+                code=s.get("code", "").strip(),
+                description=s.get("description", ""),
+                markers=s.get("markers", []),
+                prep_required=bool(s.get("prep_required", False)),
+                price=price,
+                compare_price=compare_price,
+                lab_visit=bool(s.get("lab_visit", False)),
+                home_collection=bool(s.get("home_collection", False)),
+                radius=s.get("radius") or "5 km",
+                home_fee=home_fee,
+                status=s.get("status") or "draft",
+                created_at=timezone.now(),
+                updated_at=timezone.now()
+            )
+
+            saved_services.append({
+                "id": obj.id,
+                "name": obj.name,
+                "code": obj.code,
+                "category": category.name,
+                "price": str(obj.price),
+                "status": obj.status
+            })
+
+        except LabTestCategory.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected category not found"
+            }, status=400)
+
+        except LabTestPackageMaster.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected package not found"
+            }, status=400)
+
+        except (InvalidOperation, ValueError, TypeError):
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid price or test details"
+            }, status=400)
+
+    # Preserve existing collection mode functionality
+    for c in collections:
+        try:
+            mode = LabModeType.objects.get(id=c["mode_id"])
+        except (LabModeType.DoesNotExist, KeyError):
+            continue
+
+        region = None
+        if c.get("region_id"):
+            region = LabRegion.objects.filter(
+                id=c["region_id"]
+            ).first()
+
+        obj, created = LabRateMode.objects.update_or_create(
+            lab=lab,
+            mode_type=mode,
+            region=region,
+            defaults={
+                "price": c.get("price") or 0,
+                "is_active": True
+            }
+        )
+
+        saved_collections.append({
+            "mode_name": obj.mode_type.name,
+            "region_name": obj.region.name if obj.region else None,
+            "price": str(obj.price)
+        })
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lab services saved successfully",
+        "data": saved_services,
+        "collection_data": saved_collections
+    })
+
+
+
+@dashboard_login_required
+def download_lab_tests_template(request):
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="lab_tests_template.csv"'
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "name",
+        "code",
+        "category_id",
+        "description",
+        "markers",
+        "prep_required",
+        "price",
+        "compare_price",
+        "lab_visit",
+        "home_collection",
+        "radius",
+        "home_fee",
+        "status"
+    ])
+
+    writer.writerow([
+        "Complete Blood Count",
+        "CBC001",
+        "1",
+        "Blood test description",
+        "Hemoglobin|RBC|WBC",
+        "true",
+        "500",
+        "700",
+        "true",
+        "true",
+        "5 km",
+        "50",
+        "active"
+    ])
+
+    return response

@@ -20,7 +20,8 @@ const TP_API = {
             Add / edit / pause / archive / duplicate work locally on that sample data.
    false -> loads your real data from the API (TP_API.list).
    Set this to false before going live. */
-const TP_DEMO_MODE = true;
+// const TP_DEMO_MODE = true;
+const TP_DEMO_MODE = false;
 
 const TP_SAMPLE_STATS = { total: 30, tests: 24, packages: 6, active: 23, draft: 3, paused: 4 };
 
