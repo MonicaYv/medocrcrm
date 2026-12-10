@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     'registration',
     'dashboard',
     'settings',
+    'hospital_settings',
     'support',
     'ngopost',
     'maps',

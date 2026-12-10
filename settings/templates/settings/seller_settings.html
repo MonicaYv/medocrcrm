@@ -10,7 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-<div class="settings-scope relative transition-all duration-300 main-content min-h-full flex-1 flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 lg:p-7" data-settings-user="{{ user.id }}">
+<div class="settings-scope relative transition-all duration-300 main-content min-h-full flex-1 flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 lg:p-7" data-settings-user="{{ user.id }}" data-settings-api="{% url 'hospital_settings_api' %}" data-settings-upload-api="{% url 'hospital_settings_upload_api' %}" data-logout-url="{% url 'logout' %}" data-document-preview-template="{% url 'hospital_settings_document' path='__PATH__' %}">
+    <form class="hidden" aria-hidden="true">{% csrf_token %}</form>
 
     <!-- PAGE HEADER (title + subtitle left; logout + delete icons right on every tab EXCEPT the first) -->
     <div class="px-1 flex items-start justify-between gap-3">
@@ -34,11 +35,11 @@
                 <span class="material-symbols-outlined text-[30px]">domain</span>
             </div>
             <div class="min-w-0">
-                <h2 id="identity-name" class="text-[24px] leading-8 font-bold text-[#0F172A] truncate">Apollo City Hospital</h2>
-                <p class="text-[16px] font-medium text-slate-500 truncate">Andheri East, Mumbai · Hospital Admin</p>
+                <h2 id="identity-name" class="text-[24px] leading-8 font-bold text-[#0F172A] truncate">Hospital</h2>
+                <p id="identity-location" class="text-[16px] font-medium text-slate-500 truncate">Hospital profile</p>
             </div>
         </div>
-        <span class="st-pill blue">Verified</span>
+        <span id="identity-verification" class="st-pill gray">Verification pending</span>
     </div>
 
     <!-- SEARCH -->
@@ -97,7 +98,7 @@
                 </div>
 
                 <div class="flex items-center gap-4 flex-wrap mb-5">
-                    <div id="logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">AC</div>
+                    <div id="logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
                     <div>
                         <div class="flex items-center gap-3 flex-wrap">
                             <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Logo</span></button>
@@ -111,12 +112,12 @@
                     <div>
                         <label class="st-label" for="hospital_public_name">Business display name <span class="text-rose-500">*</span></label>
                         <input type="text" id="hospital_public_name" name="hospital_public_name" data-validate="name" data-sync="display_name"
-                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Apollo City Hospital" disabled class="st-input settings-field" />
+                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
                         <span class="st-note mt-1 block">Only alphabets and spaces are permitted.</span>
                     </div>
                     <div>
                         <label class="st-label" for="hospital_description">Short description</label>
-                        <textarea id="hospital_description" name="hospital_description" rows="3" maxlength="300" disabled class="st-textarea settings-field">Diagnostics and preventive health packages with lab visits and home sample collection.</textarea>
+                        <textarea id="hospital_description" name="hospital_description" rows="3" maxlength="300" disabled class="st-textarea settings-field"></textarea>
                         <span id="description-counter" class="st-note mt-1 block text-right">0/300</span>
                     </div>
                 </div>
@@ -132,36 +133,36 @@
                     <div>
                         <label class="st-label" for="hospital_display_name">Hospital Display Name</label>
                         <input type="text" id="hospital_display_name" data-validate="name" data-sync="display_name"
-                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Apollo City Hospital" disabled class="st-input settings-field" />
+                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="legal_business_name">Legal Business Name <span class="text-rose-500">*</span></label>
                         <div class="relative">
                             <input type="text" id="legal_business_name" name="legal_business_name" data-validate="name"
-                                   oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Apollo City Hospital Pvt Ltd" disabled class="st-input settings-field" style="padding-right:44px;" />
+                                   oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" style="padding-right:44px;" />
                             <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[22px] text-slate-400">verified_user</span>
                         </div>
                     </div>
                     <div>
                         <label class="st-label" for="hospital_email">Business email <span class="text-rose-500">*</span></label>
-                        <input type="email" id="hospital_email" name="hospital_email" data-validate="email" value="contact@apollocityhospital.example" disabled class="st-input settings-field" />
+                        <input type="email" id="hospital_email" name="hospital_email" data-validate="email" value="" disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="hospital_phone">Public phone <span class="text-rose-500">*</span></label>
-                        <input type="text" id="hospital_phone" name="hospital_phone" data-validate="phone" value="+91 90000 06831" disabled class="st-input settings-field" />
+                        <input type="text" id="hospital_phone" name="hospital_phone" data-validate="phone" value="" disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="hospital_website">Website <span class="st-note">(optional)</span></label>
-                        <input type="text" id="hospital_website" value="https://www.apollocityhospital.example" disabled class="st-input settings-field" />
+                        <input type="text" id="hospital_website" value="" disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="hospital_year">Year established</label>
-                        <input type="text" id="hospital_year" inputmode="numeric" maxlength="4" value="2011" disabled
+                        <input type="text" id="hospital_year" inputmode="numeric" maxlength="4" value="" disabled
                                oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
                     </div>
                     <div style="grid-column: 1 / -1;">
                         <label class="st-label" for="hospital_short_desc">Short Description</label>
-                        <textarea id="hospital_short_desc" rows="3" disabled placeholder="Apollo City Multi Speciality Hospital" class="st-textarea settings-field"></textarea>
+                        <textarea id="hospital_short_desc" rows="3" disabled placeholder="Short description" class="st-textarea settings-field"></textarea>
                     </div>
                 </div>
             </div>
@@ -178,34 +179,34 @@
                 <div class="st-stack">
                     <div>
                         <label class="st-label" for="address_line1">Address line 1</label>
-                        <input type="text" id="address_line1" value="Unit 204, Sunrise Business Centre" disabled class="st-input settings-field" />
+                        <input type="text" id="address_line1" value="" disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="address_line2">Address line 2</label>
-                        <input type="text" id="address_line2" value="Central Avenue" disabled placeholder="Apartment, suite, etc. (optional)" class="st-input settings-field" />
+                        <input type="text" id="address_line2" value="" disabled placeholder="Apartment, suite, etc. (optional)" class="st-input settings-field" />
                     </div>
                     <div class="st-grid-2">
                         <div>
                             <label class="st-label" for="address_area">Area</label>
-                            <input type="text" id="address_area" value="Andheri East" disabled class="st-input settings-field" />
+                            <input type="text" id="address_area" value="" disabled class="st-input settings-field" />
                         </div>
                         <div>
                             <label class="st-label" for="address_city">City</label>
-                            <input type="text" id="address_city" value="Mumbai" disabled class="st-input settings-field" />
+                            <input type="text" id="address_city" value="" disabled class="st-input settings-field" />
                         </div>
                         <div>
                             <label class="st-label" for="address_state">State</label>
-                            <input type="text" id="address_state" value="Maharashtra" disabled class="st-input settings-field" />
+                            <input type="text" id="address_state" value="" disabled class="st-input settings-field" />
                         </div>
                         <div>
                             <label class="st-label" for="address_pin">PIN</label>
-                            <input type="text" id="address_pin" inputmode="numeric" maxlength="6" value="400069" disabled
+                            <input type="text" id="address_pin" inputmode="numeric" maxlength="6" value="" disabled
                                    oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
                         </div>
                     </div>
                     <div class="sm:w-[36%]">
                         <label class="st-label" for="address_country">Country</label>
-                        <input type="text" id="address_country" value="India" disabled data-locked="true" class="st-input settings-field" />
+                        <input type="text" id="address_country" value="" disabled data-locked="true" class="st-input settings-field" />
                     </div>
                 </div>
 
@@ -244,33 +245,21 @@
                             </tr>
                             <tr data-doc-row="hospital_license">
                                 <td style="font-weight:700;color:#0F172A;" data-doc-name>Hospital Registration Licence</td>
-                                <td data-doc-date>15 Mar 2024</td>
-                                <td data-doc-status><span class="st-pill green">Verified</span></td>
-                                <td data-doc-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" data-open-modal="modal-document-preview" aria-label="View document" class="text-[#007bff] cursor-pointer"><span class="material-symbols-outlined text-[22px]">visibility</span></button>
-                                        <button type="button" data-open-modal="modal-replace-document" data-doc-target="hospital_license" aria-label="Replace document" class="text-orange-500 cursor-pointer"><span class="material-symbols-outlined text-[22px]">sync</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr data-doc-row="gst">
-                                <td style="font-weight:700;color:#0F172A;" data-doc-name>GST Certificate</td>
-                                <td data-doc-date>20 Jan 2024</td>
-                                <td data-doc-status><span class="st-pill green">Verified</span></td>
-                                <td data-doc-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" data-open-modal="modal-document-preview" aria-label="View document" class="text-[#007bff] cursor-pointer"><span class="material-symbols-outlined text-[22px]">visibility</span></button>
-                                        <button type="button" data-open-modal="modal-replace-document" data-doc-target="gst" aria-label="Replace document" class="text-orange-500 cursor-pointer"><span class="material-symbols-outlined text-[22px]">sync</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr data-doc-row="nabh">
-                                <td style="font-weight:700;color:#0F172A;" data-doc-name>NABH Accreditation</td>
-                                <td data-doc-date style="color:#94a3b8;">—</td>
+                                <td data-doc-date>—</td>
                                 <td data-doc-status><span class="st-pill gray">Not Added</span></td>
-                                <td data-doc-actions>
-                                    <button type="button" data-open-modal="modal-add-document" data-doc-target="nabh" class="st-btn st-btn-ghost">+ Add Document</button>
-                                </td>
+                                <td data-doc-actions><button type="button" data-open-modal="modal-add-document" data-doc-target="hospital_license" class="st-btn st-btn-ghost">+ Add Document</button></td>
+                            </tr>
+                            <tr data-doc-row="hospital_pan">
+                                <td style="font-weight:700;color:#0F172A;" data-doc-name>Hospital PAN Document</td>
+                                <td data-doc-date>—</td>
+                                <td data-doc-status><span class="st-pill gray">Not Added</span></td>
+                                <td data-doc-actions><button type="button" data-open-modal="modal-add-document" data-doc-target="hospital_pan" class="st-btn st-btn-ghost">+ Add Document</button></td>
+                            </tr>
+                            <tr data-doc-row="hospital_image">
+                                <td style="font-weight:700;color:#0F172A;" data-doc-name>Hospital Photo</td>
+                                <td data-doc-date>—</td>
+                                <td data-doc-status><span class="st-pill gray">Not Added</span></td>
+                                <td data-doc-actions><button type="button" data-open-modal="modal-add-document" data-doc-target="hospital_image" class="st-btn st-btn-ghost">+ Add Document</button></td>
                             </tr>
                         </tbody>
                     </table>
@@ -322,26 +311,23 @@
                     </div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-3 flex-wrap">
-                            <h3 id="preview-name" class="text-[24px] font-bold">Apollo City Hospital</h3>
-                            <span class="st-pill green">Open Now</span>
+                            <h3 id="preview-name" class="text-[24px] font-bold">Hospital</h3>
+                            <span id="preview-status" class="st-pill gray">Hours not configured</span>
                         </div>
-                        <p class="text-[17px] font-medium text-slate-600 mt-1">Multi-speciality Hospital • 24×7 Emergency • Rating 4.8 ★</p>
+                        <p id="preview-description" class="text-[17px] font-medium text-slate-600 mt-1"></p>
                     </div>
                 </div>
                 <div class="st-grid-2">
-                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Location</p><p class="font-bold text-[18px] mt-1">Andheri East, Mumbai, Maharashtra 400069</p></div>
-                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Phone</p><p class="font-bold text-[18px] mt-1">+91 90000 06831</p></div>
-                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Email</p><p class="font-bold text-[18px] mt-1 break-all">contact@apollocityhospital.example</p></div>
-                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Website</p><p class="font-bold text-[18px] text-[#007bff] mt-1 break-all">www.apollocityhospital.example</p></div>
-                    <div class="p-4 bg-slate-50 rounded-xl" style="grid-column:1/-1;"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Working Hours</p><p class="font-semibold text-[18px] mt-1">Mon – Sat: 07:00 AM – 08:00 PM • Sunday: 08:00 AM – 01:00 PM</p></div>
+                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Location</p><p id="preview-location" class="font-bold text-[18px] mt-1"></p></div>
+                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Phone</p><p id="preview-phone" class="font-bold text-[18px] mt-1"></p></div>
+                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Email</p><p id="preview-email" class="font-bold text-[18px] mt-1 break-all"></p></div>
+                    <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Website</p><p id="preview-website" class="font-bold text-[18px] text-[#007bff] mt-1 break-all"></p></div>
+                    <div class="p-4 bg-slate-50 rounded-xl" style="grid-column:1/-1;"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Working Hours</p><p id="preview-hours" class="font-semibold text-[18px] mt-1"></p></div>
                 </div>
                 <div>
                     <h4 class="text-[20px] font-bold mb-3">Services Available</h4>
                     <div class="flex flex-wrap gap-2.5">
-                        <span class="st-pill blue" style="padding:5px 16px;">OPD Consultation</span>
-                        <span class="st-pill blue" style="padding:5px 16px;">Diagnostics &amp; Lab</span>
-                        <span class="st-pill blue" style="padding:5px 16px;">Inpatient Admission</span>
-                        <span class="st-pill green" style="padding:5px 16px;">Emergency Care</span>
+                        <span id="preview-services" class="st-pill blue" style="padding:5px 16px;"></span>
                     </div>
                 </div>
                 <div class="st-footer" style="border-top:1px solid #EDF1F5;padding-top:20px;">
@@ -391,7 +377,7 @@
                     </div>
 
                     <div class="flex items-center gap-4 flex-wrap mb-5">
-                        <div id="br-logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">AC</div>
+                        <div id="br-logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
                         <div>
                             <div class="flex items-center gap-3 flex-wrap">
                                 <button type="button" data-open-modal="modal-upload-logo" data-logo-target="branch" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Logo</span></button>
@@ -444,7 +430,7 @@
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <label class="st-label" for="br_short_desc">Short Description</label>
-                            <textarea id="br_short_desc" rows="3" class="st-textarea" placeholder="Apollo City Multi Speciality Hospital"></textarea>
+                            <textarea id="br_short_desc" rows="3" class="st-textarea" placeholder="Short description"></textarea>
                         </div>
                     </div>
                 </div>
@@ -540,7 +526,7 @@
             </div>
             <div class="st-card">
                 <div id="hours-editor" data-hours-box></div>
-                <div class="st-notice" style="margin-top:18px;"><span class="material-symbols-outlined">info</span><span>Emergency services can follow a separate 24×7 schedule. Bookings are accepted only during open hours.</span></div>
+                <div class="st-notice" style="margin-top:18px;"><span class="material-symbols-outlined">info</span><span>Emergency services can follow a separate 24×7 schedule. Branch hours are stored as operational preferences.</span></div>
                 <div class="st-footer">
                     <button type="button" data-back-tab="branches" data-back-subview="main" class="st-btn">Back</button>
                     <button type="button" class="action-save-settings st-btn st-btn-primary">Save Changes</button>
@@ -555,14 +541,14 @@
     <div class="settings-tab-panel hidden" data-tab-panel="booking">
         <div class="sub-view-screen" data-view-name="main">
             <div class="st-card">
-                <p class="st-intro">These defaults apply to new bookings. Existing confirmed bookings remain unchanged.</p>
+                <p class="st-intro">Save default booking preferences for this workspace. Booking intake and auto-accept behavior remain controlled by the platform workflow.</p>
 
                 <div class="flex items-start justify-between gap-4">
                     <div>
                         <h3 class="st-section-title">Accept online booking</h3>
                         <p class="st-sub">Allow patients to request available services.</p>
                     </div>
-                    <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Accept online booking"><div class="st-switch"></div></label>
+                    <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="booking_enabled" class="sr-only peer" checked aria-label="Accept online booking"><div class="st-switch"></div></label>
                 </div>
 
                 <div class="st-stack" style="margin-top:22px;">
@@ -594,7 +580,7 @@
     <div class="settings-tab-panel hidden" data-tab-panel="admission">
         <div class="sub-view-screen" data-view-name="main">
             <div class="st-card">
-                <p class="st-intro">These defaults apply to new admission requests. Existing admissions remain unchanged.</p>
+                <p class="st-intro">Save admission workflow preferences. Existing admission workflows remain controlled by the platform configuration.</p>
                 <h3 class="st-section-title">Admission &amp; Bed Preferences</h3>
                 <p class="st-sub">Set workflow defaults for your admission team.</p>
 
@@ -606,15 +592,15 @@
                 <div style="margin-top:8px;">
                     <div class="st-row">
                         <div><h5>Require available bed</h5><p>Check bed availability before confirming bed assignment.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Require available bed"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="admission_require_bed" class="sr-only peer" checked aria-label="Require available bed"><div class="st-switch"></div></label>
                     </div>
                     <div class="st-row">
                         <div><h5>Transfer approval required</h5><p>Ward transfers require an authorised staff member.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Transfer approval required"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="admission_transfer_approval" class="sr-only peer" checked aria-label="Transfer approval required"><div class="st-switch"></div></label>
                     </div>
                     <div class="st-row">
                         <div><h5>Discharge checklist required</h5><p>Complete the checklist before closing an admission.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Discharge checklist required"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="admission_discharge_checklist" class="sr-only peer" checked aria-label="Discharge checklist required"><div class="st-switch"></div></label>
                     </div>
                 </div>
 
@@ -642,7 +628,7 @@
             <div class="st-page-head">
                 <div>
                     <h3 class="st-page-title">Team &amp; Permissions</h3>
-                    <p class="st-page-sub">Control who can access your Hospital Workspace.</p>
+                    <p class="st-page-sub">Manage the saved hospital team roster and role preferences.</p>
                 </div>
                 <button type="button" data-team-action="team" data-open-modal="modal-invite-member" class="st-btn st-btn-primary st-btn-lg">
                     <span class="material-symbols-outlined">add</span><span>Invite Member</span>
@@ -690,58 +676,7 @@
                         <thead>
                             <tr><th>Member Name</th><th>Email</th><th>Assign Role</th><th>Branch Access</th><th>Status</th><th>Last Active</th><th>Actions</th></tr>
                         </thead>
-                        <tbody>
-                            <tr data-member-row data-role="Hospital Admin" data-status="Active">
-                                <td><div class="st-member"><span class="st-avatar a">RM</span><span data-member-name>Dr. Rohan Mehta</span></div></td>
-                                <td data-member-email>rohan@apollocityhospital.example</td>
-                                <td data-member-role-cell><span class="st-pill blue">Hospital Admin</span></td>
-                                <td>All branches</td>
-                                <td data-member-status-cell><span class="st-pill green">Active</span></td>
-                                <td>Active now</td>
-                                <td style="color:#94a3b8;">Owner</td>
-                            </tr>
-                            <tr data-member-row data-role="Admission Manager" data-status="Active">
-                                <td><div class="st-member"><span class="st-avatar f">NS</span><span data-member-name>Dr. Neha Shah</span></div></td>
-                                <td data-member-email>neha@apollocityhospital.example</td>
-                                <td data-member-role-cell>
-                                    <div class="flex flex-col items-center gap-1">
-                                        <span class="st-pill blue">Admission Manager</span>
-                                        <button type="button" class="st-pill lime" data-open-modal="modal-assign-role" data-member="Dr. Neha Shah" data-email="neha@apollocityhospital.example">Assign Role<span class="material-symbols-outlined">add</span></button>
-                                    </div>
-                                </td>
-                                <td>Andheri East</td>
-                                <td data-member-status-cell><span class="st-pill green">Active</span></td>
-                                <td>Today 09:30 AM</td>
-                                <td data-member-actions><button type="button" class="action-open-deactivate st-act-danger" data-member="Dr. Neha Shah" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button></td>
-                            </tr>
-                            <tr data-member-row data-role="Department Co-ordinator" data-status="Active">
-                                <td><div class="st-member"><span class="st-avatar b">RK</span><span data-member-name>Dr. Rahul Kumar</span></div></td>
-                                <td data-member-email>rahul@apollocityhospital.example</td>
-                                <td data-member-role-cell><span class="st-pill blue">Department Co-ordinator</span></td>
-                                <td>Andheri East</td>
-                                <td data-member-status-cell><span class="st-pill green">Active</span></td>
-                                <td>Today 08:45 AM</td>
-                                <td data-member-actions><button type="button" class="action-open-deactivate st-act-danger" data-member="Dr. Rahul Kumar" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button></td>
-                            </tr>
-                            <tr data-member-row data-role="Receptionist" data-status="Active">
-                                <td><div class="st-member"><span class="st-avatar c">PS</span><span data-member-name>Dr. Priya Shah</span></div></td>
-                                <td data-member-email>priya@apollocityhospital.example</td>
-                                <td data-member-role-cell><span class="st-pill blue">Receptionist</span></td>
-                                <td>Andheri East</td>
-                                <td data-member-status-cell><span class="st-pill green">Active</span></td>
-                                <td>Yesterday</td>
-                                <td data-member-actions><button type="button" class="action-open-deactivate st-act-danger" data-member="Dr. Priya Shah" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button></td>
-                            </tr>
-                            <tr data-member-row data-role="Receptionist" data-status="Invited">
-                                <td><div class="st-member"><span class="st-avatar e">AR</span><span data-member-name>Dr. Ananya Rao</span></div></td>
-                                <td data-member-email>ananya@apollocityhospital.example</td>
-                                <td data-member-role-cell><span class="st-pill blue">Receptionist</span></td>
-                                <td>All branches</td>
-                                <td data-member-status-cell><span class="st-pill amber">Invited</span></td>
-                                <td>Invited</td>
-                                <td data-member-actions><button type="button" class="action-open-deactivate st-act-danger" data-member="Dr. Ananya Rao" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button></td>
-                            </tr>
-                        </tbody>
+                        <tbody></tbody>
                     </table>
                 </div>
                 <p data-team-empty class="hidden st-note text-center" style="padding:18px;">No team members match these filters.</p>
@@ -780,73 +715,7 @@
                         <thead>
                             <tr><th>Role</th><th>Assigned Member</th><th>Email</th><th>Branch Access</th><th>Status</th><th>Last Active</th><th>Actions</th></tr>
                         </thead>
-                        <tbody>
-                            <tr data-role-row data-role="Hospital Admin" data-status="Active">
-                                <td class="st-role-name">Hospital Admin</td>
-                                <td data-role-member-cell><div class="st-member"><span class="st-avatar a">RM</span><span data-role-member>Rohan Mehta</span></div></td>
-                                <td data-role-email>rohan@apollocityhospital.example</td>
-                                <td data-role-branch>All branches</td>
-                                <td data-role-status-cell><span class="st-pill green">Active</span></td>
-                                <td data-role-active>Active now</td>
-                                <td data-role-actions style="color:#94a3b8;">Owner</td>
-                            </tr>
-                            <tr data-role-row data-role="Admission Manager" data-status="Active">
-                                <td class="st-role-name">Admission Manager</td>
-                                <td data-role-member-cell><div class="st-member"><span class="st-avatar f">NS</span><span data-role-member>Neha Shah</span></div></td>
-                                <td data-role-email>neha@apollocityhospital.example</td>
-                                <td data-role-branch>Andheri East</td>
-                                <td data-role-status-cell><span class="st-pill green">Active</span></td>
-                                <td data-role-active>Today 09:30 AM</td>
-                                <td data-role-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" class="st-act-edit" data-nav-tab="team" data-nav-subview="edit_role" data-role-name="Admission Manager" aria-label="Edit role"><span class="material-symbols-outlined text-[24px]">edit_square</span></button>
-                                        <button type="button" class="action-open-deactivate st-act-danger" data-member="Neha Shah" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr data-role-row data-role="Department Co-ordinator" data-status="Active">
-                                <td class="st-role-name">Department Co-ordinator</td>
-                                <td data-role-member-cell><div class="st-member"><span class="st-avatar b">RK</span><span data-role-member>Rahul Kumar</span></div></td>
-                                <td data-role-email>rahul@apollocityhospital.example</td>
-                                <td data-role-branch>Andheri East</td>
-                                <td data-role-status-cell><span class="st-pill green">Active</span></td>
-                                <td data-role-active>Today 08:45 AM</td>
-                                <td data-role-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" class="st-act-edit" data-nav-tab="team" data-nav-subview="edit_role" data-role-name="Department Co-ordinator" aria-label="Edit role"><span class="material-symbols-outlined text-[24px]">edit_square</span></button>
-                                        <button type="button" class="action-open-deactivate st-act-danger" data-member="Rahul Kumar" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr data-role-row data-role="Receptionist" data-status="Active">
-                                <td class="st-role-name">Receptionist</td>
-                                <td data-role-member-cell><div class="st-member"><span class="st-avatar c">PS</span><span data-role-member>Priya Shah</span></div></td>
-                                <td data-role-email>priya@apollocityhospital.example</td>
-                                <td data-role-branch>Andheri East</td>
-                                <td data-role-status-cell><span class="st-pill green">Active</span></td>
-                                <td data-role-active>Yesterday</td>
-                                <td data-role-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" class="st-act-edit" data-nav-tab="team" data-nav-subview="edit_role" data-role-name="Receptionist" aria-label="Edit role"><span class="material-symbols-outlined text-[24px]">edit_square</span></button>
-                                        <button type="button" class="action-open-deactivate st-act-danger" data-member="Priya Shah" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr data-role-row data-role="Receptionist" data-status="Invited">
-                                <td class="st-role-name">Receptionist</td>
-                                <td data-role-member-cell><div class="st-member"><span class="st-avatar e">AR</span><span data-role-member>Ananya Rao</span></div></td>
-                                <td data-role-email>ananya@apollocityhospital.example</td>
-                                <td data-role-branch>All branches</td>
-                                <td data-role-status-cell><span class="st-pill amber">Invited</span></td>
-                                <td data-role-active>Invited</td>
-                                <td data-role-actions>
-                                    <div class="flex items-center justify-center gap-3">
-                                        <button type="button" class="st-act-edit" data-nav-tab="team" data-nav-subview="edit_role" data-role-name="Receptionist" aria-label="Edit role"><span class="material-symbols-outlined text-[24px]">edit_square</span></button>
-                                        <button type="button" class="action-open-deactivate st-act-danger" data-member="Ananya Rao" aria-label="Deactivate access"><span class="material-symbols-outlined text-[24px]">block</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody></tbody>
                     </table>
                 </div>
                 <p data-team-empty class="hidden st-note text-center" style="padding:18px;">No roles match these filters.</p>
@@ -859,7 +728,7 @@
                 <button type="button" data-back-tab="team" data-back-subview="main" class="st-icon-btn" aria-label="Back"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button>
                 <div>
                     <h2 class="text-[24px] font-bold flex items-center gap-2"><span class="material-symbols-outlined text-[26px]">settings</span>Edit Role &amp; Access</h2>
-                    <p class="st-sub">Modify permissions and settings for this role. Changes affect all assigned team members.</p>
+                    <p class="st-sub">Save this role's permission preferences. Platform access enforcement is managed separately.</p>
                 </div>
             </div>
 
@@ -874,7 +743,7 @@
                     <div>
                         <p class="st-label">Branch Access</p>
                         <div class="st-radio-row">
-                            <label><input type="radio" name="edit_role_branch" checked /> Andheri East</label>
+                            <label><input type="radio" name="edit_role_branch" data-branch-choice value="" checked /> Specific branch</label>
                             <label><input type="radio" name="edit_role_branch" /> All branches</label>
                         </div>
                     </div>
@@ -913,27 +782,27 @@
 
                 <p class="st-eyebrow">Delivery channels</p>
                 <div class="st-list">
-                    <div class="st-row"><div><h5>In-App Notifications</h5><p>Updates in your MedOCR notification centre.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="In-app notifications"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Push notifications</h5><p>Preference only; device permission is requested separately.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Push notifications"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Email notifications</h5><p>Updates to your registered business email.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Email notifications"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>In-App Notifications</h5><p>Updates in your MedOCR notification centre.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="inapp_notifications" class="sr-only peer" checked aria-label="In-app notifications"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Push notifications</h5><p>Preference only; device permission is requested separately.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="push_notifications" class="sr-only peer" checked aria-label="Push notifications"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Email notifications</h5><p>Updates to your registered business email.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="email_notifications" class="sr-only peer" checked aria-label="Email notifications"><div class="st-switch"></div></label></div>
                 </div>
 
                 <p class="st-eyebrow">Hospital activity</p>
                 <div class="st-list">
-                    <div class="st-row"><div><h5>Booking updates</h5><p>New requests, changes and cancellations.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Booking updates"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Admission updates</h5><p>Requests, transfers and discharge updates.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Admission updates"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Bed availability alerts</h5><p>Capacity changes and blocked beds.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Bed availability alerts"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Offers &amp; bids</h5><p>New opportunities and bid status.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Offers and bids"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Document updates</h5><p>Report and discharge document activity.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Document updates"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Payment updates</h5><p>Successful, failed and refunded payments.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Payment updates"><div class="st-switch"></div></label></div>
-                    <div class="st-row"><div><h5>Promotions &amp; offers</h5><p>Optional MedOCR announcements.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Promotions and offers"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Booking updates</h5><p>New requests, changes and cancellations.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="booking_updates" class="sr-only peer" checked aria-label="Booking updates"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Admission updates</h5><p>Requests, transfers and discharge updates.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="admission_updates" class="sr-only peer" checked aria-label="Admission updates"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Bed availability alerts</h5><p>Capacity changes and blocked beds.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="bed_availability_alerts" class="sr-only peer" checked aria-label="Bed availability alerts"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Offers &amp; bids</h5><p>New opportunities and bid status.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="offer_notifications" class="sr-only peer" checked aria-label="Offers and bids"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Document updates</h5><p>Report and discharge document activity.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="document_notifications" class="sr-only peer" checked aria-label="Document updates"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Payment updates</h5><p>Successful, failed and refunded payments.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="payment_notifications" class="sr-only peer" checked aria-label="Payment updates"><div class="st-switch"></div></label></div>
+                    <div class="st-row"><div><h5>Promotions &amp; offers</h5><p>Optional MedOCR announcements.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="promotions_and_offers" class="sr-only peer" checked aria-label="Promotions and offers"><div class="st-switch"></div></label></div>
                 </div>
 
                 <!-- Quiet hours -->
                 <div class="st-group" id="quiet-hours-group">
                     <div class="st-row">
                         <div><h5>Quiet hours</h5><p>Silence native push alerts during this period.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="quiet_enabled" class="sr-only peer" checked aria-label="Quiet hours"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="quite_mode" class="sr-only peer" checked aria-label="Quiet hours"><div class="st-switch"></div></label>
                     </div>
                     <p class="st-group-title">Quiet Mode</p>
                     <div class="st-grid-2" id="quiet-time-fields">
@@ -950,7 +819,7 @@
                 </div>
             </div>
 
-            <p class="st-note" style="margin:12px 4px 0;">Notification preferences in this preview are saved locally. No email is sent.</p>
+            <p class="st-note" style="margin:12px 4px 0;">Notification preferences are stored for this hospital account. Email and push delivery depend on configured delivery services.</p>
             <div class="st-footer">
                 <button type="button" data-back-tab="profile" data-back-subview="main" class="st-btn" style="min-width:150px;">Back</button>
                 <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:150px;">Save Changes</button>
@@ -979,11 +848,11 @@
                 <div style="margin-top:6px;">
                     <div class="st-row">
                         <div><h5>Include hospital letterhead</h5><p>Hospital name, address and contact details.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Include hospital letterhead"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="doc_letterhead" class="sr-only peer" checked aria-label="Include hospital letterhead"><div class="st-switch"></div></label>
                     </div>
                     <div class="st-row">
                         <div><h5>Show authorised signature field</h5><p>Actual signatures require authorised approval.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Show authorised signature field"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="doc_signature_field" class="sr-only peer" checked aria-label="Show authorised signature field"><div class="st-switch"></div></label>
                     </div>
                 </div>
 
@@ -999,7 +868,7 @@
                 </div>
             </div>
 
-            <p class="st-note" style="margin:12px 4px 0;">Document preferences in this preview are saved locally. No email is sent.</p>
+            <p class="st-note" style="margin:12px 4px 0;">Document preferences are stored for this hospital account; generated documents will use them where supported.</p>
             <div class="st-footer">
                 <button type="button" data-back-tab="profile" data-back-subview="main" class="st-btn" style="min-width:150px;">Back</button>
                 <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:150px;">Save Changes</button>
@@ -1023,7 +892,7 @@
                 <div class="st-group">
                     <div class="st-row">
                         <div><h5>Biometric app lock</h5><p>Available in the native mobile app on supported devices.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Biometric app lock"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="sec_biometric_lock" class="sr-only peer" checked aria-label="Biometric app lock"><div class="st-switch"></div></label>
                     </div>
                     <div class="st-field" style="padding:6px 0 10px;">
                         <label class="st-label" for="sec_autolock">Auto-lock after inactivity</label>
@@ -1031,7 +900,7 @@
                     </div>
                     <div class="st-row" style="border-bottom:0;padding-bottom:0;">
                         <div><h5>Show sensitive notification previews</h5><p>Allow patient-related details in notification previews.</p></div>
-                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" checked aria-label="Show sensitive notification previews"><div class="st-switch"></div></label>
+                        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="sec_sensitive_previews" class="sr-only peer" checked aria-label="Show sensitive notification previews"><div class="st-switch"></div></label>
                     </div>
                 </div>
 
@@ -1053,7 +922,7 @@
                 </div>
             </div>
 
-            <div class="st-strip" style="margin-top:16px;">Security controls in this preview are preferences only. Live authentication and device controls require backend integration.</div>
+            <div class="st-strip" style="margin-top:16px;">Security preferences are saved. Biometric locking and device-session revocation require native authentication support.</div>
             <div class="st-footer">
                 <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:150px;">Save Changes</button>
             </div>
@@ -1090,7 +959,7 @@
                 </div>
             </div>
 
-            <div class="st-strip" style="margin-top:16px;">Currency is fixed for this workspace. Language and appearance choices are saved as preferences; this preview remains in English with the light theme.</div>
+            <div class="st-strip" style="margin-top:16px;">Currency and timezone are fixed for this workspace. Language applies to this Settings page only; other app pages remain in English. Time display controls operating hours shown on this Settings page.</div>
             <div class="st-footer">
                 <button type="button" data-back-tab="profile" data-back-subview="main" class="st-btn" style="min-width:150px;">Back</button>
                 <button type="button" class="action-save-settings st-btn st-btn-primary" style="min-width:150px;">Save Changes</button>
@@ -1117,7 +986,7 @@
             </label>
             <p id="logo-error" class="hidden text-[16px] font-semibold text-rose-600"></p>
             <div class="flex items-center gap-4">
-                <div id="logo-crop-preview" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">AC</div>
+                <div id="logo-crop-preview" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
                 <div><p class="text-[18px] font-bold">Crop preview</p><p class="st-note">Your logo will appear as a circle.</p></div>
             </div>
         </div>
@@ -1159,7 +1028,7 @@
                     <path d="M0 175 Q160 120 300 110 T520 60" stroke="#fde68a" stroke-width="5" fill="none" />
                     <text x="34" y="50" font-size="9" fill="#4b7f52" font-family="Nunito, sans-serif">Nature Park</text>
                     <text x="150" y="98" font-size="9" fill="#64748b" font-family="Nunito, sans-serif">Western Express Hwy</text>
-                    <text x="262" y="205" font-size="9" fill="#64748b" font-family="Nunito, sans-serif">Andheri East</text>
+                    <text id="map-location-label" x="262" y="205" font-size="9" fill="#64748b" font-family="Nunito, sans-serif">Hospital location</text>
                 </svg>
                 <div class="st-map-center">
                     <span class="material-symbols-outlined text-rose-500 text-[44px]">location_on</span>
@@ -1208,7 +1077,7 @@
 <div id="modal-replace-document" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
     <div class="st-modal" style="max-width:520px;">
         <div class="st-modal-head"><h3>Replace Document?</h3><button type="button" data-close-modal="modal-replace-document" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
-        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium">Uploading a new file will set the status to Pending Review while we verify the replacement.</p></div>
+        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium">Uploading a new file replaces the saved document. Hospital verification status is managed separately.</p></div>
         <div class="st-modal-foot">
             <button type="button" data-close-modal="modal-replace-document" class="st-btn">Cancel</button>
             <button type="button" id="btn-confirm-replace" class="st-btn st-btn-primary">Upload Replacement</button>
@@ -1240,21 +1109,14 @@
 <!-- Document preview -->
 <div id="modal-document-preview" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
     <div class="st-modal" style="max-width:600px;max-height:92vh;overflow-y:auto;">
-        <div class="st-modal-head"><div><h3>Document Preview</h3><p>Hospital Registration Licence • HR-MH-2024-91823</p></div><button type="button" data-close-modal="modal-document-preview" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">close</span></button></div>
+        <div class="st-modal-head"><div><h3>Document Preview</h3><p id="document-preview-label">Uploaded hospital file</p></div><button type="button" data-close-modal="modal-document-preview" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">close</span></button></div>
         <div class="st-modal-body">
-            <div class="p-6 border-4 border-double border-slate-400 bg-amber-50/30 rounded-xl text-center font-serif space-y-3">
-                <div class="flex justify-center"><span class="material-symbols-outlined text-[48px] text-amber-700">stars</span></div>
-                <h4 class="text-[17px] font-bold tracking-widest uppercase text-slate-900">STATE OF MAHARASHTRA</h4>
-                <p class="text-[15px] uppercase tracking-wider text-slate-600">PUBLIC HEALTH DEPARTMENT</p>
-                <div class="border-t border-b border-slate-300 py-2 my-2"><p class="text-[17px] font-bold text-slate-900">HOSPITAL REGISTRATION CERTIFICATE</p><p class="text-[15px] text-slate-500 font-sans">Clinical Establishments Act</p></div>
-                <p class="text-[16px] text-slate-800 font-sans">Registered to: <strong>Apollo City Hospital Pvt Ltd</strong></p>
-                <p class="text-[15px] text-slate-600 font-mono">Reg #HR-MH-2024-91823 • Valid Thru: 31 Dec 2029</p>
-                <div class="flex justify-between items-center text-[13px] text-slate-500 font-sans pt-4 border-t border-slate-200"><span>SEAL OF REGISTRAR</span><span>AUTHORISED SIGNATURE</span></div>
-            </div>
+            <iframe id="document-preview-frame" title="Uploaded hospital document" class="hidden w-full h-[65vh] border border-slate-200 rounded-xl"></iframe>
+            <p id="document-preview-empty" class="st-note text-center">No uploaded file is available for preview.</p>
         </div>
         <div class="st-modal-foot">
             <button type="button" data-close-modal="modal-document-preview" class="st-btn">Close Preview</button>
-            <button type="button" data-close-modal="modal-document-preview" class="st-btn st-btn-primary">Download Document</button>
+            <a id="document-download-link" class="st-btn st-btn-primary hidden" download>Download Document</a>
         </div>
     </div>
 </div>
@@ -1266,21 +1128,14 @@
     <div class="st-modal" style="max-width:520px;max-height:92vh;overflow-y:auto;">
         <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;"><h3>Active sessions</h3><button type="button" data-close-modal="modal-active-sessions" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body" style="padding-top:6px;padding-bottom:10px;">
-            <button type="button" class="st-nav-row session-item" data-open-modal="modal-current-session" data-session-name="This Device" data-session-meta="Mobile browser · Mumbai" data-session-last="Active now">
+            <button type="button" class="st-nav-row session-item" data-open-modal="modal-current-session" data-session-name="This Device" data-session-meta="Current browser session" data-session-last="Active now">
                 <span class="st-nav-main">
                     <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[22px]">smartphone</span></span>
-                    <span><span class="st-nav-title block">This Device</span><span class="st-nav-sub block">Mobile browser · Mumbai · Active now</span></span>
+                    <span><span class="st-nav-title block">This Device</span><span class="st-nav-sub block">Current browser session</span></span>
                 </span>
                 <span class="st-nav-end"><span class="st-current">Current</span><span class="material-symbols-outlined">chevron_right</span></span>
             </button>
-            <button type="button" class="st-nav-row session-item" data-open-modal="modal-current-session" data-session-name="Office Desktop" data-session-meta="Chrome · Mumbai" data-session-last="Last active yesterday">
-                <span class="st-nav-main">
-                    <span class="st-icon-tile sm"><span class="material-symbols-outlined text-[22px]">computer</span></span>
-                    <span><span class="st-nav-title block">Office Desktop</span><span class="st-nav-sub block">Chrome · Mumbai · Last active yesterday</span></span>
-                </span>
-                <span class="st-nav-end"><span class="material-symbols-outlined">chevron_right</span></span>
-            </button>
-            <p class="st-note" style="margin-top:10px;">Illustrative devices for this preview.</p>
+            <p class="st-note" style="margin-top:10px;">Only the current browser session is shown. Other device sessions are not available in the web authentication system.</p>
         </div>
         <div class="st-modal-foot st-block" style="background:#f8fafc;border-top:1px solid #EDF1F5;padding-top:14px;">
             <button type="button" data-close-modal="modal-active-sessions" class="st-btn">Close</button>
@@ -1293,9 +1148,9 @@
     <div class="st-modal" style="max-width:520px;">
         <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;"><h3 id="session-detail-title">Current session</h3><button type="button" data-close-modal="modal-current-session" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body" style="padding-top:6px;">
-            <div class="st-detail"><span>Device</span><strong id="session-detail-meta">Mobile browser · Mumbai</strong></div>
+            <div class="st-detail"><span>Device</span><strong id="session-detail-meta">Current browser session</strong></div>
             <div class="st-detail"><span>Last active</span><strong id="session-detail-last">Active now</strong></div>
-            <div class="st-strip" style="margin-top:8px;">Real session revocation requires authenticated backend access. This demo does not change device access.</div>
+            <div class="st-strip" style="margin-top:8px;">Other-device session revocation is not supported by this web authentication system.</div>
         </div>
         <div class="st-modal-foot st-block" style="background:#f8fafc;border-top:1px solid #EDF1F5;padding-top:14px;">
             <button type="button" data-close-modal="modal-current-session" class="st-btn">Back</button>
@@ -1308,8 +1163,8 @@
     <div class="st-modal" style="max-width:520px;">
         <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;"><h3>Account verification</h3><button type="button" data-close-modal="modal-account-verification" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body" style="padding-top:6px;">
-            <div class="st-detail"><span>Mobile</span><strong>+91 ........04821 Verified</strong></div>
-            <div class="st-detail"><span>Business email</span><strong>Verified</strong></div>
+            <div class="st-detail"><span>Mobile</span><strong id="verification-mobile">Not available</strong></div>
+            <div class="st-detail"><span>Business email</span><strong id="verification-email">Not available</strong></div>
             <div class="st-strip" style="margin-top:8px;">Contact changes require identity verification in the live application.</div>
         </div>
         <div class="st-modal-foot st-block" style="background:#f8fafc;border-top:1px solid #EDF1F5;padding-top:14px;">
@@ -1328,7 +1183,7 @@
             <div><label class="st-label" for="invite_name">Full name</label><input type="text" id="invite_name" class="st-input" placeholder="Enter full name" data-validate="name" oninput="this.value = this.value.replace(/[0-9]/g, '')" /></div>
             <div><label class="st-label" for="invite_email">Email</label><input type="email" id="invite_email" class="st-input" placeholder="name@company.com" data-validate="email" /></div>
             <div><label class="st-label" for="invite_role">Role</label><select id="invite_role" class="st-select"><option>Admission Manager</option><option>Hospital Admin</option><option>Department Co-ordinator</option><option>Receptionist</option></select></div>
-            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="invite_branch" value="All branches" checked /> All branches</label><label><input type="radio" name="invite_branch" value="Andheri East" /> Specific branch</label></div></div>
+            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="invite_branch" value="All branches" checked /> All branches</label><label><input type="radio" name="invite_branch" data-branch-choice value="" /> Specific branch</label></div></div>
             <div class="st-summary"><h6>Permission Summary</h6><ul><li>View earnings and payment reports</li><li>View analytics and workspace activity</li><li>Cannot manage team access</li></ul></div>
         </div>
         <div class="st-modal-foot st-split"><button type="button" data-close-modal="modal-invite-member" class="st-btn">Cancel</button><button type="button" id="btn-send-invite" class="st-btn st-btn-primary">Send Invitation</button></div>
@@ -1340,10 +1195,10 @@
     <div class="st-modal" style="max-width:520px;max-height:94vh;overflow-y:auto;">
         <div class="st-modal-head"><div><h3>Assign Role</h3><p>Add a teammate to your hospital workspace.</p></div><button type="button" data-close-modal="modal-assign-role" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body st-stack">
-            <div><label class="st-label" for="assign_name">Full name</label><input type="text" id="assign_name" class="st-input" value="Dr. Neha Shah" readonly /></div>
-            <div><label class="st-label" for="assign_email">Email</label><input type="email" id="assign_email" class="st-input" value="neha@apollocityhospital.example" readonly /></div>
+            <div><label class="st-label" for="assign_name">Full name</label><input type="text" id="assign_name" class="st-input" value="" readonly /></div>
+            <div><label class="st-label" for="assign_email">Email</label><input type="email" id="assign_email" class="st-input" value="" readonly /></div>
             <div><label class="st-label" for="assign_role">Role</label><select id="assign_role" class="st-select"><option>Admission Manager</option><option>Hospital Admin</option><option>Department Co-ordinator</option><option>Receptionist</option></select></div>
-            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="assign_branch" checked /> All branches</label><label><input type="radio" name="assign_branch" /> Specific branch</label></div></div>
+            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="assign_branch" value="All branches" checked /> All branches</label><label><input type="radio" name="assign_branch" data-branch-choice value="" /> Specific branch</label></div></div>
             <div class="st-summary"><h6>Permission Summary</h6><ul><li>Manage admission and bed workflows</li><li>View reports for assigned branches</li></ul></div>
         </div>
         <div class="st-modal-foot st-split"><button type="button" data-close-modal="modal-assign-role" class="st-btn">Cancel</button><button type="button" id="btn-assign-role" class="st-btn st-btn-primary">Assign Role</button></div>
@@ -1358,7 +1213,7 @@
             <div><label class="st-label" for="am_name">Full name</label><input type="text" id="am_name" class="st-input" placeholder="Enter full name" data-validate="name" oninput="this.value = this.value.replace(/[0-9]/g, '')" /></div>
             <div><label class="st-label" for="am_email">Email</label><input type="email" id="am_email" class="st-input" placeholder="name@company.com" data-validate="email" /></div>
             <div><label class="st-label" for="am_role">Role</label><select id="am_role" class="st-select"><option>Admission Manager</option><option>Hospital Admin</option><option>Department Co-ordinator</option><option>Receptionist</option></select></div>
-            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="am_branch" value="All branches" checked /> All branches</label><label><input type="radio" name="am_branch" value="Andheri East" /> Specific branch</label></div></div>
+            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="am_branch" value="All branches" checked /> All branches</label><label><input type="radio" name="am_branch" data-branch-choice value="" /> Specific branch</label></div></div>
             <div class="st-summary"><h6>Permission Summary</h6><ul><li>View earnings and payment reports</li><li>View analytics and workspace activity</li><li>Cannot manage team access</li></ul></div>
         </div>
         <div class="st-modal-foot st-split"><button type="button" data-close-modal="modal-assign-member" class="st-btn">Cancel</button><button type="button" id="btn-send-member" class="st-btn st-btn-primary">Send Invitation</button></div>
@@ -1369,7 +1224,7 @@
 <div id="modal-deactivate" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
     <div class="st-modal" style="max-width:500px;">
         <div class="st-modal-head"><h3>Deactivate Access?</h3><button type="button" data-close-modal="modal-deactivate" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
-        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium"><strong id="deactivate-name" class="text-slate-800">This member</strong> will lose access to this workspace. Their activity history is preserved.</p></div>
+        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium"><strong id="deactivate-name" class="text-slate-800">This member</strong> will be marked inactive in the saved roster. This does not revoke a platform login.</p></div>
         <div class="st-modal-foot st-split"><button type="button" data-close-modal="modal-deactivate" class="st-btn">Cancel</button><button type="button" id="btn-confirm-deactivate" class="st-btn st-btn-danger">Deactivate</button></div>
     </div>
 </div>
@@ -1380,7 +1235,7 @@
         <div class="st-modal-head"><h3>Add Role</h3><button type="button" data-close-modal="modal-add-role" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body st-stack">
             <div><label class="st-label" for="add_role_name">Role</label><select id="add_role_name" class="st-select"><option>Lab Manager</option><option>Billing Executive</option><option>Ward Supervisor</option><option>Pharmacist</option></select></div>
-            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="add_role_branch" value="Andheri East" checked /> Andheri East</label><label><input type="radio" name="add_role_branch" value="All branches" /> All branches</label></div></div>
+            <div><p class="st-label">Branch Access</p><div class="st-radio-row"><label><input type="radio" name="add_role_branch" data-branch-choice value="" checked /> Specific branch</label><label><input type="radio" name="add_role_branch" value="All branches" /> All branches</label></div></div>
             <button type="button" data-nav-tab="team" data-nav-subview="edit_role" data-role-from="#add_role_name" data-close-modal="modal-add-role" class="st-btn st-btn-block" style="color:#007bff;border-color:#93c5fd;background:#f5faff;"><span class="material-symbols-outlined">tune</span>Permission Matrix</button>
         </div>
         <div class="st-modal-foot st-split"><button type="button" data-close-modal="modal-add-role" class="st-btn">Cancel</button><button type="button" id="btn-add-role" class="st-btn st-btn-primary">Add Role</button></div>
@@ -1390,5 +1245,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-settings.js' %}"></script>
+<script src="{% static 'js/hospital-settings.js' %}?v=20261210-app-i18n-1"></script>
 {% endblock %}

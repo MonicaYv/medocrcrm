@@ -734,6 +734,77 @@
     return ['Value', 'Revenue', 'Share', 'Bookings', 'Count', 'Amount', 'Budget',
       'Accepted Amount', 'Current Period', 'Previous Period'].indexOf(header) >= 0;
   }
+  function xmlEscape(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;')
+      .replace(/₹/g, '&#8377;');
+  }
+  function excelWorksheetName(title, usedNames) {
+    var name = String(title || 'Report').replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || 'Report';
+    var base = name, suffix = 2;
+    while (usedNames[name]) {
+      var ending = ' ' + suffix++;
+      name = base.slice(0, 31 - ending.length) + ending;
+    }
+    usedNames[name] = true;
+    return name;
+  }
+  function excelCell(value, style) {
+    var isNumber = typeof value === 'number' && Number.isFinite(value);
+    var content = isNumber ? String(value) : xmlEscape(safeSpreadsheetValue(value));
+    return '<Cell' + (style ? ' ss:StyleID="' + style + '"' : '') + '><Data ss:Type="' +
+      (isNumber ? 'Number' : 'String') + '">' + content + '</Data></Cell>';
+  }
+  function spreadsheetXml(tables, reportName, hospital, period, generatedAt) {
+    var usedNames = Object.create(null);
+    var styles = '<Styles>' +
+      '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Calibri" ss:Size="11"/></Style>' +
+      '<Style ss:ID="title"><Font ss:FontName="Calibri" ss:Size="16" ss:Bold="1"/></Style>' +
+      '<Style ss:ID="meta"><Font ss:FontName="Calibri" ss:Size="10" ss:Color="#526176"/></Style>' +
+      '<Style ss:ID="section"><Font ss:FontName="Calibri" ss:Size="13" ss:Bold="1"/></Style>' +
+      '<Style ss:ID="header"><Font ss:FontName="Calibri" ss:Bold="1"/><Interior ss:Color="#D9EAF7" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#9AA9B8"/></Borders></Style>' +
+      '<Style ss:ID="number"><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><NumberFormat ss:Format="0.##"/></Style>' +
+      '<Style ss:ID="text"><Alignment ss:Vertical="Center" ss:WrapText="0"/></Style>' +
+      '</Styles>';
+    var sheets = tables.map(function (table) {
+      var columnCount = Math.max(1, table.head.length);
+      var lastColumn = columnCount - 1;
+      var merge = lastColumn ? ' ss:MergeAcross="' + lastColumn + '"' : '';
+      var columns = table.head.map(function (header) {
+        return '<Column ss:Width="' + excelColumnWidth(header) + '"/>';
+      }).join('');
+      var rows = [
+        '<Row ss:Height="26"><Cell ss:StyleID="title"' + merge + '><Data ss:Type="String">' + xmlEscape(reportName) + '</Data></Cell></Row>',
+        '<Row><Cell ss:StyleID="meta"' + merge + '><Data ss:Type="String">' + xmlEscape(hospital) + '</Data></Cell></Row>',
+        '<Row><Cell ss:StyleID="meta"' + merge + '><Data ss:Type="String">' + xmlEscape('Period: ' + period) + '</Data></Cell></Row>',
+        '<Row><Cell ss:StyleID="meta"' + merge + '><Data ss:Type="String">' + xmlEscape('Generated: ' + generatedAt) + '</Data></Cell></Row>',
+        '<Row/>',
+        '<Row ss:Height="22"><Cell ss:StyleID="section"' + merge + '><Data ss:Type="String">' + xmlEscape(table.title) + '</Data></Cell></Row>',
+        '<Row ss:Height="22">' + table.head.map(function (header) { return excelCell(header, 'header'); }).join('') + '</Row>'
+      ];
+      table.rows.forEach(function (row) {
+        rows.push('<Row>' + table.head.map(function (header, index) {
+          var value = row[index];
+          var numeric = typeof value === 'number' && Number.isFinite(value);
+          return excelCell(value, numeric || excelNumericColumn(header) ? 'number' : 'text');
+        }).join('') + '</Row>');
+      });
+      return '<Worksheet ss:Name="' + xmlEscape(excelWorksheetName(table.title, usedNames)) +
+        '"><Table ss:ExpandedColumnCount="' + columnCount + '" ss:ExpandedRowCount="' + rows.length +
+        '">' + columns + rows.join('') + '</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel">' +
+        '<PageSetup><Layout x:Orientation="Landscape" xmlns:x="urn:schemas-microsoft-com:office:excel"/></PageSetup>' +
+        '<FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+      '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" ' +
+      'xmlns:html="http://www.w3.org/TR/REC-html40">' + styles + sheets + '</Workbook>';
+  }
   function exportTables(M, rows, sections) {
     var out = [], data = rows || { appointments: [], bids: [] };
     if (sections.indexOf('kpi') >= 0) {
@@ -842,9 +913,7 @@
         });
         download(base + '.csv', csv.join('\r\n'), 'text/csv;charset=utf-8');
       } else if (exFormat === 'xls') {
-        var excelHtml = '<html><head><meta charset="utf-8"><style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;padding:18px}h2{font-size:18pt;margin:0 0 8px}h3{font-size:13pt;margin:18px 0 6px;page-break-after:avoid}p{margin:0 0 12px}table{border-collapse:collapse;table-layout:auto;margin:0 0 16px}th,td{border:1px solid #cbd5e1;padding:5px 8px;vertical-align:middle;white-space:nowrap}th{font-weight:bold}</style></head><body>' +
-          html.replace(/₹/g, '&#8377;') + '</body></html>';
-        download(base + '.xls', excelHtml, 'application/vnd.ms-excel;charset=utf-8');
+        download(base + '.xls', spreadsheetXml(tables, exType, HOSPITAL, period, stamp), 'application/vnd.ms-excel;charset=utf-8');
       } else {
         var printDocument = printFrame && printFrame.contentDocument;
         var printWindow = printFrame && printFrame.contentWindow;

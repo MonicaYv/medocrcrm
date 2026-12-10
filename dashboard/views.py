@@ -2487,7 +2487,7 @@ def dashboard_home(request):
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
             context.update({
-                'logo': '/static/images/hospital-logo.svg',
+                'logo': hospital_logo_url or '/static/images/hospital-logo.svg',
                 'hospital_profile': hospital_profile,
                 'contact_person': contact_person,
                 'hospital_contact_name': hospital_contact_name,
