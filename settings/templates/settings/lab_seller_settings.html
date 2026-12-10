@@ -1903,7 +1903,7 @@
             </button>
         </div>
         <div class="st-modal-body">
-            <div class="st-map relative w-full rounded-xl overflow-hidden" style="height: 260px;">
+            <!-- <div class="st-map relative w-full rounded-xl overflow-hidden" style="height: 260px;">
                 <svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full">
                     <rect width="600" height="200" fill="#EFF6FF"></rect>
                     <path d="M0 60 L600 120 M0 180 L600 130 M200 0 L260 200 M480 0 L430 200" stroke="#CBD5E1" stroke-width="5" fill="none"></path>
@@ -1911,9 +1911,22 @@
                 </svg>
                 <div class="st-map-center">
                     <span class="material-symbols-outlined text-[#007bff] text-[34px]">location_on</span>
-                    <span class="text-[14px] font-semibold text-slate-700 mt-1">Sunrise Diagnostics · Andheri East, Mumbai</span>
-                </div>
-            </div>
+                    <span class="text-[14px] font-semibold text-slate-700 mt-1">Sunrise Diagnostics · Andheri East, Mumbai</span> -->
+                <!-- </div>
+            </div> -->
+            <div
+                id="lab-pin-map"
+                class="relative w-full rounded-xl overflow-hidden"
+                style="height: 350px; z-index: 1;"
+            ></div>
+
+            <p class="text-sm text-slate-500 mt-3">
+               Click anywhere on the map to select your laboratory location.
+            </p>
+
+            <p id="selected-pin-coordinates" class="text-xs text-slate-500 mt-2">
+                No location selected
+            </p>
         </div>
         <div class="st-modal-foot">
             <button type="button" data-close-modal="modal-pin-location" class="st-btn">Close</button>
@@ -2674,5 +2687,6 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="{% static 'js/lab_settings.js' %}"></script>
 {% endblock %}

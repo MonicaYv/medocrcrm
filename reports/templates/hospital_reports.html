@@ -3,7 +3,7 @@
 {% block title %}Hospital Reports{% endblock %}
 
 {% block content %}
-<main id="hospitalReportsPage" data-user-id="{{ report_user_id }}" class="flex-grow flex flex-col gap-4 p-4 md:p-8 overflow-y-auto scroll">
+<main id="hospitalReportsPage" data-user-id="{{ report_user_id }}" data-hospital-name="{{ hospital_name|default:'Hospital' }}" data-report-url="{% url 'hospital_report_data' %}" class="flex-grow flex flex-col gap-4 p-4 md:p-8 overflow-y-auto scroll">
 
   <!-- Breadcrumb -->
   <nav class="text-sm text-gray-500 font-medium">Home <span class="mx-1 text-gray-400">›</span> Reports</nav>
@@ -16,7 +16,7 @@
         Reports &amp; Analytics
       </h1>
       <p class="text-sm text-gray-500 mt-2.5 m-0">Track hospital performance, service demand, and capacity.</p>
-      <p class="text-[11px] text-[#8a97ab] mt-1.5 m-0">Lifecare Multispeciality Hospital</p>
+      <p id="hrHospitalName" class="text-[11px] text-[#8a97ab] mt-1.5 m-0">{{ hospital_name|default:"Hospital" }}</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -24,7 +24,7 @@
       <div class="relative hr-dd" id="hrDateDd">
         <button type="button" class="flex items-center gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors" data-toggle>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
-          <span id="hrDateLabel">Last 7 days · 23–29 Sep 2026</span>
+          <span id="hrDateLabel">Last 7 days</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <!-- Dropdown Menu -->
@@ -178,7 +178,7 @@
       </p>
       <div class="flex items-center gap-2 bg-gray-50 p-1 rounded-lg w-fit" id="hrFormats">
         <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md bg-white text-gray-800 shadow-sm transition-all hr-fmt-btn active" data-format="pdf">PDF</button>
-        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn" data-format="xls">Excel(xlsx)</button>
+        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn" data-format="xls">Excel (.xls)</button>
         <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn" data-format="csv">CSV</button>
       </div>
 
@@ -215,5 +215,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-reports.js' %}?v=20261203-service-bars"></script>
+<script src="{% static 'js/hospital-reports.js' %}?v=20261210-spreadsheetml"></script>
 {% endblock %}

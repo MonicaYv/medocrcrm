@@ -12,3 +12,5 @@ pyotp
 aiosmtplib
 google-auth
 google-auth-oauthlib
+openpyxl>=3.1,<4
+reportlab>=4,<5

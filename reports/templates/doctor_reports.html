@@ -138,6 +138,108 @@
   .doctor-reports-kpi-foot { display: flex; justify-content: space-between; gap: 5px; margin-top: 4px !important; color: #98a4b5; font-size: 10px; }
   .doctor-reports-positive { color: #21b76b; }
   .doctor-reports-negative { color: #f04452; }
+  .doctor-revenue-kpi {
+    position: relative;
+    min-height: 116px;
+    padding: 14px;
+    box-shadow: 0 3px 10px rgba(25, 45, 75, .04);
+  }
+  .doctor-revenue-kpi .doctor-reports-kpi-top {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 9px;
+    padding-right: 82px;
+  }
+  .doctor-revenue-kpi .doctor-reports-kpi-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border: 0;
+    border-radius: 8px;
+  }
+  .doctor-revenue-kpi .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 19px; }
+  .doctor-revenue-kpi .doctor-reports-kpi-label {
+    color: #34445c;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .doctor-revenue-kpi .doctor-reports-kpi-value {
+    margin-top: 12px !important;
+    font-size: 22px;
+  }
+  .doctor-revenue-kpi .doctor-reports-kpi-foot {
+    justify-content: flex-start;
+    margin-top: 5px !important;
+    color: #7e8da2;
+  }
+  .doctor-revenue-kpi-badge {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    border-radius: 5px;
+    background: #eff7ff;
+    padding: 4px 7px;
+    color: #0785f9;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .doctor-revenue-kpi-badge--green { background: #effcf4; color: #18a66a; }
+  .doctor-revenue-kpi-badge--orange { background: #fff9e8; color: #b98210; }
+  .doctor-revenue-kpi-badge--red { background: #fff2f2; color: #ef4444; }
+  .doctor-bid-kpi {
+    position: relative;
+    min-height: 116px;
+    padding: 14px;
+    box-shadow: 0 3px 10px rgba(25, 45, 75, .04);
+  }
+  .doctor-bid-kpi .doctor-reports-kpi-top {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 9px;
+    padding-right: 72px;
+  }
+  .doctor-bid-kpi .doctor-reports-kpi-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+    border: 0;
+    border-radius: 8px;
+  }
+  .doctor-bid-kpi .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 19px; }
+  .doctor-bid-kpi .doctor-reports-kpi-label {
+    color: #34445c;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .doctor-bid-kpi .doctor-reports-kpi-value {
+    margin-top: 12px !important;
+    font-size: 22px;
+  }
+  .doctor-bid-kpi .doctor-reports-kpi-foot {
+    justify-content: flex-start;
+    margin-top: 5px !important;
+    color: #7e8da2;
+  }
+  .doctor-bid-kpi-badge {
+    position: absolute;
+    top: 13px;
+    right: 13px;
+    border-radius: 5px;
+    background: #eff7ff;
+    padding: 4px 7px;
+    color: #0785f9;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .doctor-bid-kpi-badge--green { background: #effcf4; color: #18a66a; }
+  .doctor-bid-kpi-badge--orange { background: #fff9e8; color: #b98210; }
+  .doctor-bid-kpi-badge--red { background: #fff2f2; color: #ef4444; }
   .doctor-reports-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -316,6 +418,14 @@
     .doctor-reports-grid { grid-template-columns: 1fr; gap: 9px; }
     .doctor-reports-kpi { padding: 10px; }
     .doctor-reports-kpi-value { font-size: 18px; }
+    .doctor-revenue-kpi { min-height: 108px; padding: 11px; }
+    .doctor-revenue-kpi .doctor-reports-kpi-top { padding-right: 0; }
+    .doctor-revenue-kpi-badge { position: static; display: inline-flex; width: fit-content; margin: 8px 0 0 43px; }
+    .doctor-revenue-kpi .doctor-reports-kpi-value { margin-top: 8px !important; font-size: 19px; }
+    .doctor-bid-kpi { min-height: 108px; padding: 11px; }
+    .doctor-bid-kpi .doctor-reports-kpi-top { padding-right: 0; }
+    .doctor-bid-kpi-badge { position: static; display: inline-flex; width: fit-content; margin: 8px 0 0 43px; }
+    .doctor-bid-kpi .doctor-reports-kpi-value { margin-top: 8px !important; font-size: 19px; }
     .doctor-reports-card { min-height: 235px; padding: 11px; }
     .doctor-reports-donut-layout { grid-template-columns: minmax(120px, .95fr) minmax(125px, 1.05fr); gap: 9px; }
     .doctor-order-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -327,42 +437,50 @@
   }
 </style>
 
-<main class="doctor-reports-dashboard">
+<main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}">
   <div class="doctor-reports-breadcrumb">Home / Reports &amp; Analytics</div>
 
   <header class="doctor-reports-header">
     <div>
       <h1 class="doctor-reports-title"><span class="material-symbols-outlined" style="color:#0785f9;font-size:20px;vertical-align:-3px">bar_chart</span> Reports &amp; Analytics</h1>
-      <p class="doctor-reports-subtitle">Comprehensive clinic revenue, consultation orders, and patient proposal analytics</p>
-      <p class="doctor-reports-meta">Doctor · Andheri East, Mumbai</p>
-      <p class="doctor-reports-meta">Tuesday, 23 July 2026 · 10:00 AM IST</p>
+      <p class="doctor-reports-subtitle">Consultation revenue, appointment activity, and bid analytics</p>
+      <p id="doctorReportDoctor" class="doctor-reports-meta">Loading doctor profile…</p>
+      <p id="doctorReportLocation" class="doctor-reports-meta">Loading clinic details…</p>
     </div>
     <div class="doctor-reports-header-controls">
-      <button type="button" class="doctor-reports-control"><span class="material-symbols-outlined">calendar_month</span>Last 30 days&nbsp; 1 Jul - 22 Jul 2026 <span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+      <div class="doctor-reports-dropdown">
+        <button id="doctorReportRangeToggle" type="button" class="doctor-reports-control" aria-haspopup="listbox" aria-expanded="false" data-doctor-report-dropdown-toggle>
+          <span class="material-symbols-outlined">calendar_month</span><span id="doctorReportRangeLabel" data-doctor-report-label>Loading date range…</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
+        </button>
+        <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report date range options">
+          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="today">Today</button>
+          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="week">Last 7 days</button>
+          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-filter="month">This month</button>
+          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="all">All time</button>
+        </div>
+      </div>
       <label class="doctor-reports-compare"><input id="doctorReportCompare" type="checkbox" checked>Compare with previous period</label>
       <button type="button" id="openExportReport" aria-haspopup="dialog" aria-controls="exportReportDialog" aria-expanded="false" class="doctor-reports-control doctor-reports-export"><span class="material-symbols-outlined">download</span>Export <span class="material-symbols-outlined">keyboard_arrow_down</span></button>
     </div>
   </header>
 
+  <p id="doctorReportError" class="doctor-reports-meta hidden" role="alert"></p>
+
   <div class="doctor-reports-filters">
     <div class="doctor-reports-dropdown">
       <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select branch" data-doctor-report-dropdown-toggle>
-        Branch: <span id="doctorReportBranch" data-doctor-report-label>All branches</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
+        Branch: <span id="doctorReportBranch" data-doctor-report-label>All clinics</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
       </button>
-      <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Branch options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option>All branches</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>Andheri East</button>
+      <div id="doctorReportBranchOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Clinic options">
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-branch="all">All clinics</button>
       </div>
     </div>
     <div class="doctor-reports-dropdown">
       <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select collection type" data-doctor-report-dropdown-toggle>
-        Collection type: <span id="doctorReportCollection" data-doctor-report-label>All collection types</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
+        Consultation mode: <span id="doctorReportCollection" data-doctor-report-label>All modes</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
       </button>
-      <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Collection type options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option>All collection types</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>Video Call</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>In-Clinic OPD</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>Audio / Chat</button>
+      <div id="doctorReportCollectionOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Consultation mode options">
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-mode="">All modes</button>
       </div>
     </div>
     <div class="doctor-reports-dropdown">
@@ -370,38 +488,42 @@
         <span id="doctorReportView" data-doctor-report-label>Revenue View</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
       </button>
       <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report view options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option>Revenue View</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>Order View</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option>Bids View</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-view="Revenue View">Revenue View</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Order View">Order View</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Bid View">Bid View</button>
       </div>
     </div>
   </div>
 
   <div id="doctorRevenueViewContent">
   <section class="doctor-reports-summary" aria-label="Revenue summary">
-    <article class="doctor-reports-kpi">
-      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Total Consultation Revenue</span></div>
-      <p class="doctor-reports-kpi-value">₹4,82,600</p><p class="doctor-reports-kpi-foot">Gross fees across 520 Consultation</p>
+    <article class="doctor-reports-kpi doctor-revenue-kpi">
+      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Completed Consultation Revenue</span></div>
+      <span class="doctor-revenue-kpi-badge doctor-revenue-kpi-badge--green" data-revenue-kpi-badge="revenue">Completed bids</span>
+      <p class="doctor-reports-kpi-value" data-report-stat="revenue_total">₹0</p><p class="doctor-reports-kpi-foot">From <span data-report-stat="completed_bids">0</span> completed bids</p>
     </article>
-    <article class="doctor-reports-kpi">
-      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">account_balance</span></span><span class="doctor-reports-kpi-label">Net Clinic Payment</span></div>
-      <p class="doctor-reports-kpi-value">₹4,21,000</p><p class="doctor-reports-kpi-foot">Credited to HDFC Clinic Ac...4821</p>
+    <article class="doctor-reports-kpi doctor-revenue-kpi">
+      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">account_balance</span></span><span class="doctor-reports-kpi-label">Average Completed Fee</span></div>
+      <span class="doctor-revenue-kpi-badge doctor-revenue-kpi-badge--green" data-revenue-kpi-badge="average">Per completed bid</span>
+      <p class="doctor-reports-kpi-value" data-report-stat="average_completed_fee">₹0</p><p class="doctor-reports-kpi-foot">Average recorded bid amount</p>
     </article>
-    <article class="doctor-reports-kpi">
-      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Pending Settlement</span></div>
-      <p class="doctor-reports-kpi-value">₹39,500</p><p class="doctor-reports-kpi-foot">34 completed consults in clearing</p>
+    <article class="doctor-reports-kpi doctor-revenue-kpi">
+      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Active Bid Value</span></div>
+      <span class="doctor-revenue-kpi-badge doctor-revenue-kpi-badge--orange" data-revenue-kpi-badge="active">0 active</span>
+      <p class="doctor-reports-kpi-value" data-report-stat="active_bid_value">₹0</p><p class="doctor-reports-kpi-foot"><span data-report-stat="active_bids">0</span> pending or accepted bids</p>
     </article>
-    <article class="doctor-reports-kpi">
-      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">block</span></span><span class="doctor-reports-kpi-label">Cancelled Revenue</span></div>
-      <p class="doctor-reports-kpi-value">₹22,000</p><p class="doctor-reports-kpi-foot">24 patient-cancelled slots</p>
+    <article class="doctor-reports-kpi doctor-revenue-kpi">
+      <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">block</span></span><span class="doctor-reports-kpi-label">Cancelled &amp; Missed</span></div>
+      <span class="doctor-revenue-kpi-badge doctor-revenue-kpi-badge--red" data-revenue-kpi-badge="cancelled">0 total</span>
+      <p class="doctor-reports-kpi-value" data-report-stat="cancelled_missed_count">0</p><p class="doctor-reports-kpi-foot"><span data-report-stat="cancelled_appointments">0</span> cancelled · <span data-report-stat="missed_appointments">0</span> missed</p>
     </article>
   </section>
 
   <section class="doctor-reports-grid" aria-label="Revenue analytics">
     <article class="doctor-reports-card">
       <div class="doctor-reports-card-heading">
-        <div><h2>Consultation Revenue Trend</h2><p class="doctor-reports-card-description">Gross consultation earnings vs. net clinic payout</p></div>
-        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Gross Revenue</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Net Payout</span></div>
+        <div><h2>Consultation Revenue Trend</h2><p class="doctor-reports-card-description">Completed revenue and active bid value by week</p></div>
+        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Completed Revenue</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Active Bid Value</span></div>
       </div>
       <div class="doctor-reports-chart-area"><canvas id="doctorConsultationRevenueChart" aria-label="Consultation revenue trend chart"></canvas></div>
     </article>
@@ -409,53 +531,39 @@
     <article class="doctor-reports-card">
       <div><h2>Revenue by Mode</h2><p class="doctor-reports-card-description">Consultation earnings breakdown by care channel</p></div>
       <div class="doctor-reports-donut-layout">
-        <div class="doctor-reports-donut"><canvas id="doctorRevenueModeChart" aria-label="Revenue by consultation mode doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong>₹4,82,600</strong><span>Total</span></div></div>
-        <div class="doctor-reports-legend">
-          <div class="doctor-reports-legend-row"><i class="doctor-reports-dot" style="background:#0785f9"></i><span>In Clinic OPD</span><strong>₹2,65,430</strong></div>
-          <div class="doctor-reports-legend-row"><i class="doctor-reports-dot" style="background:#635bff"></i><span>Video Consult</span><strong>₹1,44,780</strong></div>
-          <div class="doctor-reports-legend-row"><i class="doctor-reports-dot" style="background:#21c85e"></i><span>Follow Up Visit</span><strong>₹48,280</strong></div>
-          <div class="doctor-reports-legend-row"><i class="doctor-reports-dot" style="background:#10b981"></i><span>Home Visit</span><strong>₹24,130</strong></div>
-        </div>
+        <div class="doctor-reports-donut"><canvas id="doctorRevenueModeChart" aria-label="Revenue by consultation mode doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="revenue_total">₹0</strong><span>Total</span></div></div>
+        <div id="doctorRevenueModeLegend" class="doctor-reports-legend"></div>
       </div>
-      <p class="doctor-reports-summary-line"><span>Top Channel: In clinic OPD (55%)</span><span>Avg Fee: <strong>₹982</strong></span></p>
+      <p class="doctor-reports-summary-line"><span>Top Channel: <strong data-report-stat="top_channel">—</strong></span><span>Average fee: <strong data-report-stat="average_completed_fee">₹0</strong></span></p>
     </article>
 
     <article class="doctor-reports-card">
-      <div class="doctor-reports-card-heading"><div><h2>Top Revenue Specialties / Services</h2><p class="doctor-reports-card-description">Highest revenue generating clinical consultation categories</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 3 Services</span></div>
+      <div class="doctor-reports-card-heading"><div><h2>Top Reported Health Issues</h2><p class="doctor-reports-card-description">Most frequently recorded issues in your appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
       <div class="doctor-reports-chart-area"><canvas id="doctorRevenueSpecialtiesChart" aria-label="Top revenue specialties horizontal bar chart"></canvas></div>
     </article>
 
     <article class="doctor-reports-card">
-      <div><h2>Payout Vs Refund Trend</h2><p class="doctor-reports-card-description">Weekly clinic net disbursements compared to patient refunds</p></div>
-      <div class="doctor-reports-chart-area"><canvas id="doctorPayoutRefundChart" aria-label="Payout versus refund trend chart"></canvas></div>
-      <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key doctor-reports-chart-key--payout"></i>Net Payout</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--refund"></i>Refunds</span></div>
+      <div><h2>Consultation Status Trend</h2><p class="doctor-reports-card-description">Completed, cancelled, and missed appointments by week</p></div>
+      <div class="doctor-reports-chart-area"><canvas id="doctorPayoutRefundChart" aria-label="Consultation status trend chart"></canvas></div>
+      <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key doctor-reports-chart-key--payout"></i>Completed</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--refund"></i>Cancelled / Missed</span></div>
     </article>
   </section>
 
   <section class="doctor-payouts-card" aria-labelledby="doctorPayoutsTitle">
     <header class="doctor-payouts-heading">
       <div>
-        <h2 id="doctorPayoutsTitle">Recent Consultation Payouts</h2>
-        <p>Settlement ledger for completed patient appointments and teleconsultations</p>
+        <h2 id="doctorPayoutsTitle">Recent Consultation Activity</h2>
+        <p>Recent appointments and their recorded bid amounts or patient budgets</p>
       </div>
-      <button type="button" class="doctor-payouts-view-all">View All <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+      <span class="doctor-reports-meta" data-report-stat="recent_activity_count">0 records</span>
     </header>
     <div class="doctor-payouts-scroll">
       <table class="doctor-payouts-table">
         <thead>
-          <tr><th>Date</th><th>Order / Appt ID</th><th>Patient Name</th><th>Consultation Types</th><th>Amount</th><th>Status</th><th>Action</th></tr>
+          <tr><th>Date</th><th>Appointment ID</th><th>Patient Name</th><th>Consultation Type</th><th>Recorded Amount</th><th>Status</th></tr>
         </thead>
-        <tbody>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Rohan Deshmukh<span class="doctor-payouts-secondary">General Consultation</span></td><td><span class="doctor-payouts-type">In-Clinic OPD</span></td><td>₹800</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">15 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Rohan Deshmukh<span class="doctor-payouts-secondary">General Consultation</span></td><td><span class="doctor-payouts-type">Video Consult</span></td><td>₹1,200</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Rohan Deshmukh<span class="doctor-payouts-secondary">General Consultation</span></td><td><span class="doctor-payouts-type">Home Visit</span></td><td>₹800</td><td><span class="doctor-payouts-status doctor-payouts-status--pending">Pending</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Rohan Deshmukh<span class="doctor-payouts-secondary">General Consultation</span></td><td><span class="doctor-payouts-type">Follow-Up Visit</span></td><td>₹2,500</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Rohan Deshmukh<span class="doctor-payouts-secondary">General Consultation</span></td><td><span class="doctor-payouts-type">In-Clinic OPD</span></td><td>₹600</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Suresh Kulkarni<span class="doctor-payouts-secondary">Diabetes Follow-up</span></td><td><span class="doctor-payouts-type">Home Visit</span></td><td>₹750</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Ananya Iyer<span class="doctor-payouts-secondary">Cardiac &amp; BP Care</span></td><td><span class="doctor-payouts-type">Home Visit</span></td><td>₹900</td><td><span class="doctor-payouts-status doctor-payouts-status--refunded">Refunded</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Ananya Iyer<span class="doctor-payouts-secondary">Cardiac &amp; BP Care</span></td><td><span class="doctor-payouts-type">In-Clinic OPD</span></td><td>₹250</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Suresh Kulkarni<span class="doctor-payouts-secondary">Diabetes Follow-up</span></td><td><span class="doctor-payouts-type">Home Visit</span></td><td>₹850</td><td><span class="doctor-payouts-status">Settled</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
-          <tr><td class="doctor-payouts-date">14 Sep 2026</td><td class="doctor-payouts-order">#ORD-8942</td><td class="doctor-payouts-patient">Suresh Kulkarni<span class="doctor-payouts-secondary">Diabetes Follow-up</span></td><td><span class="doctor-payouts-type">In-Clinic OPD</span></td><td>₹520</td><td><span class="doctor-payouts-status doctor-payouts-status--pending">Pending</span></td><td><button type="button" class="doctor-payouts-action" aria-label="View payout details for order ORD-8942"><span class="material-symbols-outlined" aria-hidden="true">visibility</span></button></td></tr>
+        <tbody id="doctorRecentActivity">
+          <tr><td colspan="6">Loading appointment data…</td></tr>
         </tbody>
       </table>
     </div>
@@ -466,153 +574,133 @@
     <div class="doctor-order-summary">
       <article class="doctor-reports-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Consultations</span></div>
-        <p class="doctor-reports-kpi-value">520</p><p class="doctor-reports-kpi-foot">OPD Video &amp; Audio sessions <span class="doctor-reports-positive">+11.8%</span></p>
+        <p class="doctor-reports-kpi-value" data-report-stat="total_appointments">0</p><p class="doctor-reports-kpi-foot">Appointments in selected period</p><p class="doctor-reports-kpi-foot" data-report-comparison="appointments"></p>
       </article>
       <article class="doctor-reports-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Consultations</span></div>
-        <p class="doctor-reports-kpi-value">428</p><p class="doctor-reports-kpi-foot">Digital Rx issued &amp; signed <span class="doctor-reports-positive">82.3%</span></p>
+        <p class="doctor-reports-kpi-value" data-report-stat="completed_appointments">0</p><p class="doctor-reports-kpi-foot">Completion rate <span data-report-stat="completion_rate">0%</span></p>
       </article>
       <article class="doctor-reports-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Upcoming / In-Queue</span></div>
-        <p class="doctor-reports-kpi-value">52</p><p class="doctor-reports-kpi-foot">Active &amp; scheduled today <span style="color:#bd8315">10.0%</span></p>
+        <p class="doctor-reports-kpi-value" data-report-stat="scheduled_appointments">0</p><p class="doctor-reports-kpi-foot">Pending or accepted appointments</p>
       </article>
       <article class="doctor-reports-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">person_off</span></span><span class="doctor-reports-kpi-label">No Show &amp; Cancelled</span></div>
-        <p class="doctor-reports-kpi-value">40</p><p class="doctor-reports-kpi-foot">24 cancelled 16 no show <span class="doctor-reports-negative">+1.5%</span></p>
+        <p class="doctor-reports-kpi-value" data-report-stat="cancelled_missed_count">0</p><p class="doctor-reports-kpi-foot"><span data-report-stat="cancelled_appointments">0</span> cancelled · <span data-report-stat="missed_appointments">0</span> missed</p>
       </article>
       <article class="doctor-reports-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">timer</span></span><span class="doctor-reports-kpi-label">Avg. Consultation Duration</span></div>
-        <p class="doctor-reports-kpi-value">7.4 hrs</p><p class="doctor-reports-kpi-foot">16m In-Clinic · 12m Video <span class="doctor-reports-positive">On SLA</span></p>
+        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Completed Fee</span></div>
+        <p class="doctor-reports-kpi-value" data-report-stat="average_completed_fee">₹0</p><p class="doctor-reports-kpi-foot">Average recorded bid amount</p>
       </article>
     </div>
 
     <div class="doctor-reports-grid doctor-order-grid">
       <article class="doctor-reports-card doctor-order-card">
         <div class="doctor-reports-card-heading">
-          <div><h2>Consultation Volume Trend</h2><p class="doctor-reports-card-description">New patient consultations vs repeat follow up visits</p></div>
-          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>New Patients</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Repeat Patients</span></div>
+          <div><h2>Consultation Volume Trend</h2><p class="doctor-reports-card-description">Appointments and completions by week</p></div>
+          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Appointments</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Completed</span></div>
         </div>
         <div class="doctor-order-chart-area"><canvas id="doctorConsultationVolumeOrderChart" aria-label="Consultation volume trend line chart"></canvas></div>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Consultations by Status</h2><p class="doctor-reports-card-description">Disposition across 520 consultation orders</p></div>
+        <div><h2>Consultations by Status</h2><p class="doctor-reports-card-description">Appointment status in the selected period</p></div>
         <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorOrderStatusChart" aria-label="Consultation status doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong>520</strong><span>Total</span></div></div>
-          <div class="doctor-order-legend">
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#0785f9"></i><span>Completed</span><strong>428</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#635bff"></i><span>Scheduled</span><strong>36</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#ff922e"></i><span>Rescheduled</span><strong>16</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#21c85e"></i><span>No show</span><strong>40</strong></div>
-          </div>
+          <div class="doctor-order-donut"><canvas id="doctorOrderStatusChart" aria-label="Consultation status doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div>
+          <div id="doctorOrderStatusLegend" class="doctor-order-legend"></div>
         </div>
-        <p class="doctor-order-completion"><span>Completion Rate: <strong>82.3%</strong></span><span>Avg Rx Turnaround <b>2 mins</b></span></p>
+        <p class="doctor-order-completion"><span>Completion Rate: <strong data-report-stat="completion_rate">0%</strong></span><span>Completed Revenue: <b data-report-stat="revenue_total">₹0</b></span></p>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Visit Channel</h2><p class="doctor-reports-card-description">Patient preference across physical OPD and telehealth</p></div>
+        <div><h2>Visit Channel</h2><p class="doctor-reports-card-description">Appointments across recorded consultation modes</p></div>
         <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorVisitChannelChart" aria-label="Visit channel doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong>54%</strong><span>OPD Share</span></div></div>
-          <div class="doctor-order-legend">
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#0785f9"></i><span>In clinic OPD</span><strong>281 (54%)</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#00c7aa"></i><span>Video Call</span><strong>187 (36%)</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#635bff"></i><span>Audio / Chat</span><strong>52 (10%)</strong></div>
-          </div>
+          <div class="doctor-order-donut"><canvas id="doctorVisitChannelChart" aria-label="Visit channel doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="top_channel_share">0%</strong><span>Top mode</span></div></div>
+          <div id="doctorVisitChannelLegend" class="doctor-order-legend"></div>
         </div>
-        <p class="doctor-reports-card-description">Video call consultations increased +18.4% month over month</p>
+        <p class="doctor-reports-card-description">Distribution of recorded appointment modes</p>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent clinical presentations across 520 consultations</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5 Diagnoses</span></div>
+        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
         <div class="doctor-order-chart-area"><canvas id="doctorChiefComplaintsChart" aria-label="Most frequent chief complaints horizontal bar chart"></canvas></div>
       </article>
     </div>
 
     <article class="doctor-reports-card doctor-order-tat">
-      <div><h2>Turnaround Time <span class="material-symbols-outlined" title="Time from consultation to report completion" style="font-size:13px;color:#8a98ad;vertical-align:-2px">info</span></h2><p class="doctor-reports-card-description">Completed orders by report completion time</p></div>
-      <div class="doctor-order-tat-chips">
-        <span class="doctor-order-tat-chip">Avg TAT: 7.4 hours</span><span class="doctor-order-tat-chip doctor-order-tat-chip--green">With SLA: 91.6%</span><span class="doctor-order-tat-chip doctor-order-tat-chip--red">Overdue: 39 orders</span>
-      </div>
-      <div class="doctor-order-tat-bar">
-        <div class="doctor-order-tat-segment doctor-order-tat-segment--green" style="width:30%"><strong>0-4 hrs</strong><span>126 orders</span></div>
-        <div class="doctor-order-tat-segment doctor-order-tat-segment--blue" style="width:41%"><strong>4-8 hrs</strong><span>176 orders</span></div>
-        <div class="doctor-order-tat-segment doctor-order-tat-segment--orange" style="width:24%"><strong>8-24 hrs</strong><span>102 orders</span></div>
-        <div class="doctor-order-tat-segment doctor-order-tat-segment--red" style="width:5%"><strong>24+ hrs</strong><span>24</span></div>
-      </div>
-      <p class="doctor-order-tat-note"><span class="material-symbols-outlined" style="font-size:11px;vertical-align:-2px">schedule</span> SLA target varies by test and package</p>
+    <div><h2>Appointment Outcome Summary</h2><p class="doctor-reports-card-description">Status distribution for the selected period</p></div>
+    <div id="doctorAppointmentOutcomeLegend" class="doctor-order-tat-chips"></div>
+    <div id="doctorAppointmentOutcomeBar" class="doctor-order-tat-bar" aria-label="Appointment status distribution"></div>
+    <p class="doctor-order-tat-note">Counts are based on appointments linked to your doctor profile.</p>
     </article>
   </section>
 
   <section id="doctorBidsViewContent" class="hidden" aria-label="Consultation bid analytics">
     <div class="doctor-order-summary">
-      <article class="doctor-reports-kpi">
+      <article class="doctor-reports-kpi doctor-bid-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Bids</span></div>
-        <p class="doctor-reports-kpi-value">520</p><p class="doctor-reports-kpi-foot">OPD Video &amp; Audio sessions <span class="doctor-reports-positive">+11.8%</span></p>
+        <span class="doctor-bid-kpi-badge" data-bid-kpi-badge="total">Submitted</span>
+        <p class="doctor-reports-kpi-value" data-report-stat="total_bids">0</p><p class="doctor-reports-kpi-foot">Submitted in the selected period</p>
       </article>
-      <article class="doctor-reports-kpi">
+      <article class="doctor-reports-kpi doctor-bid-kpi">
         <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Bids</span></div>
-        <p class="doctor-reports-kpi-value">428</p><p class="doctor-reports-kpi-foot">Digital Rx issued &amp; signed <span class="doctor-reports-positive">82.3%</span></p>
+        <span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--green" data-bid-kpi-badge="completed">0 completed</span>
+        <p class="doctor-reports-kpi-value" data-report-stat="completed_bids">0</p><p class="doctor-reports-kpi-foot">Accepted and completed bids</p>
       </article>
-      <article class="doctor-reports-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Upcoming / In-Queue</span></div>
-        <p class="doctor-reports-kpi-value">52</p><p class="doctor-reports-kpi-foot">Active &amp; scheduled today <span style="color:#bd8315">10.0%</span></p>
+      <article class="doctor-reports-kpi doctor-bid-kpi">
+        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Active Bids</span></div>
+        <span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--orange" data-bid-kpi-badge="active">0 active</span>
+        <p class="doctor-reports-kpi-value" data-report-stat="active_bids">0</p><p class="doctor-reports-kpi-foot">Pending or accepted</p>
       </article>
-      <article class="doctor-reports-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">person_off</span></span><span class="doctor-reports-kpi-label">No Show &amp; Cancelled</span></div>
-        <p class="doctor-reports-kpi-value">40</p><p class="doctor-reports-kpi-foot">24 cancelled 16 no show <span class="doctor-reports-negative">+1.5%</span></p>
+      <article class="doctor-reports-kpi doctor-bid-kpi">
+        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">block</span></span><span class="doctor-reports-kpi-label">Unsuccessful Bids</span></div>
+        <span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--red" data-bid-kpi-badge="unsuccessful">0 unsuccessful</span>
+        <p class="doctor-reports-kpi-value" data-report-stat="unsuccessful_bids">0</p><p class="doctor-reports-kpi-foot">Rejected, expired, or cancelled</p>
       </article>
-      <article class="doctor-reports-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">timer</span></span><span class="doctor-reports-kpi-label">Avg. Bid Duration</span></div>
-        <p class="doctor-reports-kpi-value">7.4 hrs</p><p class="doctor-reports-kpi-foot">16m In-Clinic · 12m Video <span class="doctor-reports-positive">On SLA</span></p>
+      <article class="doctor-reports-kpi doctor-bid-kpi">
+        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Bid Amount</span></div>
+        <span class="doctor-bid-kpi-badge" data-bid-kpi-badge="acceptance">0% accepted</span>
+        <p class="doctor-reports-kpi-value" data-report-stat="average_bid_amount">₹0</p><p class="doctor-reports-kpi-foot">Acceptance rate <span data-report-stat="bid_acceptance_rate">0%</span></p>
       </article>
     </div>
 
     <div class="doctor-reports-grid doctor-order-grid">
       <article class="doctor-reports-card doctor-order-card">
         <div class="doctor-reports-card-heading">
-          <div><h2>Quote Submission Trend</h2><p class="doctor-reports-card-description">Proposals sent vs consultation confirmed over time</p></div>
-          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Quotes Sent</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Consultation Confirmed</span></div>
+          <div><h2>Bid Submission Trend</h2><p class="doctor-reports-card-description">Submitted and accepted bids by week</p></div>
+          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Bids Submitted</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Accepted Bids</span></div>
         </div>
         <div class="doctor-order-chart-area"><canvas id="doctorQuoteSubmissionChart" aria-label="Quote submission trend line chart"></canvas></div>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Proposal Acceptance Rate</h2><p class="doctor-reports-card-description">Conversion outcome across 320 submitted consultation quotes</p></div>
+        <div><h2>Bid Outcomes</h2><p class="doctor-reports-card-description">Recorded bid status for the selected period</p></div>
         <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorProposalAcceptanceChart" aria-label="Proposal acceptance rate doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong>57%</strong><span>Win Rate</span></div></div>
-          <div class="doctor-order-legend">
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#0785f9"></i><span>Confirmed</span><strong>182 (57%)</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#635bff"></i><span>Awaiting</span><strong>88 (27.5%)</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#ff922e"></i><span>Declined Exp</span><strong>50 (15.5%)</strong></div>
-          </div>
+          <div class="doctor-order-donut"><canvas id="doctorProposalAcceptanceChart" aria-label="Bid outcome doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="bid_acceptance_rate">0%</strong><span>Accepted</span></div></div>
+          <div id="doctorBidOutcomesLegend" class="doctor-order-legend"></div>
         </div>
-        <p class="doctor-order-completion"><span>Platform Benchmark: <b>44%</b></span><span class="doctor-reports-positive"><strong>+12% Above Avg</strong></span></p>
+        <p class="doctor-order-completion"><span>Total Bids: <strong data-report-stat="total_bids">0</strong></span><span>Accepted: <b data-report-stat="accepted_bids">0</b></span></p>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Requests by consultation Type</h2><p class="doctor-reports-card-description">Category breakdown of patient care requests bid on</p></div>
+        <div><h2>Appointments by Consultation Type</h2><p class="doctor-reports-card-description">Recorded appointment modes</p></div>
         <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorRequestTypeChart" aria-label="Consultation request types doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong>54%</strong><span>OPD Share</span></div></div>
-          <div class="doctor-order-legend">
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#0785f9"></i><span>Instant Teleconsult</span><strong>128</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#635bff"></i><span>Second Opinion</span><strong>104</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#00c7aa"></i><span>Specialist Review</span><strong>54</strong></div>
-            <div class="doctor-order-legend-row"><i class="doctor-reports-dot" style="background:#7257e8"></i><span>Post op Check</span><strong>34</strong></div>
-          </div>
+          <div class="doctor-order-donut"><canvas id="doctorRequestTypeChart" aria-label="Appointments by consultation type doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div>
+          <div id="doctorRequestTypeLegend" class="doctor-order-legend"></div>
         </div>
-        <p class="doctor-reports-card-description">Instant Teleconsult quotes convert fastest (64% win rate)</p>
+        <p class="doctor-reports-card-description">Counts reflect appointment consultation modes.</p>
       </article>
 
       <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent clinical presentations across 520 consultations</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5 Diagnoses</span></div>
+        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
         <div class="doctor-order-chart-area"><canvas id="doctorBidChiefComplaintsChart" aria-label="Most frequent diagnoses in consultation bids horizontal bar chart"></canvas></div>
       </article>
     </div>
 
     <article class="doctor-reports-card doctor-bids-conversion-card">
       <div class="doctor-reports-card-heading">
-        <div><h2>Quote to Booking Conversion Rate</h2><p class="doctor-reports-card-description">Weekly improvement in patient acceptance after proposal submission</p></div>
-        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Current Period</span><strong class="doctor-reports-positive">+8.0% Growth</strong></div>
+        <div><h2>Accepted Bid Rate by Week</h2><p class="doctor-reports-card-description">Accepted bids as a share of bids submitted each week</p></div>
+        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Accepted bid rate</span><strong class="doctor-reports-positive" data-report-stat="bid_acceptance_rate">0%</strong></div>
       </div>
       <div class="doctor-bids-conversion-chart"><canvas id="doctorQuoteConversionChart" aria-label="Quote to booking conversion rate line chart"></canvas></div>
     </article>
@@ -629,29 +717,29 @@
       <fieldset class="doctor-report-export-fieldset">
         <legend>Select Report Types</legend>
         <div class="doctor-report-type-list">
-          <button class="doctor-report-type-option doctor-report-type-option--full" type="button" aria-pressed="true" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span><span><strong>Full Performance Report</strong><small>All metrics, earnings and consultations</small></span></button>
+          <button class="doctor-report-type-option doctor-report-type-option--full" type="button" aria-pressed="true" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span><span><strong>Full Doctor Report</strong><small>Appointment, bid, and health-issue metrics</small></span></button>
           <div class="doctor-report-type-group">
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">currency_rupee</span></span><span><strong>Earnings Statement</strong><small>Income, fees and payout breakdown</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">person_edit</span></span><span><strong>Patient Analytics</strong><small>Patient demographics and activity</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--orange"><span class="material-symbols-outlined" aria-hidden="true">star</span></span><span><strong>Review Summary</strong><small>Ratings, retention and reviews</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">currency_rupee</span></span><span><strong>Consultation Revenue</strong><small>Completed bid amounts and active bid totals</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">person_edit</span></span><span><strong>Appointment Activity</strong><small>Patient and consultation activity</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--orange"><span class="material-symbols-outlined" aria-hidden="true">medical_information</span></span><span><strong>Health Issue Summary</strong><small>Most frequently recorded appointment issues</small></span></button>
           </div>
         </div>
       </fieldset>
       <fieldset class="doctor-report-export-fieldset">
         <legend>Date Range</legend>
-        <div class="doctor-report-date-range"><label><span class="sr-only">Start date</span><input type="date" value="2026-07-01"></label><label><span class="sr-only">End date</span><input type="date" value="2026-07-22"></label></div>
+        <div class="doctor-report-date-range"><label><span class="sr-only">Start date</span><input id="doctorReportExportStart" type="date"></label><label><span class="sr-only">End date</span><input id="doctorReportExportEnd" type="date"></label></div>
       </fieldset>
       <fieldset class="doctor-report-export-fieldset">
-        <legend class="doctor-report-export-subheading"><span class="material-symbols-outlined" aria-hidden="true">calculate</span>Bid / Order Details</legend>
+        <legend class="doctor-report-export-subheading"><span class="material-symbols-outlined" aria-hidden="true">calculate</span>Appointment &amp; Bid Details</legend>
         <div class="doctor-report-format-options" role="group" aria-label="Export format"><button type="button" aria-pressed="true" class="doctor-report-format-option doctor-report-format-option--selected">PDF</button><button type="button" aria-pressed="false" class="doctor-report-format-option">Excel(xlsx)</button><button type="button" aria-pressed="false" class="doctor-report-format-option">CSV</button></div>
       </fieldset>
       <fieldset class="doctor-report-export-fieldset">
         <legend>Include Section</legend>
         <div class="doctor-report-section-options">
           <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Overview &amp; KPI</span></label>
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Earnings details</span></label>
+          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Completed revenue</span></label>
           <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Consultation Log</span></label>
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Patient list</span></label>
+          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Patient activity</span></label>
           <label><input type="checkbox"><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Bid History</span></label>
         </div>
       </fieldset>
@@ -662,5 +750,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctor-reports.js' %}?v=20261201-3"></script>
+<script src="{% static 'js/doctor-reports.js' %}?v=20261210-label"></script>
 {% endblock %}

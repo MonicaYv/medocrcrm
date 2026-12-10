@@ -2487,7 +2487,7 @@ def dashboard_home(request):
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
             context.update({
-                'logo': '/static/images/hospital-logo.svg',
+                'logo': hospital_logo_url or '/static/images/hospital-logo.svg',
                 'hospital_profile': hospital_profile,
                 'contact_person': contact_person,
                 'hospital_contact_name': hospital_contact_name,
@@ -3724,4 +3724,52 @@ def pharmacy_submit_bid(request):
             "delivery_time": bid.delivery_time,
         },
         "active_bids_count": active_bids_count,
+    })
+
+@dashboard_login_required
+@require_POST
+def save_lab_pin_location(request):
+    user = request.user_obj
+
+    if user.user_type != "lab":
+        return JsonResponse({
+            "success": False,
+            "message": "Only lab sellers can update this location."
+        }, status=403)
+
+    try:
+        data = json.loads(request.body)
+
+        latitude = float(data.get("latitude"))
+        longitude = float(data.get("longitude"))
+
+        if not (-90 <= latitude <= 90):
+            raise ValueError("Invalid latitude")
+
+        if not (-180 <= longitude <= 180):
+            raise ValueError("Invalid longitude")
+
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid coordinates."
+        }, status=400)
+
+    profile = LabProfile.objects.filter(user=user).first()
+
+    if not profile:
+        return JsonResponse({
+            "success": False,
+            "message": "Lab profile not found."
+        }, status=404)
+
+    profile.latitude = latitude
+    profile.longitude = longitude
+    profile.save(update_fields=["latitude", "longitude"])
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lab location saved successfully.",
+        "latitude": profile.latitude,
+        "longitude": profile.longitude
     })

@@ -27,7 +27,8 @@
   /* =====================  FILTERS  ===================== */
   const searchInput = $("#ob-search");
   const filterBar = $("#filter-bar");
-  const DEFAULTS = { service: "All Services", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
+  // const DEFAULTS = { service: "All Services", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
+  const DEFAULTS = { service: "All Tests", mode: "All Visit type", urgency: "All Priorities", status: "All Status", from: "", to: "", min: "", max: "" };
   let F = { ...DEFAULTS };
   const pageState = {};
 
@@ -55,7 +56,8 @@
       let ok = true;
       if (q && !tr.textContent.toLowerCase().includes(q)) ok = false;
       if (F.service !== DEFAULTS.service && !tr.textContent.toLowerCase().includes(F.service.toLowerCase())) ok = false;
-      if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
+      // if (F.mode !== DEFAULTS.mode && d.mode !== F.mode) ok = false;
+      if (F.mode !== DEFAULTS.mode && (d.mode || "").toLowerCase() !== F.mode.toLowerCase()) ok = false;
       if (F.urgency !== DEFAULTS.urgency && d.urgency && d.urgency !== F.urgency) ok = false;
       if (F.status !== DEFAULTS.status) {
         const status = (d.status || tr.textContent).toLowerCase();
@@ -442,6 +444,612 @@
     });
   });
   document.addEventListener("click", () => closeCustomDropdowns());
+
+  /* ===================== NEW REQUESTS API ===================== */
+
+async function loadNewRequests() {
+    const tbody = document.getElementById("new-requests-tbody");
+
+    if (!tbody) return;
+
+    const apiUrl = tbody.dataset.apiUrl;
+
+    if (!apiUrl) {
+        console.error("New Requests API URL is missing");
+        return;
+    }
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="100%" class="text-center py-6">
+                Loading requests...
+            </td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "GET",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("New Requests API Response:", result);
+
+        const requests = result.data || [];
+
+        if (!requests.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="100%" class="text-center py-6">
+                        No new requests found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        // Next step: render API data according to table columns.
+
+
+        tbody.innerHTML = requests.map(item => {
+          const customer = item.customer || {};
+
+          const name = customer.name || "Customer";
+          const initials = name
+              .split(" ")
+              .filter(Boolean)
+              .map(word => word[0])
+              .join("")
+              .substring(0, 2)
+              .toUpperCase();
+
+          const testName =
+              item.test_package ||
+              item.test_description ||
+              item.test_type ||
+              "—";
+
+          const mode = item.preferred_mode || "—";
+          const budget = item.budget
+            ? `₹${Number(item.budget).toLocaleString("en-IN")}`
+            : "—";
+
+          const date = item.preferred_date_time
+            ? new Date(item.preferred_date_time)
+            : null;
+
+          const preferredSlot = date && !isNaN(date)
+            ? date.toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit"
+            })
+            : "—";
+
+          const dateKey = date && !isNaN(date)
+            ? date.toISOString().split("T")[0]
+            : "";
+
+          return `
+            <tr data-row
+                data-mode="${mode}"
+                data-price="${item.budget || 0}"
+                data-date="${dateKey}"
+                class="hover:bg-gray-50">
+
+            <td class="px-3 py-3">
+                <div class="flex items-center justify-center gap-3">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">
+                        ${initials}
+                    </span>
+                    <div>
+                        <p class="font-semibold text-shazam-blue text-sm">
+                            REQ-L${item.appointment_id}
+                        </p>
+                        <p class="font-medium text-dark-black text-sm">
+                            ${name}
+                        </p>
+                    </div>
+                </div>
+            </td>
+
+            <td class="px-3 py-3 text-center text-dark-black text-sm">
+                ${testName}
+            </td>
+
+            <td class="px-3 py-3 text-center">
+                <span class="rounded-full bg-alice-blue px-2 py-1 text-shazam-blue text-xs">
+                    ${mode}
+                </span>
+            </td>
+
+            <td class="px-3 py-3 text-center text-popup-label text-sm">
+                ${preferredSlot}
+            </td>
+
+            <td class="px-3 py-3 text-center font-semibold text-dark-black text-sm">
+                ${budget}
+            </td>
+
+            <td class="px-3 py-3 text-center text-popup-label text-sm">
+                —
+            </td>
+
+            <td class="px-3 py-3 text-center">
+                <span class="rounded-full bg-alice-blue border border-[#DBEAFE99] px-2.5 py-1 text-shazam-blue text-xs">
+                    ${item.status || "New"}
+                </span>
+            </td>
+
+            <td class="px-3 py-3">
+                <div class="flex items-center justify-center gap-2">
+                    <button type="button"
+                        data-open="new-request-details"
+                        data-appointment-id="${item.appointment_id}"
+                        class="text-shazam-blue cursor-pointer"
+                        title="View">
+                        <span class="material-symbols-outlined">visibility</span>
+                    </button>
+
+                    <button type="button"
+                        data-open="new-request-submit-bid"
+                        data-appointment-id="${item.appointment_id}"
+                        class="text-golden-yellow cursor-pointer"
+                        title="Submit Bid">
+                        <span class="material-symbols-outlined">open_in_new</span>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `;
+}).join("");
+
+applyFilters();
+
+    } catch (error) {
+        console.error("New Requests API Error:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="100%" class="text-center py-6 text-red-500">
+                    Unable to load requests.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+loadNewRequests();
+
+
+/* ===================== ACCEPTED ORDERS API ===================== */
+
+async function loadAcceptedOrders() {
+    const tbody = document.getElementById("accepted-orders-tbody");
+
+    if (!tbody) return;
+
+    const apiUrl = tbody.dataset.apiUrl;
+
+    if (!apiUrl) {
+        console.error("Accepted Orders API URL is missing");
+        return;
+    }
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="8" class="text-center py-6">Loading accepted orders...</td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "GET",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("Accepted Orders API Response:", result);
+
+        const orders = result.data || [];
+
+        if (!orders.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center py-6">
+                        No accepted orders found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = orders.map(order => {
+            const name = order.patient_name || "Customer";
+
+            const testName =
+                order.test_package ||
+                order.test_description ||
+                order.test_type ||
+                "—";
+
+            const date = order.appointment_date
+                ? new Date(order.appointment_date)
+                : null;
+
+            const slot = date && !isNaN(date)
+                ? date.toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short"
+                })
+                : "—";
+
+            return `
+                <tr data-row class="hover:bg-gray-50">
+                    <td class="px-3 py-3 text-center">
+                        <p class="font-semibold text-shazam-blue">
+                            ${order.order_id || "—"}
+                        </p>
+                        <p class="font-medium text-dark-black">
+                            ${name}
+                        </p>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">${testName}</td>
+
+                    <td class="px-3 py-3 text-center">
+                        ${order.visit_type || "—"}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">${slot}</td>
+
+                    <td class="px-3 py-3 text-center">—</td>
+
+                    <td class="px-3 py-3 text-center font-semibold">
+                        ₹${Number(order.total_amount || 0).toLocaleString("en-IN")}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        <span class="rounded-full bg-green-100 px-2.5 py-1 text-green-700">
+                            ${order.status || "Accepted"}
+                        </span>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        <button type="button"
+                            data-open="accepted-request-details"
+                            data-bid-id="${order.bid_id}"
+                            class="text-shazam-blue cursor-pointer"
+                            title="View">
+                            <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+        applyFilters();
+
+    } catch (error) {
+        console.error("Accepted Orders API Error:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center py-6 text-red-500">
+                    Unable to load accepted orders.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+loadAcceptedOrders();
+
+
+/* ===================== COMPLETED ORDERS API ===================== */
+
+async function loadCompletedOrders() {
+    const tbody = document.getElementById("completed-orders-tbody");
+
+    if (!tbody) return;
+
+    const apiUrl = tbody.dataset.apiUrl;
+
+    if (!apiUrl) {
+        console.error("Completed Orders API URL is missing");
+        return;
+    }
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="8" class="text-center py-6">
+                Loading completed orders...
+            </td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "GET",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("Completed Orders API Response:", result);
+
+        const orders = result.data || [];
+
+        if (!orders.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center py-6">
+                        No completed orders found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = orders.map(order => {
+            const name = order.patient_name || "Customer";
+
+            const testName =
+                order.test_package ||
+                order.test_description ||
+                order.test_type ||
+                "—";
+
+            const date = order.appointment_date
+                ? new Date(order.appointment_date)
+                : null;
+
+            const slot = date && !isNaN(date)
+                ? date.toLocaleString("en-IN", {
+                    dateStyle: "medium",
+                    timeStyle: "short"
+                })
+                : "—";
+
+            return `
+                <tr data-row class="hover:bg-gray-50">
+
+                    <td class="px-3 py-3 text-center">
+                        <p class="font-semibold text-shazam-blue">
+                            ${order.order_id || "—"}
+                        </p>
+                        <p class="font-medium text-dark-black">
+                            ${name}
+                        </p>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        ${testName}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        ${order.visit_type || "—"}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        ${slot}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">—</td>
+
+                    <td class="px-3 py-3 text-center font-semibold">
+                        ₹${Number(order.total_amount || 0).toLocaleString("en-IN")}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        <span class="rounded-full bg-green-100 px-2.5 py-1 text-green-700">
+                            ${order.status || "Completed"}
+                        </span>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        <div class="flex items-center justify-center gap-3">
+
+                            <button type="button"
+                                data-open="completed-request-details"
+                                data-bid-id="${order.bid_id}"
+                                title="View"
+                                class="text-shazam-blue cursor-pointer">
+                                <span class="material-symbols-outlined">visibility</span>
+                            </button>
+
+                            <button type="button"
+                                data-open="completion-record"
+                                data-bid-id="${order.bid_id}"
+                                title="Open"
+                                class="text-shazam-blue cursor-pointer">
+                                <span class="material-symbols-outlined">description</span>
+                            </button>
+
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+        applyFilters();
+
+    } catch (error) {
+        console.error("Completed Orders API Error:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center py-6 text-red-500">
+                    Unable to load completed orders.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+loadCompletedOrders();
+
+/* ===================== MY BIDS API ===================== */
+
+async function loadMyBids() {
+    const tbody = document.getElementById("my-bids-tbody");
+
+    if (!tbody) return;
+
+    const apiUrl = tbody.dataset.apiUrl;
+
+    if (!apiUrl) {
+        console.error("My Bids API URL is missing");
+        return;
+    }
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="8" class="text-center py-6">
+                Loading bids...
+            </td>
+        </tr>
+    `;
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "GET",
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            credentials: "same-origin"
+        });
+
+        if (!response.ok) {
+            throw new Error(`API Error: ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        console.log("My Bids API Response:", result);
+
+        const bids = result.data || [];
+
+        if (!bids.length) {
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="8" class="text-center py-6">
+                        No bids found.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tbody.innerHTML = bids.map(bid => {
+            const name = bid.customer_name || "Customer";
+            const initials = name.split(" ")
+                .filter(Boolean)
+                .map(word => word[0])
+                .join("")
+                .substring(0, 2)
+                .toUpperCase();
+
+            const testName =
+                bid.test_package ||
+                bid.test_description ||
+                bid.test_type ||
+                "—";
+
+            const status = bid.bid_status || "pending";
+
+            return `
+                <tr data-row
+                    data-price="${bid.total_amount || 0}"
+                    data-status="${status}"
+                    class="hover:bg-gray-50">
+
+                    <td class="px-3 py-3 text-center">
+                        <p class="font-semibold text-shazam-blue">
+                            REQ-L${bid.appointment_id}
+                        </p>
+                        <p class="font-medium text-dark-black">
+                            ${name}
+                        </p>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        ${testName}
+                    </td>
+
+                    <td class="px-3 py-3 text-center">—</td>
+                    <td class="px-3 py-3 text-center">—</td>
+                    <td class="px-3 py-3 text-center font-semibold">
+                        ₹${Number(bid.total_amount || 0).toLocaleString("en-IN")}
+                    </td>
+                    <td class="px-3 py-3 text-center">—</td>
+
+                    <td class="px-3 py-3 text-center">
+                        <span class="rounded-full bg-[#F3E8FF] px-2.5 py-1 text-[#7E22CE]">
+                            ${status.charAt(0).toUpperCase() + status.slice(1)}
+                        </span>
+                    </td>
+
+                    <td class="px-3 py-3 text-center">
+                        <button type="button"
+                            data-open="my-bid-awaiting-details"
+                            data-bid-id="${bid.bid_id}"
+                            class="text-shazam-blue cursor-pointer">
+                            <span class="material-symbols-outlined">visibility</span>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+
+        applyFilters();
+
+    } catch (error) {
+        console.error("My Bids API Error:", error);
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center py-6 text-red-500">
+                    Unable to load bids.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+loadMyBids();
+
+//   showSubtab("bd-overview");
+//   showTab("new-requests");
+// });
+
+  
 
   /* =====================  HOSPITAL OFFERS DATA  ===================== */
   const app = $("#hospital-offers-app");

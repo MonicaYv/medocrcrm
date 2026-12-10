@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const modeFilter = $("#offer-mode-filter");
   const requestModal = $("#request-modal");
   const bidDetailsModal = $("#bid-details-modal");
+  const withdrawBidModal = $("#withdraw-bid-modal");
   const acceptedDetailsModal = $("#accepted-details-modal");
   const acceptedUpdateStatusModal = $("#accepted-update-status-modal");
   const completedDetailsModal = $("#completed-details-modal");
@@ -824,6 +825,33 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
   document.addEventListener("click", (event) => {
+    const confirmWithdraw = event.target.closest("[data-confirm-withdraw-bid]");
+    if (confirmWithdraw) {
+      const item = state.selectedBid;
+      if (!item || item.bid_status !== "pending" || !item.is_editable) return;
+      const error = $("#withdraw-bid-error");
+      hideError(error);
+      confirmWithdraw.disabled = true;
+      confirmWithdraw.textContent = "Withdrawing...";
+      submitExistingAction(page.dataset.cancelUrl, { bid_id: item.bid_id })
+        .then(() => {
+          closeModal(withdrawBidModal);
+          closeModal(bidDetailsModal);
+        })
+        .catch((failure) => {
+          showError(failure.message || "Unable to withdraw bid.", error);
+        })
+        .finally(() => {
+          confirmWithdraw.disabled = false;
+          confirmWithdraw.textContent = "Withdraw";
+        });
+      return;
+    }
+    if (event.target.closest("[data-cancel-withdraw]")) {
+      closeModal(withdrawBidModal);
+      if (state.selectedBid) showModal(bidDetailsModal);
+      return;
+    }
     const bidTab = event.target.closest("[data-bid-tab]");
     if (bidTab) {
       setBidDetailsTab(bidTab.dataset.bidTab);
@@ -843,16 +871,10 @@ document.addEventListener("DOMContentLoaded", () => {
         openRequest(item, item);
         $("#request-visit-type").textContent = titleCase(item.consultation_mode);
       } else if (bidDetailsAction.dataset.bidDetailsAction === "withdraw") {
-        if (
-          item.bid_status !== "pending" ||
-          !item.is_editable ||
-          !window.confirm(`Withdraw bid ${item.bid_number}?`)
-        ) return;
-        submitExistingAction(page.dataset.cancelUrl, {
-          bid_id: item.bid_id,
-        }).then(() => closeModal(bidDetailsModal)).catch((error) =>
-          showError(error.message || "Unable to withdraw bid.")
-        );
+        if (item.bid_status !== "pending" || !item.is_editable) return;
+        hideError($("#withdraw-bid-error"));
+        closeModal(bidDetailsModal);
+        showModal(withdrawBidModal);
       } else if (bidDetailsAction.dataset.bidDetailsAction === "simulate") {
         const message = $("#bid-activity-message");
         message.textContent =
@@ -897,9 +919,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const closeButton = event.target.closest("[data-close-modal]");
     if (closeButton) {
       const modal = closeButton.closest("[data-modal]");
-      if (modal) closeModal(modal);
+      if (modal) {
+        closeModal(modal);
+        if (modal === withdrawBidModal && state.selectedBid) showModal(bidDetailsModal);
+      }
     } else if (event.target.matches("[data-modal]")) {
       closeModal(event.target);
+      if (event.target === withdrawBidModal && state.selectedBid) showModal(bidDetailsModal);
     }
   });
 
@@ -937,7 +963,10 @@ document.addEventListener("DOMContentLoaded", () => {
       setBidDetailsTab(bidTab.dataset.bidTab);
     }
     if (event.key === "Escape") {
-      if (!appointmentDetailsModal.classList.contains("hidden")) {
+      if (!withdrawBidModal.classList.contains("hidden")) {
+        closeModal(withdrawBidModal);
+        if (state.selectedBid) showModal(bidDetailsModal);
+      } else if (!appointmentDetailsModal.classList.contains("hidden")) {
         closeModal(appointmentDetailsModal);
       } else {
         [requestModal, bidDetailsModal, successModal].forEach(closeModal);
