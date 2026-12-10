@@ -6,6 +6,7 @@
   const state = {
     filter: "month",
     visitType: "",
+    view: "Revenue View",
     data: null,
     requestId: 0,
     charts: {},
@@ -137,6 +138,44 @@
       element.textContent = `${direction}${change}% vs previous period`;
       element.style.color = change < 0 ? "#c0392b" : "#218838";
     });
+  }
+
+  function renderRevenueKpiBadges(data) {
+    if (state.view !== "Revenue View") return;
+
+    const stats = data.stats || {};
+    const comparison = data.comparison;
+    const compareCheckbox = document.getElementById("doctorReportCompare");
+    const compareEnabled = Boolean(compareCheckbox && compareCheckbox.checked);
+    const revenueBadge = document.querySelector('[data-revenue-kpi-badge="revenue"]');
+    const activeBadge = document.querySelector('[data-revenue-kpi-badge="active"]');
+    const cancelledBadge = document.querySelector('[data-revenue-kpi-badge="cancelled"]');
+
+    if (revenueBadge) {
+      const change = compareEnabled && comparison ? comparison.revenue_change_pct : null;
+      revenueBadge.textContent = change === null || change === undefined
+        ? "Completed bids"
+        : `${change > 0 ? "+" : ""}${change}% vs prior`;
+      revenueBadge.classList.toggle("doctor-revenue-kpi-badge--red", change < 0);
+      revenueBadge.classList.toggle("doctor-revenue-kpi-badge--green", change >= 0);
+    }
+    if (activeBadge) activeBadge.textContent = `${stats.active_bids || 0} active`;
+    if (cancelledBadge) cancelledBadge.textContent = `${stats.cancelled_missed_count || 0} total`;
+  }
+
+  function renderBidKpiBadges(data) {
+    if (state.view !== "Bid View") return;
+
+    const stats = data.stats || {};
+    const completedBadge = document.querySelector('[data-bid-kpi-badge="completed"]');
+    const activeBadge = document.querySelector('[data-bid-kpi-badge="active"]');
+    const unsuccessfulBadge = document.querySelector('[data-bid-kpi-badge="unsuccessful"]');
+    const acceptanceBadge = document.querySelector('[data-bid-kpi-badge="acceptance"]');
+
+    if (completedBadge) completedBadge.textContent = `${stats.completed_bids || 0} completed`;
+    if (activeBadge) activeBadge.textContent = `${stats.active_bids || 0} active`;
+    if (unsuccessfulBadge) unsuccessfulBadge.textContent = `${stats.unsuccessful_bids || 0} unsuccessful`;
+    if (acceptanceBadge) acceptanceBadge.textContent = `${stats.bid_acceptance_rate || 0}% accepted`;
   }
 
   function renderRecentActivity(items) {
@@ -490,6 +529,8 @@
       setStat(name, data.stats[name]);
     });
     renderComparisons(data);
+    renderRevenueKpiBadges(data);
+    renderBidKpiBadges(data);
     renderRecentActivity(data.recent_activity || []);
     renderCharts(data);
   }
@@ -535,6 +576,36 @@
     element.classList.add("hidden");
   }
 
+  function setDropdownSelection(dropdown, option) {
+    const menu = dropdown.querySelector(".doctor-reports-dropdown-menu");
+    const label = dropdown.querySelector("[data-doctor-report-label]");
+    if (!menu || !label) return;
+
+    menu.querySelectorAll("[data-doctor-report-option]").forEach(function (item) {
+      item.setAttribute("aria-selected", String(item === option));
+    });
+    label.textContent = option.dataset.reportView || option.textContent.trim();
+  }
+
+  function applyReportView(view) {
+    state.view = view;
+    const orderView = view === "Order View";
+    const bidsView = view === "Bid View";
+    const revenueContent = document.getElementById("doctorRevenueViewContent");
+    const orderContent = document.getElementById("doctorOrderViewContent");
+    const bidsContent = document.getElementById("doctorBidsViewContent");
+    if (revenueContent) revenueContent.classList.toggle("hidden", orderView || bidsView);
+    if (orderContent) orderContent.classList.toggle("hidden", !orderView);
+    if (bidsContent) bidsContent.classList.toggle("hidden", !bidsView);
+    if (view === "Revenue View" && state.data) renderRevenueKpiBadges(state.data);
+    if (view === "Bid View" && state.data) renderBidKpiBadges(state.data);
+    if (typeof Chart !== "undefined") {
+      Object.keys(state.charts).forEach(function (id) {
+        state.charts[id].resize();
+      });
+    }
+  }
+
   const dropdowns = document.querySelectorAll(".doctor-reports-dropdown");
 
   function closeDropdowns(except) {
@@ -561,45 +632,45 @@
       toggle.setAttribute("aria-expanded", String(opening));
     });
 
-    menu.addEventListener("click", function (event) {
-      const option = event.target.closest("[data-doctor-report-option]");
-      if (!option || !menu.contains(option)) return;
-      menu.querySelectorAll("[data-doctor-report-option]").forEach(function (item) {
-        item.setAttribute("aria-selected", String(item === option));
-      });
-
-      const selectedLabel = dropdown.querySelector("[data-doctor-report-label]");
-      const filter = option.dataset.reportFilter;
-      const mode = option.dataset.reportMode;
-      if (filter) {
-        state.filter = filter;
-        if (selectedLabel) selectedLabel.textContent = option.textContent.trim();
-        loadReport();
-      } else if (mode !== undefined) {
-        state.visitType = mode;
-        if (selectedLabel) selectedLabel.textContent = option.textContent.trim();
-        loadReport();
-      } else if (option.dataset.reportBranch !== undefined && selectedLabel) {
-        selectedLabel.textContent = option.textContent.trim();
-      } else if (selectedLabel && selectedLabel.id === "doctorReportView") {
-        const view = option.textContent.trim();
-        const orderView = view === "Order View";
-        const bidsView = view === "Bids View";
-        document.getElementById("doctorRevenueViewContent").classList.toggle("hidden", orderView || bidsView);
-        document.getElementById("doctorOrderViewContent").classList.toggle("hidden", !orderView);
-        document.getElementById("doctorBidsViewContent").classList.toggle("hidden", !bidsView);
-        if (typeof Chart !== "undefined") {
-          Object.keys(state.charts).forEach(function (id) {
-            state.charts[id].resize();
-          });
-        }
-      }
-
-      menu.classList.add("hidden");
-      toggle.setAttribute("aria-expanded", "false");
-      toggle.focus();
-    });
   });
+
+  dashboard.addEventListener("click", function (event) {
+    const option = event.target.closest("[data-doctor-report-option]");
+    if (!option || !dashboard.contains(option)) return;
+    const dropdown = option.closest(".doctor-reports-dropdown");
+    if (!dropdown) return;
+
+    const menu = dropdown.querySelector(".doctor-reports-dropdown-menu");
+    const toggle = dropdown.querySelector("[data-doctor-report-dropdown-toggle]");
+    if (!menu || !toggle || !menu.contains(option)) return;
+
+    // Update this dropdown synchronously, before any async report refresh.
+    setDropdownSelection(dropdown, option);
+    const filter = option.dataset.reportFilter;
+    const mode = option.dataset.reportMode;
+    const reportView = option.dataset.reportView;
+    if (filter) {
+      state.filter = filter;
+      loadReport();
+    } else if (mode !== undefined) {
+      state.visitType = mode;
+      loadReport();
+    } else if (reportView !== undefined) {
+      applyReportView(reportView);
+    }
+
+    menu.classList.add("hidden");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  });
+
+  // Normalize the initial selection without changing the current report view.
+  dropdowns.forEach(function (dropdown) {
+    const menu = dropdown.querySelector(".doctor-reports-dropdown-menu");
+    const selected = menu && menu.querySelector('[data-doctor-report-option][aria-selected="true"]');
+    if (selected) setDropdownSelection(dropdown, selected);
+  });
+  applyReportView(state.view);
 
   document.addEventListener("click", function (event) {
     if (!event.target.closest(".doctor-reports-dropdown")) closeDropdowns();
@@ -618,7 +689,11 @@
   const compareCheckbox = document.getElementById("doctorReportCompare");
   if (compareCheckbox) {
     compareCheckbox.addEventListener("change", function () {
-      if (state.data) renderComparisons(state.data);
+      if (state.data) {
+        renderComparisons(state.data);
+        renderRevenueKpiBadges(state.data);
+        renderBidKpiBadges(state.data);
+      }
     });
   }
 
