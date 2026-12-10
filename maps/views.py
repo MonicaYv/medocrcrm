@@ -2,17 +2,119 @@ import re
 import json
 import polyline
 import requests
+from math import isfinite, radians, cos, sin, sqrt, atan2
 from bson import ObjectId
+from bson.errors import InvalidId
 from pymongo.errors import PyMongoError
 from django.conf import settings
 from django.http import JsonResponse
+from django.utils import timezone
 from .models import SavedLocation, SearchHistory, PincodeLocation
 from registration.models import NGOProfile, AdvertiserProfile, ClientProfile, PharmacyProfile, LabProfile, DoctorProfile, HospitalProfile
 from django.views.decorators.csrf import csrf_exempt
 from django.shortcuts import render
-from math import radians, cos, sin, sqrt, atan2
 from dashboard.utils import dashboard_login_required, get_common_context
 from django.views.decorators.http import require_POST
+
+
+def _document_coordinates(document):
+    location = document.get("location") or {}
+    coordinates = location.get("coordinates") or []
+    if len(coordinates) >= 2:
+        longitude, latitude = coordinates[:2]
+    else:
+        longitude = document.get("longitude", document.get("Longitude"))
+        latitude = document.get("latitude", document.get("Latitude"))
+
+    try:
+        latitude = float(latitude)
+        longitude = float(longitude)
+    except (TypeError, ValueError):
+        return None
+
+    if not isfinite(latitude) or not isfinite(longitude):
+        return None
+    if not (-90 <= latitude <= 90) or not (-180 <= longitude <= 180):
+        return None
+    return latitude, longitude
+
+
+def _document_services(document):
+    return (
+        document.get("services")
+        or document.get("available_services")
+        or document.get("medical_services")
+        or document.get("service_types")
+        or document.get("specialties")
+        or document.get("specialities")
+        or []
+    )
+
+
+def _document_record_date(document):
+    for field in (
+        "created_at",
+        "createdAt",
+        "created_on",
+        "createdOn",
+        "date_added",
+        "dateAdded",
+        "date_created",
+        "dateCreated",
+        "created",
+        "date",
+        "Date",
+        "timestamp",
+        "updated_at",
+        "updatedAt",
+        "updated_on",
+        "updatedOn",
+        "updated",
+        "modified_at",
+        "last_updated",
+        "lastUpdated",
+    ):
+        value = document.get(field)
+        if value is None:
+            continue
+        if hasattr(value, "isoformat"):
+            return value.isoformat()
+        return str(value)
+    return None
+
+
+def _serialize_amenity(document, amenity_type):
+    coordinates = _document_coordinates(document)
+    if coordinates is None:
+        return None
+    latitude, longitude = coordinates
+    return {
+        "mongo_id": str(document.get("_id")),
+        "type": amenity_type,
+        "title": document.get("title") or "Unnamed Location",
+        "rating": document.get("rating"),
+        "reviews": document.get("reviews"),
+        "website": document.get("website"),
+        "phone_number": document.get("phone_number"),
+        "email": document.get("email"),
+        "address": document.get("address"),
+        "latitude": latitude,
+        "longitude": longitude,
+        "record_date": _document_record_date(document),
+        "opening_hours": document.get("opening_hours") or {},
+        "services": _document_services(document),
+        "imageUrl": document.get("imageUrl") or document.get("image_url") or "",
+        "all_tags": document.get("all_tags") or [],
+        "tags": {
+            "payment_modes": document.get("payment_accepted") or [],
+            "accessibility": document.get("accessibility") or [],
+            "parking": document.get("parking") or [],
+            "delivery_options": document.get("delivery_options") or [],
+            "visit_policy": document.get("visit_policy") or [],
+            "wifi": document.get("wifi_availability") or [],
+            "others": document.get("others") or [],
+        },
+    }
 
 
 def _profile_location_value(profile, field_name):
@@ -308,22 +410,10 @@ def get_amenities(request):
     amenities = []
 
     for d in docs:
-
-        location = d.get("location") or {}
-        coordinates = location.get("coordinates") or []
-
-        # MongoDB GeoJSON coordinates: [longitude, latitude]
-        if len(coordinates) >= 2:
-            longitude = coordinates[0]
-            latitude = coordinates[1]
-        else:
-            # Fallback to top-level coordinates
-            longitude = d.get("longitude")
-            latitude = d.get("latitude")
-
-        # Skip records without valid coordinates
-        if latitude is None or longitude is None:
+        coordinates = _document_coordinates(d)
+        if coordinates is None:
             continue
+        latitude, longitude = coordinates
 
         # Calculate distance from user's location
         distance_km = haversine(
@@ -333,57 +423,12 @@ def get_amenities(request):
             float(longitude)
         )
 
-        # Extract opening hours
-        opening_hours = d.get("opening_hours") or {}
-
-        # Extract category information
-        payment_accepted = d.get("payment_accepted") or []
-        accessibility = d.get("accessibility") or []
-        parking = d.get("parking") or []
-        delivery_options = d.get("delivery_options") or []
-        visit_policy = d.get("visit_policy") or []
-        wifi_availability = d.get("wifi_availability") or []
-        others = d.get("others") or []
-        all_tags = d.get("all_tags") or []
-
-        amenities.append({
-
-            # Basic information
-            "mongo_id": str(d.get("_id")),
-            "type": amenity_type,
-            "title": d.get("title") or "Unnamed Location",
-
-            # Contact information
-            "phone_number": d.get("phone_number"),
-            "website": d.get("website"),
-            "address": d.get("address"),
-
-            # Location
-            "latitude": float(latitude),
-            "longitude": float(longitude),
-            "distance": round(distance_km, 2),
-            "distance_km": round(distance_km, 2),
-
-            # Ratings
-            "rating": d.get("rating"),
-            "reviews": d.get("reviews"),
-
-            # Business timings
-            "opening_hours": opening_hours,
-
-            # All available tags
-            "all_tags": all_tags,
-
-            "tags": {
-                "payment_modes": payment_accepted,
-                "accessibility": accessibility,
-                "parking": parking,
-                "delivery_options": delivery_options,
-                "visit_policy": visit_policy,
-                "wifi": wifi_availability,
-                "others": others
-            }
-        })
+        amenity = _serialize_amenity(d, amenity_type)
+        if amenity is None:
+            continue
+        amenity["distance"] = round(distance_km, 2)
+        amenity["distance_km"] = round(distance_km, 2)
+        amenities.append(amenity)
 
     # 6. Return response
     return JsonResponse({
@@ -465,23 +510,10 @@ def search_by_name(request):
             }).limit(10)
 
             for doc in matches:
-
-                # 3. Extract coordinates
-                location = doc.get("location") or {}
-                coords = location.get("coordinates") or []
-
-                if len(coords) >= 2:
-                    longitude = coords[0]
-                    latitude = coords[1]
-                else:
-                    longitude = doc.get("longitude")
-                    latitude = doc.get("latitude")
-
-                if latitude is None or longitude is None:
+                coordinates = _document_coordinates(doc)
+                if coordinates is None:
                     continue
-
-                latitude = float(latitude)
-                longitude = float(longitude)
+                latitude, longitude = coordinates
 
                 # 4. Rating and reviews
                 rating = float(doc.get("rating") or 0)
@@ -495,65 +527,14 @@ def search_by_name(request):
                     longitude
                 )
 
-                # 6. Extract MongoDB tags
-                payment_accepted = doc.get("payment_accepted") or []
-                accessibility = doc.get("accessibility") or []
-                parking = doc.get("parking") or []
-                delivery_options = doc.get("delivery_options") or []
-                visit_policy = doc.get("visit_policy") or []
-                wifi_availability = doc.get("wifi_availability") or []
-                others = doc.get("others") or []
-
-                # 7. Prepare search result
-                results.append({
-
-                    "mongo_id": str(doc.get("_id")),
-
-                    "type": type_key,
-
-                    "title": doc.get("title") or "Unnamed Location",
-
-                    "rating": rating,
-
-                    "reviews": review_count,
-
-                    "phone_number": doc.get("phone_number"),
-
-                    "email": doc.get("email"),
-
-                    "website": doc.get("website"),
-
-                    "address": doc.get("address"),
-
-                    "latitude": latitude,
-
-                    "longitude": longitude,
-
-                    "distance": round(distance, 2),
-
-                    "distance_km": round(distance, 2),
-
-                    "opening_hours": doc.get("opening_hours") or {},
-
-                    "all_tags": doc.get("all_tags") or [],
-
-                    "tags": {
-
-                        "payment_modes": payment_accepted,
-
-                        "accessibility": accessibility,
-
-                        "delivery_options": delivery_options,
-
-                        "visit_policy": visit_policy,
-
-                        "parking": parking,
-
-                        "wifi": wifi_availability,
-
-                        "others": others
-                    }
-                })
+                amenity = _serialize_amenity(doc, type_key)
+                if amenity is None:
+                    continue
+                amenity["rating"] = rating
+                amenity["reviews"] = review_count
+                amenity["distance"] = round(distance, 2)
+                amenity["distance_km"] = round(distance, 2)
+                results.append(amenity)
 
     except PyMongoError:
         return JsonResponse(
@@ -796,14 +777,15 @@ def saved_amenity(request):
         if amenity_type not in ("hospital", "pharmacy", "doctor", "lab"):
             return JsonResponse({"error": "Invalid amenity type"}, status=400)
 
-        try:
-            oid = ObjectId(mongo_id)
-            coll = settings.MONGO_COLLECTIONS[amenity_type]
-            doc = coll.find_one({"_id": oid})
-            if not doc:
-                return JsonResponse({"error": "Amenity not found"}, status=404)
-        except Exception:
+        if not ObjectId.is_valid(mongo_id):
             return JsonResponse({"error": "Invalid ID"}, status=400)
+        try:
+            coll = settings.MONGO_COLLECTIONS[amenity_type]
+            doc = coll.find_one({"_id": ObjectId(mongo_id)})
+        except PyMongoError:
+            return JsonResponse({"error": "Saved locations are temporarily unavailable."}, status=503)
+        if not doc:
+            return JsonResponse({"error": "Amenity not found"}, status=404)
 
         saved, created = SavedLocation.objects.get_or_create(
             user=user,
@@ -821,38 +803,37 @@ def saved_amenity(request):
         })
 
     elif request.method == "GET":
-        saved_locations = SavedLocation.objects.filter(user=user)
+        saved_locations = list(SavedLocation.objects.filter(user=user))
 
         grouped = {}
         for loc in saved_locations:
-            grouped.setdefault(loc.amenity_type, []).append(ObjectId(loc.mongo_id))
+            try:
+                mongo_id = ObjectId(loc.mongo_id)
+            except InvalidId:
+                continue
+            grouped.setdefault(loc.amenity_type, []).append(mongo_id)
+
+        documents_by_id = {}
+        try:
+            for amenity_type, ids in grouped.items():
+                coll = settings.MONGO_COLLECTIONS.get(amenity_type)
+                if coll is None:
+                    continue
+                for document in coll.find({"_id": {"$in": ids}}):
+                    documents_by_id[(amenity_type, str(document.get("_id")))] = document
+        except PyMongoError:
+            return JsonResponse({"error": "Saved locations are temporarily unavailable."}, status=503)
 
         results = []
-        for amenity_type, ids in grouped.items():
-            coll = settings.MONGO_COLLECTIONS[amenity_type]
-            docs = coll.find({"_id": {"$in": ids}})
-            for d in docs:
-                results.append({
-                    "mongo_id":      str(d.get("_id")),
-                    "type":          amenity_type,
-                    "title":         d.get("title"),
-                    "rating":        d.get("rating"),
-                    "reviews":       d.get("reviews"),
-                    "website":       d.get("website"),
-                    "phone_number":  d.get("phone_number"),
-                    "address":       d.get("address"),
-                    "latitude":      d.get("location", {}).get("coordinates", [])[1],
-                    "longitude":     d.get("location", {}).get("coordinates", [])[0],
-                    "opening_hours": d.get("opening_hours"),
-                    "is_bookmarked": True,
-                    "tags": {
-                        "payment_modes":    d.get("payment_accepted"),
-                        "delivery_options": d.get("delivery_options"),
-                        "visit_policy":     d.get("visit_policy"),
-                        'parking':          d.get("parking"),
-                        'wifi':             d.get("wifi_availability"),
-                    }
-                })
+        for loc in saved_locations:
+            document = documents_by_id.get((loc.amenity_type, loc.mongo_id))
+            if document is None:
+                continue
+            result = _serialize_amenity(document, loc.amenity_type)
+            if result is None:
+                continue
+            result["is_bookmarked"] = True
+            results.append(result)
 
         return JsonResponse({"saved": results})
 
@@ -902,36 +883,35 @@ def search_history(request):
         if amenity_type not in ("hospital", "pharmacy", "doctor", "lab"):
             return JsonResponse({"error": "Invalid amenity type"}, status=400)
 
-        try:
-            oid = ObjectId(mongo_id)
-        except Exception:
+        if not ObjectId.is_valid(mongo_id):
             return JsonResponse({"error": "Invalid MongoDB ID"}, status=400)
+        oid = ObjectId(mongo_id)
 
         coll = settings.MONGO_COLLECTIONS.get(amenity_type)
         if coll is None:
             return JsonResponse({"error": "Invalid amenity type"}, status=400)
 
-        doc = coll.find_one({"_id": oid})
-
-        print("Collection:", coll.name)
-        print("Mongo Document Found:", doc is not None)
+        try:
+            doc = coll.find_one({"_id": oid})
+        except PyMongoError:
+            return JsonResponse({"error": "Search history is temporarily unavailable."}, status=503)
 
         if doc is None:
             return JsonResponse({"error": "Amenity not found"}, status=404)
 
-        saved, created = SearchHistory.objects.get_or_create(
+        history_entry, created = SearchHistory.objects.get_or_create(
             user=user,
             mongo_id=mongo_id,
             amenity_type=amenity_type
         )
+        if not created:
+            history_entry.clicked_at = timezone.now()
+            history_entry.save(update_fields=["clicked_at"])
         excess = SearchHistory.objects.filter(user=user).order_by('-id')[500:]
         if excess.exists():
             excess.delete()
 
-        if not created:
-            return JsonResponse({"message": "Already logged"})
-
-        return JsonResponse({"message": "History saved"})
+        return JsonResponse({"message": "History saved", "created": created})
 
     elif request.method == "GET":
         try:
@@ -939,37 +919,38 @@ def search_history(request):
         except (ValueError, TypeError):
             return JsonResponse({"error": "Invalid limit"}, status=400)
 
-        clicks = user.search_clicks.all()[:limit]
+        if limit < 1 or limit > 100:
+            return JsonResponse({"error": "Limit must be between 1 and 100"}, status=400)
+
+        clicks = list(user.search_clicks.all()[:limit])
 
         grouped = {}
         for click in clicks:
-            grouped.setdefault(click.amenity_type, []).append(ObjectId(click.mongo_id))
+            try:
+                mongo_id = ObjectId(click.mongo_id)
+            except InvalidId:
+                continue
+            grouped.setdefault(click.amenity_type, []).append(mongo_id)
+
+        documents_by_id = {}
+        try:
+            for amenity_type, ids in grouped.items():
+                coll = settings.MONGO_COLLECTIONS.get(amenity_type)
+                if coll is None:
+                    continue
+                for document in coll.find({"_id": {"$in": ids}}):
+                    documents_by_id[(amenity_type, str(document.get("_id")))] = document
+        except PyMongoError:
+            return JsonResponse({"error": "Search history is temporarily unavailable."}, status=503)
 
         results = []
-        for amenity_type, ids in grouped.items():
-            coll = settings.MONGO_COLLECTIONS[amenity_type]
-            docs = coll.find({"_id": {"$in": ids}})
-            for d in docs:
-                results.append({
-                    "mongo_id":     str(d.get("_id")),
-                    "type":          amenity_type,
-                    "title":         d.get("title"),
-                    "rating":        d.get("rating"),
-                    "reviews":       d.get("reviews"),
-                    "website":       d.get("website"),
-                    "phone_number":  d.get("phone_number"),
-                    "address":       d.get("address"),
-                    "latitude":      d.get("location", {}).get("coordinates", [])[1],
-                    "longitude":     d.get("location", {}).get("coordinates", [])[0],
-                    "opening_hours": d.get("opening_hours"),
-                    "tags": {
-                        "payment_modes":    d.get("payment_accepted"),
-                        "delivery_options": d.get("delivery_options"),
-                        "visit_policy":     d.get("visit_policy"),
-                        'parking':          d.get("parking"),
-                        'wifi':             d.get("wifi_availability"),
-                    }
-                })
+        for click in clicks:
+            document = documents_by_id.get((click.amenity_type, click.mongo_id))
+            if document is None:
+                continue
+            result = _serialize_amenity(document, click.amenity_type)
+            if result is not None:
+                results.append(result)
 
         return JsonResponse({"clicked_results": results})
 

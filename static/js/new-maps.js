@@ -146,18 +146,16 @@ function showLocation(position) {
     // If accuracy is poor, use warning marker + reverse geocode
     if (accuracy > 5000) {
         toastr.info("Your location may be inaccurate. Falling back to default location.");
-        const cached = JSON.parse(localStorage.getItem("best_location") || "null");
+        let cached = null;
+        try {
+            cached = JSON.parse(localStorage.getItem("best_location") || "null");
+        } catch (error) {
+            console.warn("Saved location could not be read:", error);
+        }
 
-        if (cached && cached.lat && cached.lon) {
+        if (cached && Number.isFinite(Number(cached.lat)) && Number.isFinite(Number(cached.lon))) {
             console.log("Using fallback from localStorage:", cached);
-            currentLat = cached.lat;
-            currentLon = cached.lon;
-
-            L.marker([currentLat, currentLon])
-            .addTo(map)
-            .bindPopup(`<strong>Cached Location Used</strong><br>
-                        May not be accurate.<br>`)
-            .openPopup();
+            createMapAt(cached.lat, cached.lon, 14, "Saved location");
         }
         else {
             fetch("reverse_geocode/", {
@@ -176,19 +174,15 @@ function showLocation(position) {
             })
             .then(res => res.json())
             .then(data => {
-            const currentLat = data.latitude;
-            const currentLon = data.longitude;
-            console.log("Current Lat:", currentLat, "Current Lon:", currentLon);
-            const locationName = data.name || `${profileCity}, ${profileState}`;
-            if (locationText) locationText.textContent = locationName;
-            L.marker([currentLat, currentLon])
-            .addTo(map)
-            .bindPopup(`
-                <strong>You Location</strong><br>
-                ${locationName}<br>
-                <span class="text-xs text-red-500">Results may not be accurate</span>
-            `)
-            .openPopup();
+                const fallbackLat = Number(data.latitude);
+                const fallbackLon = Number(data.longitude);
+                if (!Number.isFinite(fallbackLat) || !Number.isFinite(fallbackLon)) {
+                    throw new Error("Profile location coordinates are invalid.");
+                }
+                currentLat = fallbackLat;
+                currentLon = fallbackLon;
+                const locationName = data.location_name || `${profileCity}, ${profileState}`;
+                createMapAt(currentLat, currentLon, 13, locationName);
             })
             .catch(err => {
                 toastr.error("Could not determine location.");
@@ -436,13 +430,18 @@ function fetchPlaces(type, buttonElement, mode = "map") {
     $(buttonElement).css('background-color', bgColor);
     $(buttonElement).css('color', 'white');
 
-    if (!currentLat || !currentLon) {
+    if (!Number.isFinite(Number(currentLat)) || !Number.isFinite(Number(currentLon))) {
     toastr.error("Location not yet available");
     return;
     }
 
     clearMarkers();
     allFetchedPlaces = [];
+    if (mode === "list") {
+        $(".cards").empty().addClass("hidden");
+        $("#pagination").empty().addClass("hidden");
+        $(".placeholder").addClass("hidden");
+    }
 
     fetch("get_places/", {
         method: "POST",
@@ -465,8 +464,10 @@ function fetchPlaces(type, buttonElement, mode = "map") {
         return data;
     })
     .then((data) => {
-        $(".cards, #pagination").removeClass('hidden');
         if (data?.amenities?.length > 0) {
+        if (mode === "list") {
+            $(".cards, #pagination").removeClass("hidden");
+        }
         data.amenities.forEach((place) => {
             const lat = place.latitude;
             const lon = place.longitude;
@@ -477,11 +478,19 @@ function fetchPlaces(type, buttonElement, mode = "map") {
                 type: type,
                 lat: place.latitude,
                 lon: place.longitude,
+                latitude: place.latitude,
+                longitude: place.longitude,
                 address: place.address,
                 phone: place.phone_number,
+                phone_number: place.phone_number,
+                email: place.email || "",
                 rating: place.rating || 0,
                 reviews: place.reviews || 0,
                 website: place.website,
+                imageUrl: place.imageUrl || "",
+                services: place.services || [],
+                opening_hours: place.opening_hours || {},
+                record_date: place.record_date || null,
                 tags: place.tags || {}
             };
 
@@ -516,7 +525,13 @@ function fetchPlaces(type, buttonElement, mode = "map") {
                     renderListView(allFetchedPlaces);
                 }
         } else {
-        toastr.error(`No ${type}s found nearby.`);
+            if (mode === "list") {
+                $(".cards").empty().addClass("hidden");
+                $("#pagination").empty().addClass("hidden");
+                $(".placeholder").removeClass("hidden").text(`No ${type}s found nearby.`);
+            } else {
+                toastr.error(`No ${type}s found nearby.`);
+            }
         }
     })
     .catch((err) => {
@@ -598,19 +613,21 @@ function setupPagination() {
     }
 
     // Events
-    $("#pagination").on("click", "button", function () {
+    $("#pagination")
+    .off("click.pagination")
+    .on("click.pagination", "button", function () {
         currentPage = $(this).data("page");
         showPage(currentPage);
-    });
+    })
 
-    $("#pagination").on("click", "#prev", function () {
+    .on("click.pagination", "#prev", function () {
         if (currentPage > 1) {
             currentPage--;
             showPage(currentPage);
         }
-    });
+    })
 
-    $("#pagination").on("click", "#next", function () {
+    .on("click.pagination", "#next", function () {
         if (currentPage < totalPages) {
             currentPage++;
             showPage(currentPage);
@@ -766,12 +783,6 @@ function generateStars(rating, reviews) {
         const lon = parseFloat($(this).data("lon"));
         const mongoId = $(this).data("id");
 
-        console.log("========== LIST DIRECTION ==========");
-        console.log("START:", currentLat, currentLon);
-        console.log("END:", lat, lon);
-        console.log("PLACE ID:", mongoId);
-        console.log("====================================");
-
         // Find the actual place object
         const place = allFetchedPlaces.find(
             p => String(p.mongo_id) === String(mongoId)
@@ -781,6 +792,8 @@ function generateStars(rating, reviews) {
             toastr.error("Could not find selected place.");
             return;
         }
+
+        recordPlaceVisit(place);
 
         // Switch to Map View
         $('.view-toggle').prop('checked', true).trigger('change');
@@ -858,23 +871,22 @@ function generateStars(rating, reviews) {
             return;
         }
 
-        const html = steps.map(s => `
+        const html = (Array.isArray(steps) ? steps : []).map(s => `
             <div class="flex items-start justify-between gap-2">
                 <div class="border-l-2 pl-1 border-${selectedColor}">
                     <span class="material-symbols-outlined text-${selectedColor}">two_wheeler</span>
                 </div>
                 <div class="flex flex-col">
-                    <span class="font-medium text-sm">${s.instruction}</span>
-                    <div class="text-xs">Fastest route. The usual traffic</div>
+                    <span class="font-medium text-sm">${s.instruction || "Continue along the route"}</span>
                 </div>
                 <div class="flex flex-col text-right">
-                    <span class="text-${selectedColor} font-semibold text-nowrap">${Math.ceil(s.time / 60)} min</span>
-                    <div class="text-xs text-nowrap">${s.length.toFixed(1)} km</div>
+                    <span class="text-${selectedColor} font-semibold text-nowrap">${Math.ceil((Number(s.time) || 0) / 60)} min</span>
+                    <div class="text-xs text-nowrap">${(Number(s.length) || 0).toFixed(1)} km</div>
                 </div>
             </div>
         `).join("");
 
-        container.innerHTML = html;
+        container.innerHTML = html || '<p class="text-sm text-gray-500">Turn-by-turn instructions are unavailable for this route.</p>';
     }
 
     // Returns dynamic CSS classes for transport mode buttons based on the current selection.
@@ -885,18 +897,13 @@ function generateStars(rating, reviews) {
 
     // Fetches and shows routes with mode toggle and interactive map directions.
     function showDirections(lat, lon, place = null) {
-    // fetch("search_history/", {
-    //     method: "POST",
-    //     headers: {
-    //         "Content-Type": "application/json",
-    //         "X-CSRFToken": getCookie("csrftoken")
-    //     },
-    //     body: JSON.stringify({ mongo_id: place.mongo_id, type: place.type })
-    // })
-    // .catch(err => {
-    //         console.error("Searching History error:", err);
-    //         toastr.error(err.message || "Searching History failed.");
-    //     });
+    lat = Number(lat);
+    lon = Number(lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+        !Number.isFinite(Number(currentLat)) || !Number.isFinite(Number(currentLon))) {
+        toastr.error("Valid start and destination coordinates are required for directions.");
+        return;
+    }
 
     lastLat = lat; lastLon = lon; lastPlace = place;
 
@@ -948,7 +955,7 @@ function generateStars(rating, reviews) {
             // console.log("========== VALHALLA ROUTE RESPONSE ==========");
             // console.log(JSON.stringify(data, null, 2));
             // console.log("==============================================");
-            const routes = data.routes;
+            const routes = Array.isArray(data.routes) ? data.routes : [];
             if (!routes.length) {
                 toastr.info("No routes found.");
                 return;
@@ -975,22 +982,26 @@ function generateStars(rating, reviews) {
             // Add default Leaflet destination marker
             window.destinationMarker = L.marker([lat, lon]).addTo(map);
 
-            const isBookmarked = bookmarkedPlaceIds.has(place.mongo_id);
+            const isBookmarked = Boolean(place && place.mongo_id && bookmarkedPlaceIds.has(String(place.mongo_id)));
             // Directions HTML
+            const routeDistance = Number(routes[0].distance) || 0;
+            const routeDuration = Number(routes[0].duration) || 0;
+            const destinationName = place?.title || place?.name || "Selected location";
+            const startName = document.getElementById("location-text")?.textContent?.trim() || "Your Location";
             const directionsHtml = `
                 <div class="px-4 py-3 suggestion-detail">
                 <div class="h-32 w-full bg-cover bg-center"
                     style="background-image: url('${place?.imageUrl || "/static/images/hospital.svg"}')"></div>
                 <div class="flex flex-col gap-2 mt-2">
                     <div class="flex justify-between">
-                    <p class="text-xl font-bold">${place?.title}</p>
+                    <p class="text-xl font-bold">${destinationName}</p>
                     <span class="material-symbols-outlined bookmark-fill cursor-pointer ${isBookmarked ? 'material-filled text-' + selectedColor : ''}"
                         data-id="${place?.mongo_id}" data-type="${place?.type?.toLowerCase()}">
                         ${place?.isBookmarked ? "bookmark" : "bookmark_add"}
                     </span>
                     </div>
                     <p class="text-sm">${place?.address || ""}</p>
-                    <p class="text-sm">${place?.phone || ""}</p>
+                    <p class="text-sm">${place?.phone || place?.phone_number || ""}</p>
                     <p class="flex gap-2 items-center">
                         <span class="text-xl text-star-orange">
                             ${'★'.repeat(Math.floor(place?.rating || 0))}${'☆'.repeat(5 - Math.floor(place?.rating || 0))}
@@ -1021,42 +1032,10 @@ function generateStars(rating, reviews) {
                         <span class="material-symbols-outlined text-${selectedColor}">location_on</span>
                         </div>
                         <div class="flex flex-col items-center gap-3">
-                        <input type="text" placeholder="Your Location" class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;"/>
-                        <input type="text" placeholder="Zenith Hospital" class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;" />
+                        <input type="text" value="${startName}" aria-label="Starting location" readonly class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;"/>
+                        <input type="text" value="${destinationName}" aria-label="Destination" readonly class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;" />
                         </div>
                         <span class="material-symbols-outlined">swap_vert</span>
-                    </div>
-                    
-                    <div class="mt-4 p-3 rounded-lg border border-gray-300 bg-gray-50">
-
-                        <p class="font-semibold text-sm mb-2">
-                            Route Debug Information
-                        </p>
-
-                        <div class="flex flex-col gap-1 text-xs">
-
-                            <div>
-                                <strong>Start:</strong>
-                                ${startLat.toFixed(6)}, ${startLng.toFixed(6)}
-                            </div>
-
-                            <div>
-                                <strong>End:</strong>
-                                ${lat.toFixed(6)}, ${lon.toFixed(6)}
-                            </div>
-
-                            <div>
-                                <strong>Destination:</strong>
-                                ${place?.title || "Unknown"}
-                            </div>
-
-                            <div>
-                                <strong>Mode:</strong>
-                                ${currentMode}
-                            </div>
-
-                        </div>
-
                     </div>
 
                     <div class="mt-3 p-3 rounded-lg border border-gray-300">
@@ -1070,14 +1049,14 @@ function generateStars(rating, reviews) {
                             <div>
                                 <p class="text-xs text-gray-500">Total Distance</p>
                                 <p class="font-semibold">
-                                    ${routes[0].distance.toFixed(2)} km
+                                    ${routeDistance.toFixed(2)} km
                                 </p>
                             </div>
 
                             <div>
                                 <p class="text-xs text-gray-500">Total Time</p>
                                 <p class="font-semibold">
-                                    ${Math.ceil(routes[0].duration / 60)} min
+                                    ${Math.ceil(routeDuration / 60)} min
                                 </p>
                             </div>
 
@@ -1085,33 +1064,13 @@ function generateStars(rating, reviews) {
 
                     </div>
 
-                    <div class="flex gap-2 items-center justify-center py-5">
+                    <button type="button" class="share-directions flex gap-2 items-center justify-center py-5 w-full">
                         <span class="material-symbols-outlined !text-lg">share</span>
                         Share directions
-                    </div>
+                    </button>
 
                     <div class="flex flex-col gap-4 route-steps">
-                                ${routes.map(r => `
-                                    <div class="flex items-start justify-between">
-                                        <span class="material-symbols-outlined pl-1">two_wheeler</span>
-                                        <div class="flex flex-col">
-                                            <span class="font-medium">Via String Rd</span>
-                                            <div class="text-xs">Fastest route. the usual traffic</div>
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span class="text-${selectedColor} font-semibold">${Math.ceil(r.duration/60)} min</span>
-                                            <div class="text-xs text-light-gray">${(r.distance).toFixed(1)} km</div>
-                                        </div>
-                                    </div>
-                                `).join('')}
                     </div>
-
-                    <p class="text-center text-sm py-4">
-                        Congratulation! You will earn <span class="text-${selectedColor} font-bold">2.8</span> Credit points on the ride completion.
-                    </p>
-                    <button class="w-full py-2 rounded-md bg-[#d9d9d9] text-[#a1a1a1] text-sm font-medium cursor-not-allowed">
-                        Start
-                    </button>
                     </div>
                 </div>
             `;
@@ -1133,7 +1092,7 @@ function generateStars(rating, reviews) {
             $(".route-options").html(altHtml);
 
             // On route option click
-            $(document).on("click", ".route-option", function() {
+            $(document).off("click.routeOption", ".route-option").on("click.routeOption", ".route-option", function() {
                 const i = $(this).data("idx");
                 window.routeLines.forEach((ln, j) => {
                         ln.setStyle({ color: j === i ? bgColor : "#aaa", weight: j === i ? 6 : 4, opacity: j === i ? 0.8 : 0.4 });
@@ -1152,11 +1111,38 @@ function generateStars(rating, reviews) {
 
     }
 
-        $(document).off("click", ".mode-btn").on("click", ".mode-btn", function () {
+        $(document).off("click.mode", ".mode-btn").on("click.mode", ".mode-btn", function () {
             currentMode = $(this).data("mode");
             $(".mode-btn").removeClass("active");
             $(this).addClass("active");
             showDirections(lastLat, lastLon, lastPlace);
+        });
+
+        $(document).off("click.shareDirections", ".share-directions").on("click.shareDirections", ".share-directions", function () {
+            const engine = currentMode === "bicycle" ? "fossgis_osrm_bike" :
+                currentMode === "pedestrian" ? "fossgis_osrm_foot" : "fossgis_osrm_car";
+            const route = `${currentLat},${currentLon};${lastLat},${lastLon}`;
+            const url = `https://www.openstreetmap.org/directions?engine=${engine}&route=${encodeURIComponent(route)}`;
+            const title = lastPlace?.title || lastPlace?.name || "Healthcare location";
+            const shareData = { title: `Directions to ${title}`, text: `Route to ${title}`, url };
+
+            if (navigator.share) {
+                navigator.share(shareData).catch(err => {
+                    if (err.name !== "AbortError") {
+                        console.error("Sharing directions failed:", err);
+                        toastr.error("Could not share directions.");
+                    }
+                });
+            } else if (navigator.clipboard) {
+                navigator.clipboard.writeText(url)
+                    .then(() => toastr.success("Directions link copied."))
+                    .catch(err => {
+                        console.error("Copying directions failed:", err);
+                        toastr.error("Could not copy directions link.");
+                    });
+            } else {
+                toastr.info("Sharing is not supported in this browser.");
+            }
         });
 
 // Handles search input for places and shows suggestions based on user input
@@ -1201,60 +1187,85 @@ function generateStars(rating, reviews) {
 
         $item.find("button:contains('Directions')").on("click", function (e) {
             e.stopPropagation();
+            recordPlaceVisit(place);
             showDirections(lat, lon, place);
             });
 
-            $item.on("click", function () {
-
-            // Save to search history
-            fetch("search_history/", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRFToken": getCookie("csrftoken")
-                },
-                body: JSON.stringify({
-                    mongo_id: place.mongo_id,
-                    type: place.type
-                })
-            })
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error("Failed to save search history");
-                }
-                return res.json();
-            })
-            .then(data => {
-                console.log("Search history:", data.message);
-            })
-            .catch(err => {
-                console.error("Searching History error:", err);
-            });
-
-            // Open the overview popup
+        $item.on("click", function () {
             showOverview(place);
         });
 
         return $item;
     }
 
+    function recordPlaceVisit(place) {
+        if (!place || !place.mongo_id || !place.type) return;
+
+        fetch("search_history/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({
+                mongo_id: place.mongo_id,
+                type: place.type
+            })
+        })
+        .then(async (res) => {
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to save search history.");
+            return data;
+        })
+        .catch(err => {
+            console.error("Searching History error:", err);
+        });
+    }
+
+    function getOpeningHoursEntries(openingHours) {
+        if (typeof openingHours === "string" && openingHours.trim()) {
+            return [["Opening hours", openingHours.trim()]];
+        }
+        if (Array.isArray(openingHours)) {
+            return openingHours.map((item, index) => {
+                if (item && typeof item === "object") {
+                    return [item.day || item.name || `Hours ${index + 1}`, item.hours || item.value || item.open || "Not provided"];
+                }
+                return [`Hours ${index + 1}`, item];
+            });
+        }
+        if (openingHours && typeof openingHours === "object") {
+            const entries = Object.entries(openingHours)
+                .filter(([key, value]) => !["open_now", "is_open", "status"].includes(key.toLowerCase()) && value != null && String(value).trim())
+                .map(([key, value]) => [key, typeof value === "object" ? (value.hours || value.open || value.value || "Not provided") : value]);
+            return entries.length ? entries : [["Opening hours", "Not provided"]];
+        }
+        return [["Opening hours", "Not provided"]];
+    }
+
     // Displays detailed place overview with tabs and map focus.
     function showOverview(place) {
-        const lat = place.latitude;
-        const lon = place.longitude;
-        const name = place.title || place.name;
+        const lat = Number(place.latitude ?? place.lat);
+        const lon = Number(place.longitude ?? place.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+            toastr.error("This location does not have valid map coordinates.");
+            return;
+        }
+        const name = place.title || place.name || "Healthcare Location";
         const rating = typeof place.rating === 'number' ? place.rating : parseFloat(place.rating) || 0;
         const reviews = typeof place.reviews === 'number' ? place.reviews : parseInt(place.reviews) || 0;
         const stars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
-        const isBookmarked = bookmarkedPlaceIds.has(place.mongo_id);
+        const services = getSuggestionServices(place);
+        const openingHours = getOpeningHoursEntries(place.opening_hours);
+        recordPlaceVisit(place);
 
             const overviewHtml = `
                 <div class="px-4 py-3 suggestion-detail">
                 <div class="h-32 w-full bg-cover bg-center" style="background-image: url('${place.imageUrl || "/static/images/hospital.svg"}')"></div>
                 <div class="flex flex-col gap-2 mt-2">
                     <div class="flex justify-between">
-                    <p class="text-xl font-bold">${place.title}</p>
-                    <span class="material-symbols-outlined bookmark-fill cursor-pointer ${isBookmarked ? 'material-filled text-' + selectedColor : ''}" data-id="${place.mongo_id}" data-type="${place.type}">bookmark</span>
+                    <p class="text-xl font-bold">${name}</p>
+                    <span class="material-symbols-outlined bookmark-fill cursor-pointer ${bookmarkedPlaceIds.has(String(place.mongo_id)) ? 'material-filled text-' + selectedColor : ''}" data-id="${place.mongo_id}" data-type="${place.type}">bookmark</span>
                     </div>
                     ${place.address ? `<p class="text-sm">${place.address}</p>` : ""}
                     ${place.phone_number ? `<p class="text-sm">${place.phone_number}</p>` : ""}
@@ -1275,7 +1286,7 @@ function generateStars(rating, reviews) {
                     </button>
                     <a href="tel:${place.phone_number}" title="Call" class="flex flex-col gap-2 text-xs cursor-pointer">
                         <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call</span></a>
-                    <button class="flex flex-col gap-2 text-xs cursor-pointer" data-name="${encodeURIComponent(place.title)}">
+                    <button class="flex flex-col gap-2 text-xs cursor-pointer overviewShare">
                         <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>share</span><span>Share</span>
                     </button>
                     </div>
@@ -1284,14 +1295,13 @@ function generateStars(rating, reviews) {
                         <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">call</span>${place.phone_number || "N/A"}</p>
                         <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">mail</span>${place.email || "N/A"}</p>
                         <p class="text-base font-semibold">Services</p>
-                        ${(place.services || ['Ambulance Service', 'General']).map(service => `<p>${service}</p>`).join('')}
+                        ${services.length ? services.map(service => `<p>${service}</p>`).join('') : '<p>No service information available.</p>'}
                     </div>
                 </div>
                 <div class="tab-content hidden" id="timings">
-                    <p class="font-semibold">Open Now</p>
+                    <p class="font-semibold">Opening hours</p>
                     <ul class="text-sm flex flex-col gap-2 mt-2">
-                        ${['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-                            .map(day => `<li class="flex justify-between">${day} <span>Open 24 hours</span></li>`).join('')}
+                        ${openingHours.map(([day, hours]) => `<li class="flex justify-between">${day} <span>${hours}</span></li>`).join('')}
                     </ul>
                 </div>
                 </div>
@@ -1317,6 +1327,10 @@ function generateStars(rating, reviews) {
             $suggestionBox.off("click", ".overviewDirections").on("click", ".overviewDirections", function (e) {
                 e.stopPropagation();
                 showDirections(lat, lon, place);
+            });
+            $suggestionBox.off("click", ".overviewShare").on("click", ".overviewShare", function (e) {
+                e.stopPropagation();
+                sharePlace(place);
             });
 
         }
@@ -1492,6 +1506,11 @@ function generateStars(rating, reviews) {
                 return;
             }
 
+            if (!Number.isFinite(Number(currentLat)) || !Number.isFinite(Number(currentLon))) {
+                $suggestionBox.html("<p class='p-2'>Waiting for your location...</p>").show();
+                return;
+            }
+
             // Cancel previous request
             if (searchAbortController) {
                 searchAbortController.abort();
@@ -1518,7 +1537,11 @@ function generateStars(rating, reviews) {
                     lng: currentLon
                 })
             })
-            .then(res => res.json())
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Search service is unavailable.");
+                return data;
+            })
             .then(data => {
                 $suggestionBox.empty();
                 const matches = data.results || [];
@@ -1538,7 +1561,8 @@ function generateStars(rating, reviews) {
             .catch(err => {
                 if (err.name === "AbortError") return; // Ignore aborted
                 console.error("Search error:", err);
-                toastr.error("Failed to fetch search results.");
+                $suggestionBox.html("<p class='p-2'>Search is temporarily unavailable.</p>").show();
+                toastr.error(err.message || "Failed to fetch search results.");
             });
         }, 300); // adjust debounce delay as needed
     });
@@ -1566,6 +1590,11 @@ function generateStars(rating, reviews) {
             return;
         }
 
+        if (!Number.isFinite(Number(currentLat)) || !Number.isFinite(Number(currentLon))) {
+            toastr.info("Waiting for your location before searching.");
+            return;
+        }
+
         listSearchDebounceTimer = setTimeout(() => {
 
             // Cancel previous request
@@ -1588,11 +1617,10 @@ function generateStars(rating, reviews) {
                     lng: currentLon
                 })
             })
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error("Search request failed");
-                }
-                return res.json();
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || "Search service is unavailable.");
+                return data;
             })
             .then(data => {
 
@@ -1625,6 +1653,7 @@ function generateStars(rating, reviews) {
                     rating: place.rating || 0,
                     reviews: place.reviews || 0,
                     website: place.website || "",
+                    record_date: place.record_date || null,
                     tags: place.tags || {}
                 }));
 
@@ -1640,7 +1669,7 @@ function generateStars(rating, reviews) {
 
                 console.error("List search error:", err);
 
-                toastr.error("Failed to fetch search results.");
+                toastr.error(err.message || "Failed to fetch search results.");
             });
 
         }, 300);
@@ -1659,6 +1688,114 @@ function generateStars(rating, reviews) {
         $dropdown.toggle();
         $dropdown.find('.absolute').hide(); 
     });
+
+    const $providerDateDropdown = $(".listview .dropdown").has(".datepicker-container").first();
+    const $providerDatePicker = $providerDateDropdown.find(".datepicker-inline").first();
+    const $providerDateContainer = $providerDateDropdown.find(".datepicker-container").first();
+    let providerDateStart = "";
+    let providerDateEnd = "";
+
+    function applyProviderDateRange(startDate, endDate) {
+        if (!allFetchedPlaces.length) {
+            $(".placeholder").removeClass("hidden").text("Select provider results before applying a date filter.");
+            return;
+        }
+
+        const filteredPlaces = allFetchedPlaces.filter(place => {
+            if (!place.record_date) return false;
+            const recordDate = new Date(place.record_date);
+            return Number.isFinite(recordDate.getTime()) &&
+                recordDate >= startDate && recordDate <= endDate;
+        });
+
+        if (!filteredPlaces.length) {
+            $(".cards").empty().addClass("hidden");
+            $("#pagination").empty().addClass("hidden");
+            $(".placeholder").removeClass("hidden").text("No provider records match the selected date range.");
+            return;
+        }
+
+        $(".placeholder").addClass("hidden");
+        const showingSavedLocations = $(".cards").attr("data-showing-saved-locations") === "true";
+        renderListView(filteredPlaces, showingSavedLocations);
+    }
+
+    function openProviderDatePicker() {
+        if (!$providerDatePicker.length || !$.fn.datepicker) {
+            toastr.error("The date picker is unavailable.");
+            return;
+        }
+
+        providerDateStart = "";
+        providerDateEnd = "";
+        if (!$providerDatePicker.hasClass("hasDatepicker")) {
+            $providerDatePicker.datepicker();
+        }
+        $providerDatePicker.datepicker("option", "dateFormat", "yy-mm-dd");
+        $providerDatePicker.datepicker("option", "minDate", null);
+        $providerDatePicker.datepicker("option", "onSelect", function (dateText) {
+            if (!providerDateStart || providerDateEnd) {
+                providerDateStart = dateText;
+                providerDateEnd = "";
+                $providerDatePicker.datepicker("option", "minDate", dateText);
+                toastr.info("Select an end date.");
+                return;
+            }
+
+            providerDateEnd = dateText;
+            if (providerDateStart > providerDateEnd) {
+                [providerDateStart, providerDateEnd] = [providerDateEnd, providerDateStart];
+            }
+            $providerDatePicker.datepicker("option", "minDate", null);
+            $providerDateContainer.addClass("hidden").hide();
+            $providerDateDropdown.find(".filterDropdown").hide();
+            applyProviderDateRange(
+                new Date(`${providerDateStart}T00:00:00`),
+                new Date(`${providerDateEnd}T23:59:59.999`)
+            );
+        });
+        $providerDateDropdown.find(".filterDropdown").hide();
+        $providerDateContainer.removeClass("hidden").show();
+    }
+
+    $(".listview .filterToggle").off("click").on("click.mapsDateFilter", function (event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const $menu = $(this).siblings(".filterDropdown");
+        const shouldOpen = !$menu.is(":visible");
+        $(".listview .filterDropdown").not($menu).hide().addClass("hidden");
+        $providerDateContainer.addClass("hidden").hide();
+        if (shouldOpen) $menu.removeClass("hidden").show();
+        else $menu.addClass("hidden").hide();
+    });
+    $(".listview .calendar-icon").off("click").on("click.mapsDateFilter", function (event) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        openProviderDatePicker();
+    });
+
+    $providerDateDropdown.find(".filterDropdown > div").off("click").on("click.mapsDateFilter", function (event) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if ($(event.target).closest(".calendar-icon").length) return;
+
+            const label = $(this).text().trim().toLowerCase();
+            if (label.includes("custom")) {
+                openProviderDatePicker();
+                return;
+            }
+
+            const endDate = new Date();
+            const startDate = new Date(endDate);
+            if (label.includes("week")) startDate.setDate(startDate.getDate() - 7);
+            else if (label.includes("month")) startDate.setMonth(startDate.getMonth() - 1);
+            else if (label.includes("year")) startDate.setFullYear(startDate.getFullYear() - 1);
+            else return;
+
+            $providerDateDropdown.find(".filterDropdown").hide();
+            $providerDateContainer.addClass("hidden").hide();
+            applyProviderDateRange(startDate, endDate);
+        });
 
     // Toggle nested filter menus, hiding others
     $(document).on('click', '.filterItem', function (e) {
@@ -1697,6 +1834,10 @@ function showFilteredSuggestions(title, filterFn) {
         </div>
     `);
 
+    if (!filteredPlaces.length) {
+        $suggestionBox.append('<p class="px-4 py-3 text-sm text-slate-500">No locations found.</p>');
+    }
+
     filteredPlaces.forEach(place => {
         const avgRating = place.rating;
         const stars = avgRating
@@ -1711,7 +1852,6 @@ function showFilteredSuggestions(title, filterFn) {
         <span class="material-symbols-outlined text-red-500 cursor-pointer remove-icon" title="Remove">delete</span>
         </div>`);
         $item.on("click", function () {
-        $searchBox.val(place.name);
             showOverview(place);
         });
         $item.find(".remove-icon").on("click", function (e) {
@@ -1729,20 +1869,29 @@ function showFilteredSuggestions(title, filterFn) {
                 },
                 body: JSON.stringify(payload)
             })
-            .then(res => res.json())
-            .then(data => {
+            .then(async res => {
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || data.message || "Could not remove the item.");
                 toastr.success(data.message || "Removed successfully.");
-                $item.remove(); // Remove from UI
+                $item.remove();
+                if (place.isHistory) {
+                    searchHistory = searchHistory.filter(recent => String(recent.mongo_id) !== String(place.mongo_id));
+                } else {
+                    bookmarkedPlaceIds.delete(String(place.mongo_id));
+                    savedPlaces = savedPlaces.filter(saved => String(saved.mongo_id) !== String(place.mongo_id));
+                }
+                allFetchedPlaces = allFetchedPlaces.filter(item => String(item.mongo_id) !== String(place.mongo_id));
             })
             .catch(err => {
                 console.error("Removal error:", err);
-                toastr.error("Could not remove the item.");
+                toastr.error(err.message || "Could not remove the item.");
             });
         });
         $suggestionBox.append($item);
     });
     $suggestionBox.off("click.nearbySeeAll", ".nearby-see-all").on("click.nearbySeeAll", ".nearby-see-all", function (e) {
         e.stopPropagation();
+        allFetchedPlaces = [...filteredPlaces];
         renderListView(filteredPlaces);
         $suggestionBox.hide();
         switchNearbyToList();
@@ -1765,13 +1914,21 @@ $(".bookmark-icon").on("click", function (e) {
         const places = saved.map(p => ({
             mongo_id: p.mongo_id,
             title: p.title,
-            lat: p.latitude,
-            lon: p.longitude,
+            lat: Number(p.latitude),
+            lon: Number(p.longitude),
+            latitude: Number(p.latitude),
+            longitude: Number(p.longitude),
             address: p.address,
             phone: p.phone_number,
+            phone_number: p.phone_number,
+            email: p.email || "",
             reviews: p.reviews || 0,
             rating: p.rating || 0,
             type: p.type,
+            opening_hours: p.opening_hours || {},
+            services: p.services || [],
+            record_date: p.record_date || null,
+            tags: p.tags || {},
             isBookmarked: true
         }));
         
@@ -1855,11 +2012,16 @@ $(document)
                 phone: p.phone_number || "",
 
                 phone_number: p.phone_number || "",
+                email: p.email || "",
 
                 reviews: Number(p.reviews || 0),
                 rating: Number(p.rating || 0),
 
                 type: p.type || "",
+                opening_hours: p.opening_hours || {},
+                services: p.services || [],
+                record_date: p.record_date || null,
+                tags: p.tags || {},
                 isHistory: true
             }));
 

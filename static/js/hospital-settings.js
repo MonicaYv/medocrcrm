@@ -47,7 +47,7 @@
 
     function logoInitials(name) {
         var words = String(name || '').trim().split(/\s+/).filter(Boolean);
-        if (!words.length) { return 'AC'; }
+        if (!words.length) { return 'H'; }
         if (words.length === 1) { return words[0].slice(0, 2).toUpperCase(); }
         return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
     }
@@ -74,6 +74,9 @@
      * ------------------------------------------------------------------ */
     var toastTimer = null;
     function toast(message, type) {
+        if (window.HospitalSettingsI18n) {
+            message = window.HospitalSettingsI18n.translate(message);
+        }
         var el = $('#settings-toast');
         if (!el) {
             el = document.createElement('div');
@@ -89,6 +92,201 @@
         el.style.opacity = '1';
         clearTimeout(toastTimer);
         toastTimer = setTimeout(function () { el.style.opacity = '0'; }, 2600);
+    }
+
+    var settingsApi = root.getAttribute('data-settings-api') || '';
+    var settingsUploadApi = root.getAttribute('data-settings-upload-api') || '';
+    var csrfInput = $('input[name="csrfmiddlewaretoken"]', root);
+    var csrfToken = csrfInput ? csrfInput.value : '';
+    var serverState = null;
+
+    function requestJson(url, options) {
+        var config = options || {};
+        config.credentials = 'same-origin';
+        config.headers = config.headers || {};
+        config.headers['X-CSRFToken'] = csrfToken;
+        return fetch(url, config).then(function (response) {
+            return response.text().then(function (text) {
+                var data;
+                try { data = text ? JSON.parse(text) : {}; }
+                catch (e) { throw new Error('The server returned an unreadable response. Please sign in again.'); }
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.message || data.error || 'The request could not be completed.');
+                }
+                return data;
+            });
+        });
+    }
+
+    function saveSection(section, data) {
+        return requestJson(settingsApi, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ section: section, data: data })
+        });
+    }
+
+    function fileUrl(path) {
+        if (!path) { return ''; }
+        if (/^(https?:|data:|blob:)/i.test(path)) { return path; }
+        var template = root.getAttribute('data-document-preview-template') || '';
+        return template.replace('__PATH__', String(path).replace(/^\/+/, ''));
+    }
+
+    function controlKey(el) {
+        return el.id || el.getAttribute('aria-label') || el.name || '';
+    }
+
+    function readControls(panel) {
+        var data = {};
+        if (!panel) { return data; }
+        $$('input:not([type="file"]), textarea, select', panel).forEach(function (el) {
+            if (el.type === 'radio') {
+                if (el.checked && el.name) { data[el.name] = el.value; }
+                return;
+            }
+            var key = controlKey(el);
+            if (!key) { return; }
+            data[key] = el.type === 'checkbox' ? el.checked : el.value;
+        });
+        return data;
+    }
+
+    function applyControls(panel, data) {
+        if (!panel || !data || typeof data !== 'object') { return; }
+        $$('input:not([type="file"]), textarea, select', panel).forEach(function (el) {
+            if (el.type === 'radio') {
+                if (el.name && Object.prototype.hasOwnProperty.call(data, el.name)) {
+                    el.checked = el.value === String(data[el.name]);
+                }
+                return;
+            }
+            var key = controlKey(el);
+            if (!key || !Object.prototype.hasOwnProperty.call(data, key)) { return; }
+            if (el.type === 'checkbox') { el.checked = data[key] === true; }
+            else { el.value = data[key] == null ? '' : String(data[key]); }
+        });
+    }
+
+    function renderProfile(profile) {
+        if (!profile) { return; }
+        [
+            'hospital_public_name', 'hospital_display_name', 'hospital_email',
+            'hospital_phone', 'legal_business_name', 'hospital_website',
+            'hospital_year', 'hospital_short_desc', 'hospital_description',
+            'address_line1', 'address_line2', 'address_area', 'address_city',
+            'address_state', 'address_pin', 'address_country'
+        ].forEach(function (id) {
+            var el = document.getElementById(id);
+            if (el && profile[id] != null) { el.value = profile[id]; }
+        });
+        syncDisplayName($('#hospital_public_name'));
+        currentLogo = profile.hospital_logo_path || null;
+        paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
+        syncSidebarLogo(currentLogo, profile.hospital_public_name);
+        applyNameToUi();
+        var identityLocation = $('#identity-location');
+        if (identityLocation) {
+            identityLocation.textContent = [
+                profile.address_area, profile.address_city, profile.address_state
+            ].filter(Boolean).join(', ') || 'Hospital profile';
+        }
+        var verified = profile.is_verified === true;
+        var verification = $('#identity-verification');
+        if (verification) {
+            verification.textContent = verified ? 'Verified' : (profile.verification_status || 'Verification pending');
+            verification.classList.toggle('blue', verified);
+            verification.classList.toggle('gray', !verified);
+        }
+        var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
+        var previewLocation = $('#preview-location');
+        var previewPhone = $('#preview-phone');
+        var previewEmail = $('#preview-email');
+        var previewWebsite = $('#preview-website');
+        var previewDesc = $('#preview-description');
+        var previewServices = $('#preview-services');
+        var previewHours = $('#preview-hours');
+        if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
+        if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
+        if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
+        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
+        if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
+        if (previewServices) { previewServices.textContent = profile.hospital_service || ''; }
+        if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
+        var previewStatus = $('#preview-status');
+        if (previewStatus) {
+            var hasHours = !!profile.hospital_hours;
+            previewStatus.textContent = hasHours ? 'Hours configured' : 'Hours not configured';
+            previewStatus.classList.toggle('blue', hasHours);
+            previewStatus.classList.toggle('gray', !hasHours);
+        }
+        var verifyMobile = $('#verification-mobile');
+        var verifyEmail = $('#verification-email');
+        if (verifyMobile) { verifyMobile.textContent = profile.hospital_phone || 'Not available'; }
+        if (verifyEmail) { verifyEmail.textContent = profile.hospital_email || 'Not available'; }
+        updateCounter();
+    }
+
+    function renderDocuments(documents) {
+        Object.keys(documents || {}).forEach(function (key) {
+            var row = docRow(key);
+            if (!row) { return; }
+            var doc = documents[key] || {};
+            var path = doc.path || '';
+            var date = $('[data-doc-date]', row);
+            var status = $('[data-doc-status]', row);
+            var actions = $('[data-doc-actions]', row);
+            if (date) { date.textContent = path ? (doc.date || 'Uploaded') : '—'; }
+            if (status) {
+                var statusLabel = doc.status === 'verified' ? 'Verified'
+                    : doc.status === 'pending' ? 'Pending Review' : 'Uploaded';
+                var statusClass = doc.status === 'verified' ? 'green'
+                    : doc.status === 'pending' ? 'amber' : 'blue';
+                status.innerHTML = path
+                    ? '<span class="st-pill ' + statusClass + '">' + statusLabel + '</span>'
+                    : '<span class="st-pill gray">Not Added</span>';
+            }
+            if (actions) {
+                actions.innerHTML = path
+                    ? '<div class="flex items-center justify-center gap-3">' +
+                        '<button type="button" data-open-modal="modal-document-preview" data-doc-path="' + esc(path) + '" aria-label="View document" class="text-[#007bff] cursor-pointer"><span class="material-symbols-outlined text-[22px]">visibility</span></button>' +
+                        '<button type="button" data-open-modal="modal-replace-document" data-doc-target="' + esc(key) + '" aria-label="Replace document" class="text-orange-500 cursor-pointer"><span class="material-symbols-outlined text-[22px]">sync</span></button></div>'
+                    : '<button type="button" data-open-modal="modal-add-document" data-doc-target="' + esc(key) + '" class="st-btn st-btn-ghost">+ Add Document</button>';
+            }
+        });
+    }
+
+    function hydrateSettings(state) {
+        serverState = state;
+        renderProfile(state.profile || {});
+        var settings = state.settings || {};
+        ['booking', 'admission', 'documents', 'security', 'app_pref'].forEach(function (section) {
+            applyControls(panelFor(section), settings[section] || {});
+        });
+        if (window.HospitalSettingsI18n) {
+            var language = $('#pref_lang');
+            window.HospitalSettingsI18n.setLanguage(language ? language.value : 'English');
+        }
+        applyControls(panelFor('notifications'), state.notifications || settings.notifications || {});
+        BRANCHES = Array.isArray(settings.branches) ? settings.branches : [];
+        refreshTimeDisplays();
+        refreshBranchChoices();
+        TEAM_DATA = Array.isArray(settings.team) ? settings.team : [];
+        ROLE_DATA = Array.isArray(settings.roles) ? settings.roles : [];
+        renderTeamData();
+        renderDocuments(state.documents || {});
+        var currentSessionCount = $('#session-count');
+        if (currentSessionCount) { currentSessionCount.textContent = '1'; }
+        snapshotProfile();
+        lockAllCards();
+        syncQuietHours();
+    }
+
+    function loadSettings() {
+        return requestJson(settingsApi, { method: 'GET' }).then(function (state) {
+            hydrateSettings(state);
+            return state;
+        });
     }
 
     /* ------------------------------------------------------------------ *
@@ -288,7 +486,7 @@
     function nameForTarget(target) {
         return target === 'branch'
             ? (($('#br_display_name') || {}).value || '')
-            : (($('#hospital_public_name') || {}).value || 'Apollo City');
+            : (($('#hospital_public_name') || {}).value || 'Hospital');
     }
 
     function logoFor(target) { return target === 'branch' ? formState.logo : currentLogo; }
@@ -298,13 +496,29 @@
         el.innerHTML = '';
         if (dataUrl) {
             var img = document.createElement('img');
-            img.src = dataUrl;
+            img.src = fileUrl(dataUrl);
             img.alt = 'Logo';
             img.className = 'w-full h-full object-cover';
             el.appendChild(img);
         } else {
             el.textContent = logoInitials(name);
         }
+    }
+
+    function syncSidebarLogo(path, name) {
+        var image = $('#sidebar-profile-photo');
+        var initials = $('#sidebar-profile-initials');
+        if (!image || !initials) { return; }
+        initials.textContent = logoInitials(name);
+        if (!path) {
+            image.removeAttribute('src');
+            image.classList.add('hidden');
+            initials.classList.remove('hidden');
+            return;
+        }
+        initials.classList.add('hidden');
+        image.classList.remove('hidden');
+        image.src = fileUrl(path);
     }
 
     function avatarElFor(target) { return target === 'branch' ? $('#br-logo-avatar') : $('#logo-avatar'); }
@@ -362,12 +576,6 @@
 
     function docRow(key) { return $('[data-doc-row="' + key + '"]'); }
 
-    function todayLabel() {
-        var d = new Date();
-        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return ('0' + d.getDate()).slice(-2) + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
-    }
-
     function resetDocModal() {
         pendingDoc = null;
         showFileError('doc-error', '');
@@ -377,27 +585,11 @@
         if (input) { input.value = ''; }
     }
 
-    function docActionsHtml(key) {
+    function docActionsHtml(key, path) {
         return '<div class="flex items-center justify-center gap-3">' +
-            '<button type="button" data-open-modal="modal-document-preview" aria-label="View document" class="text-[#007bff] cursor-pointer"><span class="material-symbols-outlined text-[22px]">visibility</span></button>' +
+            '<button type="button" data-open-modal="modal-document-preview" data-doc-path="' + esc(path || '') + '" aria-label="View document" class="text-[#007bff] cursor-pointer"><span class="material-symbols-outlined text-[22px]">visibility</span></button>' +
             '<button type="button" data-open-modal="modal-replace-document" data-doc-target="' + esc(key) + '" aria-label="Replace document" class="text-orange-500 cursor-pointer"><span class="material-symbols-outlined text-[22px]">sync</span></button>' +
             '</div>';
-    }
-
-    function markDocPending(key) {
-        // Branch documents live in formState.docs and are re-rendered.
-        if (key && key.indexOf('br_') === 0) {
-            formState.docs[key] = { date: todayLabel(), status: 'pending' };
-            renderBranchDocs();
-            return;
-        }
-        var row = docRow(key);
-        if (!row) { return; }
-        var date = $('[data-doc-date]', row);
-        date.textContent = todayLabel();
-        date.style.color = '';
-        $('[data-doc-status]', row).innerHTML = '<span class="st-pill amber">Pending Review</span>';
-        $('[data-doc-actions]', row).innerHTML = docActionsHtml(key);
     }
 
     var BRANCH_DOCS = [
@@ -418,9 +610,11 @@
                 date = '<span style="color:#94a3b8;">—</span>';
                 actions = '<button type="button" data-open-modal="modal-add-document" data-doc-target="' + d.key + '" class="st-btn st-btn-ghost">+ Add Document</button>';
             } else {
-                pill = doc.status === 'verified' ? '<span class="st-pill green">Verified</span>' : '<span class="st-pill amber">Pending Review</span>';
+                pill = doc.status === 'verified' ? '<span class="st-pill green">Verified</span>'
+                    : doc.status === 'pending' ? '<span class="st-pill amber">Pending Review</span>'
+                        : '<span class="st-pill blue">Uploaded</span>';
                 date = esc(doc.date);
-                actions = docActionsHtml(d.key);
+                actions = docActionsHtml(d.key, doc.path);
             }
             html += '<tr><td style="font-weight:700;color:#0F172A;">' + esc(d.label) + '</td><td>' + date + '</td><td>' + pill + '</td><td>' + actions + '</td></tr>';
         });
@@ -440,13 +634,47 @@
         });
     }
 
+    function timeDisplayFormat() {
+        var select = $('#pref_time');
+        return select && select.value === '24-hour' ? '24-hour' : '12-hour';
+    }
+
+    function parseClockTime(value) {
+        var match = /^\s*(\d{1,2}):(\d{2})\s*(AM|PM)?\s*$/i.exec(String(value || ''));
+        if (!match) { return null; }
+        var hour = parseInt(match[1], 10);
+        var minute = parseInt(match[2], 10);
+        if (minute > 59) { return null; }
+        if (match[3]) {
+            if (hour < 1 || hour > 12) { return null; }
+            hour = hour % 12 + (match[3].toUpperCase() === 'PM' ? 12 : 0);
+        } else if (hour > 23) {
+            return null;
+        }
+        return { hour: hour, minute: minute };
+    }
+
+    function formatClockTime(value, format) {
+        var time = parseClockTime(value);
+        if (!time) { return value; }
+        var minute = ('0' + time.minute).slice(-2);
+        if (format === '24-hour') {
+            return ('0' + time.hour).slice(-2) + ':' + minute;
+        }
+        var hour = time.hour % 12 || 12;
+        return ('0' + hour).slice(-2) + ':' + minute + (time.hour < 12 ? ' AM' : ' PM');
+    }
+
     function timeOptions(selected) {
         var out = [];
+        var selectedTime = parseClockTime(selected);
         for (var h = 0; h < 24; h++) {
             var suffix = h < 12 ? 'AM' : 'PM';
             var hr = h % 12 === 0 ? 12 : h % 12;
-            var label = ('0' + hr).slice(-2) + ':00 ' + suffix;
-            out.push('<option' + (label === selected ? ' selected' : '') + '>' + label + '</option>');
+            var value = ('0' + hr).slice(-2) + ':00 ' + suffix;
+            var label = formatClockTime(value, timeDisplayFormat());
+            var isSelected = selectedTime && selectedTime.hour === h && selectedTime.minute === 0;
+            out.push('<option value="' + esc(value) + '"' + (isSelected ? ' selected' : '') + '>' + esc(label) + '</option>');
         }
         return out.join('');
     }
@@ -485,11 +713,28 @@
     }
 
     function branchHoursSummary(hours) {
-        function short(label) { return label.replace(/^0/, ''); }
+        function display(label) {
+            var formatted = formatClockTime(label, timeDisplayFormat());
+            return timeDisplayFormat() === '12-hour' ? formatted.replace(/^0/, '') : formatted;
+        }
         var mon = hours[0], sun = hours[6];
-        var m = mon.open ? short(mon.from) + ' – ' + short(mon.to) : 'Closed';
-        var s = sun.open ? short(sun.from) + ' – ' + short(sun.to) : 'Closed';
+        var m = mon.open ? display(mon.from) + ' – ' + display(mon.to) : 'Closed';
+        var s = sun.open ? display(sun.from) + ' – ' + display(sun.to) : 'Closed';
         return 'Mon: ' + m + ' · Sun: ' + s;
+    }
+
+    function refreshTimeDisplays() {
+        var branchHoursBox = $('#br-hours-editor');
+        var hoursBox = $('#hours-editor');
+        if (branchHoursBox) {
+            readHours(branchHoursBox, formState.hours);
+            renderHours(branchHoursBox, formState.hours);
+        }
+        if (hoursBox) {
+            readHours(hoursBox, hoursDraft);
+            renderHours(hoursBox, hoursDraft);
+        }
+        renderBranchList();
     }
 
     /* ------------------------------------------------------------------ *
@@ -501,31 +746,11 @@
         addr1: 'br_addr1', addr2: 'br_addr2', area: 'br_area', city: 'br_city', state: 'br_state', pin: 'br_pin'
     };
 
-    var BRANCHES = [{
-        id: 'b1',
-        displayName: 'Andheri East',
-        description: 'Diagnostics and preventive health packages with lab visits and home sample collection.',
-        legalName: 'Apollo City Hospital Pvt Ltd',
-        email: 'contact@apollocityhospital.example',
-        phone: '+91 90000 06831',
-        website: 'https://www.apollocityhospital.example',
-        year: '2011',
-        shortDesc: '',
-        addr1: 'Unit 204, Sunrise Business Centre',
-        addr2: 'Central Avenue',
-        area: 'Andheri East',
-        city: 'Mumbai',
-        state: 'Maharashtra',
-        pin: '400069',
-        logo: null,
-        hours: defaultHours(true),
-        docs: {
-            br_business_reg: { date: '15 Mar 2024', status: 'verified' },
-            br_hospital_reg: { date: '20 Jan 2024', status: 'verified' }
-        }
-    }];
+    var BRANCHES = [];
+    var TEAM_DATA = [];
+    var ROLE_DATA = [];
+    var defaultRolePermissions = null;
 
-    var branchSeq = 1;
     var formState = { id: null, logo: null, hours: defaultHours(false), docs: {} };
     var hoursDraft = defaultHours(false);
     var hoursBranchId = null;
@@ -538,6 +763,10 @@
     function renderBranchList() {
         var list = $('#branch-list');
         if (!list) { return; }
+        if (!BRANCHES.length) {
+            list.innerHTML = '<p class="st-note text-center" style="padding:18px;">No branches have been added yet.</p>';
+            return;
+        }
         list.innerHTML = BRANCHES.map(function (b) {
             return '<div class="st-branch" data-branch-id="' + esc(b.id) + '">' +
                 '<h4>' + esc(b.displayName) + '</h4>' +
@@ -549,12 +778,27 @@
         }).join('');
     }
 
+    function refreshBranchChoices() {
+        var firstBranch = BRANCHES[0];
+        $$('input[type="radio"]').forEach(function (radio) {
+            var label = radio.closest('label');
+            if (label && label.textContent.trim() === 'All branches') { radio.value = 'All branches'; }
+        });
+        $$('[data-branch-choice]').forEach(function (radio) {
+            radio.disabled = !firstBranch;
+            radio.value = firstBranch ? firstBranch.displayName : '';
+            if (!firstBranch && radio.checked && radio.name) {
+                var allBranches = $('input[name="' + radio.name + '"][value="All branches"]');
+                if (allBranches) { allBranches.checked = true; }
+            }
+        });
+    }
+
     function fillBranchForm(branch) {
         Object.keys(BR_FIELDS).forEach(function (key) {
             var el = document.getElementById(BR_FIELDS[key]);
             if (!el) { return; }
-            var fallback = key === 'city' ? 'Mumbai' : key === 'state' ? 'Maharashtra' : '';
-            el.value = branch ? (branch[key] || '') : fallback;
+            el.value = branch ? (branch[key] || '') : '';
             setError(el, '');
         });
         formState.id = branch ? branch.id : null;
@@ -611,33 +855,40 @@
         readHours($('#br-hours-editor'), formState.hours);
         var data = collectBranchForm();
         var editing = !!formState.id;
-
+        var next = clone(BRANCHES);
+        var saved = Object.assign({}, data, {
+            id: formState.id || ('branch-' + Date.now().toString(36)),
+            logo: formState.logo,
+            hours: clone(formState.hours),
+            docs: clone(formState.docs)
+        });
         if (editing) {
-            var branch = branchById(formState.id);
-            Object.keys(data).forEach(function (k) { branch[k] = data[k]; });
-            branch.logo = formState.logo;
-            branch.hours = clone(formState.hours);
-            branch.docs = clone(formState.docs);
+            var index = next.findIndex(function (branch) { return branch.id === formState.id; });
+            if (index >= 0) { next[index] = saved; }
         } else {
-            branchSeq += 1;
-            data.id = 'b' + branchSeq;
-            data.logo = formState.logo;
-            data.hours = clone(formState.hours);
-            data.docs = clone(formState.docs);
-            BRANCHES.push(data);
+            next.push(saved);
         }
-
-        renderBranchList();
-        showTab('branches', 'main');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        toast(editing ? 'Branch updated.' : 'Branch added.');
+        saveSection('branches', next).then(function () {
+            BRANCHES = next;
+            renderBranchList();
+            refreshBranchChoices();
+            showTab('branches', 'main');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            toast(editing ? 'Branch updated.' : 'Branch added.');
+        }).catch(function (error) { toast(error.message, 'error'); });
     }
 
     function saveBranchHours() {
         readHours($('#hours-editor'), hoursDraft);
-        var branch = branchById(hoursBranchId);
-        if (branch) { branch.hours = clone(hoursDraft); }
-        renderBranchList();
+        var next = clone(BRANCHES);
+        var branch = next.find(function (item) { return item.id === hoursBranchId; });
+        if (!branch) { toast('Branch not found.', 'error'); return; }
+        branch.hours = clone(hoursDraft);
+        saveSection('branches', next).then(function () {
+            BRANCHES = next;
+            renderBranchList();
+            toast('Operating hours saved.');
+        }).catch(function (error) { toast(error.message, 'error'); });
     }
 
     /* ------------------------------------------------------------------ *
@@ -728,21 +979,31 @@
             '<button type="button" class="st-pill lime" data-open-modal="modal-assign-member">Assign Member<span class="material-symbols-outlined">add</span></button></div>';
     }
 
-    function addTeamRow(name, email, role, branch) {
+    function statusPillHtml(status) {
+        var klass = status === 'Active' ? 'green' : status === 'Deactivated' ? 'gray' : 'amber';
+        return '<span class="st-pill ' + klass + '">' + esc(status || 'Invited') + '</span>';
+    }
+
+    function addTeamRow(name, email, role, branch, status, lastActive, isOwner, memberId) {
         var tbody = $('#team-table tbody');
         if (!tbody) { return; }
+        status = status || 'Invited';
         var tr = document.createElement('tr');
         tr.setAttribute('data-member-row', '');
         tr.setAttribute('data-role', role);
-        tr.setAttribute('data-status', 'Invited');
+        tr.setAttribute('data-status', status);
+        tr.setAttribute('data-owner', isOwner ? 'true' : 'false');
+        if (memberId) { tr.setAttribute('data-member-id', memberId); }
         tr.innerHTML =
             '<td><div class="st-member"><span class="st-avatar ' + nextAvatarClass() + '">' + esc(initialsOf(name)) + '</span><span data-member-name>' + esc(name) + '</span></div></td>' +
             '<td data-member-email>' + esc(email) + '</td>' +
-            '<td data-member-role-cell><span class="st-pill blue">' + esc(role) + '</span></td>' +
-            '<td>' + esc(branch) + '</td>' +
-            '<td data-member-status-cell><span class="st-pill amber">Invited</span></td>' +
-            '<td>Invited</td>' +
-            '<td data-member-actions>' + deactivateBtnHtml(name) + '</td>';
+            '<td data-member-role-cell><span class="st-pill blue">' + esc(role) + '</span>' +
+                (isOwner ? '' : '<button type="button" class="st-pill lime" data-open-modal="modal-assign-role" data-member="' + esc(name) + '" data-email="' + esc(email) + '">Assign Role<span class="material-symbols-outlined">add</span></button>') +
+            '</td>' +
+            '<td data-member-branch>' + esc(branch) + '</td>' +
+            '<td data-member-status-cell>' + statusPillHtml(status) + '</td>' +
+            '<td data-member-last-active>' + esc(lastActive || status) + '</td>' +
+            '<td data-member-actions>' + (isOwner ? '<span style="color:#94a3b8;">Owner</span>' : status === 'Deactivated' ? '<span style="color:#94a3b8;">Access marked inactive</span>' : deactivateBtnHtml(name)) + '</td>';
         tbody.appendChild(tr);
         ensureFilterRole(role);
         applyTeamFilters('team');
@@ -751,15 +1012,17 @@
     function deactivateMember(name) {
         var target = normName(name);
         $$('[data-member-row]').forEach(function (row) {
+            if (row.getAttribute('data-owner') === 'true') { return; }
             var n = normName(($('[data-member-name]', row) || {}).textContent);
             if (n === target) {
                 row.setAttribute('data-status', 'Deactivated');
                 $('[data-member-status-cell]', row).innerHTML = '<span class="st-pill gray">Deactivated</span>';
                 var actions = $('[data-member-actions]', row);
-                if (actions) { actions.innerHTML = '<span style="color:#94a3b8;">Access removed</span>'; }
+                if (actions) { actions.innerHTML = '<span style="color:#94a3b8;">Marked inactive</span>'; }
             }
         });
         $$('[data-role-row]').forEach(function (row) {
+            if (row.getAttribute('data-owner') === 'true') { return; }
             var n = normName(($('[data-role-member]', row) || {}).textContent);
             if (n && n === target) {
                 row.setAttribute('data-status', 'Deactivated');
@@ -770,26 +1033,93 @@
             }
         });
         applyTeamFilters();
+        return true;
     }
 
     function addRoleRow(role, branch) {
         var tbody = $('#roles-table tbody');
         if (!tbody) { return; }
+        var item = typeof role === 'string' ? { name: role, branch: branch } : role;
+        var roleName = item.name || '';
         var tr = document.createElement('tr');
         tr.setAttribute('data-role-row', '');
-        tr.setAttribute('data-role', role);
-        tr.setAttribute('data-status', 'Unassigned');
+        tr.setAttribute('data-role', roleName);
+        tr.setAttribute('data-status', item.status || (item.member ? 'Active' : 'Unassigned'));
+        tr.setAttribute('data-owner', item.owner ? 'true' : 'false');
         tr.innerHTML =
-            '<td class="st-role-name">' + esc(role) + '</td>' +
-            '<td data-role-member-cell>' + unassignedCellHtml() + '</td>' +
-            '<td data-role-email>—</td>' +
-            '<td data-role-branch>' + esc(branch) + '</td>' +
-            '<td data-role-status-cell><span class="st-pill gray">Not assigned</span></td>' +
-            '<td data-role-active>—</td>' +
-            '<td data-role-actions>' + roleActionsHtml(role, '') + '</td>';
+            '<td class="st-role-name">' + esc(roleName) + '</td>' +
+            '<td data-role-member-cell>' + (item.member ? '<div class="st-member"><span class="st-avatar ' + nextAvatarClass() + '">' + esc(initialsOf(item.member)) + '</span><span data-role-member>' + esc(item.member) + '</span></div>' : unassignedCellHtml()) + '</td>' +
+            '<td data-role-email>' + esc(item.email || '—') + '</td>' +
+            '<td data-role-branch>' + esc(item.branch || 'All branches') + '</td>' +
+            '<td data-role-status-cell>' + (item.member ? statusPillHtml(item.status || 'Active') : '<span class="st-pill gray">Not assigned</span>') + '</td>' +
+            '<td data-role-active>' + esc(item.lastActive || (item.member ? (item.status || 'Active') : '—')) + '</td>' +
+            '<td data-role-actions>' + (item.owner ? '<span style="color:#94a3b8;">Owner</span>' : roleActionsHtml(roleName, item.member || '')) + '</td>';
         tbody.appendChild(tr);
-        ensureFilterRole(role);
+        ensureFilterRole(roleName);
         applyTeamFilters('roles');
+    }
+
+    function renderTeamData() {
+        var teamBody = $('#team-table tbody');
+        var rolesBody = $('#roles-table tbody');
+        if (teamBody) { teamBody.innerHTML = ''; }
+        if (rolesBody) { rolesBody.innerHTML = ''; }
+        TEAM_DATA.forEach(function (member) {
+            addTeamRow(
+                member.name || '',
+                member.email || '',
+                member.role || 'Hospital Admin',
+                member.branch || 'All branches',
+                member.status || 'Invited',
+                member.lastActive || '',
+                member.owner === true,
+                member.id
+            );
+        });
+        ROLE_DATA.forEach(function (role) { addRoleRow(role, role.branch); });
+    }
+
+    function hydrateRolePermissions(roleName) {
+        var editScreen = $('.sub-view-screen[data-view-name="edit_role"]', panelFor('team'));
+        if (!editScreen) { return; }
+        var configured = serverState && serverState.settings && serverState.settings.role_permissions;
+        var savedRoleSettings = configured && configured[roleName];
+        var roleSettings = savedRoleSettings
+            ? clone(savedRoleSettings)
+            : clone(defaultRolePermissions || {});
+        roleSettings['edit-role-name'] = roleName;
+        if (!savedRoleSettings) { roleSettings.edit_role_branch = 'All branches'; }
+        applyControls(editScreen, roleSettings);
+    }
+
+    function teamSnapshot() {
+        return $$('[data-member-row]', $('#team-table')).map(function (row) {
+            return {
+                id: row.getAttribute('data-member-id') || ('member-' + normName(($('[data-member-name]', row) || {}).textContent).replace(/\s+/g, '-')),
+                name: ($('[data-member-name]', row) || {}).textContent || '',
+                email: ($('[data-member-email]', row) || {}).textContent || '',
+                role: row.getAttribute('data-role') || '',
+                branch: ($('[data-member-branch]', row) || {}).textContent || '',
+                status: row.getAttribute('data-status') || 'Invited',
+                lastActive: ($('[data-member-last-active]', row) || {}).textContent || '',
+                owner: row.getAttribute('data-owner') === 'true'
+            };
+        });
+    }
+
+    function rolesSnapshot() {
+        return $$('[data-role-row]', $('#roles-table')).map(function (row) {
+            var member = $('[data-role-member]', row);
+            return {
+                name: ($('.st-role-name', row) || {}).textContent || '',
+                member: member ? member.textContent : '',
+                email: ($('[data-role-email]', row) || {}).textContent || '',
+                branch: ($('[data-role-branch]', row) || {}).textContent || '',
+                status: row.getAttribute('data-status') || 'Unassigned',
+                lastActive: ($('[data-role-active]', row) || {}).textContent || '',
+                owner: row.getAttribute('data-owner') === 'true'
+            };
+        });
     }
 
     function assignMemberToRoleRow(row, name, email, branch) {
@@ -808,7 +1138,7 @@
      * Notifications: quiet hours
      * ------------------------------------------------------------------ */
     function syncQuietHours() {
-        var toggle = $('#quiet_enabled');
+        var toggle = $('#quite_mode');
         var fields = $('#quiet-time-fields');
         if (!toggle || !fields) { return; }
         $$('input', fields).forEach(function (input) { input.disabled = !toggle.checked; });
@@ -818,13 +1148,6 @@
     /* ------------------------------------------------------------------ *
      * Security: sessions list + session detail popup
      * ------------------------------------------------------------------ */
-    function refreshSessionCount() {
-        var count = $$('.session-item').length;
-        var el = $('#session-count');
-        if (el) { el.textContent = String(count); }
-        return count;
-    }
-
     function fillSessionDetail(opener) {
         var title = $('#session-detail-title');
         var meta = $('#session-detail-meta');
@@ -887,7 +1210,17 @@
         if (t.closest('#btn-confirm-deactivate')) {
             deactivateMember(pendingDeactivateName);
             closeModal('modal-deactivate');
-            toast('Access deactivated for ' + pendingDeactivateName.replace(/^Dr\.?\s+/i, '') + '.', 'info');
+            Promise.all([
+                saveSection('team', teamSnapshot()),
+                saveSection('roles', rolesSnapshot())
+            ]).then(function () {
+                TEAM_DATA = teamSnapshot();
+                ROLE_DATA = rolesSnapshot();
+                toast('Access preference saved for ' + pendingDeactivateName.replace(/^Dr\.?\s+/i, '') + '.');
+            }).catch(function (error) {
+                renderTeamData();
+                toast(error.message, 'error');
+            });
             return;
         }
 
@@ -903,6 +1236,44 @@
                     resetDocModal();
                     var title = $('#add-document-title');
                     if (title) { title.textContent = 'Add Document'; }
+                }
+            }
+            if (modalId === 'modal-document-preview') {
+                var previewPath = opener.getAttribute('data-doc-path') || '';
+                var previewFrame = $('#document-preview-frame');
+                var previewEmpty = $('#document-preview-empty');
+                var downloadLink = $('#document-download-link');
+                var previewLabel = $('#document-preview-label');
+                if (previewPath && previewFrame) {
+                    var previewUrl = fileUrl(previewPath);
+                    previewFrame.src = previewUrl;
+                    previewFrame.classList.remove('hidden');
+                    if (previewEmpty) { previewEmpty.classList.add('hidden'); }
+                    if (previewLabel) { previewLabel.textContent = previewPath.split('/').pop(); }
+                    if (downloadLink) {
+                        downloadLink.href = previewUrl;
+                        downloadLink.classList.remove('hidden');
+                    }
+                } else {
+                    if (previewFrame) { previewFrame.classList.add('hidden'); previewFrame.removeAttribute('src'); }
+                    if (previewEmpty) { previewEmpty.classList.remove('hidden'); }
+                    if (downloadLink) { downloadLink.classList.add('hidden'); downloadLink.removeAttribute('href'); }
+                }
+            }
+            if (modalId === 'modal-pin-location') {
+                var locationLabel = $('#map-location-label');
+                var activeBranchScreen = panelFor('branches')
+                    ? $('.sub-view-screen:not(.hidden)', panelFor('branches'))
+                    : null;
+                var isBranchLocation = activeBranchScreen
+                    && activeBranchScreen.getAttribute('data-view-name') === 'add_branch';
+                var locationParts = isBranchLocation
+                    ? [$('#br_area'), $('#br_city'), $('#br_state')]
+                    : [$('#address_area'), $('#address_city'), $('#address_state')];
+                if (locationLabel) {
+                    locationLabel.textContent = locationParts.map(function (field) {
+                        return field ? field.value.trim() : '';
+                    }).filter(Boolean).join(', ') || 'Hospital location';
                 }
             }
             if (modalId === 'modal-assign-role' && opener.hasAttribute('data-member')) {
@@ -946,6 +1317,7 @@
             if (roleName) {
                 var roleInput = $('#edit-role-name');
                 ensureOption(roleInput, roleName, true);
+                hydrateRolePermissions(roleName);
             }
             showTab(nav.getAttribute('data-nav-tab'), nav.getAttribute('data-nav-subview'));
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -995,11 +1367,15 @@
             var badInvite = validateWithin(scope);
             if (badInvite) { badInvite.focus(); return; }
             var branchEl = $('input[name="invite_branch"]:checked', scope);
-            addTeamRow($('#invite_name').value.trim(), $('#invite_email').value.trim(), $('#invite_role').value, branchEl ? branchEl.value : 'All branches');
-            closeModal('modal-invite-member');
-            resetInviteModal();
-            setTeamTab('team');
-            toast('Invitation sent.');
+            addTeamRow($('#invite_name').value.trim(), $('#invite_email').value.trim(), $('#invite_role').value, branchEl ? branchEl.value : 'All branches', 'Invited', 'Invited', false);
+            var updatedTeam = teamSnapshot();
+            saveSection('team', updatedTeam).then(function () {
+                TEAM_DATA = updatedTeam;
+                closeModal('modal-invite-member');
+                resetInviteModal();
+                setTeamTab('team');
+                toast('Invitation saved. Email delivery is not configured.', 'info');
+            }).catch(function (error) { renderTeamData(); toast(error.message, 'error'); });
             return;
         }
         if (t.closest('#btn-assign-role')) {
@@ -1011,8 +1387,12 @@
                 ensureFilterRole(newRole);
                 applyTeamFilters('team');
             }
-            closeModal('modal-assign-role');
-            toast('Role assigned to ' + (($('#assign_name') || {}).value || '').replace(/^Dr\.?\s+/i, '') + '.');
+            var updatedMembers = teamSnapshot();
+            saveSection('team', updatedMembers).then(function () {
+                TEAM_DATA = updatedMembers;
+                closeModal('modal-assign-role');
+                toast('Role preference saved.');
+            }).catch(function (error) { renderTeamData(); toast(error.message, 'error'); });
             pendingAssignRoleRow = null;
             return;
         }
@@ -1026,19 +1406,29 @@
             var amBranch = amBranchEl ? amBranchEl.value : 'All branches';
             var amRoleVal = ($('#am_role') || {}).value;
             if (pendingAssignMemberRow) { assignMemberToRoleRow(pendingAssignMemberRow, amName, amEmail, amBranch); }
-            addTeamRow(amName, amEmail, amRoleVal, amBranch);
-            closeModal('modal-assign-member');
-            resetAssignMemberModal();
-            applyTeamFilters();
-            toast('Invitation sent to ' + amName + '.');
+            addTeamRow(amName, amEmail, amRoleVal, amBranch, 'Invited', 'Invited', false);
+            var assignedTeam = teamSnapshot();
+            var assignedRoles = rolesSnapshot();
+            Promise.all([saveSection('team', assignedTeam), saveSection('roles', assignedRoles)]).then(function () {
+                TEAM_DATA = assignedTeam;
+                ROLE_DATA = assignedRoles;
+                closeModal('modal-assign-member');
+                resetAssignMemberModal();
+                applyTeamFilters();
+                toast('Assignment saved. Email delivery is not configured.', 'info');
+            }).catch(function (error) { renderTeamData(); toast(error.message, 'error'); });
             return;
         }
         if (t.closest('#btn-add-role')) {
             var br = $('input[name="add_role_branch"]:checked');
-            addRoleRow($('#add_role_name').value, br ? br.value : 'Andheri East');
-            closeModal('modal-add-role');
-            setTeamTab('roles');
-            toast('Role added.');
+            addRoleRow($('#add_role_name').value, br ? br.value : 'All branches');
+            var updatedRoles = rolesSnapshot();
+            saveSection('roles', updatedRoles).then(function () {
+                ROLE_DATA = updatedRoles;
+                closeModal('modal-add-role');
+                setTeamTab('roles');
+                toast('Role saved.');
+            }).catch(function (error) { renderTeamData(); toast(error.message, 'error'); });
             return;
         }
 
@@ -1070,18 +1460,62 @@
         // --- logo
         if (t.closest('#btn-save-logo')) {
             if (!pendingLogo) { showFileError('logo-error', 'Choose an image first.'); return; }
-            if (logoTarget === 'branch') { formState.logo = pendingLogo; } else { currentLogo = pendingLogo; }
-            paintAvatar(avatarElFor(logoTarget), pendingLogo, nameForTarget(logoTarget));
-            closeModal('modal-upload-logo');
-            pendingLogo = null;
-            toast('Logo updated.');
+            var logoForm = new FormData();
+            if (logoTarget === 'branch') {
+                if (!formState.id) { showFileError('logo-error', 'Save the branch profile before uploading its logo.'); return; }
+                logoForm.append('file', pendingLogo);
+                logoForm.append('upload_type', 'branch_logo');
+                logoForm.append('branch_id', formState.id);
+                requestJson(settingsUploadApi, { method: 'POST', body: logoForm }).then(function (result) {
+                    formState.logo = result.path;
+                    var branch = branchById(formState.id);
+                    if (branch) { branch.logo = result.path; }
+                    paintAvatar(avatarElFor('branch'), formState.logo, nameForTarget('branch'));
+                    return saveSection('branches', BRANCHES);
+                }).then(function () {
+                    closeModal('modal-upload-logo');
+                    pendingLogo = null;
+                    toast('Branch logo saved.');
+                }).catch(function (error) { toast(error.message, 'error'); });
+            } else {
+                logoForm.append('file', pendingLogo);
+                logoForm.append('upload_type', 'hospital_document');
+                logoForm.append('doc_type', 'hospital_logo');
+                requestJson(settingsUploadApi, { method: 'POST', body: logoForm }).then(function () {
+                    return loadSettings();
+                }).then(function () {
+                    closeModal('modal-upload-logo');
+                    pendingLogo = null;
+                    toast('Hospital logo saved.');
+                }).catch(function (error) { toast(error.message, 'error'); });
+            }
             return;
         }
         if (t.closest('#btn-confirm-remove-logo')) {
-            if (logoTarget === 'branch') { formState.logo = null; } else { currentLogo = null; }
-            paintAvatar(avatarElFor(logoTarget), null, nameForTarget(logoTarget));
-            closeModal('modal-remove-logo');
-            toast('Logo removed.', 'info');
+            if (logoTarget === 'branch') {
+                formState.logo = null;
+                var branchData = clone(BRANCHES);
+                var selectedBranch = branchData.find(function (item) { return item.id === formState.id; });
+                if (selectedBranch) { selectedBranch.logo = null; }
+                saveSection('branches', branchData).then(function () {
+                    BRANCHES = branchData;
+                    paintAvatar(avatarElFor('branch'), null, nameForTarget('branch'));
+                    closeModal('modal-remove-logo');
+                    toast('Branch logo removed.', 'info');
+                }).catch(function (error) { toast(error.message, 'error'); });
+            } else {
+                requestJson(settingsApi, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action: 'remove_logo' })
+                }).then(function () {
+                    currentLogo = null;
+                    paintAvatar(avatarElFor('profile'), null, nameForTarget('profile'));
+                    syncSidebarLogo(null, nameForTarget('profile'));
+                    closeModal('modal-remove-logo');
+                    toast('Hospital logo removed.', 'info');
+                }).catch(function (error) { toast(error.message, 'error'); });
+            }
             return;
         }
 
@@ -1096,24 +1530,48 @@
         }
         if (t.closest('#btn-send-document')) {
             if (!pendingDoc) { showFileError('doc-error', 'Choose a file to upload.'); return; }
-            markDocPending(docTarget);
-            closeModal('modal-add-document');
-            resetDocModal();
-            toast(docMode === 'replace' ? 'Replacement sent. Status: Pending Review.' : 'Document sent for review.');
+            var documentForm = new FormData();
+            var uploadUrl;
+            if (docTarget && docTarget.indexOf('br_') === 0) {
+                if (!formState.id) { showFileError('doc-error', 'Save the branch profile before uploading its documents.'); return; }
+                documentForm.append('file', pendingDoc);
+                documentForm.append('upload_type', 'branch_document');
+                documentForm.append('branch_id', formState.id);
+                documentForm.append('doc_key', docTarget);
+                uploadUrl = settingsUploadApi;
+            } else {
+                documentForm.append('file', pendingDoc);
+                documentForm.append('upload_type', 'hospital_document');
+                documentForm.append('doc_type', docTarget);
+                uploadUrl = settingsUploadApi;
+            }
+            requestJson(uploadUrl, { method: 'POST', body: documentForm }).then(function () {
+                return loadSettings();
+            }).then(function () {
+                if (docTarget && docTarget.indexOf('br_') === 0) {
+                    var refreshedBranch = branchById(formState.id);
+                    if (refreshedBranch) {
+                        formState.docs = clone(refreshedBranch.docs || {});
+                        renderBranchDocs();
+                    }
+                }
+                closeModal('modal-add-document');
+                resetDocModal();
+                toast(docMode === 'replace' ? 'Document replaced.' : 'Document uploaded.');
+            }).catch(function (error) { showFileError('doc-error', error.message); });
             return;
         }
 
         // --- sign out (header icon)
         if (t.closest('#btn-confirm-signout')) {
-            closeModal('modal-signout');
-            toast('Sign-out is a preview action here; no session was changed.', 'info');
+            window.location.assign(root.getAttribute('data-logout-url') || '/logout');
             return;
         }
 
         // --- account deletion request
         if (t.closest('#btn-confirm-delete-request')) {
             closeModal('modal-delete-account');
-            toast('Deletion request sent for administrator review.', 'info');
+            toast('No deletion request was submitted. Contact your hospital administrator to request account closure.', 'info');
             return;
         }
 
@@ -1145,15 +1603,38 @@
                 return;
             }
             var tabName = panel ? panel.getAttribute('data-tab-panel') : '';
-            if (tabName === 'profile') {
-                snapshotProfile();
-                lockAllCards();
-                applyNameToUi();
-            }
             if (tabName === 'branches' && screen && screen.getAttribute('data-view-name') === 'operating_hours') {
                 saveBranchHours();
+                return;
             }
-            toast('Settings saved successfully.');
+            var section = tabName;
+            var sectionData;
+            if (tabName === 'profile') {
+                sectionData = readControls(panel);
+            } else if (tabName === 'team' && screen && screen.getAttribute('data-view-name') === 'edit_role') {
+                section = 'role_permissions';
+                var existingPermissions = serverState && serverState.settings && serverState.settings.role_permissions
+                    ? clone(serverState.settings.role_permissions) : {};
+                var activeRole = ($('#edit-role-name') || {}).value || '';
+                existingPermissions[activeRole] = readControls(screen);
+                sectionData = existingPermissions;
+            } else {
+                sectionData = readControls(screen || panel);
+            }
+            saveSection(section, sectionData).then(function () {
+                if (serverState && serverState.settings) { serverState.settings[section] = sectionData; }
+                if (tabName === 'profile') {
+                    snapshotProfile();
+                    lockAllCards();
+                    applyNameToUi();
+                }
+                if (tabName === 'team' && section === 'role_permissions') {
+                    showTab('team', 'main');
+                }
+                toast('Settings saved successfully.');
+            }).catch(function (error) {
+                toast(error.message, 'error');
+            });
         }
     });
 
@@ -1178,8 +1659,12 @@
 
     document.addEventListener('change', function (e) {
         var el = e.target;
+        if (el.id === 'pref_lang' && window.HospitalSettingsI18n) {
+            window.HospitalSettingsI18n.setLanguage(el.value);
+        }
+        if (el.id === 'pref_time') { refreshTimeDisplays(); }
         if (el.matches && el.matches('[data-filter-role], [data-filter-status]')) { applyTeamFilters(teamPanelOf(el)); }
-        if (el.id === 'quiet_enabled') { syncQuietHours(); }
+        if (el.id === 'quite_mode') { syncQuietHours(); }
         // opening-hours: toggling a day re-renders its row (open <-> closed)
         if (el.classList && el.classList.contains('hours-toggle')) {
             var box = el.closest('[data-hours-box]');
@@ -1218,7 +1703,7 @@
         if (err) { return; }
         readAsDataUrl(file, function (url) {
             if (!url) { showFileError('logo-error', 'Could not read the file.'); return; }
-            pendingLogo = url;
+            pendingLogo = file;
             paintAvatar($('#logo-crop-preview'), url, nameForTarget(logoTarget));
         });
     });
@@ -1233,14 +1718,13 @@
         if (nameEl) { nameEl.textContent = file.name; nameEl.classList.remove('hidden'); }
     });
 
-    snapshotProfile();
-    updateCounter();
-    renderBranchList();
-    fillBranchForm(null);
-    refreshSessionCount();
-    syncQuietHours();
-    setTeamTab('team');
-
     var saved = safeGet(STORAGE_KEY);
     showTab(saved && panelFor(saved) ? saved : 'profile');
+    renderBranchList();
+    fillBranchForm(null);
+    setTeamTab('team');
+    defaultRolePermissions = readControls($('.sub-view-screen[data-view-name="edit_role"]', panelFor('team')));
+    loadSettings().catch(function (error) {
+        toast(error.message, 'error');
+    });
 })();
