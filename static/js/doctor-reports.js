@@ -143,24 +143,19 @@
   function renderRevenueKpiBadges(data) {
     if (state.view !== "Revenue View") return;
 
-    const stats = data.stats || {};
     const comparison = data.comparison;
     const compareCheckbox = document.getElementById("doctorReportCompare");
     const compareEnabled = Boolean(compareCheckbox && compareCheckbox.checked);
     const revenueBadge = document.querySelector('[data-revenue-kpi-badge="revenue"]');
-    const activeBadge = document.querySelector('[data-revenue-kpi-badge="active"]');
-    const cancelledBadge = document.querySelector('[data-revenue-kpi-badge="cancelled"]');
 
     if (revenueBadge) {
       const change = compareEnabled && comparison ? comparison.revenue_change_pct : null;
       revenueBadge.textContent = change === null || change === undefined
-        ? "Completed bids"
+        ? "Revenue"
         : `${change > 0 ? "+" : ""}${change}% vs prior`;
       revenueBadge.classList.toggle("doctor-revenue-kpi-badge--red", change < 0);
       revenueBadge.classList.toggle("doctor-revenue-kpi-badge--green", change >= 0);
     }
-    if (activeBadge) activeBadge.textContent = `${stats.active_bids || 0} active`;
-    if (cancelledBadge) cancelledBadge.textContent = `${stats.cancelled_missed_count || 0} total`;
   }
 
   function renderBidKpiBadges(data) {
@@ -176,6 +171,17 @@
     if (activeBadge) activeBadge.textContent = `${stats.active_bids || 0} active`;
     if (unsuccessfulBadge) unsuccessfulBadge.textContent = `${stats.unsuccessful_bids || 0} unsuccessful`;
     if (acceptanceBadge) acceptanceBadge.textContent = `${stats.bid_acceptance_rate || 0}% accepted`;
+  }
+
+  function renderOrderKpiBadges(data) {
+    const stats = data.stats || {};
+    const completedBadge = document.querySelector('[data-order-kpi-badge="completed"]');
+    const scheduledBadge = document.querySelector('[data-order-kpi-badge="scheduled"]');
+    const cancelledBadge = document.querySelector('[data-order-kpi-badge="cancelled"]');
+
+    if (completedBadge) completedBadge.textContent = `${stats.completion_rate || 0}% completed`;
+    if (scheduledBadge) scheduledBadge.textContent = `${stats.scheduled_appointments || 0} pending`;
+    if (cancelledBadge) cancelledBadge.textContent = `${stats.cancelled_missed_count || 0} total`;
   }
 
   function renderRecentActivity(items) {
@@ -531,6 +537,7 @@
     renderComparisons(data);
     renderRevenueKpiBadges(data);
     renderBidKpiBadges(data);
+    renderOrderKpiBadges(data);
     renderRecentActivity(data.recent_activity || []);
     renderCharts(data);
   }
