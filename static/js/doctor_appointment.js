@@ -1279,7 +1279,6 @@
             .join("")
         : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
       $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
-      $("#aptDateWrap").classList.remove("hidden");
       applyView();
       $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
@@ -1493,7 +1492,9 @@ function renderCalDayDetails(a) {
     ' mt-2">Open full details</button>';
 }
 function applyView() {
-  var cal = S.view === "calendar";
+  var isToday = S.tab === "today";
+  var cal = isToday && S.view === "calendar";
+  $("#aptViewControls").classList.toggle("hidden", !isToday);
   if (cal) renderCal();
   $("#aptCalView").classList.toggle("hidden", !cal);
   ["aptSearchRow", "aptTableBox", "aptPager"].forEach(function (id) {

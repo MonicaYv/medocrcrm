@@ -373,50 +373,65 @@
 </div>
 
 <div id="bid-details-modal" data-modal class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4">
-  <div class="w-full max-w-xl rounded-2xl bg-white shadow-xl">
-    <header class="flex items-center justify-between border-b border-gray-200 px-6 py-5">
+  <div class="w-full max-w-3xl rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-kyc-medium-gray px-6 py-5">
       <div>
-        <p class="mb-1 text-xs font-bold uppercase tracking-[0.16em] text-shazam-blue">MEDOCR DOCTER SELLER</p>
-        <h2 class="text-xl font-semibold text-slate-900">Bid Details</h2>
+        <p class="mb-2 text-base font-normal uppercase text-ashy-blue">MEDOCR DOCTER SELLERS</p>
+        <h2 class="text-xl font-bold text-dark-black">Bid Details</h2>
       </div>
-      <button type="button" data-close-modal class="text-slate-500" aria-label="Close">✕</button>
     </header>
     <div class="space-y-4 px-5 py-5 text-sm sm:px-6">
-      <div class="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-3">
-        <div><p class="text-xs text-slate-500">Bid ID</p><p id="details-bid-id" class="mt-1 font-semibold text-slate-900"></p></div>
-        <div><p class="text-xs text-slate-500">Request ID</p><p id="details-request-id" class="mt-1 font-semibold text-slate-900"></p></div>
-        <div><p class="text-xs text-slate-500">User Name</p><p id="details-user-name" class="mt-1 font-semibold text-slate-900"></p></div>
+      <div class="flex items-center justify-between gap-2 rounded-2xl border border-kyc-medium-gray bg-white p-4 shadow-blue-box">
+        <div class="flex items-center gap-4">
+          <div class="bg-shazam-blue rounded-full w-14 h-14 flex items-center justify-center text-lg font-bold text-white">
+            GS
+          </div>
+          <div class="space-y-0.5">
+            <p id="details-bid-id" class="font-semibold text-dark-black text-lg"></p>
+            <div class="flex items-center gap-1">
+              <p id="details-request-id" class="font-normal text-sm text-ashy-blue"></p>
+              <p id="details-user-name" class="font-normal text-sm text-ashy-blue"></p>
+            </div>
+          </div>
+
+        </div>
+        <span class="bg-[#DFFFE8] px-4 py-2 rounded-full text-kyc-green text-sm font-semibold">
+          Won
+        </span>
       </div>
 
-      <div role="tablist" aria-label="Bid details" class="flex gap-6 overflow-x-auto border-b border-slate-200 text-sm">
+      <div role="tablist" aria-label="Bid details" class="flex gap-6 overflow-x-auto bg-white px-6 text-sm">
         <span role="tab" tabindex="0" aria-selected="true" aria-controls="bid-overview-panel" data-bid-tab="overview" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-shazam-blue pb-2 font-semibold text-shazam-blue">Overview</span>
-        <span role="tab" tabindex="0" aria-selected="false" aria-controls="bid-request-panel" data-bid-tab="request" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-slate-600">Request Details</span>
+        <span role="tab" tabindex="0" aria-selected="false" aria-controls="bid-request-panel" data-bid-tab="request" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-slate-600">Offer Details</span>
         <span role="tab" tabindex="0" aria-selected="false" aria-controls="bid-activity-panel" data-bid-tab="activity" class="bid-details-tab cursor-pointer whitespace-nowrap border-b-2 border-transparent pb-2 text-slate-600">Activity</span>
       </div>
 
       <section id="bid-overview-panel" role="tabpanel" data-bid-panel="overview">
-        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Requirement</p><p id="details-requirement" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Bid Amount</p><p id="details-amount" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Patient Budget</p><p id="details-budget" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Consultation Mode</p><p id="details-mode" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Appointment Proposed</p><p id="details-appointment" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Submitted On</p><p id="details-submitted" class="mt-1 font-semibold text-slate-900"></p></div>
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-kyc-medium-gray bg-white sm:grid-cols-2 shadow-blue-box">
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Requirement</p><p id="details-requirement" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Bid Amount</p><p id="details-amount" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Patient Budget</p><p id="details-budget" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Consultation Mode</p><p id="details-mode" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Appointment Proposed</p><p id="details-appointment" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm font-medium text-ashy-blue">Submitted On</p><p id="details-submitted" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+        </div>
+        <div class="bg-[#FFFFFFCC] w-full rounded-xl border border-kyc-green text-kyc-green text-sm font-normal mt-3 py-3 flex items-center px-3">
+          The sample patient accepted your offer. View the linked appointment for confirmation details.
         </div>
       </section>
 
       <section id="bid-request-panel" role="tabpanel" data-bid-panel="request" class="hidden">
-        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Consultation Fee</p><p id="details-consultation-fee" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Additional Fee</p><p class="mt-1 font-semibold text-slate-900">Not Included</p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Service Mode</p><p id="details-service-mode" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4"><p class="text-xs text-slate-500">Proposed Date</p><p id="details-proposed-date" class="mt-1 font-semibold text-slate-900"></p></div>
-          <div class="bg-white p-4 sm:col-span-2"><p class="text-xs text-slate-500">Your Note to the Patient</p><p id="details-note" class="mt-1 whitespace-pre-wrap font-semibold text-slate-900"></p></div>
+        <div class="grid grid-cols-1 gap-px overflow-hidden rounded-2xl border border-kyc-medium-gray bg-white sm:grid-cols-2 shadow-blue-box">
+          <div class="bg-white p-4"><p class="text-sm text-ashy-blue font-medium">Consultation Fee</p><p id="details-consultation-fee" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm text-ashy-blue font-medium">Additional Fee</p><p class="mt-1 font-semibold text-dark-black text-base">Not Included</p></div>
+          <div class="bg-white p-4"><p class="text-sm text-ashy-blue font-medium">Service Mode</p><p id="details-service-mode" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4"><p class="text-sm text-ashy-blue font-medium">Proposed Date</p><p id="details-proposed-date" class="mt-1 font-semibold text-dark-black text-base"></p></div>
+          <div class="bg-white p-4 sm:col-span-2"><p class="text-sm text-ashy-blue font-medium">Your Note to the Patient</p><p id="details-note" class="mt-1 whitespace-pre-wrap font-semibold text-dark-black text-base"></p></div>
         </div>
       </section>
 
       <section id="bid-activity-panel" role="tabpanel" data-bid-panel="activity" class="hidden">
-        <div class="rounded-xl border border-slate-200 bg-white p-4">
+        <div class="rounded-2xl border border-kyc-medium-gray bg-white p-4">
           <ol class="space-y-5">
             <li class="relative flex gap-3">
               <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs text-white">1</span>
@@ -433,14 +448,14 @@
     </div>
     <footer class="flex justify-end border-t border-gray-200 px-6 py-4">
       <div id="bid-standard-footer-actions" class="flex flex-wrap justify-end gap-2">
-        <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
-        <button type="button" data-bid-details-action="view-appointment" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">View Appointment</button>
+        <button type="button" data-close-modal class="rounded-lg border border-kyc-medium-gray shadow-blue-box px-4 py-2 text-sm text-ashy-blue">Close</button>
+        <button type="button" data-bid-details-action="view-appointment" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white shadow-blue-box">View Appointment</button>
       </div>
       <div id="bid-activity-footer-actions" class="hidden flex flex-wrap justify-end gap-2">
-        <button type="button" data-close-modal class="rounded-lg border border-gray-300 px-4 py-2 text-sm">Close</button>
-        <button type="button" data-bid-details-action="withdraw" class="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 disabled:cursor-not-allowed disabled:opacity-50">Withdraw Bid</button>
-        <button type="button" data-bid-details-action="edit" class="rounded-lg border border-shazam-blue px-4 py-2 text-sm font-semibold text-shazam-blue disabled:cursor-not-allowed disabled:opacity-50">Edit Bid</button>
-        <button type="button" data-bid-details-action="simulate" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">Simulate Decision</button>
+        <button type="button" data-close-modal class="rounded-lg border border-kyc-medium-gray shadow-blue-box  text-ashy-blue px-4 py-2 text-sm">Close</button>
+        <button type="button" data-bid-details-action="withdraw" class="rounded-lg border border-[#FF383C] shadow-blue-box px-4 py-2 text-sm font-semibold text-[#FF383C] disabled:cursor-not-allowed disabled:opacity-50">Withdraw Bid</button>
+        <button type="button" data-bid-details-action="edit" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 shadow-blue-box">Edit Bid</button>
+        <button type="button" data-bid-details-action="simulate" class="rounded-lg border border-kyc-medium-gray px-4 py-2 text-sm font-semibold text-ashy-blue shadow-blue-box">Simulate Decision</button>
       </div>
     </footer>
   </div>

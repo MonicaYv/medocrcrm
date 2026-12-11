@@ -32,6 +32,9 @@
   const inr = n => '₹' + Number(n).toLocaleString('en-IN');
   const initials = n => n.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   const mi = (name, size = 18) => `<span class="material-symbols-outlined text-[${size}px]">${name}</span>`;
+  const escapeHtml = value => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[c]);
   const setFlex = (el, on) => { el.classList.toggle('hidden', !on); el.classList.toggle('flex', on); };
 
   const AV = ['bg-violet-600', 'bg-amber-600', 'bg-purple-600', 'bg-emerald-700', 'bg-cyan-700', 'bg-pink-700'];
@@ -53,6 +56,7 @@
   const TAB_OFF = ['border-transparent', 'text-gray-500', 'font-medium', 'hover:text-gray-700'];
   const BADGE_ON  = ['bg-blue-50', 'text-dodger-blue'];
   const BADGE_OFF = ['bg-gray-100', 'text-gray-600'];
+  const ORDER_STAGES = ['Preparing Order', 'Out for Delivery', 'Delivered'];
 
   let tab = 'new', cur = null, step = 1;
   let filters = { f: '', p: '', s: '', t: '', min: '', max: '' };
@@ -79,6 +83,8 @@
     const actions = r.tab === 'new'
       ? `<button type="button" title="Create bid" data-a="bid" data-id="${r.id}" class="${btn} text-amber-500">${mi('open_in_new')}</button>
          <button type="button" title="Call customer" data-a="call" data-id="${r.id}" class="${btn} text-emerald-600">${mi('call')}</button>`
+      : r.tab === 'accepted'
+        ? `<button type="button" title="Call customer" data-a="call" data-id="${r.id}" class="${btn} text-emerald-600">${mi('call')}</button>`
       : `<button type="button" title="Withdraw bid" data-a="wd" data-id="${r.id}" class="${btn} text-rose-500" ${canWd ? '' : 'disabled'}>${mi('close')}</button>`;
 
     return `<tr class="hover:bg-gray-50/60 transition">
@@ -260,6 +266,7 @@
       }
       selectedDateRange = null;
       $('#dateLbl').textContent = opt.textContent.trim();
+      menu.classList.add('hidden');
       closeDateRangePicker();
     }
     if (!e.target.closest('#dateDd')) {
@@ -297,8 +304,92 @@
     const b = e.target.closest('button[data-a]');
     if (!b || b.disabled) return;
     cur = byId(b.dataset.id);
+    if (b.dataset.a === 'view' && cur.tab === 'accepted') {
+      showAcceptedOrder();
+      return;
+    }
     ({ view: showReq, bid: startBid, wd: openWithdraw, call: tel })[b.dataset.a]();
   });
+
+  function acceptedProgressStep(r) {
+    const status = String(r.orderStatus || '').toLowerCase();
+    if (status.includes('out for delivery')) return 2;
+    if (status.includes('deliver')) return 3;
+    return 1;
+  }
+
+  function renderAcceptedProgress(r) {
+    const activeStep = acceptedProgressStep(r);
+    const steps = ['Request Accepted', ...ORDER_STAGES];
+    $('#aoProgress').innerHTML =
+      '<div class="absolute left-[12.5%] right-[12.5%] top-3 border-t-2 border-dashed border-gray-300"></div>' +
+      steps.map((label, index) => {
+        const complete = index < activeStep;
+        const active = index === activeStep;
+        const dot = complete
+          ? 'bg-dodger-blue text-white'
+          : active
+            ? 'border-2 border-dodger-blue bg-white text-dodger-blue'
+            : 'border-2 border-gray-300 bg-white text-gray-400';
+        const text = complete || active ? 'text-dodger-blue' : 'text-gray-400';
+        const icon = complete ? 'check' : active ? 'radio_button_checked' : 'circle';
+        const state = complete ? 'Completed' : active ? 'In Progress' : 'Pending';
+        return `<div class="relative z-10 flex w-1/4 flex-col items-center text-center">
+          <span class="w-6 h-6 rounded-full flex items-center justify-center ${dot}">
+            <span class="material-symbols-outlined text-[15px]">${icon}</span>
+          </span>
+          <span class="mt-1.5 text-[11px] leading-tight font-semibold ${text}">${label}</span>
+          <span class="mt-0.5 text-[10px] leading-tight ${text}">${state}</span>
+        </div>`;
+      }).join('');
+  }
+
+  function showAcceptedOrder() {
+    const r = cur;
+    $('#aoId').textContent = r.id;
+    $('#aoAvatar').textContent = initials(r.name);
+    $('#aoCustomer').textContent = r.name;
+    $('#aoLocation').textContent = `${r.loc || '—'}${r.km != null ? ` · ${r.km} km` : ''}`;
+    $('#aoContact').onclick = tel;
+    $('#aoMedicines').innerHTML = r.meds.map(m => {
+      const tags = (r.tags || []).map(tag => {
+        const tagStyle = TAG[tag[1]] || TAG[''];
+        return `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${tagStyle}">${escapeHtml(tag[0])}</span>`;
+      }).join('');
+      return `<div class="flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-xl">
+        <div class="min-w-0">
+          <p class="text-[13px] font-semibold text-gray-900">${escapeHtml(m.n)}</p>
+          <p class="text-[12px] text-gray-500">${escapeHtml(m.u || '')}</p>
+          <div class="flex flex-wrap gap-1 mt-1">${tags}</div>
+        </div>
+        <p class="shrink-0 text-[12px] font-semibold text-gray-700">Qty ${escapeHtml(m.q)}${m.u ? ` ${escapeHtml(m.u)}` : ''}</p>
+      </div>`;
+    }).join('');
+    $('#aoService').textContent = r.svc || '—';
+    $('#aoTiming').textContent = r.timing || '—';
+    $('#aoAddress').textContent = r.address || r.loc || '—';
+    $('#aoBudget').textContent = inr(r.budget);
+    $('#aoBid').textContent = inr(r.bid != null ? r.bid : r.budget);
+    $('#aoOrderStatus').textContent = r.orderStatus || 'In Progress';
+    $('#aoTimeLeft').textContent = r.left > 0 ? `${r.left}m` : '—';
+    $('#aoAcceptedAt').textContent = r.accepted_at || r.acceptedAt || '—';
+    renderAcceptedProgress(r);
+
+    const updateButton = $('#aoUpdateStatus');
+    const activeStep = acceptedProgressStep(r);
+    updateButton.disabled = activeStep >= ORDER_STAGES.length;
+    updateButton.textContent = updateButton.disabled ? 'Delivered' : 'Update Status';
+    updateButton.classList.toggle('opacity-50', updateButton.disabled);
+    updateButton.classList.toggle('cursor-not-allowed', updateButton.disabled);
+    updateButton.onclick = () => {
+      const nextStep = acceptedProgressStep(cur);
+      if (nextStep < ORDER_STAGES.length) {
+        cur.orderStatus = ORDER_STAGES[nextStep];
+        showAcceptedOrder();
+      }
+    };
+    openM('#mAcceptedOrder');
+  }
 
   /* request details */
   function showReq() {
