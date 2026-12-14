@@ -31,6 +31,9 @@ let searchAbortController;
 let debounceTimer;
 let currentMode = "auto";
 let geoWatchId = null;
+let userLocationMarker = null;
+let navigationMarker = null;
+let routeDirectionMarker = null;
 
 const locationDiv = document.getElementById("user-location");
 
@@ -104,7 +107,7 @@ function createMapAt(latitude, longitude, zoom, label) {
         minZoom: 7,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
-    L.marker([currentLat, currentLon]).addTo(map).bindPopup(label).openPopup();
+    userLocationMarker = L.marker([currentLat, currentLon]).addTo(map).bindPopup(label).openPopup();
     const locationText = document.getElementById("location-text");
     if (locationText) locationText.textContent = label;
     return true;
@@ -192,7 +195,7 @@ function showLocation(position) {
     } else {
         // Good accuracy, show regular marker
         console.log("Current Lat:", currentLat, "Current Lon:", currentLon);
-        L.marker([currentLat, currentLon])
+        userLocationMarker = L.marker([currentLat, currentLon])
         .addTo(map)
         .bindPopup("You are here")
         .openPopup();
@@ -303,6 +306,102 @@ function showError(error) {
 function clearMarkers() {
     activeMarkers.forEach(marker => map.removeLayer(marker));
     activeMarkers = [];
+}
+
+function getNavigationIcon(heading = 0) {
+    return L.divIcon({
+        className: "navigation-arrow-marker",
+        html: `<span class="material-symbols-outlined" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#007BFF;color:#fff;box-shadow:0 2px 6px #0005;transform:rotate(${heading}deg)">navigation</span>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+    });
+}
+
+function getBearing(from, to) {
+    const toRadians = degrees => degrees * Math.PI / 180;
+    const toDegrees = radians => (radians * 180 / Math.PI + 360) % 360;
+    const lat1 = toRadians(from[0]);
+    const lat2 = toRadians(to[0]);
+    const longitudeDifference = toRadians(to[1] - from[1]);
+    const y = Math.sin(longitudeDifference) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) -
+        Math.sin(lat1) * Math.cos(lat2) * Math.cos(longitudeDifference);
+    return toDegrees(Math.atan2(y, x));
+}
+
+function setRouteDirectionMarker(coordinates) {
+    if (routeDirectionMarker) map.removeLayer(routeDirectionMarker);
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+
+    const end = coordinates[coordinates.length - 1];
+    const previous = coordinates[coordinates.length - 2];
+    const heading = getBearing(previous, end);
+    const arrowPosition = [
+        previous[0] + (end[0] - previous[0]) * 0.7,
+        previous[1] + (end[1] - previous[1]) * 0.7
+    ];
+    routeDirectionMarker = L.marker(arrowPosition, {
+        icon: getNavigationIcon(heading),
+        interactive: false,
+        zIndexOffset: 1000
+    }).addTo(map);
+}
+
+function stopNavigation() {
+    if (geoWatchId !== null) {
+        navigator.geolocation.clearWatch(geoWatchId);
+        geoWatchId = null;
+    }
+    if (navigationMarker) {
+        map.removeLayer(navigationMarker);
+        navigationMarker = null;
+    }
+    if (userLocationMarker && Number.isFinite(Number(currentLat)) && Number.isFinite(Number(currentLon))) {
+        userLocationMarker.setLatLng([currentLat, currentLon]).addTo(map);
+    }
+    $(".start-navigation").text("Start Navigation").prop("disabled", false);
+}
+
+function startNavigation() {
+    if (!navigator.geolocation) {
+        toastr.error("Live navigation is not supported by this browser.");
+        return;
+    }
+    if (geoWatchId !== null) return;
+
+    if (userLocationMarker) map.removeLayer(userLocationMarker);
+    navigationMarker = L.marker([currentLat, currentLon], {
+        icon: getNavigationIcon(),
+        zIndexOffset: 1000
+    }).addTo(map);
+    $(".start-navigation").text("Navigating...").prop("disabled", true);
+
+    geoWatchId = navigator.geolocation.watchPosition(position => {
+        const latitude = Number(position.coords.latitude);
+        const longitude = Number(position.coords.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+            toastr.error("Your current location could not be read.");
+            stopNavigation();
+            return;
+        }
+
+        const heading = Number.isFinite(position.coords.heading) ?
+            position.coords.heading : getBearing([currentLat, currentLon], [latitude, longitude]);
+        currentLat = latitude;
+        currentLon = longitude;
+        if (!navigationMarker) return;
+        navigationMarker.setLatLng([currentLat, currentLon]);
+        navigationMarker.setIcon(getNavigationIcon(heading));
+        map.panTo([currentLat, currentLon]);
+    }, error => {
+        console.error("Live navigation location error:", error);
+        toastr.error(error.message || "Unable to update your live location.");
+        stopNavigation();
+    }, {
+        enableHighAccuracy: true,
+        maximumAge: 2000,
+        timeout: 10000
+    });
 }
 
 // Returns the value of a cookie by name, or null if not found
@@ -897,6 +996,7 @@ function generateStars(rating, reviews) {
 
     // Fetches and shows routes with mode toggle and interactive map directions.
     function showDirections(lat, lon, place = null) {
+    stopNavigation();
     lat = Number(lat);
     lon = Number(lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
@@ -912,6 +1012,10 @@ function generateStars(rating, reviews) {
         window.routeLines.forEach(l => map.removeLayer(l));
     }
     window.routeLines = [];
+    if (routeDirectionMarker) {
+        map.removeLayer(routeDirectionMarker);
+        routeDirectionMarker = null;
+    }
 
         const startLat = currentLat;
         const startLng = currentLon;
@@ -972,6 +1076,7 @@ function generateStars(rating, reviews) {
                     window.routeLines.push(line);
                 });
 
+            setRouteDirectionMarker(routes[0].coordinates.map(c => [c[0], c[1]]));
             map.fitBounds(window.routeLines[0].getBounds());
 
             // Remove old destination marker if exists
@@ -1027,9 +1132,11 @@ function generateStars(rating, reviews) {
                 <div class="tab-content" id="best">
                     <div class="flex items-center justify-between">
                         <div class="flex flex-col items-center justify-center">
-                        <div class="w-4 h-4 rounded-full border-4"></div>
-                        <hr class="h-6 border border-dashed w-0"/>
-                        <span class="material-symbols-outlined text-${selectedColor}">location_on</span>
+                        <span class="material-symbols-outlined text-${selectedColor}">my_location</span>
+                        <hr class="h-4 border border-dashed w-0"/>
+                        <span class="material-symbols-outlined text-${selectedColor}">arrow_downward</span>
+                        <hr class="h-4 border border-dashed w-0"/>
+                        <span class="material-symbols-outlined text-${selectedColor}">flag</span>
                         </div>
                         <div class="flex flex-col items-center gap-3">
                         <input type="text" value="${startName}" aria-label="Starting location" readonly class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;"/>
@@ -1062,6 +1169,15 @@ function generateStars(rating, reviews) {
 
                         </div>
 
+                    </div>
+
+                    <div class="flex gap-2 mt-4">
+                        <button type="button" class="start-navigation flex-1 rounded-md bg-[#007BFF] px-3 py-2 text-sm font-semibold text-white hover:bg-[#0069d9]">
+                            Start Navigation
+                        </button>
+                        <button type="button" class="cancel-navigation flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold hover:bg-gray-100">
+                            Cancel
+                        </button>
                     </div>
 
                     <button type="button" class="share-directions flex gap-2 items-center justify-center py-5 w-full">
@@ -1099,6 +1215,7 @@ function generateStars(rating, reviews) {
                         $(".route-option").eq(j).toggleClass("selected", j === i);
                     });
                 map.fitBounds(window.routeLines[i].getBounds());
+                setRouteDirectionMarker(routes[i].coordinates.map(c => [c[0], c[1]]));
                 renderSteps(routes[i].steps);
             });
 
@@ -1116,6 +1233,33 @@ function generateStars(rating, reviews) {
             $(".mode-btn").removeClass("active");
             $(this).addClass("active");
             showDirections(lastLat, lastLon, lastPlace);
+        });
+
+        $(document).off("click.startNavigation", ".start-navigation").on("click.startNavigation", ".start-navigation", function () {
+            startNavigation();
+        });
+
+        $(document).off("click.cancelNavigation", ".cancel-navigation").on("click.cancelNavigation", ".cancel-navigation", function () {
+            const destination = lastPlace;
+            stopNavigation();
+            if (window.routeLines) {
+                window.routeLines.forEach(line => map.removeLayer(line));
+                window.routeLines = [];
+            }
+            if (window.destinationMarker) {
+                map.removeLayer(window.destinationMarker);
+                window.destinationMarker = null;
+            }
+            if (routeDirectionMarker) {
+                map.removeLayer(routeDirectionMarker);
+                routeDirectionMarker = null;
+            }
+            $(".route-options").empty();
+            if (destination) {
+                showOverview(destination);
+            } else {
+                $suggestionBox.empty().hide();
+            }
         });
 
         $(document).off("click.shareDirections", ".share-directions").on("click.shareDirections", ".share-directions", function () {
