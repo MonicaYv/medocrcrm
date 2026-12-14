@@ -354,6 +354,106 @@
     </div>
 </div>
 
+<!-- ACCEPTED ORDER DETAILS -->
+<div id="mAcceptedOrder" class="offers-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[620px] max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-gray-100">
+        <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-light-dodger-blue text-dodger-blue flex items-center justify-center">
+                    <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+                </span>
+                <div>
+                    <h2 class="text-[16px] font-bold text-gray-900">Request Details</h2>
+                    <p id="aoId" class="text-[13px] text-gray-500"></p>
+                </div>
+            </div>
+            <button type="button" data-close class="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer" aria-label="Close">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-5 overflow-y-auto flex-1 space-y-4 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 border border-dodger-blue rounded-xl">
+                <div class="flex items-center gap-3">
+                    <span id="aoAvatar" class="w-11 h-11 rounded-full bg-dodger-blue text-white flex items-center justify-center font-bold text-sm shrink-0"></span>
+                    <div>
+                        <h3 id="aoCustomer" class="font-bold text-gray-900"></h3>
+                        <p id="aoLocation" class="text-[13px] text-gray-500"></p>
+                    </div>
+                </div>
+                <button type="button" id="aoContact" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold text-dodger-blue bg-white border border-dodger-blue rounded-lg hover:bg-light-dodger-blue cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">call</span>
+                    Contact Customer
+                </button>
+            </div>
+
+            <section>
+                <h3 class="flex items-center gap-2 text-[14px] font-bold text-gray-800 mb-2">
+                    <span class="material-symbols-outlined text-[17px] text-dodger-blue">medication</span>
+                    Medicine Details
+                </h3>
+                <div id="aoMedicines" class="space-y-2"></div>
+            </section>
+
+            <section>
+                <h3 class="flex items-center gap-2 text-[14px] font-bold text-gray-800 mb-2">
+                    <span class="material-symbols-outlined text-[17px] text-dodger-blue">local_shipping</span>
+                    Fulfillment Details
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-gray-100 border border-gray-200 rounded-xl p-3">
+                    <div class="flex gap-2 p-2 sm:pl-1">
+                        <span class="material-symbols-outlined text-[17px] text-gray-500">storefront</span>
+                        <div><p id="aoService" class="text-[13px] font-semibold text-gray-800"></p><p id="aoTiming" class="text-[12px] text-gray-400"></p></div>
+                    </div>
+                    <div class="flex gap-2 p-2">
+                        <span class="material-symbols-outlined text-[17px] text-dodger-blue">location_on</span>
+                        <div><p class="text-[13px] font-semibold text-gray-800">Customer Address</p><p id="aoAddress" class="text-[12px] text-gray-500"></p></div>
+                    </div>
+                    <div class="flex gap-2 p-2 sm:pr-1">
+                        <span class="material-symbols-outlined text-[17px] text-dodger-blue">payments</span>
+                        <div><p class="text-[13px] font-semibold text-gray-800">Customer Budget</p><p id="aoBudget" class="text-[14px] font-bold text-gray-900"></p></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="flex items-center gap-2 text-[14px] font-bold text-gray-800 mb-2">
+                    <span class="material-symbols-outlined text-[17px] text-dodger-blue">receipt</span>
+                    Bid / Order Details
+                </h3>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 border border-gray-200 rounded-xl p-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-light-dodger-blue text-dodger-blue flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">currency_rupee</span></span>
+                        <div><p class="text-[11px] text-gray-400">Accepted Bid</p><p id="aoBid" class="text-[13px] font-bold text-gray-900"></p></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">sync</span></span>
+                        <div><p class="text-[11px] text-gray-400">Order Status</p><p id="aoOrderStatus" class="text-[12px] font-semibold text-emerald-700"></p></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">schedule</span></span>
+                        <div><p class="text-[11px] text-gray-400">Time Left</p><p id="aoTimeLeft" class="text-[13px] font-bold text-amber-600"></p></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-light-dodger-blue text-dodger-blue flex items-center justify-center"><span class="material-symbols-outlined text-[17px]">calendar_month</span></span>
+                        <div><p class="text-[11px] text-gray-400">Accepted On</p><p id="aoAcceptedAt" class="text-[12px] font-semibold text-gray-800"></p></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h3 class="text-[14px] font-bold text-gray-900 mb-3">Order Progress</h3>
+                <div id="aoProgress" class="relative flex items-start justify-between"></div>
+            </section>
+        </div>
+
+        <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2 shrink-0">
+            <button type="button" data-close class="px-5 py-2 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">Close</button>
+            <button type="button" id="aoUpdateStatus" class="px-5 py-2 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-lg cursor-pointer">Update Status</button>
+        </div>
+    </div>
+</div>
+
 <!-- 2. CREATE BID (3 steps) -->
 <div id="mBid" class="offers-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-xl w-full max-w-[640px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative border border-gray-100">
@@ -471,5 +571,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/pharmacy-offer-bids.js' %}?v=20261209-material-icons"></script>
+<script src="{% static 'js/pharmacy-offer-bids.js' %}?v=20261211-accepted-order-details"></script>
 {% endblock %}
