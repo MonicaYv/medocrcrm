@@ -91,8 +91,12 @@
             </div>
           </div>
       <!-- Icons -->
-      <a href="#">
-        <img src="{% static 'images/wallet-icon.webp' %}" alt="map" class="w-10 h-10 object-contain cursor-pointer has-tooltip" />
+      <!-- <a href="#"> -->
+      <a href="#" class="relative">
+        <!-- <img src="{% static 'images/wallet-icon.webp' %}" alt="map" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
+        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
+          account_balance_wallet
+        </span>
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
          Wallet
@@ -109,7 +113,10 @@
       {% endif %}
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
       <a href="#" class="relative">
-        <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" />
+        <!-- <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
+       <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
+          chat_bubble
+        </span>
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
           Messages
@@ -126,7 +133,12 @@
       </a>
       {% endif %}
       <div class="relative">
-        <img src="{% static 'images/notification-icon.webp' %}" alt="bell" class="w-10 h-10 object-contain cursor-pointer has-tooltip" id="bell-icon" />
+        <!-- <img src="{% static 'images/notification-icon.webp' %}" alt="bell" class="w-10 h-10 object-contain cursor-pointer has-tooltip" id="bell-icon" /> -->
+        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"
+              id="bell-icon"
+              style="font-variation-settings: 'FILL' 1;">
+            notifications
+        </span>
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
           Notifications

@@ -1273,6 +1273,9 @@
     </section>
 </div>
 
+
+
+
 <div id="adjust-stock-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-smoky-black p-3 sm:p-5">
     <section class="flex max-h-[calc(100dvh-24px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-kyc-medium-gray bg-white" role="dialog" aria-modal="true" aria-labelledby="adjust-stock-title" aria-describedby="adjust-stock-description">
         <header class="flex shrink-0 items-start justify-between gap-4 border-b border-kyc-medium-gray px-5 py-4 sm:px-7 sm:py-5">
@@ -1472,7 +1475,7 @@
                     <span class="text-base font-semibold text-dark-black">Drop as CSV file here or browse</span>
                     <input id="import-csv-file" class="sr-only" type="file" accept=".csv,text/csv">
                 </label>
-                <span class="text-sm text-cloud-burst-1">CSV only Download template</span>
+                <span id="import-csv-filename-text" class="text-sm text-cloud-burst-1">CSV only · Download template</span>
             </div>
 
             <div class="mt-1 grid grid-cols-1 gap-4 rounded-2xl border border-kyc-medium-gray p-3.75 shadow-blue-box sm:grid-cols-2 sm:gap-3 sm:p-5">
@@ -1506,7 +1509,7 @@
                 </div>
             </div>
 
-            <p class="mt-3.5 rounded-lg bg-popup-blue px-3.25 py-3.75 border border-kyc-medium-gray text-xs leading-relaxed text-report-0088ff sm:mt-4.75 font-bold">CSV format Your data stays within your inventory workspace</p>
+            <p id="import-csv-status" class="mt-3.5 hidden rounded-lg bg-popup-blue px-3.25 py-3.75 border border-kyc-medium-gray text-xs leading-relaxed text-report-0088ff sm:mt-4.75 font-bold" role="status" aria-live="polite"></p>
         </div>
 
         <footer class="flex justify-end gap-2.5 border-t border-white2 px-4.5 py-3.25 sm:px-8 sm:py-4">
@@ -1530,12 +1533,9 @@
 
         <div class="px-4.5 py-3.75 sm:px-8 sm:pb-5.75 sm:pt-6">
             <div id="export-csv-dropzone" class="flex min-h-27.5 flex-col items-center justify-center gap-2 text-center sm:min-h-28.75">
-                <label class="flex cursor-pointer flex-col items-center gap-2" for="export-csv-file">
-                    <span class="material-symbols-outlined medium-icon text-report-0088ff">upload</span>
-                    <span class="text-base font-semibold text-dark-black">Drop as CSV file here or browse</span>
-                    <input id="export-csv-file" class="mt-1 max-w-full text-xs text-dark-black" type="file" accept=".csv,text/csv">
-                </label>
-                <span class="text-sm text-cloud-burst-1"><span id="export-csv-filename">CSV only</span> <a class="text-cloud-burst-1 no-underline" href="data:text/csv;charset=utf-8,Name%2CCategory%2CQuantity%2CPrice%0A" download="products-template.csv">Download template</a></span>
+                <span class="material-symbols-outlined medium-icon text-report-0088ff">download</span>
+                <span class="text-base font-semibold text-dark-black">Export the selected inventory dataset</span>
+                <span id="export-csv-filename" class="text-sm text-cloud-burst-1">A CSV file will be downloaded to your device.</span>
             </div>
 
             <div class="mt-1 grid grid-cols-1 gap-4 rounded-2xl border border-kyc-medium-gray p-3.75 shadow-blue-box sm:grid-cols-2 sm:gap-3 sm:p-5">
@@ -1701,6 +1701,7 @@
                     <button id="add-product-cancel" class="min-h-9 min-w-0 flex-1 rounded-lg border border-report-0088ff bg-white px-4 text-sm font-semibold text-cloud-burst-1 shadow-blue-box sm:min-w-40 sm:flex-none" type="button">Cancel</button>
                     <button id="add-product-save" class="min-h-9 min-w-0 flex-1 rounded-lg border border-report-0088ff bg-report-0088ff px-4 text-sm font-semibold text-white shadow-blue-box sm:min-w-40 sm:flex-none" type="button">Save Product</button>
                 </div>
+                <p id="add-product-save-status" class="hidden pt-2 text-right text-xs text-medium-gray" role="status" aria-live="polite"></p>
             </footer>
         </form>
     </section>
@@ -1710,6 +1711,7 @@
 {% block extra_js %}
 <script id="pharmacy-page-data" type="application/json">
 {
+    "save_medicines_url": "{% url 'save_pharmacy_medicines' %}",
     "medicine_map": {{ medicine_map|safe }},
     "pharmacy_medicines": [
         {% for med in pharmacy_medicines %}
@@ -1725,7 +1727,7 @@
     ]
 }
 </script>
-<script src="{% static 'js/pharmacy-inventory.js' %}"></script>
+<script src="{% static 'js/pharmacy-inventory.js' %}?v=20261214-actions"></script>
 <script src="/static/js/tabs.js"></script>
 <script src="/static/js/common-services.js"></script>
 <script src="/static/js/table-pagination.js"></script>

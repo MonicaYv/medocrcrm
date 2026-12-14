@@ -7,6 +7,7 @@ from points.models import PointsActionType, PointsHistory, PointsBadge
 from .models import SettingMenu
 from django.db.models import Sum, Q
 from settings.models import UserColorScheme
+from hospital_settings.models import HospitalSettings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
@@ -244,9 +245,27 @@ def get_common_context(request, user):
         "lab": "active-tab-main",
         "hospital": "active-tab-main",
     }
+    if user_type == "hospital":
+        profile_photo_path = user_profile.hospital_logo_path if user_profile else ""
+    else:
+        profile_photo_path = UserProfile.objects.filter(user=user).values_list(
+            "profile_photo_path", flat=True
+        ).first()
+    app_language = "English"
+    if user_type == "hospital" and user_profile:
+        preferences = HospitalSettings.objects.filter(
+            hospital_id=user_profile.pk
+        ).values_list("data", flat=True).first()
+        if isinstance(preferences, dict):
+            app_preferences = preferences.get("app_pref", {})
+            if isinstance(app_preferences, dict):
+                saved_language = app_preferences.get("pref_lang")
+                if saved_language in {"English", "Hindi (हिन्दी)", "Marathi (मराठी)", "Gujarati (ગુજરાતી)"}:
+                    app_language = saved_language
     context = {
         "user_profile": user,
         "sidebar_menu": menu_items,
+        "app_language": app_language,
         "badge": badge,
         "user": user,
         "user_display_name": user_display_name,
@@ -257,11 +276,7 @@ def get_common_context(request, user):
         "all_badges": PointsBadge.objects.all(),
         "logo": logo_map.get(user_type),
         "admin_profile_photo_url": (
-            default_storage.url(photo_path)
-            if (photo_path := UserProfile.objects.filter(user=user).values_list(
-                "profile_photo_path", flat=True
-            ).first())
-            else None
+            default_storage.url(profile_photo_path) if profile_photo_path else None
         ),
     }
     context.update(get_points_chart_data(user, chart_action_types))

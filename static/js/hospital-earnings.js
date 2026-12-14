@@ -6,55 +6,24 @@
 
   var BLUE = '#1f6feb', GREEN = '#10b981';
 
-  /* ---------- Data (replace with API response / Django context) ---------- */
+  /* ---------- Live data ---------- */
   var data = {
-    trend: { labels: ['23 Sep', '24 Sep', '25 Sep', '26 Sep', '27 Sep', '28 Sep', '29 Sep'], values: [42000, 46000, 50000, 52000, 54000, 50000, 48000] },
-    line: { labels: ['Jun', 'Jul', 'Aug', 'Sep'], revenue: [1.1, 1.2, 1.35, 1.5], payments: [0.95, 1.1, 1.2, 1.3] },
-    topServices: [
-      { name: 'General Medicine', value: 92000, label: '₹92K' },
-      { name: 'Orthopaedic', value: 74000, label: '₹74K' },
-      { name: 'Wound Dressing', value: 50000, label: '₹50K' },
-      { name: 'Day-care Services', value: 36000, label: '₹36K' },
-      { name: 'Others', value: 24000, label: '₹24K' }
-    ],
-    categories: [
-      { name: 'General Medicine', pct: 34, color: '#2563eb' },
-      { name: 'Orthopaedic', pct: 26, color: '#7c3aed' },
-      { name: 'Wound Dressing', pct: 17, color: '#10b981' },
-      { name: 'Day-care Services', pct: 13, color: '#f59e0b' },
-      { name: 'Others', pct: 10, color: '#c4b5fd' }
-    ],
-    status: [
-      { name: 'Cleared', amount: '₹1,82,400', pct: 74, color: '#10b981' },
-      { name: 'Pending Clearance', amount: '₹12,600', pct: 5, color: '#f59e0b' },
-      { name: 'Processing', amount: '₹51,800', pct: 21, color: '#2563eb' }
-    ],
-    history: { labels: ['Sep 08', 'Sep 15', 'Sep 22', 'Sep 29'], values: [38000, 44000, 62000, 50000] },
-    // amount: number (negative for refunds). ts: ISO datetime.
-    transactions: [
-      { id: 'TXN-29091', ts: '2026-09-29T10:32', desc: 'General Medicine OPD service earnings', service: 'General Medicine OPD', patient: 'Rohan Mehta', amount: 8400, status: 'Cleared', type: 'Earnings', booking: 'BK-HSP-2393' },
-      { id: 'TXN-25689', ts: '2026-09-28T11:10', desc: 'General Medicine OPD service earnings', service: 'General Medicine OPD', patient: 'Anita Rao', amount: 5400, status: 'Cleared', type: 'Earnings', booking: 'BK-HSP-2391' },
-      { id: 'TXN-29087', ts: '2026-09-28T09:45', desc: 'Wound Dressing service earnings', service: 'Wound Dressing', patient: 'Suresh Patil', amount: 3000, status: 'Pending clearance', type: 'Earnings', booking: 'BK-HSP-2388' },
-      { id: 'TXN-29074', ts: '2026-09-28T08:20', desc: 'Day-care Service earnings', service: 'Day-care Service', patient: 'Meera Joshi', amount: 7000, status: 'Pending clearance', type: 'Earnings', booking: 'BK-HSP-2386' },
-      { id: 'TXN-27650', ts: '2026-09-27T16:05', desc: 'Orthopaedic OPD earnings', service: 'Orthopaedic OPD', patient: 'Vikram Shah', amount: 6200, status: 'Cleared', type: 'Earnings', booking: 'BK-HSP-2380' },
-      { id: 'TXN-27662', ts: '2026-09-27T13:40', desc: 'Planned Admission earnings', service: 'Planned Admission', patient: 'Kavita Nair', amount: 12000, status: 'Processing', type: 'Earnings', booking: 'BK-HSP-2377' },
-      { id: 'TXN-27541', ts: '2026-09-27T11:15', desc: 'Wound Dressing earnings', service: 'Wound Dressing', patient: 'Imran Khan', amount: 2500, status: 'Failed', type: 'Earnings', booking: 'BK-HSP-2371' },
-      { id: 'TXN-27498', ts: '2026-09-26T15:30', desc: 'General Medicine OPD refund', service: 'General Medicine OPD', patient: 'Pooja Desai', amount: -1800, status: 'Refund', type: 'Refund', booking: 'BK-HSP-2362' },
-      { id: 'TXN-27310', ts: '2026-09-25T12:00', desc: 'Day-care Service earnings', service: 'Day-care Service', patient: 'Rahul Verma', amount: 4500, status: 'Cancelled', type: 'Earnings', booking: 'BK-HSP-2350' },
-      { id: 'TXN-26120', ts: '2026-09-12T10:10', desc: 'Orthopaedic OPD earnings', service: 'Orthopaedic OPD', patient: 'Neha Kulkarni', amount: 9000, status: 'Cleared', type: 'Earnings', booking: 'BK-HSP-2290' },
-      { id: 'TXN-25110', ts: '2026-08-28T14:25', desc: 'General Medicine OPD service earnings', service: 'General Medicine OPD', patient: 'Arjun Singh', amount: 7600, status: 'Cleared', type: 'Earnings', booking: 'BK-HSP-2201' }
-    ],
-    // Real app: return only the last 4 digits, never the full account number.
-    methods: [
-      { id: 1, bank: 'HDFC Bank', holder: 'Lifecare Multispecialty Hospital', number: '50100234564821', ifsc: 'HDFC0001234', type: 'Savings', status: 'Verified', isDefault: true }
-    ]
+    range: { label: 'This Month' },
+    stats: { gross: 0, reportedRevenue: 0, awaitingPayment: null, netRecorded: null, revenueBookingCount: 0, completedCount: 0, averageRevenuePerBooking: 0, appointmentCount: 0 },
+    trend: { labels: [], values: [] },
+    line: { labels: [], revenue: [], completed: [] },
+    topServices: [],
+    categories: [],
+    status: [],
+    history: { labels: [], values: [] },
+    transactions: [],
+    methods: []
   };
-  data.transactions.forEach(function (t) { t.date = new Date(t.ts); });
 
   /* ---------- Helpers ---------- */
   var $ = function (id) { return document.getElementById(id); };
-  var inr = function (v) { return '₹' + Number(v).toLocaleString('en-IN'); };
-  var short = function (v) { return v >= 1000 ? '₹' + (v / 1000) + 'K' : '₹' + v; };
+  var inr = function (v) { return '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+  var short = function (v) { return v >= 100000 ? '₹' + (v / 100000).toFixed(1).replace(/\.0$/, '') + 'L' : v >= 1000 ? '₹' + (v / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : '₹' + v; };
   var signed = function (n) { return (n < 0 ? '−' : '+') + inr(Math.abs(n)); };
   var fmtDate = function (d) { return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
   var fmtTime = function (d) { return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }); };
@@ -70,15 +39,15 @@
   }
 
   var PILL = {
-    'Cleared': 'bg-emerald-50 text-emerald-600', 'Pending clearance': 'bg-amber-50 text-amber-700',
-    'Processing': 'bg-blue-50 text-brand', 'Failed': 'bg-red-50 text-red-600',
-    'Refund': 'bg-violet-50 text-violet-600', 'Cancelled': 'bg-gray-100 text-gray-600'
+    'Completed': 'bg-emerald-50 text-emerald-600', 'Accepted': 'bg-blue-50 text-brand',
+    'Pending': 'bg-amber-50 text-amber-700', 'No Show': 'bg-red-50 text-red-600',
+    'Cancelled': 'bg-gray-100 text-gray-600', 'Pending verification': 'bg-amber-50 text-amber-700'
   };
   var pill = function (s) { return '<span class="px-2 py-0.5 rounded-md text-s10 font-medium whitespace-nowrap ' + (PILL[s] || '') + '">' + esc(s) + '</span>'; };
   var amtCls = function (n) { return 'e-td font-semibold ' + (n < 0 ? 'text-red-600' : 'text-emerald-600'); };
 
   /* ---------- Charts ---------- */
-  Chart.defaults.color = '#6b7280';
+  if (window.Chart) Chart.defaults.color = '#6b7280';
   var charts = {};
 
   // Same formula as --u in style.css (1px scaled by screen width), so chart text grows with the page.
@@ -114,8 +83,8 @@
       data: {
         labels: data.line.labels,
         datasets: [
-          { label: 'Revenue', data: data.line.revenue, borderColor: BLUE, backgroundColor: BLUE, tension: 0.35, pointRadius: 3 },
-          { label: 'Customer Payments', data: data.line.payments, borderColor: GREEN, backgroundColor: GREEN, tension: 0.35, pointRadius: 3 }
+          { label: 'Completed earnings', data: data.line.completed, borderColor: BLUE, backgroundColor: BLUE, tension: 0.35, pointRadius: 3 },
+          { label: 'Accepted value', data: data.line.revenue, borderColor: GREEN, backgroundColor: GREEN, tension: 0.35, pointRadius: 3 }
         ]
       },
       options: {
@@ -130,6 +99,10 @@
 
   function renderTopServices() {
     var max = Math.max.apply(null, data.topServices.map(function (s) { return s.value; }));
+    if (!data.topServices.length) {
+      $('topServices').innerHTML = '<div class="text-center text-gray-500 py-6">No completed service earnings for this period.</div>';
+      return;
+    }
     $('topServices').innerHTML = data.topServices.map(function (s) {
       return '<div class="grid grid-cols-[calc(var(--u)*100)_1fr_calc(var(--u)*54)] gap-2.5 items-center text-s115"><span>' + esc(s.name) + '</span>' +
         '<div class="h-3 bg-slate-100 rounded overflow-hidden"><div class="h-full bg-brand rounded" style="width:' + (s.value / max * 100) + '%"></div></div>' +
@@ -146,12 +119,32 @@
     }).join('');
   }
 
+  function renderStats() {
+    $('hospitalName').textContent = data.hospitalName || 'Hospital';
+    $('rangeLabel').textContent = data.range.label || 'Selected period';
+    $('earningsGross').textContent = inr(data.stats.gross);
+    $('earningsGrossSubtitle').textContent =
+      (data.stats.completedCount || 0) + ' completed appointment' +
+      (data.stats.completedCount === 1 ? '' : 's');
+    $('awaitingPayment').textContent = data.paymentTrackingAvailable
+      ? inr(data.stats.awaitingPayment)
+      : 'Not tracked';
+    $('awaitingPaymentSubtitle').textContent = data.paymentTrackingAvailable
+      ? 'Based on recorded customer payments'
+      : 'Customer payment status is not recorded';
+    $('netRecorded').textContent = data.settlementTrackingAvailable ? inr(data.stats.netRecorded) : 'Not tracked';
+    $('netRecordedSubtitle').textContent = data.settlementTrackingAvailable ? 'After recorded fees and adjustments' : 'Fees and settlement data are not recorded';
+    $('categoryTotal').textContent = inr(data.stats.gross);
+    $('statusTotal').textContent = String(data.stats.appointmentCount || 0);
+    $('trendSubtitle').textContent = 'Completed service earnings by booking date · ' + (data.range.label || 'Selected period');
+  }
+
   /* ---------- Tabs ---------- */
   var TAB_ON = 'text-brand border-brand font-medium', TAB_OFF = 'text-gray-500 border-transparent';
   function showTab(name) {
     document.querySelectorAll('#earningsPage .etab').forEach(function (t) { swap(t, t.dataset.tab === name, TAB_ON, TAB_OFF); });
     document.querySelectorAll('#earningsPage .pane').forEach(function (p) { p.classList.toggle('hidden', p.id !== 'pane-' + name); });
-    if (name === 'overview') renderCharts();
+    if (name === 'overview' && window.Chart) renderCharts();
   }
   document.querySelectorAll('#earningsPage .etab').forEach(function (tab) {
     tab.addEventListener('click', function () { showTab(tab.dataset.tab); });
@@ -177,7 +170,7 @@
   var resetters = [];
 
   function filteredTx() {
-    var ref = Math.max.apply(null, data.transactions.map(function (t) { return t.date.getTime(); }));
+    var ref = Date.now();
     var days = filters.range === 'all' ? null : Number(filters.range);
     return data.transactions.filter(function (t) {
       if (filters.status !== 'all' && t.status !== filters.status) return false;
@@ -228,16 +221,18 @@
       closeDropdowns();
       renderTx();
     });
-    select(0);
+    var selectedIndex = options.map(function (option) { return option.v; }).indexOf(filters[key]);
+    select(selectedIndex >= 0 ? selectedIndex : 0);
     resetters.push(function () { select(0); });
   }
 
   function buildFilters() {
     resetters = [];
     var services = data.transactions.map(function (t) { return t.service; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
-    makeDropdown('ddRange', 'range', 'Date Range', [{ v: 'all', l: 'All time' }, { v: '7', l: 'Last 7 days' }, { v: '30', l: 'Last 30 days' }, { v: '90', l: 'Last 90 days' }]);
+    makeDropdown('ddRange', 'range', 'Date Range', [{ v: 'all', l: 'Selected period' }, { v: '7', l: 'Last 7 days' }, { v: '30', l: 'Last 30 days' }, { v: '90', l: 'Last 90 days' }]);
+    var statuses = data.transactions.map(function (t) { return t.status; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
     makeDropdown('ddStatus', 'status', 'All Status', [{ v: 'all', l: 'All Status' }].concat(
-      ['Cleared', 'Pending clearance', 'Processing', 'Failed', 'Refund', 'Cancelled'].map(function (s) { return { v: s, l: s }; })));
+      statuses.map(function (s) { return { v: s, l: s }; })));
     makeDropdown('ddService', 'service', 'All Services', [{ v: 'all', l: 'All Services' }].concat(services.map(function (s) { return { v: s, l: s }; })));
     makeDropdown('ddSort', 'sort', 'Newest First', [{ v: 'newest', l: 'Newest First' }, { v: 'oldest', l: 'Oldest First' }]);
   }
@@ -265,19 +260,10 @@
 
   function steps(t) {
     var sub = fmtDate(t.date) + ' · ' + fmtTime(t.date);
-    switch (t.status) {
-      case 'Cleared': return [['done', 'Submitted', sub], ['done', 'Processing', 'Completed'], ['done', 'Cleared', 'Settled to hospital']];
-      case 'Processing': return [['done', 'Submitted', sub], ['active', 'Processing', 'In progress'], ['todo', 'Cleared', 'Pending']];
-      case 'Pending clearance': return [['done', 'Submitted', sub], ['active', 'Processing', 'Awaiting clearance'], ['todo', 'Cleared', 'Pending']];
-      case 'Failed': return [['done', 'Submitted', sub], ['done', 'Processing', 'Completed'], ['bad', 'Failed', 'Payment could not be completed']];
-      case 'Refund': return [['done', 'Submitted', sub], ['done', 'Processing', 'Completed'], ['done', 'Refunded', 'Returned to customer']];
-      default: return [['done', 'Submitted', sub], ['bad', 'Cancelled', 'Cancelled before processing']];
-    }
-  }
-
-  function settlementText(t) {
-    var amt = inr(Math.abs(t.amount));
-    return { 'Cleared': amt + ' settled', 'Pending clearance': amt + ' pending', 'Processing': amt + ' in process', 'Refund': amt + ' refunded', 'Failed': 'Not settled', 'Cancelled': 'Not settled' }[t.status];
+    return [
+      ['done', 'Appointment recorded', sub],
+      ['done', t.status === 'Accepted' ? 'Booking accepted' : 'Service completed', 'Booking status: ' + t.status]
+    ];
   }
 
   function row(label, value, cls) {
@@ -293,9 +279,9 @@
       row('Date and time', fmtDate(t.date) + ' · ' + fmtTime(t.date)) +
       row('Transaction type', esc(t.type)) +
       row('Service name', esc(t.service)) +
-      row('Gross amount', signed(t.amount), t.amount < 0 ? 'text-red-600' : 'text-emerald-600') +
-      row('Settlement', settlementText(t)) +
-      row('Booking ID', '<a href="#" class="text-brand font-medium no-underline">' + esc(t.booking) + '</a>') +
+      row('Service booking value', inr(t.amount), 'text-emerald-600') +
+      row('Customer payment / settlement', 'Not tracked') +
+      row('Booking ID', esc(t.booking)) +
       '<div class="font-semibold text-xs mt-3.5 mb-2.5">Activity</div>' +
       steps(t).map(function (s) {
         return '<div class="relative ml-1 pl-4 pb-3.5 border-l border-slate-200 last:border-transparent last:pb-0">' +
@@ -334,36 +320,64 @@
   var pmModal = $('pmModal'), pmForm = $('pmForm');
   var pmEditing = null, pmType = 'Savings';
 
+  function showMessage(text, isError) {
+    var message = $('earningsMessage');
+    message.textContent = text;
+    message.className = 'rounded-lg border px-3 py-2 text-base font-semibold mb-3.5 ' +
+      (isError ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700');
+    message.classList.remove('hidden');
+  }
+  function clearMessage() {
+    $('earningsMessage').classList.add('hidden');
+  }
+
+  function responseJson(response) {
+    if ((response.headers.get('Content-Type') || '').indexOf('application/json') === -1) {
+      throw new Error('The server returned an unexpected response. Please sign in again and retry.');
+    }
+    return response.json().then(function (body) {
+      if (!response.ok) throw new Error(body.error || 'The request could not be completed.');
+      return body;
+    });
+  }
+
+  function requestJson(url, options) {
+    if (!url) return Promise.reject(new Error('This page is missing a required service URL.'));
+    return fetch(url, options).then(responseJson);
+  }
+
   function getCookie(name) {
     var m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
     return m ? decodeURIComponent(m[1]) : '';
   }
   function sendMethod(payload) {
     var url = page.dataset.methodsUrl;
-    if (!url) return;
-    fetch(url, {
+    var token = getCookie('csrftoken') || pmForm.querySelector('[name=csrfmiddlewaretoken]').value;
+    return requestJson(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
       body: JSON.stringify(payload)
-    }).catch(function (e) { console.error('Payout method request failed', e); });
+    });
   }
 
   function renderMethods() {
     var list = $('pmList');
     if (!data.methods.length) { list.innerHTML = '<div class="text-center text-gray-500 py-9 text-xs">No payout methods added yet.</div>'; return; }
     list.innerHTML = data.methods.map(function (m) {
-      var last = m.number.slice(-4);
+      var last = m.last4;
       var ok = m.status === 'Verified';
       return '<div class="flex flex-wrap items-center gap-3.5 border border-gray-200 rounded-xl px-4 py-3.5 mb-2.5">' +
         '<div class="w-[calc(var(--u)*34)] h-[calc(var(--u)*34)] rounded-full bg-emerald-50 text-emerald-600 grid place-items-center shrink-0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18"/></svg></div>' +
         '<div class="flex-1 min-w-[calc(var(--u)*220)]">' +
-          '<div class="flex items-center gap-2 text-s13 mb-1"><b>' + esc(m.bank) + ' — ' + last + '</b>' +
-          '<span class="px-2 py-0.5 rounded-md text-s10 font-medium ' + (ok ? PILL['Cleared'] : PILL['Pending clearance']) + '">' + (ok ? '✓ Verified' : 'Pending verification') + '</span></div>' +
+          '<div class="flex items-center gap-2 text-s13 mb-1"><b>' + esc(m.bank) + ' — •••• ' + esc(last) + '</b>' +
+          '<span class="px-2 py-0.5 rounded-md text-s10 font-medium ' + (ok ? 'bg-emerald-50 text-emerald-600' : PILL['Pending verification']) + '">' + esc(m.status) + '</span></div>' +
           '<div class="text-s11 text-gray-500">Account holder: ' + esc(m.holder) + '</div>' +
-          '<div class="text-s11 text-gray-500">•••• ' + last + ' · ' + esc(m.type) + '</div>' +
+          '<div class="text-s11 text-gray-500">IFSC ' + esc(m.ifsc) + ' · ' + esc(m.type) + '</div>' +
           (m.isDefault ? '<span class="inline-block mt-1.5 bg-blue-50 text-brand rounded-md px-2 py-0.5 text-s10 font-medium">Default payout method</span>' : '') +
         '</div>' +
-        '<div class="flex gap-2"><button type="button" class="e-btn" data-pm-edit="' + m.id + '">Edit Details</button>' +
+        '<div class="flex flex-wrap gap-2">' +
+        (m.isDefault ? '' : '<button type="button" class="e-btn" data-pm-default="' + m.id + '">Set default</button>') +
+        '<button type="button" class="e-btn" data-pm-edit="' + m.id + '">Edit Details</button>' +
         '<button type="button" class="e-btn !text-red-600 !border-red-200 hover:!bg-red-50" data-pm-rm="' + m.id + '">Remove</button></div></div>';
     }).join('');
   }
@@ -391,14 +405,21 @@
     $('pmTitle').textContent = pmEditing ? 'Edit payout method' : 'Add payout method';
     $('pmHolder').value = pmEditing ? pmEditing.holder : '';
     $('pmBank').value = pmEditing ? pmEditing.bank : '';
-    $('pmNumber').value = pmEditing ? pmEditing.number : '';
-    $('pmConfirm').value = pmEditing ? pmEditing.number : '';
+    $('pmNumber').value = '';
+    $('pmConfirm').value = '';
+    $('pmNumber').placeholder = pmEditing ? 'Leave blank to keep current number' : '9–18 digits';
+    $('pmConfirm').placeholder = pmEditing ? 'Only needed when changing the number' : '';
     $('pmIfsc').value = pmEditing ? pmEditing.ifsc : '';
     setPmType(pmEditing ? pmEditing.type : 'Savings');
     openEl(pmModal);
     $('pmHolder').focus();
   }
-  function closePm() { closeEl(pmModal); $('pmTypeMenu').classList.add('hidden'); }
+  function closePm() {
+    $('pmNumber').value = '';
+    $('pmConfirm').value = '';
+    closeEl(pmModal);
+    $('pmTypeMenu').classList.add('hidden');
+  }
 
   $('pmAdd').addEventListener('click', function () { openPm(null); });
   $('pmX').addEventListener('click', closePm);
@@ -418,15 +439,36 @@
   document.addEventListener('click', function (e) {
     var ed = e.target.closest('[data-pm-edit]');
     if (ed) openPm(Number(ed.dataset.pmEdit));
+    var def = e.target.closest('[data-pm-default]');
+    if (def) {
+      def.disabled = true;
+      sendMethod({ action: 'set_default', id: Number(def.dataset.pmDefault) })
+        .then(function (result) {
+          data.methods = result.methods;
+          renderMethods();
+          showMessage('Default payout method updated.', false);
+        })
+        .catch(function (error) {
+          def.disabled = false;
+          showMessage(error.message, true);
+        });
+    }
     var rm = e.target.closest('[data-pm-rm]');
     if (rm) {
       var id = Number(rm.dataset.pmRm);
       var m = data.methods.filter(function (x) { return x.id === id; })[0];
-      if (!m || !window.confirm('Remove ' + m.bank + ' — ' + m.number.slice(-4) + ' as a payout method?')) return;
-      data.methods = data.methods.filter(function (x) { return x.id !== id; });
-      if (m.isDefault && data.methods.length) data.methods[0].isDefault = true;
-      sendMethod({ action: 'remove', id: id });
-      renderMethods();
+      if (!m || !window.confirm('Remove ' + m.bank + ' ending in ' + m.last4 + ' as a payout method?')) return;
+      rm.disabled = true;
+      sendMethod({ action: 'remove', id: id })
+        .then(function (result) {
+          data.methods = result.methods;
+          renderMethods();
+          showMessage('Payout method removed.', false);
+        })
+        .catch(function (error) {
+          rm.disabled = false;
+          showMessage(error.message, true);
+        });
     }
   });
 
@@ -440,39 +482,127 @@
     };
     var ok = true;
     if (!v.holder) { pmError('holder', 'Enter the account holder name.'); ok = false; }
+    if (v.holder.length > 180) { pmError('holder', 'Use 180 characters or fewer.'); ok = false; }
     if (!v.bank) { pmError('bank', 'Enter the bank name.'); ok = false; }
-    if (!/^\d{9,18}$/.test(v.number)) { pmError('number', 'Enter a valid account number (9–18 digits).'); ok = false; }
-    else if (v.confirm !== v.number) { pmError('confirm', 'Account numbers do not match.'); ok = false; }
+    if (v.bank.length > 120) { pmError('bank', 'Use 120 characters or fewer.'); ok = false; }
+    if ((!pmEditing || v.number) && !/^\d{9,18}$/.test(v.number)) { pmError('number', 'Enter a valid account number (9–18 digits).'); ok = false; }
+    else if (v.number && v.confirm !== v.number) { pmError('confirm', 'Account numbers do not match.'); ok = false; }
     if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v.ifsc)) { pmError('ifsc', 'Enter a valid IFSC code, for example HDFC0001234.'); ok = false; }
     if (!ok) return;
 
-    var item;
-    if (pmEditing) {
-      var changed = pmEditing.number !== v.number || pmEditing.ifsc !== v.ifsc;
-      item = pmEditing;
-      item.holder = v.holder; item.bank = v.bank; item.number = v.number; item.ifsc = v.ifsc; item.type = pmType;
-      if (changed) item.status = 'Pending verification';
-    } else {
-      item = { id: Date.now(), holder: v.holder, bank: v.bank, number: v.number, ifsc: v.ifsc, type: pmType, status: 'Pending verification', isDefault: data.methods.length === 0 };
-      data.methods.push(item);
-    }
-    sendMethod({ action: pmEditing ? 'update' : 'add', method: item });
-    closePm();
-    renderMethods();
+    var saveButton = pmForm.querySelector('[type=submit]');
+    var last4 = v.number ? v.number.slice(-4) : pmEditing.last4;
+    var method = {
+      holder: v.holder, bank: v.bank, last4: last4, ifsc: v.ifsc, type: pmType
+    };
+    if (pmEditing) method.id = pmEditing.id;
+    saveButton.disabled = true;
+    sendMethod({ action: pmEditing ? 'update' : 'add', method: method })
+      .then(function (result) {
+        data.methods = result.methods;
+        pmForm.reset();
+        closePm();
+        renderMethods();
+        showMessage(pmEditing ? 'Payout method updated. Verification is pending.' : 'Payout method saved. Verification is pending.', false);
+      })
+      .catch(function (error) {
+        showMessage(error.message, true);
+      })
+      .then(function () { saveButton.disabled = false; });
   });
 
   /* ---------- Refresh ---------- */
-  $('refreshBtn').addEventListener('click', function () {
+  var currentRange = { range: page.dataset.initialRange || 'month' };
+  var earningsRequestVersion = 0;
+
+  function renderAll() {
+    renderStats();
+    renderTopServices();
+    renderLegends();
+    renderRecent();
+    renderMethods();
+    buildFilters();
+    renderTx();
+    if (window.Chart) renderCharts();
+  }
+
+  function loadEarnings(params) {
+    var requestVersion = ++earningsRequestVersion;
+    var query = new URLSearchParams(params);
     var url = page.dataset.dataUrl;
-    if (!url) { init(); return; }
-    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-      .then(function (r) { return r.json(); })
-      .then(function (json) {
-        Object.assign(data, json);
-        data.transactions.forEach(function (t) { t.date = new Date(t.ts); });
-        init();
-      })
-      .catch(function (e) { console.error('Refresh failed', e); });
+    return requestJson(url ? url + '?' + query.toString() : '', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (result) {
+      if (requestVersion !== earningsRequestVersion) return;
+      Object.assign(data, result);
+      data.transactions = (data.transactions || []).map(function (item) {
+        item.date = new Date(item.ts);
+        return item;
+      });
+      renderAll();
+      clearMessage();
+    });
+  }
+
+  var lastActiveRefresh = Date.now();
+  function refreshEarningsOnReturn() {
+    if (document.visibilityState === 'hidden' || Date.now() - lastActiveRefresh < 1500) return;
+    lastActiveRefresh = Date.now();
+    loadEarnings(currentRange).catch(function (error) { showMessage(error.message, true); });
+  }
+  document.addEventListener('visibilitychange', refreshEarningsOnReturn);
+  window.addEventListener('focus', refreshEarningsOnReturn);
+
+  function loadMethods() {
+    return requestJson(page.dataset.methodsUrl, {
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (result) {
+      data.methods = result.methods || [];
+      renderMethods();
+    });
+  }
+
+  function setEarningsRange(params) {
+    currentRange = params;
+    $('rangeMenu').classList.add('hidden');
+    $('rangeBtn').setAttribute('aria-expanded', 'false');
+    $('refreshBtn').disabled = true;
+    loadEarnings(currentRange)
+      .catch(function (error) { showMessage(error.message, true); })
+      .then(function () { $('refreshBtn').disabled = false; });
+  }
+
+  $('rangeBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var menu = $('rangeMenu');
+    menu.classList.toggle('hidden');
+    this.setAttribute('aria-expanded', String(!menu.classList.contains('hidden')));
+  });
+  $('rangeMenu').addEventListener('click', function (e) {
+    var choice = e.target.closest('[data-main-range]');
+    if (choice) setEarningsRange({ range: choice.dataset.mainRange });
+  });
+  $('applyMainRange').addEventListener('click', function () {
+    var start = $('mainFrom').value, end = $('mainTo').value;
+    if (!start || !end || start > end) {
+      showMessage('Choose a valid start and end date for the custom range.', true);
+      return;
+    }
+    setEarningsRange({ start: start, end: end });
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#rangeBtn') && !e.target.closest('#rangeMenu')) {
+      $('rangeMenu').classList.add('hidden');
+      $('rangeBtn').setAttribute('aria-expanded', 'false');
+    }
+  });
+  $('refreshBtn').addEventListener('click', function () {
+    var button = this;
+    button.disabled = true;
+    Promise.all([loadEarnings(currentRange), loadMethods()])
+      .then(function () { showMessage('Earnings refreshed.', false); })
+      .catch(function (error) { showMessage(error.message, true); })
+      .then(function () { button.disabled = false; });
   });
 
   /* ---------- Export modal ---------- */
@@ -510,32 +640,61 @@
   $('submitExport').addEventListener('click', function () {
     var params = new URLSearchParams({ type: state.type, range: state.range, format: state.format });
     if (state.range === 'custom') {
-      params.set('from', $('expFrom').value);
-      params.set('to', $('expTo').value);
+      var from = $('expFrom').value, to = $('expTo').value;
+      if (!from || !to || from > to) {
+        showMessage('Choose a valid start and end date for the export.', true);
+        return;
+      }
+      params.set('from', from);
+      params.set('to', to);
     }
     exportModal.querySelectorAll('input[name="include"]:checked').forEach(function (c) { params.append('include', c.value); });
-    var base = page.dataset.exportUrl || '';
-    closeEl(exportModal);
-    if (!base) { console.warn('Set data-export-url on #earningsPage'); return; }
-    window.location.href = base + '?' + params.toString();
+    if (state.type === 'earnings' && !params.has('include')) {
+      showMessage('Select at least one report detail to export.', true);
+      return;
+    }
+    var base = page.dataset.exportUrl;
+    if (!base) { showMessage('This page is missing the export service URL.', true); return; }
+    var button = $('submitExport');
+    button.disabled = true;
+    fetch(base + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (response) {
+        if (!response.ok || (response.headers.get('Content-Type') || '').indexOf('application/json') !== -1) {
+          return response.json().catch(function () { return {}; }).then(function (body) {
+            throw new Error(body.error || 'The report could not be exported.');
+          });
+        }
+        return response.blob().then(function (blob) {
+          var disposition = response.headers.get('Content-Disposition') || '';
+          var filename = (disposition.match(/filename="([^"]+)"/i) || [])[1] || 'hospital-earnings.' + state.format;
+          var objectUrl = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
+          closeEl(exportModal);
+          showMessage('Statement downloaded.', false);
+        });
+      })
+      .catch(function (error) { showMessage(error.message, true); })
+      .then(function () { button.disabled = false; });
   });
 
   /* ---------- Re-draw charts when the window size changes ---------- */
   var resizeTimer;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(renderCharts, 200);
+    resizeTimer = setTimeout(function () { if (window.Chart) renderCharts(); }, 200);
   });
 
   /* ---------- Init ---------- */
   function init() {
-    renderTopServices();
-    renderLegends();
-    renderRecent();
-    renderMethods();
-    buildFilters();
-    renderTx();
-    renderCharts();
+    renderAll();
+    Promise.all([loadEarnings(currentRange), loadMethods()])
+      .catch(function (error) { showMessage(error.message, true); });
   }
   init();
 })();

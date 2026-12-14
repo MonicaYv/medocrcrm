@@ -20,7 +20,8 @@ const TP_API = {
             Add / edit / pause / archive / duplicate work locally on that sample data.
    false -> loads your real data from the API (TP_API.list).
    Set this to false before going live. */
-const TP_DEMO_MODE = true;
+// const TP_DEMO_MODE = true;
+const TP_DEMO_MODE = false;
 
 const TP_SAMPLE_STATS = { total: 30, tests: 24, packages: 6, active: 23, draft: 3, paused: 4 };
 
@@ -102,7 +103,14 @@ function tpCategories() {
   const fromRows = Object.values(seen);
   return fromRows.length ? fromRows : TP_FALLBACK_CATEGORIES.map(n => ({ id: n, name: n }));
 }
+// function tpCategories() {
+//     const categories = window.LAB_DATA?.categories || [];
 
+//     return categories.map(category => ({
+//         id: Number(category.id),
+//         name: category.name
+//     }));
+// }
 const tpShortDate = (d) => `${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`;
 
 /* Derive Home / Lab availability from the lab's collection modes */
@@ -406,7 +414,8 @@ function resetForm() {
   $('#f-prep').prop('checked', false);
   $('#f-lab, #f-home').prop('checked', true);
   tpMarkers = []; renderMarkers();
-  setStatusRadio('draft');
+  // setStatusRadio('draft');
+  setStatusRadio('active');
   tpDirty = false;
 }
 
@@ -465,6 +474,7 @@ function buildPayload(status) {
 }
 
 function saveForm(forcedStatus) {
+  
   const status = forcedStatus || $('input[name="f-status"]:checked').val() || 'draft';
   const p = buildPayload(status);
 
@@ -491,7 +501,19 @@ function saveForm(forcedStatus) {
       notify('success', tpEditId ? 'Test updated successfully' : 'Test added successfully');
       tpDirty = false; closeModal('tp-modal-form'); tpLoad();
     } else notify('error', res.message || 'Failed to save');
-  }).fail(() => notify('error', 'Something went wrong while saving'));
+     })
+  .fail(function (xhr) {
+    console.error("Save Test Error:", xhr.responseText);
+
+    let message = "Something went wrong while saving";
+
+    try {
+        const response = JSON.parse(xhr.responseText);
+        message = response.message || response.error || message;
+    } catch (e) {}
+
+    notify('error', message);
+});
 }
 $(document).on('click', '#f-save', () => saveForm(null));
 $(document).on('click', '#f-save-draft', () => saveForm('draft'));

@@ -76,7 +76,9 @@
       data[controlKey(el, i)] =
         (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
     });
-    saved[panel.dataset.tabPanel] = data;
+    const panelKey = panel.dataset.tabPanel;
+    if (panelKey === 'ph_branch' && saved[panelKey]?.branches) data.branches = saved[panelKey].branches;
+    saved[panelKey] = data;
     localStorage.setItem(persistenceKey, JSON.stringify(saved));
   }
 
@@ -379,10 +381,82 @@
   function setupAddBranch() {
     const btn = document.getElementById('btn-save-branch');
     if (!btn) return;
+    const modal = document.getElementById('modal-add-branch');
+    const branchBody = document.querySelector('[data-tab-panel="ph_branch"] tbody');
+
+    function appendBranch(branch) {
+      if (!branchBody || !branch || !branch.name) return;
+      const row = document.createElement('tr');
+      row.setAttribute('data-branch-row', '');
+      row.setAttribute('data-added-branch', '');
+      const name = document.createElement('td');
+      name.className = 'font-bold text-[#0F172A]';
+      name.textContent = branch.name;
+      const city = document.createElement('td');
+      city.textContent = branch.city || '';
+      const hours = document.createElement('td');
+      hours.textContent = branch.hours || '';
+      const statusCell = document.createElement('td');
+      const status = document.createElement('span');
+      status.className = 'st-pill ' + (String(branch.status).toLowerCase() === 'active' ? 'green' : 'amber');
+      status.textContent = branch.status || 'Active';
+      statusCell.appendChild(status);
+      const radius = document.createElement('td');
+      radius.className = 'text-slate-400 text-[13px]';
+      radius.textContent = branch.radius ? branch.radius + 'km' : '—';
+      row.append(name, city, hours, statusCell, radius);
+      branchBody.appendChild(row);
+    }
+
+    function getStoredBranches() {
+      const branches = getSaved().ph_branch?.branches;
+      return Array.isArray(branches) ? branches : [];
+    }
+
+    getStoredBranches().forEach(appendBranch);
+
     btn.addEventListener('click', () => {
-      if (!validateContainer(document.getElementById('modal-add-branch'))) return;
-      closeModal('modal-add-branch');
-      toast('Branch saved successfully.', 'success');
+      if (!validateContainer(modal)) return;
+      const field = id => document.getElementById(id)?.value.trim() || '';
+      const dayList = [...modal.querySelectorAll('.ph-day-btn.active')].map(day => day.textContent.trim());
+      const open24Hours = modal.querySelector('input[aria-label="Open 24 hours"]')?.checked || false;
+      const branch = {
+        name: field('br_name'),
+        manager: field('br_manager'),
+        phone: field('br_phone'),
+        drugLicence: field('br_drug_no'),
+        address: [field('br_addr1_m'), field('br_addr2_m'), field('br_area_m'), field('br_city_m'), field('br_state_m'), field('br_pin_m')].filter(Boolean).join(', '),
+        city: field('br_city_m'),
+        hours: open24Hours ? '24 hours' : (dayList.length ? dayList.join(', ') + ': ' : '') + field('br_open_time_m') + ' - ' + field('br_close_time_m'),
+        status: field('br_status') || 'Active',
+        radius: field('br_delivery_radius'),
+        open24Hours: open24Hours,
+        homeDelivery: modal.querySelector('input[aria-label="Home delivery"]')?.checked || false,
+        acceptsPrescriptions: modal.querySelector('input[aria-label="Accept prescription orders"]')?.checked || false
+      };
+      const duplicate = [...branchBody.querySelectorAll('[data-branch-row]')]
+        .some(row => row.cells[0]?.textContent.trim().toLowerCase() === branch.name.toLowerCase());
+      if (duplicate) {
+        toast('A branch with this name is already in the list.', 'warning');
+        return;
+      }
+      try {
+        const saved = getSaved();
+        saved.ph_branch = saved.ph_branch || {};
+        saved.ph_branch.branches = [...(saved.ph_branch.branches || []), branch];
+        localStorage.setItem(persistenceKey, JSON.stringify(saved));
+        appendBranch(branch);
+        closeModal('modal-add-branch');
+        modal.querySelectorAll('input').forEach(input => {
+          if (input.type === 'checkbox' || input.type === 'radio') input.checked = input.defaultChecked;
+          else input.value = input.defaultValue;
+        });
+        modal.querySelectorAll('select').forEach(select => { select.selectedIndex = 0; });
+        document.querySelectorAll('.ph-day-btn').forEach((day, index) => day.classList.toggle('active', index < 6));
+        toast('Branch added to the list.', 'success');
+      } catch (error) {
+        toast('Could not save the branch in this browser.', 'error');
+      }
     });
 
     // Day-of-week toggles in branch modal

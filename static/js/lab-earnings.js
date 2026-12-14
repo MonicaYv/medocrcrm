@@ -356,9 +356,10 @@
   });
 
   /* ---------- payment methods ---------- */
-  var METHODS = [
-    { id: "pm1", bank: "HDFC Bank", last4: "4821", holder: "Sunrise Diagnostics", ifsc: "HDFC0001234", type: "Savings", verified: true, def: true }
-  ];
+  // var METHODS = [
+  //   { id: "pm1", bank: "HDFC Bank", last4: "4821", holder: "Sunrise Diagnostics", ifsc: "HDFC0001234", type: "Savings", verified: true, def: true }
+  // ];
+  var METHODS = [];
   var SHIELD = '<svg class="text-kyc-green mt-1 shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
   var SHIELD_PENDING = '<svg class="text-instant-orange mt-1 shrink-0" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16h.01"/></svg>';
 
@@ -402,6 +403,44 @@
     $("#pmHolder").focus();
   }
 
+
+function loadLabPayoutMethods() {
+    return fetch("/payout/lab/payout-methods/", {
+        method: "GET",
+        headers: {
+            "X-Requested-With": "XMLHttpRequest"
+        }
+    })
+    .then(function (response) {
+        if (!response.ok) {
+            throw new Error("Unable to load payout methods.");
+        }
+        return response.json();
+    })
+    .then(function (data) {
+        METHODS = (data.methods || []).map(function (m) {
+            return {
+                id: m.id,
+                bank: m.bank,
+                holder: m.holder,
+                last4: m.last4,
+                ifsc: m.ifsc,
+                type: m.type,
+                verified: m.status === "Verified",
+                def: m.isDefault
+            };
+        });
+
+        renderMethods();
+    })
+    .catch(function (error) {
+        console.error("Payout methods error:", error);
+        toast("Unable to load payout methods.");
+    });
+}
+
+
+
   /* Replace the body of this function with your real API call.
      Example:
        return fetch("/api/payout-methods" + (id ? "/" + id : ""), {
@@ -410,8 +449,64 @@
          body: JSON.stringify(payload)
        }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); });
      Send the full account number only to your server (over HTTPS) - never store it in the browser. */
+  // function saveMethodToServer(payload, id) {
+  //   return Promise.resolve({ id: id || "pm" + Date.now() });
+  // }
   function saveMethodToServer(payload, id) {
-    return Promise.resolve({ id: id || "pm" + Date.now() });
+    var csrfToken = document.cookie
+        .split("; ")
+        .find(function (row) {
+            return row.startsWith("csrftoken=");
+        });
+
+    csrfToken = csrfToken ? csrfToken.split("=")[1] : "";
+
+    var methodData = {
+        holder: payload.holder,
+        bank: payload.bank,
+        ifsc: payload.ifsc,
+        type: payload.accountType,
+        last4: payload.accountNumber
+            ? payload.accountNumber.slice(-4)
+            : ""
+    };
+
+    if (id) {
+        methodData.id = id;
+    }
+
+    return fetch("/payout/lab/payout-methods/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrfToken
+        },
+        body: JSON.stringify({
+            action: id ? "update" : "add",
+            method: methodData
+        })
+    })
+    .then(function (response) {
+        return response.json().then(function (data) {
+            if (!response.ok) {
+                throw new Error(data.error || "Unable to save payout method.");
+            }
+            return data;
+        });
+    })
+    .then(function (data) {
+        var saved = id
+            ? data.methods.find(function (m) {
+                return String(m.id) === String(id);
+            })
+            : data.methods[data.methods.length - 1];
+
+        if (!saved) {
+            throw new Error("Saved payout method not found.");
+        }
+
+        return { id: saved.id };
+    });
   }
 
   $("#erAddMethod").addEventListener("click", function () { openMethodModal(null); });
@@ -448,47 +543,139 @@
     btn.disabled = true;
     btn.textContent = "Saving...";
 
-    saveMethodToServer(payload, editingId).then(function (res) {
-      if (makeDefault || METHODS.length === 0) {
-        METHODS.forEach(function (m) { m.def = false; });
-      }
-      if (existing) {
-        existing.holder = holder;
-        existing.bank = bank;
-        existing.ifsc = ifsc;
-        existing.type = type;
-        if (needsAccount) { existing.last4 = acct.slice(-4); existing.verified = false; }
-        existing.def = makeDefault || METHODS.length === 1;
-      } else {
-        METHODS.push({
-          id: res.id, bank: bank, last4: acct.slice(-4), holder: holder, ifsc: ifsc, type: type,
-          verified: false, def: makeDefault || METHODS.length === 0
-        });
-      }
-      /* keep exactly one default */
-      if (!METHODS.some(function (m) { return m.def; }) && METHODS.length) METHODS[0].def = true;
-      renderMethods();
-      hide("m-method");
-      toast(existing ? "Payout method updated" : "Payout method added");
-    }).catch(function () {
-      pmShowError("Could not save payout method. Please try again.");
-    }).then(function () {
-      btn.disabled = false;
-      btn.textContent = "Save & Verify";
+    // saveMethodToServer(payload, editingId).then(function (res) {
+    //   if (makeDefault || METHODS.length === 0) {
+    //     METHODS.forEach(function (m) { m.def = false; });
+    //   }
+    //   if (existing) {
+    //     existing.holder = holder;
+    //     existing.bank = bank;
+    //     existing.ifsc = ifsc;
+    //     existing.type = type;
+    //     if (needsAccount) { existing.last4 = acct.slice(-4); existing.verified = false; }
+    //     existing.def = makeDefault || METHODS.length === 1;
+    //   } else {
+    //     METHODS.push({
+    //       id: res.id, bank: bank, last4: acct.slice(-4), holder: holder, ifsc: ifsc, type: type,
+    //       verified: false, def: makeDefault || METHODS.length === 0
+    //     });
+    //   }
+    //   /* keep exactly one default */
+    //   if (!METHODS.some(function (m) { return m.def; }) && METHODS.length) METHODS[0].def = true;
+    //   renderMethods();
+    //   hide("m-method");
+    //   toast(existing ? "Payout method updated" : "Payout method added");
+    // }).catch(function () {
+    //   pmShowError("Could not save payout method. Please try again.");
+    // }).then(function () {
+    //   btn.disabled = false;
+    //   btn.textContent = "Save & Verify";
+    // });
+
+
+saveMethodToServer(payload, editingId).then(function (res) {
+    var wasEditing = !!editingId;
+
+    hide("m-method");
+
+    return loadLabPayoutMethods().then(function () {
+        toast(wasEditing
+            ? "Payout method updated successfully"
+            : "Payout method added successfully"
+        );
     });
+}).catch(function (error) {
+    pmShowError(error.message || "Could not save payout method. Please try again.");
+}).then(function () {
+    btn.disabled = false;
+    btn.textContent = "Save & Verify";
+});
   });
 
+  // $("#erMethods").addEventListener("click", function (e) {
+  //   var ed = e.target.closest("[data-edit]"), rm = e.target.closest("[data-remove]");
+  //   if (ed) {
+  //     openMethodModal(METHODS.filter(function (m) { return m.id === ed.dataset.edit; })[0]);
+  //   }
+  //   if (rm) {
+  //     var wasDefault = METHODS.some(function (m) { return m.id === rm.dataset.remove && m.def; });
+  //     METHODS = METHODS.filter(function (m) { return m.id !== rm.dataset.remove; });
+  //     if (wasDefault && METHODS.length) METHODS[0].def = true;
+  //     renderMethods();
+  //     toast("Payout method removed");
+  //   }
+  // });
+
+
+
   $("#erMethods").addEventListener("click", function (e) {
-    var ed = e.target.closest("[data-edit]"), rm = e.target.closest("[data-remove]");
+    var ed = e.target.closest("[data-edit]");
+    var rm = e.target.closest("[data-remove]");
+
     if (ed) {
-      openMethodModal(METHODS.filter(function (m) { return m.id === ed.dataset.edit; })[0]);
+        var selected = METHODS.find(function (m) {
+            return String(m.id) === String(ed.dataset.edit);
+        });
+
+        if (selected) {
+            openMethodModal(selected);
+        }
     }
+
     if (rm) {
-      var wasDefault = METHODS.some(function (m) { return m.id === rm.dataset.remove && m.def; });
-      METHODS = METHODS.filter(function (m) { return m.id !== rm.dataset.remove; });
-      if (wasDefault && METHODS.length) METHODS[0].def = true;
-      renderMethods();
-      toast("Payout method removed");
+        var methodId = rm.dataset.remove;
+
+        if (!confirm("Are you sure you want to remove this payout method?")) {
+            return;
+        }
+
+        var csrfToken = document.cookie
+            .split("; ")
+            .find(function (row) {
+                return row.startsWith("csrftoken=");
+            });
+
+        csrfToken = csrfToken ? csrfToken.split("=")[1] : "";
+
+        fetch("/payout/lab/payout-methods/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": csrfToken
+            },
+            body: JSON.stringify({
+                action: "remove",
+                id: methodId
+            })
+        })
+        .then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok) {
+                    throw new Error(data.error || "Unable to remove payout method.");
+                }
+                return data;
+            });
+        })
+        .then(function (data) {
+            METHODS = (data.methods || []).map(function (m) {
+                return {
+                    id: m.id,
+                    bank: m.bank,
+                    holder: m.holder,
+                    last4: m.last4,
+                    ifsc: m.ifsc,
+                    type: m.type,
+                    verified: m.status === "Verified",
+                    def: m.isDefault
+                };
+            });
+
+            renderMethods();
+            toast("Payout method removed successfully");
+        })
+        .catch(function (error) {
+            toast(error.message);
+        });
     }
   });
 
@@ -506,6 +693,7 @@
 
   renderRecent();
   renderTxn();
-  renderMethods();
+  // renderMethods();
+  loadLabPayoutMethods();
   drawAll();
 })();

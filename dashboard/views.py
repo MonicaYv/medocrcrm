@@ -20,7 +20,10 @@ from subscription.models import SubscriptionHistory
 from django.views.decorators.http import require_GET, require_POST
 from .utils import dashboard_login_required, get_common_context, get_theme_colors
 from history.views import get_hospital_bed_inventory
+from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
+from django.apps import apps
+from services.models import LabRatePackage
 from .models import SettingMenu, CouponPerformance,  CalendarEvent, TrendingCoupon
 from django.db.models import (
     Avg,
@@ -52,7 +55,7 @@ from services.models import LabBidding, LabBidStatus
 from services.models import HospitalBidding, HospitalBidStatus, HospitalServiceRateCard
 from services.models import DoctorBidding, DoctorBidStatus
 from services.models import PharmacyMedicine, PharmacyBidding, PharmacyBidStatus
-from django.db import transaction
+from django.db import connection, transaction
 from appointments.models import LabAppointments
 from appointments.models import AppointmentStatus
 from appointments.models import HospitalAppointments, HospitalAppointmentStatus
@@ -109,6 +112,30 @@ def get_dashboard_appointment_date_range(request, today):
     return date_filter, start_date, end_date
 
 
+def _group_hospital_bed_summaries(room_summaries):
+    categories = {
+        name: {
+            "name": name,
+            "total": 0,
+            "occupied": 0,
+            "available": 0,
+            "cleaning": 0,
+            "maintenance": 0,
+        }
+        for name in ("General Ward", "Private Rooms", "ICU")
+    }
+    unmapped = set()
+    for room in room_summaries:
+        category_name = _bed_facility_category_name(room["name"])
+        if category_name is None:
+            unmapped.add(room["name"])
+            continue
+        category = categories[category_name]
+        for field in ("total", "occupied", "available", "cleaning", "maintenance"):
+            category[field] += room[field]
+    return list(categories.values()), sorted(unmapped)
+
+
 def build_media_url(path):
     if not path:
         return ""
@@ -145,6 +172,27 @@ def format_hospital_visit_mode(value):
     if normalized in {"hospital", "hospital-visit", "visit"}:
         return "Hospital Visit"
     return normalized.replace("-", " ").title() or "Not specified"
+
+
+def get_hospital_schedule_state(status, start_time, end_time, current_time):
+    if status == HospitalAppointmentStatus.COMPLETED:
+        return "completed"
+
+    database_timezone = connection.timezone or timezone.get_current_timezone()
+    if start_time and timezone.is_aware(current_time) and timezone.is_naive(start_time):
+        start_time = timezone.make_aware(start_time, database_timezone)
+    if end_time and timezone.is_aware(current_time) and timezone.is_naive(end_time):
+        end_time = timezone.make_aware(end_time, database_timezone)
+    if start_time and timezone.is_naive(current_time) and timezone.is_aware(start_time):
+        start_time = timezone.make_naive(start_time, database_timezone)
+    if end_time and timezone.is_naive(current_time) and timezone.is_aware(end_time):
+        end_time = timezone.make_naive(end_time, database_timezone)
+
+    if start_time and end_time and start_time <= current_time <= end_time:
+        return "progress"
+    if start_time and start_time < current_time:
+        return "past"
+    return "upcoming"
 
 
 def parse_pharmacy_overview_range(filter_value, start_value, end_value, today):
@@ -237,10 +285,12 @@ def get_pharmacy_overview_metrics(pharmacy_profile, start_date, end_date):
         "review_count": "218",
         "total_stock": sum(quantities),
         "available_stock": sum(quantity for quantity in quantities if quantity > 0),
-        "low_stock_medicines": sum(
-            1
-            for quantity in quantities
-            if quantity <= PHARMACY_LOW_STOCK_THRESHOLD
+        "low_stock_medicines": len(
+            [
+                quantity
+                for quantity in quantities
+                if quantity <= PHARMACY_LOW_STOCK_THRESHOLD
+            ]
         ),
         "revenue": str(amounts["total"] or Decimal("0.00")),
         "prescription_revenue": str(
@@ -287,8 +337,11 @@ def pharmacy_overview_data(request):
     )
 
     if filter_value == "today" and not orders_qs.filter(created_at__date=today).exists():
-        latest_created = orders_qs.values_list('created_at', flat=True).order_by('-created_at').first()
-        if latest_created:
+        if latest_created := (
+            orders_qs.values_list("created_at", flat=True)
+            .order_by("-created_at")
+            .first()
+        ):
             latest_date = pharmacy_order_local_time(latest_created).date()
             start_date = latest_date
             end_date = latest_date
@@ -297,8 +350,11 @@ def pharmacy_overview_data(request):
 
     today_orders = orders_qs.filter(created_at__date=today)
     if not today_orders.exists():
-        latest_created = orders_qs.values_list('created_at', flat=True).order_by('-created_at').first()
-        if latest_created:
+        if latest_created := (
+            orders_qs.values_list("created_at", flat=True)
+            .order_by("-created_at")
+            .first()
+        ):
             latest_date = pharmacy_order_local_time(latest_created).date()
             today_orders = orders_qs.filter(created_at__date=latest_date)
 
@@ -413,8 +469,7 @@ def upload_admin_profile_photo(request):
                 "owner_name", flat=True
             ).first()
         elif user.user_type == "pharmacy":
-            pharmacy_profile = PharmacyProfile.objects.filter(user=user).first()
-            if pharmacy_profile:
+            if pharmacy_profile := PharmacyProfile.objects.filter(user=user).first():
                 admin_name = " ".join(
                     value for value in (
                         pharmacy_profile.first_name,
@@ -422,8 +477,7 @@ def upload_admin_profile_photo(request):
                     ) if value
                 )
         elif user.user_type == "doctor":
-            doctor_profile = DoctorProfile.objects.filter(user=user).first()
-            if doctor_profile:
+            if doctor_profile := DoctorProfile.objects.filter(user=user).first():
                 admin_name = doctor_profile.full_name or doctor_profile.owner_name
         elif user.user_type == "ngo":
             admin_name = NGOProfile.objects.filter(user=user).values_list("ngo_name", flat=True).first()
@@ -900,197 +954,821 @@ def dashboard_home(request):
             context["sidebar_active"] = "home"
             return render(request, "dashboard/home_pharmacy.html", context)
 
-        # ================= LAB =================
+        # # ================= LAB =================
+        # elif user_type == 'lab':
+        #     lab_profile = LabProfile.objects.filter(user=user).first()
+        #     if not lab_profile:
+        #         return redirect("lab_kyc")
+        #     today = timezone.localdate()
+        #     date_filter = request.GET.get("date_filter", "today")
+
+        #     if date_filter == "week":
+        #         start_date = today - timedelta(days=6)
+        #         end_date = today
+        #     elif date_filter == "month":
+        #         start_date = today - timedelta(days=29)
+        #         end_date = today
+        #     elif date_filter == "custom":
+        #         try:
+        #             start_date = datetime.strptime(
+        #                 request.GET.get("start_date", ""), "%Y-%m-%d"
+        #             ).date()
+        #             end_date = datetime.strptime(
+        #                 request.GET.get("end_date", ""), "%Y-%m-%d"
+        #             ).date()
+        #             if start_date > end_date:
+        #                 start_date, end_date = end_date, start_date
+        #         except (TypeError, ValueError):
+        #             start_date = end_date = today
+        #     else:
+        #         date_filter = "today"
+        #         start_date = end_date = today
+
+        #     today_appointments = filter_appointments_between_dates(
+        #         LabAppointments.objects.filter(accepted_lab=lab_profile),
+        #         "lab",
+        #         start_date,
+        #         end_date,
+        #     )
+
+        #     confirmed_count = today_appointments.filter(
+        #        status="Accepted" 
+        #     ).count()
+
+        #     pending_count = today_appointments.filter(
+        #         status="Pending" 
+        #     ).count()
+
+        #     total_appointments = today_appointments.count()
+
+        #     contact_person = ContactPerson.objects.filter(
+        #         profile_type="lab",
+        #         profile=user
+        #     ).order_by('-id').first()
+        #     print("=" * 60   )
+        #     print("LOGGED USER ID =", user.id)
+        #     print("LOGGED USER EMAIL =", user.email)
+        #     print("LOGGED USER TYPE =", user.user_type)
+        #     print("CONTACT PERSON =", contact_person)
+        #     print("=" * 60)
+        #     print("========== CONTACT PERSON ==========")
+        #     print("USER ID =", user.id)
+
+        #     if contact_person:
+        #         print("CONTACT ID =", contact_person.id)
+        #         print("NAME =", contact_person.name)
+        #         print("PHONE =", contact_person.phone_number)
+        #         print("ROLE =", contact_person.role)
+        #     else:
+        #         print("CONTACT PERSON NOT FOUND")
+
+        #     most_requested = (
+        #         LabAppointments.objects
+        #         .filter(accepted_lab=lab_profile)
+        #         .values("test_type__name")
+        #         .annotate(total=Count("id"))
+        #         .order_by("-total")
+        #         .first()
+        #     )
+
+        #     most_requested_test = (
+        #         most_requested["test_type__name"]
+        #         if most_requested else "N/A"
+        #     )
+
+        #     most_requested_count = (
+        #        most_requested["total"]
+        #        if most_requested else 0
+        #     )
+        #     print("LAB ID =", lab_profile.id)
+
+        #     all_appts = LabAppointments.objects.filter(
+        #         accepted_lab=lab_profile
+        #     )
+
+        #     print("TOTAL LAB APPOINTMENTS =", all_appts.count())
+
+        #     accepted_appts = all_appts.filter(
+        #         status="Accepted"
+        #     )
+ 
+        #     print("ACCEPTED =", accepted_appts.count())
+
+        #     # scheduled_appointments = LabAppointments.objects.all()[:3]
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #     accepted_lab=lab_profile,
+        #     #     status="Accepted"
+        #     # ).order_by("preferred_date_time")[:3]
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #    accepted_lab=lab_profile
+        #     # ).order_by("preferred_date_time")[:3]
+        #     scheduled_appointments = LabAppointments.objects.filter(
+        #         accepted_lab=lab_profile
+        #     ).exclude(
+        #         status="Cancelled"
+        #     ).order_by("preferred_date_time")[:3]
+        #     print("LAB ID =", lab_profile.id)
+        #     print("SCHEDULED =", scheduled_appointments.count())
+
+        #     # scheduled_appointments = LabAppointments.objects.filter(
+        #     #     accepted_lab=lab_profile,
+        #     #     status="Accepted"
+        #     # ).select_related(
+        #     #   "test_type",
+        #     #    "user"
+        #     # ).order_by("preferred_date_time")[:3]
+
+        #     # appointment_requests = LabAppointments.objects.filter(
+        #     #     status="Pending"
+        #     # ).order_by("-created_at")[:5]
+        #     # appointment_requests = LabAppointments.objects.filter(
+        #     #    status="Pending",
+               
+        #     # ).order_by("-created_at")[:5]
+        #     appointment_requests = LabAppointments.objects.filter(
+        #         status="Pending"
+        #     ).exclude(
+        #         lab_bids__lab=lab_profile,
+        #         lab_bids__bid_status__in=[LabBidStatus.PENDING, LabBidStatus.ACCEPTED],
+        #     ).distinct().order_by("-created_at")[:5]
+        #     print("\n===== APPOINTMENT REQUESTS =====")
+
+        #     for a in appointment_requests:
+        #         print(
+        #             a.id,
+        #             a.user_id,
+        #             a.user.userprofile.first_name,
+        #             a.user.userprofile.profile_photo_path
+        #         )  
+        #     print("\n===== SCHEDULED =====")
+
+        #     for appointment in scheduled_appointments:
+        #         print(
+        #             appointment.id,
+        #             appointment.user.id,
+        #             appointment.user.userprofile.first_name,
+        #             appointment.user.userprofile.profile_photo_path
+        #         )
+
+        #     context.update({
+        #         'lab_profile': lab_profile,
+        #         'today_appointments': total_appointments,
+        #         'date_filter': date_filter,
+        #         'start_date': start_date,
+        #         'end_date': end_date,
+        #         'confirmed_count': confirmed_count,
+        #         'pending_count': pending_count,
+        #         'contact_person': contact_person,
+        #         'user_display_name': lab_profile.lab_name,
+        #         'most_requested_test': most_requested_test,
+        #         'most_requested_count': most_requested_count,
+        #         'scheduled_appointments': scheduled_appointments,
+        #         'appointment_requests': appointment_requests,
+        #         'quotes_given': LabBidding.objects.filter(lab=lab_profile).count(),
+                
+        #         'active_bids': LabBidding.objects.filter(
+        #             lab=lab_profile,
+        #             bid_status__in=[
+        #                 LabBidStatus.PENDING,
+        #                 LabBidStatus.ACCEPTED
+        #             ]
+        #         ).count(),
+        #         'orders_won': LabAppointments.objects.filter(
+        #             accepted_lab=lab_profile,
+        #             status="Accepted"
+        #         ).count(),
+        #         'pending_orders': LabAppointments.objects.filter(
+        #             accepted_lab=lab_profile,
+        #             status="Pending"
+        #         ).count(),
+        #         'events': CalendarEvent.objects.all().order_by('date'),
+        #         'user': user,
+        #     })
+        #     return render(request, "dashboard/home_lab.html", context)
+
+         # ================= LAB =================
         elif user_type == 'lab':
-            lab_profile = LabProfile.objects.filter(user=user).first()
-            if not lab_profile:
-                return redirect("lab_kyc")
-            today = timezone.localdate()
-            date_filter = request.GET.get("date_filter", "today")
 
-            if date_filter == "week":
-                start_date = today - timedelta(days=6)
-                end_date = today
-            elif date_filter == "month":
-                start_date = today - timedelta(days=29)
-                end_date = today
-            elif date_filter == "custom":
-                try:
-                    start_date = datetime.strptime(
-                        request.GET.get("start_date", ""), "%Y-%m-%d"
-                    ).date()
-                    end_date = datetime.strptime(
-                        request.GET.get("end_date", ""), "%Y-%m-%d"
-                    ).date()
-                    if start_date > end_date:
-                        start_date, end_date = end_date, start_date
-                except (TypeError, ValueError):
-                    start_date = end_date = today
-            else:
-                date_filter = "today"
-                start_date = end_date = today
-
-            today_appointments = filter_appointments_between_dates(
-                LabAppointments.objects.filter(accepted_lab=lab_profile),
-                "lab",
-                start_date,
-                end_date,
+            lab_profile = (
+                LabProfile.objects
+                .select_related("city", "state", "lab_timing")
+                .filter(user=user)
+                .first()
             )
 
-            confirmed_count = today_appointments.filter(
-               status="Accepted" 
+            if not lab_profile:
+                return redirect("lab_kyc")
+
+            today = timezone.localdate()
+            now = timezone.localtime()
+
+            # --------------------------------------------------
+            # DATE FILTER
+            # --------------------------------------------------
+
+            date_filter, start_date, end_date = (
+                get_dashboard_appointment_date_range(request, today)
+            )
+
+            all_lab_appointments = LabAppointments.objects.filter(
+                accepted_lab=lab_profile
+            )
+
+            overview_appointments = filter_appointments_between_dates(
+                all_lab_appointments,
+                "lab",
+                start_date,
+                end_date
+            )
+
+            total_appointments = overview_appointments.count()
+
+            confirmed_count = overview_appointments.filter(
+                status=AppointmentStatus.ACCEPTED
             ).count()
 
-            pending_count = today_appointments.filter(
-                status="Pending" 
+            pending_count = overview_appointments.filter(
+                status=AppointmentStatus.PENDING
             ).count()
 
-            total_appointments = today_appointments.count()
+            # --------------------------------------------------
+            # CONTACT PERSON
+            # --------------------------------------------------
 
             contact_person = ContactPerson.objects.filter(
                 profile_type="lab",
                 profile=user
-            ).order_by('-id').first()
-            print("=" * 60   )
-            print("LOGGED USER ID =", user.id)
-            print("LOGGED USER EMAIL =", user.email)
-            print("LOGGED USER TYPE =", user.user_type)
-            print("CONTACT PERSON =", contact_person)
-            print("=" * 60)
-            print("========== CONTACT PERSON ==========")
-            print("USER ID =", user.id)
+            ).order_by("-id").first()
 
-            if contact_person:
-                print("CONTACT ID =", contact_person.id)
-                print("NAME =", contact_person.name)
-                print("PHONE =", contact_person.phone_number)
-                print("ROLE =", contact_person.role)
-            else:
-                print("CONTACT PERSON NOT FOUND")
+            # --------------------------------------------------
+            # LAB TIMING / OPEN STATUS
+            # --------------------------------------------------
 
-            most_requested = (
-                LabAppointments.objects
-                .filter(accepted_lab=lab_profile)
-                .values("test_type__name")
-                .annotate(total=Count("id"))
-                .order_by("-total")
-                .first()
+            lab_timing = lab_profile.lab_timing
+
+            lab_open_status = "Hours not configured"
+            lab_hours = "Not configured"
+
+            if lab_timing:
+                if lab_timing.open_time and lab_timing.close_time:
+
+                    lab_hours = (
+                        f"{lab_timing.open_time.strftime('%I:%M %p')}"
+                        f" – "
+                        f"{lab_timing.close_time.strftime('%I:%M %p')}"
+                    )
+
+                    current_day = today.strftime("%A").lower()
+                    configured_day = (
+                        lab_timing.day_of_week or ""
+                    ).strip().lower()
+
+                    if (
+                        lab_timing.is_active
+                        and configured_day == current_day
+                        and lab_timing.open_time <= now.time()
+                        <= lab_timing.close_time
+                    ):
+                        lab_open_status = "Open"
+                    else:
+                        lab_open_status = "Closed"
+
+            # --------------------------------------------------
+            # LAB SERVICES / TAGS
+            # --------------------------------------------------
+
+            lab_tags = list(
+                lab_profile.services.filter(
+                    is_active=True
+                ).values_list("name", flat=True)
             )
+
+            # --------------------------------------------------
+            # TODAY'S SCHEDULE
+            # --------------------------------------------------
+
+            today_schedule_qs = (
+                all_lab_appointments
+                .filter(
+                    preferred_date_time__date=today,
+                    status__in=[
+                        AppointmentStatus.ACCEPTED,
+                        AppointmentStatus.COMPLETED
+                    ]
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package"
+                )
+                .order_by("preferred_date_time")
+            )
+
+            today_schedule_count = today_schedule_qs.count()
+
+            scheduled_appointments = list(today_schedule_qs[:4])
+
+            # Accepted appointments represent scheduled work.
+            # Change only the in-memory display status.
+            # The database status remains unchanged.
+            for appointment in scheduled_appointments:
+
+                if appointment.status == AppointmentStatus.ACCEPTED:
+                    appointment.status = "Scheduled"
+
+            # --------------------------------------------------
+            # HOME COLLECTIONS / LAB VISITS
+            # --------------------------------------------------
+
+            home_mode_values = [
+                "home",
+                "home collection",
+                "home_collection",
+                "home-service",
+                "home_service"
+            ]
+
+            home_collection_filter = (
+                Q(preferred_mode__in=home_mode_values)
+                | Q(service_type__in=home_mode_values)
+            )
+
+            today_home_collections = today_schedule_qs.filter(
+                home_collection_filter
+            ).count()
+
+            today_lab_visits = today_schedule_qs.exclude(
+                home_collection_filter
+            ).count()
+
+            # --------------------------------------------------
+            # LAB TECHNICIANS
+            # --------------------------------------------------
+
+            technician_model = next(
+                (
+                    model
+                    for model in apps.get_models()
+                    if model.__name__ == "LabTechnician"
+                ),
+                None
+            )
+
+            total_technicians = 0
+            available_collectors = 0
+
+            if technician_model:
+
+                technicians = technician_model.objects.filter(
+                    lab=lab_profile
+                )
+
+                total_technicians = technicians.count()
+
+                # Active technicians are treated as available.
+                # Detailed availability scheduling is not present
+                # in the shared model definition.
+                available_collectors = technicians.filter(
+                    status__iexact="active"
+                ).count()
+
+            # --------------------------------------------------
+            # LAB BIDDING
+            # --------------------------------------------------
+
+            lab_bids = LabBidding.objects.filter(
+                lab=lab_profile
+            )
+
+            current_week_start = today - timedelta(days=6)
+            previous_week_start = today - timedelta(days=13)
+            previous_week_end = today - timedelta(days=7)
+
+            current_week_bids = lab_bids.filter(
+                created_at__date__range=(
+                    current_week_start,
+                    today
+                )
+            )
+
+            previous_week_bids = lab_bids.filter(
+                created_at__date__range=(
+                    previous_week_start,
+                    previous_week_end
+                )
+            )
+
+            # Accepted and completed bids = wins.
+            bids_won = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED
+                ]
+            ).count()
+
+            # Rejected and cancelled bids = losses.
+            bids_lost = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).count()
+
+            # Answered means resolved bids.
+            # Pending bids are excluded.
+            bids_answered = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED,
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).count()
+
+            win_rate = (
+                round((bids_won / bids_answered) * 100, 1)
+                if bids_answered else 0
+            )
+
+            # --------------------------------------------------
+            # AVERAGE BID RESPONSE TIME
+            # --------------------------------------------------
+
+            response_duration = current_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED,
+                    LabBidStatus.REJECTED,
+                    LabBidStatus.CANCELLED
+                ]
+            ).aggregate(
+                average=Avg(
+                    ExpressionWrapper(
+                        F("updated_at") - F("created_at"),
+                        output_field=DurationField()
+                    )
+                )
+            )["average"]
+
+            if response_duration:
+
+                total_seconds = int(
+                    response_duration.total_seconds()
+                )
+
+                hours, remainder = divmod(total_seconds, 3600)
+                minutes = remainder // 60
+
+                if hours:
+                    avg_bid_response = f"{hours}h {minutes}m"
+                else:
+                    avg_bid_response = f"{minutes}m"
+
+            else:
+                avg_bid_response = "—"
+
+            # --------------------------------------------------
+            # PREVIOUS WEEK PERFORMANCE
+            # --------------------------------------------------
+
+            previous_week_wins = previous_week_bids.filter(
+                bid_status__in=[
+                    LabBidStatus.ACCEPTED,
+                    LabBidStatus.COMPLETED
+                ]
+            ).count()
+
+            week_difference = bids_won - previous_week_wins
+
+            if week_difference > 0:
+                week_trend = f"+{week_difference} wins vs previous week"
+            elif week_difference < 0:
+                week_trend = f"{week_difference} wins vs previous week"
+            else:
+                week_trend = "No change vs previous week"
+
+            week_range = (
+                f"{current_week_start.strftime('%d %b')}"
+                f" – {today.strftime('%d %b %Y')}"
+            )
+
+            # --------------------------------------------------
+            # ORDERS COMPLETED TODAY
+            # --------------------------------------------------
+
+            orders_completed_today = all_lab_appointments.filter(
+                status=AppointmentStatus.COMPLETED,
+                preferred_date_time__date=today
+            ).count()
+
+            # --------------------------------------------------
+            # NEW TEST REQUESTS
+            # --------------------------------------------------
+
+            appointment_requests = (
+                LabAppointments.objects
+                .filter(
+                    status=AppointmentStatus.PENDING
+                )
+                .exclude(
+                    lab_bids__lab=lab_profile,
+                    lab_bids__bid_status__in=[
+                        LabBidStatus.PENDING,
+                        LabBidStatus.ACCEPTED
+                    ]
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package",
+                    "address"
+                )
+                .distinct()
+                .order_by("-created_at")[:5]
+            )
+
+            # --------------------------------------------------
+            # REPORTS DUE TODAY
+            # --------------------------------------------------
+
+            # The shared LabAppointments model does not contain
+            # report_status / uploaded_at / verified_at fields.
+            #
+            # For the initial dashboard implementation, completed
+            # appointments scheduled today are listed for review.
+            # This is an appointment-based approximation, not a
+            # verified report workflow status.
+
+            report_appointments = (
+                all_lab_appointments
+                .filter(
+                    status=AppointmentStatus.COMPLETED,
+                    preferred_date_time__date=today
+                )
+                .select_related(
+                    "user",
+                    "user__userprofile",
+                    "test_type",
+                    "test_package"
+                )
+                .order_by("preferred_date_time")
+            )
+
+            reports_due = []
+
+            for appointment in report_appointments:
+
+                patient_profile = getattr(
+                    appointment.user,
+                    "userprofile",
+                    None
+                )
+
+                patient_name = ""
+
+                if patient_profile:
+                    patient_name = (
+                        f"{patient_profile.first_name or ''} "
+                        f"{patient_profile.last_name or ''}"
+                    ).strip()
+
+                test_name = ""
+
+                if appointment.test_type:
+                    test_name = appointment.test_type.name
+
+                elif appointment.test_package:
+                    test_name = appointment.test_package.packages
+
+                else:
+                    test_name = "Diagnostic Test"
+
+                reports_due.append({
+                    "order_id": f"LAB-{appointment.id}",
+                    "patient_name": patient_name or "Patient",
+                    "test_name": test_name,
+                    "due_by": (
+                        appointment.preferred_date_time.strftime(
+                            "%d %b %Y"
+                        )
+                        if appointment.preferred_date_time
+                        else "—"
+                    ),
+                    "status": "Awaiting review",
+                    "url": "#",
+                    "appointment_id": appointment.id
+                })
+
+            awaiting_review = len(reports_due)
+
+            # --------------------------------------------------
+            # TEST & COLLECTION READINESS
+            # --------------------------------------------------
+
+            lab_rate_packages = LabRatePackage.objects.filter(
+                lab=lab_profile
+            )
+
+            total_tests = lab_rate_packages.count()
+
+            accepting_tests = lab_rate_packages.filter(
+                is_active=True
+            ).count()
+
+            unavailable_tests = lab_rate_packages.filter(
+                is_active=False
+            ).count()
+
+            # --------------------------------------------------
+            # MOST REQUESTED TEST THIS WEEK
+            # --------------------------------------------------
+
+            lab_related_appointments = (
+                LabAppointments.objects
+                .filter(
+                    Q(accepted_lab=lab_profile)
+                    | Q(lab_bids__lab=lab_profile),
+                    preferred_date_time__date__range=(
+                        current_week_start,
+                        today
+                    )
+                )
+                .values("test_type__name")
+                .annotate(total=Count("id", distinct=True))
+                .order_by("-total")
+            )
+
+            most_requested = lab_related_appointments.first()
 
             most_requested_test = (
                 most_requested["test_type__name"]
-                if most_requested else "N/A"
+                if most_requested and most_requested["test_type__name"]
+                else "—"
             )
 
             most_requested_count = (
-               most_requested["total"]
-               if most_requested else 0
-            )
-            print("LAB ID =", lab_profile.id)
-
-            all_appts = LabAppointments.objects.filter(
-                accepted_lab=lab_profile
+                most_requested["total"]
+                if most_requested else 0
             )
 
-            print("TOTAL LAB APPOINTMENTS =", all_appts.count())
+            # --------------------------------------------------
+            # COLLECTION WINDOW
+            # --------------------------------------------------
 
-            accepted_appts = all_appts.filter(
-                status="Accepted"
+            home_collection_times = (
+                LabAppointments.objects
+                .filter(
+                    Q(accepted_lab=lab_profile)
+                    | Q(lab_bids__lab=lab_profile),
+                    preferred_date_time__isnull=False,
+                    preferred_date_time__date__range=(
+                        current_week_start,
+                        today
+                    )
+                )
+                .filter(home_collection_filter)
+                .values_list("preferred_date_time", flat=True)
+                .distinct()
             )
- 
-            print("ACCEPTED =", accepted_appts.count())
 
-            # scheduled_appointments = LabAppointments.objects.all()[:3]
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #     accepted_lab=lab_profile,
-            #     status="Accepted"
-            # ).order_by("preferred_date_time")[:3]
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #    accepted_lab=lab_profile
-            # ).order_by("preferred_date_time")[:3]
-            scheduled_appointments = LabAppointments.objects.filter(
-                accepted_lab=lab_profile
-            ).exclude(
-                status="Cancelled"
-            ).order_by("preferred_date_time")[:3]
-            print("LAB ID =", lab_profile.id)
-            print("SCHEDULED =", scheduled_appointments.count())
+            collection_hours = [
+                appointment_time.hour
+                for appointment_time in home_collection_times
+            ]
 
-            # scheduled_appointments = LabAppointments.objects.filter(
-            #     accepted_lab=lab_profile,
-            #     status="Accepted"
-            # ).select_related(
-            #   "test_type",
-            #    "user"
-            # ).order_by("preferred_date_time")[:3]
+            if collection_hours:
 
-            # appointment_requests = LabAppointments.objects.filter(
-            #     status="Pending"
-            # ).order_by("-created_at")[:5]
-            # appointment_requests = LabAppointments.objects.filter(
-            #    status="Pending",
-               
-            # ).order_by("-created_at")[:5]
-            appointment_requests = LabAppointments.objects.filter(
-                status="Pending"
-            ).exclude(
-                lab_bids__lab=lab_profile,
-                lab_bids__bid_status__in=[LabBidStatus.PENDING, LabBidStatus.ACCEPTED],
-            ).distinct().order_by("-created_at")[:5]
-            print("\n===== APPOINTMENT REQUESTS =====")
+                earliest_hour = min(collection_hours)
+                latest_hour = max(collection_hours)
 
-            for a in appointment_requests:
-                print(
-                    a.id,
-                    a.user_id,
-                    a.user.userprofile.first_name,
-                    a.user.userprofile.profile_photo_path
-                )  
-            print("\n===== SCHEDULED =====")
-
-            for appointment in scheduled_appointments:
-                print(
-                    appointment.id,
-                    appointment.user.id,
-                    appointment.user.userprofile.first_name,
-                    appointment.user.userprofile.profile_photo_path
+                collection_window = (
+                    f"{earliest_hour:02d}:00 – "
+                    f"{latest_hour:02d}:00"
                 )
 
+            else:
+                collection_window = "Not available"
+
+            # --------------------------------------------------
+            # HOME COLLECTION HOURS
+            # --------------------------------------------------
+
+            # LabTiming stores lab opening hours only.
+            # Separate home-collection hours are not present.
+            home_collection_hours = "Not configured"
+
+            # --------------------------------------------------
+            # CUSTOMER RATINGS
+            # --------------------------------------------------
+
+            # No Lab-level customer rating/review model was
+            # available in the shared model definitions.
+            customer_rating = None
+            review_count = 0
+
+            # --------------------------------------------------
+            # COVERAGE
+            # --------------------------------------------------
+
+            # No coverage radius/distance field was available
+            # in the shared LabProfile / service models.
+            coverage_km = None
+
+            # --------------------------------------------------
+            # CONTEXT
+            # --------------------------------------------------
+
             context.update({
-                'lab_profile': lab_profile,
-                'today_appointments': total_appointments,
-                'date_filter': date_filter,
-                'start_date': start_date,
-                'end_date': end_date,
-                'confirmed_count': confirmed_count,
-                'pending_count': pending_count,
-                'contact_person': contact_person,
-                'user_display_name': lab_profile.lab_name,
-                'most_requested_test': most_requested_test,
-                'most_requested_count': most_requested_count,
-                'scheduled_appointments': scheduled_appointments,
-                'appointment_requests': appointment_requests,
-                'quotes_given': LabBidding.objects.filter(lab=lab_profile).count(),
-                
-                'active_bids': LabBidding.objects.filter(
-                    lab=lab_profile,
+
+                # Profile
+                "lab_profile": lab_profile,
+                "contact_person": contact_person,
+                "user_display_name": lab_profile.lab_name,
+                "lab_open_status": lab_open_status,
+                "lab_hours": lab_hours,
+                "lab_tags": lab_tags,
+                "home_collection_hours": home_collection_hours,
+
+                # Overview
+                "date_filter": date_filter,
+                "start_date": start_date,
+                "end_date": end_date,
+                "today_appointments": today_schedule_count,
+                "confirmed_count": confirmed_count,
+                "pending_count": pending_count,
+
+                # Schedule
+                "scheduled_appointments": scheduled_appointments,
+
+                # Overview cards
+                "home_collections": today_home_collections,
+                "lab_visits": today_lab_visits,
+                "total_technicians": total_technicians,
+                "available_collectors": available_collectors,
+                "awaiting_review": awaiting_review,
+                "customer_rating": customer_rating,
+                "review_count": review_count,
+
+                # Weekly performance
+                "week_range": week_range,
+                "bids_won": bids_won,
+                "bids_lost": bids_lost,
+                "bids_answered": bids_answered,
+                "orders_completed_today": orders_completed_today,
+                "win_rate": win_rate,
+                "avg_bid_response": avg_bid_response,
+                "week_trend": week_trend,
+
+                # Reports
+                "reports_due": reports_due,
+
+                # Requests
+                "appointment_requests": appointment_requests,
+
+                # Test readiness
+                "total_tests": total_tests,
+                "accepting_tests": accepting_tests,
+                "unavailable_tests": unavailable_tests,
+                "coverage_km": coverage_km,
+
+                # Insights
+                "most_requested_test": most_requested_test,
+                "most_requested_count": most_requested_count,
+                "collection_window": collection_window,
+
+                # Existing dashboard values
+                "quotes_given": lab_bids.count(),
+                "active_bids": lab_bids.filter(
                     bid_status__in=[
                         LabBidStatus.PENDING,
                         LabBidStatus.ACCEPTED
                     ]
                 ).count(),
-                'orders_won': LabAppointments.objects.filter(
-                    accepted_lab=lab_profile,
-                    status="Accepted"
+
+                "orders_won": all_lab_appointments.filter(
+                    status=AppointmentStatus.ACCEPTED
                 ).count(),
-                'pending_orders': LabAppointments.objects.filter(
-                    accepted_lab=lab_profile,
-                    status="Pending"
+
+                "pending_orders": all_lab_appointments.filter(
+                    status=AppointmentStatus.PENDING
                 ).count(),
-                'events': CalendarEvent.objects.all().order_by('date'),
-                'user': user,
+
+                "events": CalendarEvent.objects.all().order_by("date"),
+                "user": user,
             })
-            return render(request, "dashboard/home_lab.html", context)
+
+            context["sidebar_active"] = "home"
+
+            return render(
+                request,
+                "dashboard/home_lab.html",
+                context
+            )
+
+
+
 
         # ================= DOCTOR =================
         elif user_type == 'doctor':
@@ -1158,10 +1836,15 @@ def dashboard_home(request):
                 status="Pending"
             ).exclude(
                 bids__doctor=doctor_profile,
-                bids__bid_status__in=[DoctorBidStatus.PENDING, DoctorBidStatus.ACCEPTED],
+                bids__bid_status__in=[
+                    DoctorBidStatus.PENDING,
+                    DoctorBidStatus.ACCEPTED,
+                ],
             ).distinct().select_related(
                 "user__userprofile"
-            ).order_by("-created_at")[:5]
+            ).order_by("-created_at")
+
+            appointment_requests_count = appointment_requests.count()
             print("DOCTOR PROFILE =", doctor_profile.id)
             print(
                 "TOTAL APPOINTMENTS TABLE =",
@@ -1250,6 +1933,13 @@ def dashboard_home(request):
             ).count()
 
         # Weekly date range
+            display_week_start = date.today()
+            display_week_end = display_week_start + timedelta(days=6)
+
+            display_week_range = (
+            f"{display_week_start.strftime('%b %d')}-"
+            f"{display_week_end.strftime('%d')}"
+            )
             week_start = today - timedelta(days=today.weekday())
             week_end = week_start + timedelta(days=7)
 
@@ -1331,6 +2021,8 @@ def dashboard_home(request):
             )
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
+            context["appointment_requests"] = appointment_requests
+            context["appointment_requests_count"] = appointment_requests_count
             context.update({
                 'doctor_profile': doctor_profile,
                 'clinic_photo_url': build_media_url(doctor_profile.clinic_photo_path),
@@ -1343,7 +2035,7 @@ def dashboard_home(request):
                 'pending_count': pending_count,
                 'pending_requests_count': pending_requests_count,
                 'user_display_name': doctor_profile.clinic_name,
-
+                'display_week_range': display_week_range,
                 'quotes_given': DoctorBidding.objects.filter(
                     doctor=doctor_profile
                 ).count(),
@@ -1469,9 +2161,27 @@ def dashboard_home(request):
                     request.session.get("hospital_bed_assignments", {}),
                 )
             )
+            bed_inventory_by_room, unmapped_bed_categories = (
+                _group_hospital_bed_summaries(bed_inventory_by_room)
+            )
+            if unmapped_bed_categories:
+                warning = "Unmapped bed categories are not shown: {}.".format(
+                    ", ".join(unmapped_bed_categories)
+                )
+                bed_inventory_warning = " ".join(
+                    part for part in (bed_inventory_warning, warning) if part
+                )
             bed_capacity = len(bed_inventory)
             occupied_beds = sum(bed.is_occupied for bed in bed_inventory)
-            available_beds = bed_capacity - occupied_beds
+            available_beds = sum(
+                bed.operational_status == "Available" for bed in bed_inventory
+            )
+            cleaning_beds = sum(
+                bed.operational_status == "Cleaning" for bed in bed_inventory
+            )
+            maintenance_beds = sum(
+                bed.operational_status == "Maintenance" for bed in bed_inventory
+            )
             bed_occupancy_percent = (
                 round((occupied_beds / bed_capacity) * 100)
                 if bed_capacity
@@ -1491,8 +2201,9 @@ def dashboard_home(request):
                 hospital_bid_status=Subquery(
                     latest_hospital_bid.values("bid_status")[:1]
                 )
-            ).exclude(
-                hospital_bid_status=HospitalBidStatus.ACCEPTED,
+            ).filter(
+                Q(hospital_bid_status__isnull=True)
+                | ~Q(hospital_bid_status=HospitalBidStatus.ACCEPTED),
             )
             appointment_requests = list(
                 request_queryset.select_related(
@@ -1519,9 +2230,20 @@ def dashboard_home(request):
                 appointment.patient_initials = "".join(
                     part[0] for part in appointment.patient_name.split()[:2]
                 ).upper()
+                appointment.service_name = (
+                    appointment.category.name
+                    if appointment.category
+                    else appointment.description.description
+                    if appointment.description
+                    else appointment.service_type.name
+                    if appointment.service_type
+                    else "Service not specified"
+                )
                 appointment.visit_mode_display = format_hospital_visit_mode(
                     appointment.preferred_mode
                 )
+                appointment.service_filter_value = appointment.service_name.lower()
+                appointment.visit_filter_value = appointment.visit_mode_display.lower()
                 appointment.request_state = (
                     "submitted"
                     if appointment.hospital_bid_status == HospitalBidStatus.PENDING
@@ -1592,12 +2314,32 @@ def dashboard_home(request):
                 appointment.visit_mode_display = format_hospital_visit_mode(
                     appointment.preferred_mode
                 )
-                if appointment.status == HospitalAppointmentStatus.COMPLETED:
-                    appointment.schedule_state = "completed"
-                elif appointment.preferred_date_from and appointment.preferred_date_from < current_time:
-                    appointment.schedule_state = "past"
-                else:
-                    appointment.schedule_state = "upcoming"
+                appointment.schedule_state = get_hospital_schedule_state(
+                    appointment.status,
+                    appointment.preferred_date_from,
+                    appointment.preferred_date_to,
+                    current_time,
+                )
+                appointment.schedule_time = "Time not set"
+                if appointment.preferred_date_from:
+                    appointment.schedule_time = (
+                        appointment.preferred_date_from.strftime("%I:%M %p")
+                        .lstrip("0")
+                    )
+                    if appointment.preferred_date_to:
+                        appointment.schedule_time += (
+                            "–"
+                            + appointment.preferred_date_to.strftime("%I:%M %p")
+                            .lstrip("0")
+                        )
+
+            schedule_tab_counts = {
+                state: sum(
+                    appointment.schedule_state == state
+                    for appointment in scheduled_appointments
+                )
+                for state in ("upcoming", "past", "progress", "completed")
+            }
 
             upcoming_count = appointments_in_range.filter(
                 status=HospitalAppointmentStatus.ACCEPTED,
@@ -1635,6 +2377,14 @@ def dashboard_home(request):
             submitted_requests = request_queryset.filter(
                 hospital_bid_status=HospitalBidStatus.PENDING,
             ).count()
+            request_service_options = sorted(
+                {appointment.service_name for appointment in appointment_requests},
+                key=str.lower,
+            )
+            request_visit_options = sorted(
+                {appointment.visit_mode_display for appointment in appointment_requests},
+                key=str.lower,
+            )
 
             week_start = timezone.localdate() - timedelta(days=6)
             answered_bids = HospitalBidding.objects.filter(
@@ -1693,6 +2443,39 @@ def dashboard_home(request):
                 .order_by("-total", "category__name")
                 .first()
             )
+            preferred_visit_window_counts = {}
+            for preferred_time in appointments_in_range.exclude(
+                preferred_date_from__isnull=True,
+            ).values_list("preferred_date_from", flat=True):
+                if timezone.is_naive(preferred_time) and timezone.is_aware(current_time):
+                    preferred_time = timezone.make_aware(
+                        preferred_time,
+                        connection.timezone or timezone.get_current_timezone(),
+                    )
+                visit_hour = (
+                    timezone.localtime(preferred_time).hour
+                    if timezone.is_aware(preferred_time)
+                    else preferred_time.hour
+                )
+                if 5 <= visit_hour < 12:
+                    visit_window = "Morning"
+                elif 12 <= visit_hour < 17:
+                    visit_window = "Afternoon"
+                elif 17 <= visit_hour < 21:
+                    visit_window = "Evening"
+                else:
+                    visit_window = "Night"
+                preferred_visit_window_counts[visit_window] = (
+                    preferred_visit_window_counts.get(visit_window, 0) + 1
+                )
+            preferred_visit_window = (
+                max(
+                    preferred_visit_window_counts,
+                    key=preferred_visit_window_counts.get,
+                )
+                if preferred_visit_window_counts
+                else "Not enough data"
+            )
 
             active_subscription = (
                 SubscriptionHistory.objects.select_related("plan")
@@ -1704,7 +2487,7 @@ def dashboard_home(request):
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
             context.update({
-                'logo': '/static/images/hospital-logo.svg',
+                'logo': hospital_logo_url or '/static/images/hospital-logo.svg',
                 'hospital_profile': hospital_profile,
                 'contact_person': contact_person,
                 'hospital_contact_name': hospital_contact_name,
@@ -1734,16 +2517,21 @@ def dashboard_home(request):
                 'today_upcoming_count': today_upcoming_count,
                 'today_past_count': today_past_count,
                 'today_completed_count': today_completed_count,
+                'schedule_tab_counts': schedule_tab_counts,
                 'new_requests': new_requests,
                 'request_count': request_count,
                 'submitted_requests': submitted_requests,
-                'attention_count': new_requests,
+                'attention_count': new_requests + submitted_requests,
+                'request_service_options': request_service_options,
+                'request_visit_options': request_visit_options,
                 'bed_inventory_configured': bed_capacity > 0,
                 'bed_inventory_by_room': bed_inventory_by_room,
                 'bed_inventory_warning': bed_inventory_warning,
                 'bed_capacity': bed_capacity,
                 'occupied_beds': occupied_beds,
                 'available_beds': available_beds,
+                'cleaning_beds': cleaning_beds,
+                'maintenance_beds': maintenance_beds,
                 'bed_occupancy_percent': bed_occupancy_percent,
                 'bids_won': bids_won,
                 'bids_lost': bids_lost,
@@ -1755,6 +2543,10 @@ def dashboard_home(request):
                 'top_service': (
                     top_service_row["category__name"] if top_service_row else "—"
                 ),
+                'preferred_visit_window': preferred_visit_window,
+                'customer_rating': None,
+                'review_count': None,
+                'docs_shared': None,
                 'active_subscription': active_subscription,
             })
             return render(request, "dashboard/home_hospital.html", context)
@@ -1802,9 +2594,9 @@ def save_event(request):
                 'bg-slate-blue', 'bg-strong-red', 'bg-green', 'bg-vivid-orange',
                 'bg-purple', 'bg-pink', 'bg-teal', 'bg-dark-blue', 'bg-dark-green', 'bg-dark-purple'
             ]
-            available_colors = [color for color in all_colors if color not in used_colors]
-            if not available_colors:
-                available_colors = all_colors
+            available_colors = [
+                color for color in all_colors if color not in used_colors
+            ] or all_colors
             random_color = random.choice(available_colors)
             if name and date and time:
                 CalendarEvent.objects.create(
@@ -1825,42 +2617,40 @@ def save_event(request):
 @dashboard_login_required
 def get_events(request):
     user = request.user_obj
-    if request.method == 'GET':
-        events = CalendarEvent.objects.filter(user=user)
-        event_data = {}
-        for event in events:
-            date_str = event.date.strftime('%Y-%m-%d')
-            if date_str not in event_data:
-                event_data[date_str] = []
-            event_data[date_str].append({
-                'name': event.name,
-                'time': event.time.strftime('%H:%M'),
-                'color': event.color
-            })
-        return JsonResponse({'events': event_data})
+    events = CalendarEvent.objects.filter(user=user)
+    event_data = {}
+    for event in events:
+        date_str = event.date.strftime('%Y-%m-%d')
+        if date_str not in event_data:
+            event_data[date_str] = []
+        event_data[date_str].append({
+            'name': event.name,
+            'time': event.time.strftime('%H:%M'),
+            'color': event.color
+        })
+    return JsonResponse({'events': event_data})
 
 @require_GET
 @dashboard_login_required
 def get_upcoming_events(request):
     user = request.user_obj
-    if request.method == 'GET':
-        upcoming_events = CalendarEvent.objects.filter(
-            user=user,
-            date__gte=datetime.now().date(),
-            is_active=True
-        ).order_by('date', 'time')[:5]
-        events_data = []
-        for event in upcoming_events:
-            event_data = {
-                'name': event.name,
-                'date': event.date.strftime('%Y-%m-%d'),
-                'time': event.time.strftime('%H:%M'),
-                'color': event.color,
-                'color_hex': event.get_color_hex()
-            }
-            events_data.append(event_data)
-        response_data = {'upcoming_events': events_data}
-        return JsonResponse(response_data)
+    upcoming_events = CalendarEvent.objects.filter(
+        user=user,
+        date__gte=datetime.now().date(),
+        is_active=True
+    ).order_by('date', 'time')[:5]
+    events_data = []
+    for event in upcoming_events:
+        event_data = {
+            'name': event.name,
+            'date': event.date.strftime('%Y-%m-%d'),
+            'time': event.time.strftime('%H:%M'),
+            'color': event.color,
+            'color_hex': event.get_color_hex()
+        }
+        events_data.append(event_data)
+    response_data = {'upcoming_events': events_data}
+    return JsonResponse(response_data)
 
 @dashboard_login_required
 def saved(request):
@@ -1956,15 +2746,10 @@ def adv_saved_coupon_history(request):
     elif date_range == "1 year":
         filters &= Q(created_at__gte=now - timedelta(days=365))
     elif date_range == "custom":
-        
-        start = request.GET.get('start_date')
-        end = request.GET.get('end_date')
-        try:
-            start_date = datetime.strptime(start, "%Y-%m-%d")
-            end_date = datetime.strptime(end, "%Y-%m-%d")
+        start_date = parse_filter_date(request.GET.get("start_date"))
+        end_date = parse_filter_date(request.GET.get("end_date"))
+        if start_date and end_date:
             filters &= Q(created_at__range=(start_date, end_date))
-        except Exception:
-            pass  
     saved_coupons = Coupon.objects.filter(filters, saved=True).order_by('-created_at')
     paginator = Paginator(saved_coupons, limit)
     page_obj = paginator.get_page(page)
@@ -2085,15 +2870,10 @@ def get_donation_history(request):
     elif date_range == "1 year":
         filters &= Q(created_at__gte=now - timedelta(days=365))
     elif date_range == "custom":
-
-        start = request.GET.get('start_date')
-        end = request.GET.get('end_date')
-        try:
-            start_date = datetime.strptime(start, "%Y-%m-%d")
-            end_date = datetime.strptime(end, "%Y-%m-%d")
+        start_date = parse_filter_date(request.GET.get("start_date"))
+        end_date = parse_filter_date(request.GET.get("end_date"))
+        if start_date and end_date:
             filters &= Q(created_at__range=(start_date, end_date))
-        except Exception:
-            pass  
     if saved_only:
         filters &= Q(saved=True)
     donations = Donation.objects.filter(filters).order_by('-created_at')
@@ -2641,25 +3421,21 @@ def get_advance_receipt(request, advance_id):
     customer_address = ""
 
     if user.user_type == "hospital":
-        hp = HospitalProfile.objects.filter(user=user).first()
-        if hp:
+        if hp := HospitalProfile.objects.filter(user=user).first():
             customer_name = (hp.hospital_name or "").strip()
             customer_address = (hp.address or "").strip()
             if not customer_email:
                 customer_email = hp.contact_no or ""
     elif user.user_type == "pharmacy":
-        pp = PharmacyProfile.objects.filter(user=user).first()
-        if pp:
+        if pp := PharmacyProfile.objects.filter(user=user).first():
             customer_name = (pp.company_name or "").strip()
             customer_address = getattr(pp, "address", "") or ""
     elif user.user_type == "doctor":
-        dp = DoctorProfile.objects.filter(user=user).first()
-        if dp:
+        if dp := DoctorProfile.objects.filter(user=user).first():
             customer_name = (dp.clinic_name or "").strip()
             customer_address = getattr(dp, "full_address", "") or ""
     elif user.user_type == "lab":
-        lp = LabProfile.objects.filter(user=user).first()
-        if lp:
+        if lp := LabProfile.objects.filter(user=user).first():
             customer_name = (lp.lab_name or "").strip()
             customer_address = getattr(lp, "address", "") or ""
 
@@ -2778,11 +3554,10 @@ def pharmacy_order_details(request, order_id):
     cust_name = (
         f"{order.get('user__userprofile__first_name') or ''} "
         f"{order.get('user__userprofile__last_name') or ''}"
-    ).strip()
-    if not cust_name:
-        cust_name = f"{order.get('address__first_name') or ''} {order.get('address__last_name') or ''}".strip()
-    if not cust_name:
-        cust_name = f"Customer #{order['id']}"
+    ).strip() or (
+        f"{order.get('address__first_name') or ''} "
+        f"{order.get('address__last_name') or ''}"
+    ).strip() or f"Customer #{order['id']}"
 
     total_val = order.get("final_amount") if order.get("final_amount") is not None else order.get("total_amount")
 
@@ -2790,8 +3565,7 @@ def pharmacy_order_details(request, order_id):
     delivery_label = "Store Pickup" if "pickup" in str(dt).lower() else "Home Delivery"
     payment_mode = order.get("payment_method") or ("UPI Paid" if order["order_status"] == "delivered" else "Pending")
 
-    created_at_val = order.get("created_at")
-    if created_at_val:
+    if created_at_val := order.get("created_at"):
         try:
             local_dt = pharmacy_order_local_time(created_at_val)
             created_str = local_dt.strftime("%d/%m/%Y, %I:%M %p")
@@ -2905,12 +3679,11 @@ def pharmacy_submit_bid(request):
     if order.assigned_pharmacy and order.assigned_pharmacy != pharmacy_profile:
         return JsonResponse({"success": False, "message": "This order is already assigned to another pharmacy."}, status=400)
 
-    existing_bid = PharmacyBidding.objects.filter(
+    if existing_bid := PharmacyBidding.objects.filter(
         order=order,
         pharmacy=pharmacy_profile,
         is_active=True,
-    ).first()
-    if existing_bid:
+    ).first():
         return JsonResponse({
             "success": False,
             "message": "You have already submitted a bid for this order.",
@@ -2951,4 +3724,52 @@ def pharmacy_submit_bid(request):
             "delivery_time": bid.delivery_time,
         },
         "active_bids_count": active_bids_count,
+    })
+
+@dashboard_login_required
+@require_POST
+def save_lab_pin_location(request):
+    user = request.user_obj
+
+    if user.user_type != "lab":
+        return JsonResponse({
+            "success": False,
+            "message": "Only lab sellers can update this location."
+        }, status=403)
+
+    try:
+        data = json.loads(request.body)
+
+        latitude = float(data.get("latitude"))
+        longitude = float(data.get("longitude"))
+
+        if not (-90 <= latitude <= 90):
+            raise ValueError("Invalid latitude")
+
+        if not (-180 <= longitude <= 180):
+            raise ValueError("Invalid longitude")
+
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid coordinates."
+        }, status=400)
+
+    profile = LabProfile.objects.filter(user=user).first()
+
+    if not profile:
+        return JsonResponse({
+            "success": False,
+            "message": "Lab profile not found."
+        }, status=404)
+
+    profile.latitude = latitude
+    profile.longitude = longitude
+    profile.save(update_fields=["latitude", "longitude"])
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lab location saved successfully.",
+        "latitude": profile.latitude,
+        "longitude": profile.longitude
     })

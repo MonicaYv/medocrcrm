@@ -1,16 +1,31 @@
+import csv
+import io
 import json
 import os
 import logging
+import csv
+import io
+import re
+from datetime import datetime
+from django.http import HttpResponse
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
+from django.db import transaction
+from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 from django.http import HttpResponse
+from django.utils import timezone
 from dashboard.utils import dashboard_login_required, get_common_context
+import json
+from decimal import Decimal, InvalidOperation
 from .models import (
+    LabAutoBidSettings,
+    LabBidding,
     LabRatePackage, 
     LabTestCategory, 
+    LabTestDetails,
     LabTestPackageMaster, 
     LabModeType, 
     LabRegion, 
@@ -24,14 +39,17 @@ from .models import (
     MedicineType,
     PharmacyMedicine,
 )
-from registration.models import LabProfile
+from registration.models import LabProfile, HospitalProfile, UserProfile
 from settings.models import SellerSubscription
 from core.settings import MONGO_COLLECTIONS
 from django.conf import settings
 from appointments.models import (
+    LabAppointments,
     HospitalCategory,
     HospitalServiceDescription,
-    HospitalBedRoom
+    HospitalBedRoom,
+    HospitalAppointments,
+    HospitalAppointmentStatus,
 )
 from .models import HospitalServiceRateCard, HospitalRoomRateCard
 
@@ -177,6 +195,9 @@ def services(request):
         context.update({
             "lab_profile": lab_profile,
             "lab_categories": LabTestCategory.objects.all(),
+            "lab_categories_json": list(
+                LabTestCategory.objects.values("id", "name")
+            ),
             "lab_packages": LabTestPackageMaster.objects.select_related("category"),
             "lab_modes": LabModeType.objects.all(),
             "lab_regions": LabRegion.objects.all(),
@@ -244,150 +265,556 @@ def services(request):
         })
 
         return render(request, 'hospital/services.html', context)
-    
+
+
 @dashboard_login_required
-def save_lab_services(request):
-    if request.method != "POST":
-        return JsonResponse({"error": "Invalid request"}, status=400)
-
-    data = json.loads(request.body)
-
-    services    = data.get("services", [])
-    collections = data.get("collections", [])
-
+@require_POST
+def import_lab_tests(request):
     lab = request.user_obj.lab_profile
 
-    saved_services    = []
-    saved_collections = []
+    uploaded_file = request.FILES.get("file")
+    import_type = request.POST.get("type", "tests")
 
-    for s in services:
-        try:
-            category = LabTestCategory.objects.get(id=s["category_id"])
-            package  = LabTestPackageMaster.objects.get(id=s["package_id"])
-        except (LabTestCategory.DoesNotExist, LabTestPackageMaster.DoesNotExist):
-            continue
+    if not uploaded_file:
+        return JsonResponse({
+            "success": False,
+            "message": "Please select a CSV file"
+        }, status=400)
 
-        day_obj = None
-        if s.get("days"):
-            try:
-                day_obj = LabDays.objects.get(id=s["days"])
-            except LabDays.DoesNotExist:
-                pass
+    if not uploaded_file.name.lower().endswith(".csv"):
+        return JsonResponse({
+            "success": False,
+            "message": "Only CSV files are supported"
+        }, status=400)
 
-        if not day_obj:
-            day_obj = LabDays.objects.first()
+    try:
+        content = uploaded_file.read().decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(content))
 
-        if not day_obj:
+        required_columns = {
+            "name", "code", "category_id", "description",
+            "price", "status"
+        }
+
+        if not reader.fieldnames or not required_columns.issubset(
+            set(reader.fieldnames)
+        ):
             return JsonResponse({
                 "success": False,
-                "error": "No LabDays found. Please add at least one day."
+                "message": "CSV columns are missing. Please use the correct template."
             }, status=400)
 
-        obj = LabRatePackage.objects.create(
-            lab=lab,
-            category=category,
-            package=package,
-            days=day_obj,
-            price=s.get("price") or 0
-        )
+        imported = 0
+        errors = []
 
-        saved_services.append({
-            "category_name": category.name,
-            "package_name": package.name,
-            "days_name": obj.days.name if obj.days else "",
-            "price": str(obj.price)
-        })
-
-    for c in collections:
-        try:
-            mode = LabModeType.objects.get(id=c["mode_id"])
-        except LabModeType.DoesNotExist:
-            continue
-
-        region = None
-        if c.get("region_id"):
+        for row_number, row in enumerate(reader, start=2):
             try:
-                region = LabRegion.objects.get(id=c["region_id"])
-            except LabRegion.DoesNotExist:
-                pass
+                name = (row.get("name") or "").strip()
+                code = (row.get("code") or "").strip()
 
-        obj, created = LabRateMode.objects.update_or_create(
-            lab=lab,
-            mode_type=mode,
-            region=region,
-            defaults={
-                "price": c.get("price") or 0,
-                "is_active": True
-            }
-        )
+                if not name or not code:
+                    raise ValueError("Test name and code are required")
 
-        saved_collections.append({
-            "mode_name": obj.mode_type.name,
-            "region_name": obj.region.name if obj.region else None,
-            "price": str(obj.price)
+                category = LabTestCategory.objects.get(
+                    id=row.get("category_id")
+                )
+
+                markers_raw = row.get("markers") or ""
+                markers = [
+                    item.strip()
+                    for item in markers_raw.split("|")
+                    if item.strip()
+                ]
+
+                obj = LabTestDetails.objects.create(
+                    lab=lab,
+                    category=category,
+                    package=None,
+                    name=name,
+                    code=code,
+                    description=row.get("description") or "",
+                    markers=markers,
+                    prep_required=(row.get("prep_required") or "").lower() in ("true", "1", "yes"),
+                    price=Decimal(row.get("price") or "0"),
+                    compare_price=(
+                        Decimal(row["compare_price"])
+                        if row.get("compare_price")
+                        else None
+                    ),
+                    lab_visit=(row.get("lab_visit") or "").lower() in ("true", "1", "yes"),
+                    home_collection=(row.get("home_collection") or "").lower() in ("true", "1", "yes"),
+                    radius=row.get("radius") or "5 km",
+                    home_fee=Decimal(row.get("home_fee") or "0"),
+                    status=row.get("status") or "draft",
+                    created_at=timezone.now(),
+                    updated_at=timezone.now()
+                )
+
+                imported += 1
+
+            except (LabTestCategory.DoesNotExist, InvalidOperation, ValueError, TypeError) as exc:
+                errors.append({
+                    "row": row_number,
+                    "message": str(exc)
+                })
+
+        return JsonResponse({
+            "success": True,
+            "message": f"{imported} tests imported successfully",
+            "imported": imported,
+            "errors": errors
         })
 
-    return JsonResponse({
-        "success": True,
-        "data": saved_services,
-        "collection_data": saved_collections
-    })
+    except Exception as exc:
+        return JsonResponse({
+            "success": False,
+            "message": str(exc)
+        }, status=400)
+    
+# @dashboard_login_required
+# def save_lab_services(request):
+#     if request.method != "POST":
+#         return JsonResponse({"error": "Invalid request"}, status=400)
+
+#     data = json.loads(request.body)
+
+#     services    = data.get("services", [])
+#     collections = data.get("collections", [])
+
+#     lab = request.user_obj.lab_profile
+
+#     saved_services    = []
+#     saved_collections = []
+
+#     for s in services:
+#         try:
+#             category = LabTestCategory.objects.get(id=s["category_id"])
+#             package  = LabTestPackageMaster.objects.get(id=s["package_id"])
+#         except (LabTestCategory.DoesNotExist, LabTestPackageMaster.DoesNotExist):
+#             continue
+
+#         day_obj = None
+#         if s.get("days"):
+#             try:
+#                 day_obj = LabDays.objects.get(id=s["days"])
+#             except LabDays.DoesNotExist:
+#                 pass
+
+#         if not day_obj:
+#             day_obj = LabDays.objects.first()
+
+#         if not day_obj:
+#             return JsonResponse({
+#                 "success": False,
+#                 "error": "No LabDays found. Please add at least one day."
+#             }, status=400)
+
+#         obj = LabRatePackage.objects.create(
+#             lab=lab,
+#             category=category,
+#             package=package,
+#             days=day_obj,
+#             price=s.get("price") or 0
+#         )
+
+#         saved_services.append({
+#             "category_name": category.name,
+#             "package_name": package.name,
+#             "days_name": obj.days.name if obj.days else "",
+#             "price": str(obj.price)
+#         })
+
+#     for c in collections:
+#         try:
+#             mode = LabModeType.objects.get(id=c["mode_id"])
+#         except LabModeType.DoesNotExist:
+#             continue
+
+#         region = None
+#         if c.get("region_id"):
+#             try:
+#                 region = LabRegion.objects.get(id=c["region_id"])
+#             except LabRegion.DoesNotExist:
+#                 pass
+
+#         obj, created = LabRateMode.objects.update_or_create(
+#             lab=lab,
+#             mode_type=mode,
+#             region=region,
+#             defaults={
+#                 "price": c.get("price") or 0,
+#                 "is_active": True
+#             }
+#         )
+
+#         saved_collections.append({
+#             "mode_name": obj.mode_type.name,
+#             "region_name": obj.region.name if obj.region else None,
+#             "price": str(obj.price)
+#         })
+
+#     return JsonResponse({
+#         "success": True,
+#         "data": saved_services,
+#         "collection_data": saved_collections
+#     })
+
+
+# @dashboard_login_required
+# def get_lab_services(request):
+#     lab = request.user_obj.lab_profile
+
+#     # check premium
+#     sub = SellerSubscription.objects.filter(
+#         seller_type="lab",
+#         seller_profile_id=lab.id,
+#         is_active=True,
+#         is_enabled=True
+#     ).first()
+
+#     has_premium = bool(sub and not sub.is_expired)
+
+#     packages = LabRatePackage.objects.filter(lab=lab).select_related(
+#         "category", "package", "days"
+#     )
+
+#     test_packages = []
+#     for p in packages:
+#         test_packages.append({
+#             "id": p.id,
+#             "type": "test-package",
+#             "category_id": p.category.id,
+#             "package_id": p.package.id,
+#             "days_id": p.days.id if p.days else None,
+#             "category": p.category.name,
+#             "package": p.package.name if p.package else "",
+#             "days": p.days.name if p.days else "",
+#             "price": str(p.price)
+#         })
+
+#     modes = LabRateMode.objects.filter(lab=lab).select_related(
+#         "mode_type", "region"
+#     )
+
+#     collection_modes = []
+#     for m in modes:
+#         collection_modes.append({
+#             "id": m.id,
+#             "type": "collection-mode",
+#             "mode_id": m.mode_type.id,
+#             "region_id": m.region.id if m.region else None,
+#             "mode": m.mode_type.name,
+#             "region": m.region.name if m.region else "",
+#             "price": str(m.price)
+#         })
+
+#     return JsonResponse({
+#         "success": True,
+#         "has_premium": has_premium,
+#         "test_packages": test_packages,
+#         "collection_modes": collection_modes
+#     })
+@dashboard_login_required
+@require_POST
+def save_lab_services(request):
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid JSON data"
+        }, status=400)
+
+    try:
+        lab = request.user_obj.lab_profile
+
+        services = data.get("services", [])
+        collections = data.get("collections", [])
+
+        saved_services = []
+        saved_collections = []
+
+        # SAVE LAB TESTS
+        for s in services:
+
+            name = str(s.get("name") or "").strip()
+            code = str(s.get("code") or "").strip()
+
+            if not name or not code:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Test name and code are required"
+                }, status=400)
+
+            # Category can be ID or category name
+            category_value = (
+                s.get("category_id") or s.get("category")
+            )
+
+            if not category_value:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Please select a category"
+                }, status=400)
+
+            if str(category_value).isdigit():
+                category = LabTestCategory.objects.filter(
+                    id=int(category_value)
+                ).first()
+            else:
+                category = LabTestCategory.objects.filter(
+                    name__iexact=str(category_value).strip()
+                ).first()
+
+            if not category:
+                return JsonResponse({
+                    "success": False,
+                    "message": f"Category '{category_value}' not found"
+                }, status=400)
+
+            # Package is optional for standalone tests
+            package = None
+            package_id = s.get("package_id")
+
+            if package_id:
+                package = LabTestPackageMaster.objects.filter(
+                    id=package_id
+                ).first()
+
+                if not package:
+                    return JsonResponse({
+                        "success": False,
+                        "message": "Selected package not found"
+                    }, status=400)
+
+            # Validate prices
+            price = Decimal(str(s.get("price") or "0"))
+
+            compare_price = (
+                Decimal(str(s["compare_price"]))
+                if s.get("compare_price") not in (None, "")
+                else None
+            )
+
+            home_fee = Decimal(str(s.get("home_fee") or "0"))
+
+            if not price.is_finite() or price < 0:
+                raise InvalidOperation
+
+            if compare_price is not None:
+                if not compare_price.is_finite() or compare_price < 0:
+                    raise InvalidOperation
+
+            if not home_fee.is_finite() or home_fee < 0:
+                raise InvalidOperation
+
+            # Create test in lab_test_details
+            obj = LabTestDetails.objects.create(
+                lab=lab,
+                category=category,
+                package=package,
+                name=name,
+                code=code,
+                description=s.get("description") or "",
+                markers=s.get("markers") or [],
+                prep_required=bool(s.get("prep_required", False)),
+                price=price,
+                compare_price=compare_price,
+                lab_visit=bool(s.get("lab_visit", False)),
+                home_collection=bool(s.get("home_collection", False)),
+                radius=s.get("radius") or "5 km",
+                home_fee=home_fee,
+                status=s.get("status") or "draft",
+                created_at=timezone.now(),
+                updated_at=timezone.now()
+            )
+
+            saved_services.append({
+                "id": obj.id,
+                "type": "test",
+                "name": obj.name,
+                "code": obj.code,
+                "category": category.name,
+                "category_id": category.id,
+                "package": package.name if package else "",
+                "package_id": package.id if package else None,
+                "price": str(obj.price),
+                "status": obj.status
+            })
+
+        # SAVE COLLECTION MODES
+        for c in collections:
+
+            mode = LabModeType.objects.filter(
+                id=c.get("mode_id")
+            ).first()
+
+            if not mode:
+                continue
+
+            region = None
+
+            if c.get("region_id"):
+                region = LabRegion.objects.filter(
+                    id=c.get("region_id")
+                ).first()
+
+            obj, created = LabRateMode.objects.update_or_create(
+                lab=lab,
+                mode_type=mode,
+                region=region,
+                defaults={
+                    "price": c.get("price") or 0,
+                    "is_active": True
+                }
+            )
+
+            saved_collections.append({
+                "id": obj.id,
+                "mode_name": obj.mode_type.name,
+                "region_name": obj.region.name if obj.region else "",
+                "price": str(obj.price)
+            })
+
+        return JsonResponse({
+            "success": True,
+            "message": "Lab services saved successfully",
+            "data": saved_services,
+            "collection_data": saved_collections
+        })
+
+    except (InvalidOperation, ValueError, TypeError) as e:
+        return JsonResponse({
+            "success": False,
+            "message": f"Invalid test details: {str(e)}"
+        }, status=400)
+
+    except Exception as e:
+        logger.exception("Error saving lab services")
+
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500)
 
 
 @dashboard_login_required
 def get_lab_services(request):
-    lab = request.user_obj.lab_profile
+    try:
+        lab = request.user_obj.lab_profile
 
-    # check premium
-    sub = SellerSubscription.objects.filter(
-        seller_type="lab",
-        seller_profile_id=lab.id,
-        is_active=True,
-        is_enabled=True
-    ).first()
+        # Check premium subscription
+        sub = SellerSubscription.objects.filter(
+            seller_type="lab",
+            seller_profile_id=lab.id,
+            is_active=True,
+            is_enabled=True
+        ).first()
 
-    has_premium = bool(sub and not sub.is_expired)
+        has_premium = bool(sub and not sub.is_expired)
 
-    packages = LabRatePackage.objects.filter(lab=lab).select_related(
-        "category", "package", "days"
-    )
+        # Fetch tests from lab_test_details
+        tests = LabTestDetails.objects.filter(
+            lab=lab
+        ).select_related(
+            "category", "package"
+        ).order_by("-id")
 
-    test_packages = []
-    for p in packages:
-        test_packages.append({
-            "id": p.id,
-            "type": "test-package",
-            "category_id": p.category.id,
-            "package_id": p.package.id,
-            "days_id": p.days.id if p.days else None,
-            "category": p.category.name,
-            "package": p.package.name,
-            "days": p.days.name if p.days else "",
-            "price": str(p.price)
+        test_packages = []
+
+        for p in tests:
+            test_packages.append({
+                "id": p.id,
+                "type": "test",
+                "name": p.name,
+                "code": p.code or "",
+                "category_id": p.category_id,
+                "category": p.category.name if p.category else "",
+                "package_id": p.package_id,
+                "package": p.package.name if p.package else "",
+                "description": p.description or "",
+                "markers": p.markers or [],
+                "prep_required": p.prep_required,
+                "price": str(p.price or 0),
+                "compare_price": (
+                    str(p.compare_price)
+                    if p.compare_price is not None else ""
+                ),
+                "lab_visit": p.lab_visit,
+                "home_collection": p.home_collection,
+                "radius": p.radius or "5 km",
+                "home_fee": str(p.home_fee or 0),
+                "status": p.status or "draft",
+                "updated_at": (
+                    p.updated_at.isoformat()
+                    if p.updated_at else ""
+                )
+            })
+
+        # Fetch collection modes
+        modes = LabRateMode.objects.filter(
+            lab=lab
+        ).select_related(
+            "mode_type", "region"
+        )
+
+        collection_modes = []
+
+        for m in modes:
+            collection_modes.append({
+                "id": m.id,
+                "type": "collection-mode",
+                "mode_id": m.mode_type.id,
+                "region_id": m.region.id if m.region else None,
+                "mode": m.mode_type.name,
+                "region": m.region.name if m.region else "",
+                "price": str(m.price)
+            })
+
+        return JsonResponse({
+            "success": True,
+            "has_premium": has_premium,
+            "test_packages": test_packages,
+            "collection_modes": collection_modes
         })
 
-    modes = LabRateMode.objects.filter(lab=lab).select_related(
-        "mode_type", "region"
-    )
+    except Exception as e:
+        logger.exception("Error fetching lab services")
 
-    collection_modes = []
-    for m in modes:
-        collection_modes.append({
-            "id": m.id,
-            "type": "collection-mode",
-            "mode_id": m.mode_type.id,
-            "region_id": m.region.id if m.region else None,
-            "mode": m.mode_type.name,
-            "region": m.region.name if m.region else "",
-            "price": str(m.price)
-        })
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500)
+    
 
-    return JsonResponse({
-        "success": True,
-        "has_premium": has_premium,
-        "test_packages": test_packages,
-        "collection_modes": collection_modes
-    })
+
+# @dashboard_login_required
+# @require_POST
+# def delete_lab_service(request, service_type, service_id):
+#     lab = request.user_obj.lab_profile
+
+#     if service_type == "test-package":
+#         obj = get_object_or_404(
+#             LabRatePackage,
+#             id=service_id,
+#             lab=lab
+#         )
+#         obj.delete()
+#         return JsonResponse({"success": True})
+
+#     if service_type == "collection-mode":
+#         obj = get_object_or_404(
+#             LabRateMode,
+#             id=service_id,
+#             lab=lab
+#         )
+#         obj.delete()
+#         return JsonResponse({"success": True})
+
+#     return JsonResponse({
+#         "success": False,
+#         "error": "Invalid service type"
+#     }, status=400)
 
 @dashboard_login_required
 @require_POST
@@ -396,12 +823,16 @@ def delete_lab_service(request, service_type, service_id):
 
     if service_type == "test-package":
         obj = get_object_or_404(
-            LabRatePackage,
+            LabTestDetails,
             id=service_id,
             lab=lab
         )
         obj.delete()
-        return JsonResponse({"success": True})
+
+        return JsonResponse({
+            "success": True,
+            "message": "Test deleted successfully"
+        })
 
     if service_type == "collection-mode":
         obj = get_object_or_404(
@@ -410,37 +841,147 @@ def delete_lab_service(request, service_type, service_id):
             lab=lab
         )
         obj.delete()
-        return JsonResponse({"success": True})
+
+        return JsonResponse({
+            "success": True,
+            "message": "Collection mode deleted successfully"
+        })
 
     return JsonResponse({
         "success": False,
-        "error": "Invalid service type"
+        "message": "Invalid service type"
     }, status=400)
 
+
+
+
+# @dashboard_login_required
+# @require_POST
+# def update_lab_service(request, service_type, service_id):
+#     lab = request.user_obj.lab_profile
+#     data = json.loads(request.body)
+
+#     price = data.get("price") or 0
+
+#     if service_type == "test-package":
+#         obj = get_object_or_404(
+#             LabRatePackage,
+#             id=service_id,
+#             lab=lab
+#         )
+
+#         category = LabTestCategory.objects.get(id=data.get("category_id"))
+#         package = LabTestPackageMaster.objects.get(id=data.get("package_id"))
+
+#         obj.category = category
+#         obj.package = package
+#         obj.price = price
+#         obj.save()
+
+#         return JsonResponse({"success": True})
+
+#     if service_type == "collection-mode":
+#         obj = get_object_or_404(
+#             LabRateMode,
+#             id=service_id,
+#             lab=lab
+#         )
+
+#         mode = LabModeType.objects.get(id=data.get("mode_id"))
+#         region = LabRegion.objects.get(id=data.get("region_id"))
+
+#         obj.mode_type = mode
+#         obj.region = region
+#         obj.price = price
+#         obj.save()
+
+#         return JsonResponse({"success": True})
+
+#     return JsonResponse({"success": False}, status=400)
 @dashboard_login_required
 @require_POST
 def update_lab_service(request, service_type, service_id):
     lab = request.user_obj.lab_profile
-    data = json.loads(request.body)
 
-    price = data.get("price") or 0
+    try:
+        data = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid JSON data"
+        }, status=400)
 
     if service_type == "test-package":
         obj = get_object_or_404(
-            LabRatePackage,
+            LabTestDetails,
             id=service_id,
             lab=lab
         )
 
-        category = LabTestCategory.objects.get(id=data.get("category_id"))
-        package = LabTestPackageMaster.objects.get(id=data.get("package_id"))
+        try:
+            category_id = data.get("category_id")
+            if not category_id:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Please select a category"
+                }, status=400)
 
-        obj.category = category
-        obj.package = package
-        obj.price = price
-        obj.save()
+            category = LabTestCategory.objects.get(id=category_id)
 
-        return JsonResponse({"success": True})
+            package = None
+            if data.get("package_id"):
+                package = LabTestPackageMaster.objects.get(
+                    id=data["package_id"]
+                )
+
+            obj.name = data.get("name", obj.name).strip()
+            obj.code = data.get("code", obj.code).strip()
+            obj.category = category
+            obj.package = package
+            obj.description = data.get("description", "")
+            obj.markers = data.get("markers", [])
+            obj.prep_required = bool(data.get("prep_required", False))
+
+            obj.price = Decimal(str(data.get("price") or "0"))
+
+            compare_price = data.get("compare_price")
+            obj.compare_price = (
+                Decimal(str(compare_price))
+                if compare_price not in (None, "")
+                else None
+            )
+
+            obj.lab_visit = bool(data.get("lab_visit", False))
+            obj.home_collection = bool(data.get("home_collection", False))
+            obj.radius = data.get("radius") or "5 km"
+            obj.home_fee = Decimal(str(data.get("home_fee") or "0"))
+            obj.status = data.get("status") or obj.status
+            obj.updated_at = timezone.now()
+
+            obj.save()
+
+            return JsonResponse({
+                "success": True,
+                "message": "Test updated successfully"
+            })
+
+        except LabTestCategory.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid category"
+            }, status=400)
+
+        except LabTestPackageMaster.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid package"
+            }, status=400)
+
+        except (InvalidOperation, ValueError, TypeError):
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid price or field value"
+            }, status=400)
 
     if service_type == "collection-mode":
         obj = get_object_or_404(
@@ -449,17 +990,30 @@ def update_lab_service(request, service_type, service_id):
             lab=lab
         )
 
-        mode = LabModeType.objects.get(id=data.get("mode_id"))
-        region = LabRegion.objects.get(id=data.get("region_id"))
+        try:
+            mode = LabModeType.objects.get(id=data.get("mode_id"))
 
-        obj.mode_type = mode
-        obj.region = region
-        obj.price = price
-        obj.save()
+            region = None
+            if data.get("region_id"):
+                region = LabRegion.objects.get(id=data["region_id"])
 
-        return JsonResponse({"success": True})
+            obj.mode_type = mode
+            obj.region = region
+            obj.price = data.get("price") or 0
+            obj.save()
 
-    return JsonResponse({"success": False}, status=400)
+            return JsonResponse({"success": True})
+
+        except (LabModeType.DoesNotExist, LabRegion.DoesNotExist):
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid collection mode or region"
+            }, status=400)
+
+    return JsonResponse({
+        "success": False,
+        "message": "Invalid service type"
+    }, status=400)
 
 @dashboard_login_required
 @require_POST
@@ -815,6 +1369,963 @@ def pharmacy_dropdowns(request):
     })
 
 
+BED_OPERATIONAL_STATUSES = {"Available", "Occupied", "Cleaning", "Maintenance"}
+BED_EDITABLE_STATUSES = {"Available", "Cleaning", "Maintenance"}
+BED_ACTIVITY_LIMIT = 500
+
+BED_FACILITY_CATEGORIES = {
+    "General Ward": {
+        "aliases": ("general ward", "standard bed", "semi private bed"),
+        "room_names": ("general ward",),
+        "icon": "bed",
+        "wing": "North Wing",
+        "floor": 1,
+        "types": ["Standard Bed", "Semi-Private Bed"],
+        "tariff": 1800,
+    },
+    "Private Rooms": {
+        "aliases": ("private rooms", "private room", "semi private room", "deluxe room"),
+        "room_names": ("private rooms", "private room", "semi private room", "deluxe room"),
+        "icon": "meeting_room",
+        "wing": "Private Wing",
+        "floor": 2,
+        "types": ["Private Room", "Deluxe Room"],
+        "tariff": 3200,
+    },
+    "ICU": {
+        "aliases": ("icu", "icu bed", "ventilator bed", "critical care"),
+        "room_names": ("icu", "icu bed", "critical care", "ventilator bed"),
+        "icon": "show_chart",
+        "wing": "Critical Care",
+        "floor": 3,
+        "types": ["ICU Bed", "Ventilator Bed"],
+        "tariff": 8500,
+    },
+}
+
+
+class BedFacilitiesError(Exception):
+    def __init__(self, message, status=400):
+        self.message = message
+        self.status = status
+        super().__init__(message)
+
+
+def _bed_facility_collection():
+    mongo_db = getattr(settings, "MONGO_DB", None)
+    if mongo_db is None:
+        raise BedFacilitiesError("Bed-facility storage is unavailable.", status=503)
+    return mongo_db["hospital_bed_facility_state"]
+
+
+def _bed_timestamp(value=None):
+    if value is None:
+        value = timezone.now()
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value)
+
+
+def _bed_display_time(value):
+    if not value:
+        return "—"
+    if isinstance(value, datetime):
+        parsed = value
+    else:
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return str(value)
+    if timezone.is_naive(parsed):
+        parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+    return timezone.localtime(parsed).strftime("%d %b %Y, %I:%M %p")
+
+
+def _bed_activity(bed_id, title, detail, category, status, icon="bed", color="text-shazam-blue"):
+    now = timezone.now()
+    return {
+        "bed_id": str(bed_id),
+        "title": title,
+        "sub": detail,
+        "unit": category,
+        "status": status,
+        "icon": icon,
+        "color": color,
+        "created_at": now.isoformat(),
+    }
+
+
+def _persist_bed_updates(collection, hospital_id, updates, activities):
+    update = {}
+    for rate_id, bed_state in updates.items():
+        update["beds." + str(rate_id)] = bed_state
+    mongo_update = {"$set": update}
+    if activities:
+        mongo_update["$push"] = {
+            "activities": {
+                "$each": activities,
+                "$slice": -BED_ACTIVITY_LIMIT,
+            }
+        }
+    collection.update_one({"_id": hospital_id}, mongo_update, upsert=True)
+
+
+def _patient_from_bed_state(bed_state, assignment):
+    patient = bed_state.get("patient")
+    if isinstance(patient, dict):
+        return patient
+    if isinstance(assignment, dict):
+        return {
+            "name": assignment.get("patient_name", ""),
+            "id": assignment.get("patient_id", ""),
+            "age": assignment.get("age", ""),
+            "type": assignment.get("admission_type", ""),
+            "billing": assignment.get("billing_mode", ""),
+            "admitted": assignment.get("admitted_at", ""),
+            "days": assignment.get("days", ""),
+            "note": assignment.get("note", ""),
+            "disease": assignment.get("disease", ""),
+        }
+    return None
+
+
+def _normalized_bed_room_name(name):
+    name = re.sub(r"^\s*demo\s+\d+\s*-\s*", "", str(name), flags=re.IGNORECASE)
+    return re.sub(r"[^a-z0-9]+", " ", name.lower()).strip()
+
+
+def _bed_facility_category_name(room_name):
+    normalized = _normalized_bed_room_name(room_name)
+    for category_name, definition in BED_FACILITY_CATEGORIES.items():
+        if normalized in definition["aliases"]:
+            return category_name
+    return None
+
+
+def _bed_facility_category_catalog(rooms):
+    catalog = {}
+    for category_name, definition in BED_FACILITY_CATEGORIES.items():
+        candidates = [
+            room for room in rooms
+            if _bed_facility_category_name(room.name) == category_name
+        ]
+        if not candidates:
+            continue
+        aliases = {
+            alias: position
+            for position, alias in enumerate(definition["room_names"])
+        }
+        representative = min(
+            candidates,
+            key=lambda room: (
+                0 if room.name.strip().casefold() == category_name.casefold() else 1,
+                aliases.get(_normalized_bed_room_name(room.name), len(aliases)),
+                room.id,
+            ),
+        )
+        catalog[category_name] = {
+            "id": representative.id,
+            "icon": definition["icon"],
+            "wing": definition["wing"],
+            "floor": definition["floor"],
+            "types": list(definition["types"]),
+            "tariff": definition["tariff"],
+        }
+    return catalog
+
+
+def _hospital_bed_facilities_csv_response(beds):
+    output = io.StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow([
+        "Bed ID", "Category", "Bed Type", "Location", "Room",
+        "Price/Day", "Status", "Last Updated",
+    ])
+    for bed in beds:
+        if bed["archived"]:
+            continue
+        location = []
+        if bed["wing"]:
+            location.append(bed["wing"])
+        if bed["floor"] is not None:
+            location.append("Floor {}".format(bed["floor"]))
+        writer.writerow([
+            bed["id"],
+            bed["category"],
+            bed["type"],
+            " · ".join(location) or "Location not specified",
+            bed["room"],
+            bed["tariff"],
+            bed["status"],
+            bed["updated"],
+        ])
+
+    response = HttpResponse(
+        "\ufeff" + output.getvalue(),
+        content_type="text/csv; charset=utf-8",
+    )
+    response["Content-Disposition"] = 'attachment; filename="beds-facilities.csv"'
+    return response
+
+
+def _build_hospital_bed_data(hospital, request, collection):
+    from history.views import get_hospital_bed_inventory
+
+    state_document = collection.find_one({"_id": hospital.id}) or {}
+    state_beds = state_document.get("beds", {})
+    if not isinstance(state_beds, dict):
+        raise BedFacilitiesError("Bed-facility state is invalid.", status=500)
+
+    rate_cards = list(
+        HospitalRoomRateCard.objects.filter(hospital=hospital)
+        .select_related("bed_room")
+        .order_by("bed_room__name", "bed_no", "id")
+    )
+    inventory, _, warning = get_hospital_bed_inventory(
+        hospital,
+        request.session.get("hospital_bed_assignments", {}),
+    )
+    inventory_by_id = {bed.id: bed for bed in inventory}
+
+    bed_rooms = list(HospitalBedRoom.objects.order_by("name", "id"))
+    category_meta = _bed_facility_category_catalog(bed_rooms)
+    missing_categories = [
+        name for name in BED_FACILITY_CATEGORIES if name not in category_meta
+    ]
+    if missing_categories:
+        raise BedFacilitiesError(
+            "Bed categories are not configured: {}.".format(", ".join(missing_categories)),
+            status=503,
+        )
+
+    beds = []
+    category_map = {
+        name: {
+            "id": meta["id"],
+            "room_ids": {meta["id"]},
+            "name": name,
+            "total": 0,
+            "occupied": 0,
+            "available": 0,
+            "cleaning": 0,
+            "maintenance": 0,
+            "percent": 0,
+            "tariff": meta["tariff"],
+            "wing": meta["wing"],
+            "floor": meta["floor"],
+            "types": meta["types"],
+            "meta": meta,
+        }
+        for name, meta in category_meta.items()
+    }
+    wing_names = {meta["wing"] for meta in category_meta.values()}
+    patient_map = {}
+    for rate_card in rate_cards:
+        room_name = rate_card.bed_room.name
+        room_id = rate_card.bed_room_id
+        category_name = _bed_facility_category_name(room_name)
+        if category_name not in category_map:
+            raise BedFacilitiesError(
+                "Bed category '{}' is not mapped to General Ward, Private Rooms, or ICU.".format(
+                    room_name
+                ),
+                status=409,
+            )
+        saved = state_beds.get(str(rate_card.id), {})
+        if not isinstance(saved, dict):
+            raise BedFacilitiesError(
+                "Bed-facility state contains an invalid bed record.",
+                status=500,
+            )
+
+        inventory_bed = inventory_by_id.get(rate_card.id)
+        is_occupied = bool(inventory_bed and inventory_bed.is_occupied)
+        status = "Occupied" if is_occupied else saved.get("status", "Available")
+        if status not in BED_OPERATIONAL_STATUSES:
+            status = "Available"
+        assignment = getattr(inventory_bed, "assignment", None)
+        patient = _patient_from_bed_state(saved, assignment)
+        if is_occupied and patient is None and assignment:
+            patient = _patient_from_bed_state({}, assignment)
+
+        bed_label = str(saved.get("bed_id") or "BED-" + str(rate_card.id))
+        floor = saved.get("floor")
+        try:
+            floor = int(floor) if floor not in (None, "") else None
+        except (TypeError, ValueError):
+            floor = None
+        wing = str(saved.get("wing") or "")
+        if wing:
+            wing_names.add(wing)
+
+        timeline = saved.get("timeline", [])
+        if not isinstance(timeline, list):
+            timeline = []
+        configured_types = category_meta[category_name]["types"]
+        saved_type = str(saved.get("type") or "")
+        bed_type = next(
+            (item for item in configured_types if item.casefold() == saved_type.casefold()),
+            configured_types[0],
+        )
+        bed = {
+            "id": bed_label,
+            "rate_id": rate_card.id,
+            "room_id": room_id,
+            "category": category_name,
+            "type": bed_type,
+            "wing": wing,
+            "floor": floor,
+            "room": str(saved.get("room") or rate_card.bed_no),
+            "tariff": float(rate_card.price),
+            "tax": float(saved.get("tax") or 0),
+            "extra": float(saved.get("extra") or 0),
+            "note": str(saved.get("note") or ""),
+            "status": status,
+            "updated": _bed_display_time(saved.get("updated_at") or rate_card.updated_at),
+            "updated_at": _bed_timestamp(saved.get("updated_at") or rate_card.updated_at),
+            "patient": patient,
+            "protected": bool(is_occupied and not assignment),
+            "archived": not rate_card.is_active,
+            "maintNote": str(saved.get("maint_note") or ""),
+            "timeline": timeline,
+        }
+        beds.append(bed)
+
+        category = category_map[category_name]
+        category["room_ids"].add(room_id)
+        if rate_card.is_active:
+            category["total"] += 1
+            category[status.lower()] += 1
+
+        if patient and patient.get("name"):
+            patient_map[str(patient.get("id") or patient["name"])] = {
+                "name": patient["name"],
+                "id": str(patient.get("id") or ""),
+                "age": patient.get("age", ""),
+            }
+
+    categories = list(category_map.values())
+    for category in categories:
+        category["percent"] = (
+            round(category["occupied"] * 100 / category["total"])
+            if category["total"] else 0
+        )
+        category["room_ids"] = sorted(category["room_ids"])
+
+    appointment_patient_ids = HospitalAppointments.objects.filter(
+        accepted_hospital=hospital,
+        status=HospitalAppointmentStatus.ACCEPTED,
+    ).values_list("user_id", flat=True).distinct()
+    for profile in UserProfile.objects.filter(
+        user_id__in=appointment_patient_ids
+    ).only("user_id", "first_name", "last_name", "age"):
+        full_name = " ".join(
+            part for part in (profile.first_name, profile.last_name or "") if part
+        ).strip()
+        if full_name:
+            patient_map.setdefault(str(profile.user_id), {
+                "name": full_name,
+                "id": "PAT-{}".format(profile.user_id),
+                "age": profile.age if profile.age is not None else "",
+            })
+
+    activities = state_document.get("activities", [])
+    if not isinstance(activities, list):
+        raise BedFacilitiesError("Bed-facility activity data is invalid.", status=500)
+    if any(not isinstance(activity, dict) for activity in activities):
+        raise BedFacilitiesError("Bed-facility activity data is invalid.", status=500)
+    activities = sorted(
+        activities,
+        key=lambda activity: str(activity.get("created_at", "")),
+        reverse=True,
+    )[:BED_ACTIVITY_LIMIT]
+    normalized_activities = []
+    for activity in activities:
+        activity = dict(activity)
+        category_name = _bed_facility_category_name(activity.get("unit", ""))
+        detail_category = _bed_facility_category_name(activity.get("sub", ""))
+        if category_name:
+            activity["unit"] = category_name
+        if detail_category:
+            activity["sub"] = detail_category
+        normalized_activities.append(activity)
+    return {
+        "success": True,
+        "beds": beds,
+        "categories": categories,
+        "category_meta": category_meta,
+        "wings": ["Not specified"] + sorted(wing_names),
+        "floors": sorted({
+            bed["floor"] for bed in beds if bed["floor"] is not None
+        }),
+        "patients": sorted(patient_map.values(), key=lambda patient: patient["name"].lower()),
+        "activities": normalized_activities,
+        "warning": warning,
+    }
+
+
+def _bed_input_text(data, key, required=False, maximum=150):
+    value = data.get(key, "")
+    if value is None:
+        value = ""
+    value = str(value).strip()
+    if required and not value:
+        raise BedFacilitiesError("{} is required.".format(key.replace("_", " ").capitalize()))
+    if len(value) > maximum:
+        raise BedFacilitiesError("{} is too long.".format(key.replace("_", " ").capitalize()))
+    return value
+
+
+def _bed_input_decimal(data, key, default="0", minimum=Decimal("0"), maximum=None):
+    try:
+        value = Decimal(str(data.get(key, default)))
+    except (InvalidOperation, TypeError, ValueError):
+        raise BedFacilitiesError("{} must be a valid number.".format(key.replace("_", " ").capitalize()))
+    if not value.is_finite() or value < minimum or (maximum is not None and value > maximum):
+        raise BedFacilitiesError("{} is outside the allowed range.".format(key.replace("_", " ").capitalize()))
+    return value
+
+
+def _bed_input_floor(data):
+    value = data.get("floor")
+    if value in (None, "", "Not specified"):
+        return None
+    try:
+        floor = int(value)
+    except (TypeError, ValueError):
+        raise BedFacilitiesError("Floor must be a whole number.")
+    if floor < 0 or floor > 100:
+        raise BedFacilitiesError("Floor must be between 0 and 100.")
+    return floor
+
+
+def _bed_record_from_rate_card(rate_card, saved=None):
+    saved = saved or {}
+    timeline = saved.get("timeline", [])
+    if not isinstance(timeline, list):
+        raise BedFacilitiesError("Bed-facility timeline is invalid.", status=500)
+    return {
+        "bed_id": str(saved.get("bed_id") or "BED-" + str(rate_card.id)),
+        "bed_no": rate_card.bed_no,
+        "bed_room_id": rate_card.bed_room_id,
+        "status": saved.get("status", "Available"),
+        "wing": str(saved.get("wing") or ""),
+        "floor": saved.get("floor"),
+        "room": str(saved.get("room") or rate_card.bed_no),
+        "type": str(saved.get("type") or rate_card.bed_room.name),
+        "tax": saved.get("tax", 0),
+        "extra": saved.get("extra", 0),
+        "note": str(saved.get("note") or ""),
+        "maint_note": str(saved.get("maint_note") or ""),
+        "patient": saved.get("patient"),
+        "timeline": timeline,
+        "updated_at": saved.get("updated_at") or _bed_timestamp(rate_card.updated_at),
+    }
+
+
+def _new_timeline_entry(status, detail, timestamp):
+    color = {
+        "Available": "green",
+        "Occupied": "blue",
+        "Cleaning": "orange",
+        "Maintenance": "red",
+    }.get(status, "blue")
+    return {"c": color, "t": detail, "s": _bed_display_time(timestamp)}
+
+
+def _next_bed_number(hospital, bed_room, bed_label, room):
+    for source in (room, bed_label):
+        match = re.search(r"(\d+)$", str(source or ""))
+        if match:
+            return int(match.group(1))
+    current_max = HospitalRoomRateCard.objects.filter(
+        hospital=hospital,
+        bed_room=bed_room,
+    ).aggregate(max_bed_no=Max("bed_no"))["max_bed_no"]
+    return (current_max or 0) + 1
+
+
+def _handle_hospital_bed_action(request, hospital, collection, data):
+    action = _bed_input_text(data, "action", required=True, maximum=30)
+    state_document = collection.find_one({"_id": hospital.id}) or {}
+    state_beds = state_document.get("beds", {})
+    if not isinstance(state_beds, dict):
+        raise BedFacilitiesError("Bed-facility state is invalid.", status=500)
+
+    if action == "create":
+        bed_label = _bed_input_text(data, "bed_id", required=True, maximum=60).upper()
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9_-]{0,59}", bed_label):
+            raise BedFacilitiesError("Bed ID may contain only letters, numbers, hyphens, and underscores.")
+        try:
+            category_id = int(data.get("category_id"))
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Choose a bed category.")
+        bed_room = HospitalBedRoom.objects.filter(id=category_id).first()
+        if not bed_room:
+            raise BedFacilitiesError("The selected bed category was not found.", status=404)
+        price = _bed_input_decimal(
+            data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
+        )
+        tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
+        extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
+        wing = _bed_input_text(data, "wing", maximum=100)
+        if wing == "Not specified":
+            wing = ""
+        floor = _bed_input_floor(data)
+        room = _bed_input_text(data, "room", maximum=50)
+        bed_type = _bed_input_text(data, "type", required=True, maximum=100)
+        category_name = _bed_facility_category_name(bed_room.name)
+        if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
+            raise BedFacilitiesError("Choose a valid bed type for the selected category.")
+        note = _bed_input_text(data, "note", maximum=120)
+        status = _bed_input_text(data, "status", required=True, maximum=20)
+        if status not in BED_EDITABLE_STATUSES:
+            raise BedFacilitiesError("Choose a valid initial bed status.")
+
+        existing_data = _build_hospital_bed_data(hospital, request, collection)
+        if any(bed["id"].lower() == bed_label.lower() for bed in existing_data["beds"]):
+            raise BedFacilitiesError("A bed with this ID already exists.", status=409)
+
+        bed_no = _next_bed_number(hospital, bed_room, bed_label, room)
+        timestamp = timezone.now()
+        record = {
+            "bed_id": bed_label,
+            "bed_no": bed_no,
+            "bed_room_id": bed_room.id,
+            "status": status,
+            "wing": wing,
+            "floor": floor,
+            "room": room or str(bed_no),
+            "type": bed_type,
+            "tax": float(tax),
+            "extra": float(extra),
+            "note": note,
+            "maint_note": "",
+            "patient": None,
+            "timeline": [_new_timeline_entry(status, "Bed created", timestamp)],
+            "updated_at": timestamp.isoformat(),
+        }
+        activity = _bed_activity(
+            bed_label,
+            "New bed added to inventory",
+            bed_room.name,
+            bed_room.name,
+            status,
+        )
+        with transaction.atomic():
+            rate_card = HospitalRoomRateCard.objects.create(
+                hospital=hospital,
+                bed_room=bed_room,
+                ac=False,
+                days=1,
+                price=price,
+                bed_no=bed_no,
+                is_active=True,
+            )
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_card.id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed added."}
+
+    if action == "snapshot":
+        requested = data.get("categories")
+        if not isinstance(requested, list):
+            raise BedFacilitiesError("Bed-status counts are required.")
+        current_data = _build_hospital_bed_data(hospital, request, collection)
+        current_categories = {int(item["id"]): item for item in current_data["categories"]}
+        beds_by_room = {}
+        for bed in current_data["beds"]:
+            if bed["archived"]:
+                continue
+            beds_by_room.setdefault(int(bed["room_id"]), []).append(bed)
+        updates = {}
+        activities = []
+        seen_room_ids = set()
+        timestamp = timezone.now()
+        for item in requested:
+            if not isinstance(item, dict):
+                raise BedFacilitiesError("Invalid bed-status category.")
+            try:
+                room_id = int(item.get("room_id"))
+            except (TypeError, ValueError):
+                raise BedFacilitiesError("Invalid bed-status category.")
+            category = current_categories.get(room_id)
+            if not category or room_id in seen_room_ids:
+                raise BedFacilitiesError("A bed category is invalid or duplicated.")
+            seen_room_ids.add(room_id)
+            counts = {}
+            for name in ("available", "cleaning", "maintenance"):
+                try:
+                    value = int(item.get(name))
+                except (TypeError, ValueError):
+                    raise BedFacilitiesError("Bed-status counts must be whole numbers.")
+                if value < 0:
+                    raise BedFacilitiesError("Bed-status counts cannot be negative.")
+                counts[name] = value
+            non_occupied = category["total"] - category["occupied"]
+            if sum(counts.values()) != non_occupied:
+                raise BedFacilitiesError(
+                    "{}: Available, Cleaning, and Maintenance must total {}.".format(
+                        category["name"], non_occupied
+                    )
+                )
+            if all(counts[name] == category[name] for name in counts):
+                continue
+            room_ids = set(category.get("room_ids", [room_id]))
+            adjustable = [
+                bed
+                for bed in sorted(
+                    (
+                        bed
+                        for category_room_id in room_ids
+                        for bed in beds_by_room.get(int(category_room_id), [])
+                    ),
+                    key=lambda row: row["rate_id"],
+                )
+                if bed["status"] != "Occupied" and not bed["protected"]
+            ]
+            if len(adjustable) != non_occupied:
+                raise BedFacilitiesError(
+                    "{} has beds reserved by an active appointment and cannot be changed in a snapshot.".format(
+                        category["name"]
+                    ),
+                    status=409,
+                )
+            position = 0
+            changed = False
+            for status, key in (
+                ("Available", "available"),
+                ("Cleaning", "cleaning"),
+                ("Maintenance", "maintenance"),
+            ):
+                for bed in adjustable[position:position + counts[key]]:
+                    saved = state_beds.get(str(bed["rate_id"]), {})
+                    rate_card = HospitalRoomRateCard.objects.get(
+                        id=bed["rate_id"], hospital=hospital
+                    )
+                    record = _bed_record_from_rate_card(rate_card, saved)
+                    if record["status"] != status:
+                        changed = True
+                        record["status"] = status
+                        record["updated_at"] = timestamp.isoformat()
+                        record["timeline"] = list(record["timeline"] or [])
+                        record["timeline"].append(
+                            _new_timeline_entry(status, "Bed status updated", timestamp)
+                        )
+                        updates[rate_card.id] = record
+                position += counts[key]
+            if changed:
+                activities.append(_bed_activity(
+                    category["name"],
+                    "Bed counts updated",
+                    category["name"],
+                    category["name"],
+                    "Available",
+                    icon="sync",
+                ))
+        if seen_room_ids != set(current_categories):
+            raise BedFacilitiesError("All active bed categories must be included in the update.")
+        if updates:
+            _persist_bed_updates(collection, hospital.id, updates, activities)
+        return {
+            "success": True,
+            "message": "Bed status updated." if updates else "No changes to save.",
+        }
+
+    try:
+        rate_id = int(data.get("rate_id"))
+    except (TypeError, ValueError):
+        raise BedFacilitiesError("Bed identifier is invalid.")
+    rate_card = HospitalRoomRateCard.objects.filter(
+        id=rate_id,
+        hospital=hospital,
+    ).select_related("bed_room").first()
+    if not rate_card:
+        raise BedFacilitiesError("Bed not found.", status=404)
+    saved = state_beds.get(str(rate_id), {})
+    current_record = _bed_record_from_rate_card(rate_card, saved)
+    current_data = _build_hospital_bed_data(hospital, request, collection)
+    current_bed = next(
+        (bed for bed in current_data["beds"] if bed["rate_id"] == rate_id),
+        None,
+    )
+    if not current_bed:
+        raise BedFacilitiesError("Bed not found.", status=404)
+    now = timezone.now()
+
+    if action == "update":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("Deleted beds cannot be edited.", status=409)
+        try:
+            category_id = int(data.get("category_id"))
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Choose a bed category.")
+        bed_room = HospitalBedRoom.objects.filter(id=category_id).first()
+        if not bed_room:
+            raise BedFacilitiesError("The selected bed category was not found.", status=404)
+        if current_bed["status"] == "Occupied" and (
+            bed_room.id != rate_card.bed_room_id
+            or str(data.get("room", "")).strip() != current_record["room"]
+        ):
+            raise BedFacilitiesError("The location of an occupied bed cannot be changed.", status=409)
+        price = _bed_input_decimal(
+            data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
+        )
+        tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
+        extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
+        wing = _bed_input_text(data, "wing", maximum=100)
+        floor = _bed_input_floor(data)
+        room = _bed_input_text(data, "room", maximum=50)
+        bed_type = _bed_input_text(data, "type", required=True, maximum=100)
+        category_name = _bed_facility_category_name(bed_room.name)
+        if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
+            raise BedFacilitiesError("Choose a valid bed type for the selected category.")
+        note = _bed_input_text(data, "note", maximum=120)
+        if wing == "Not specified":
+            wing = ""
+        record = _bed_record_from_rate_card(rate_card, saved)
+        new_bed_no = rate_card.bed_no
+        if room != current_record["room"] or bed_room.id != rate_card.bed_room_id:
+            new_bed_no = _next_bed_number(hospital, bed_room, current_bed["id"], room)
+        record.update({
+            "bed_room_id": bed_room.id,
+            "bed_no": new_bed_no,
+            "wing": wing,
+            "floor": floor,
+            "room": room or str(new_bed_no),
+            "type": bed_type,
+            "tax": float(tax),
+            "extra": float(extra),
+            "note": note,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(current_bed["status"], "Bed details updated", now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed details updated",
+            bed_room.name,
+            bed_room.name,
+            current_bed["status"],
+        )
+        with transaction.atomic():
+            rate_card.bed_room = bed_room
+            rate_card.price = price
+            rate_card.bed_no = new_bed_no
+            rate_card.save(update_fields=["bed_room", "price", "bed_no", "updated_at"])
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_card.id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed updated."}
+
+    if action == "assign":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("Deleted beds cannot be assigned.", status=409)
+        if current_bed["status"] == "Occupied":
+            raise BedFacilitiesError("This bed is already occupied.", status=409)
+        patient_name = _bed_input_text(data, "patient_name", required=True, maximum=150)
+        patient_id = _bed_input_text(data, "patient_id", required=True, maximum=80)
+        admitted_at = _bed_input_text(data, "admitted_at", required=True, maximum=40)
+        try:
+            admitted = datetime.fromisoformat(admitted_at)
+        except ValueError:
+            raise BedFacilitiesError("Choose a valid admission date and time.")
+        if timezone.is_naive(admitted):
+            admitted = timezone.make_aware(admitted, timezone.get_current_timezone())
+        try:
+            days = int(data.get("days"))
+            age = int(data.get("age")) if data.get("age") not in (None, "") else None
+        except (TypeError, ValueError):
+            raise BedFacilitiesError("Age and length of stay must be whole numbers.")
+        if days < 1 or (age is not None and age < 0):
+            raise BedFacilitiesError("Age and length of stay are invalid.")
+        patient = {
+            "name": patient_name,
+            "id": patient_id,
+            "age": age if age is not None else "",
+            "type": _bed_input_text(data, "admission_type", maximum=60),
+            "billing": _bed_input_text(data, "billing_mode", maximum=60),
+            "admitted": _bed_display_time(admitted),
+            "days": days,
+            "note": _bed_input_text(data, "note", maximum=120),
+        }
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": "Occupied",
+            "patient": patient,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry("Occupied", "Patient admitted · " + patient["admitted"], now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed marked as occupied",
+            patient_name + " admitted",
+            rate_card.bed_room.name,
+            "Occupied",
+            icon="bed",
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Bed assigned to {}.".format(patient_name)}
+
+    if action == "discharge":
+        if current_bed["status"] != "Occupied" or current_bed["protected"]:
+            raise BedFacilitiesError(
+                "This bed is not a manually assigned admission and cannot be discharged here.",
+                status=409,
+            )
+        if data.get("confirmed") is not True:
+            raise BedFacilitiesError("Confirm the discharge before continuing.")
+        discharged_at = _bed_input_text(data, "discharged_at", required=True, maximum=40)
+        try:
+            discharged_time = datetime.fromisoformat(discharged_at)
+        except ValueError:
+            raise BedFacilitiesError("Choose a valid discharge date and time.")
+        if timezone.is_naive(discharged_time):
+            discharged_time = timezone.make_aware(
+                discharged_time, timezone.get_current_timezone()
+            )
+        discharge_note = _bed_input_text(data, "note", maximum=120)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": "Cleaning",
+            "patient": None,
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(
+            "Cleaning",
+            "Patient discharged, cleaning initiated · " + _bed_display_time(discharged_time),
+            now,
+        ))
+        if discharge_note:
+            record["timeline"].append(_new_timeline_entry(
+                "Cleaning", "Discharge note: " + discharge_note, now
+            ))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Patient discharged, cleaning initiated",
+            discharge_note or "Bed cleaning started after discharge",
+            rate_card.bed_room.name,
+            "Cleaning",
+            icon="cleaning_services",
+            color="text-yellow-500",
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Patient discharged; bed moved to cleaning."}
+
+    if action == "status":
+        status = _bed_input_text(data, "status", required=True, maximum=20)
+        if status not in BED_EDITABLE_STATUSES:
+            raise BedFacilitiesError("Choose a valid operational status.")
+        if not rate_card.is_active or current_bed["protected"]:
+            raise BedFacilitiesError("This bed cannot be changed.", status=409)
+        if current_bed["status"] == "Occupied":
+            raise BedFacilitiesError("Discharge the patient before changing bed status.", status=409)
+        if current_bed["status"] == "Cleaning" and status == "Available" and data.get("available_confirmed") is not True:
+            raise BedFacilitiesError("Confirm that cleaning has been completed.")
+        if current_bed["status"] == "Maintenance" and status == "Available" and data.get("maintenance_complete_confirmed") is not True:
+            raise BedFacilitiesError("Confirm that maintenance has been completed.")
+        maintenance_note = _bed_input_text(data, "maintenance_note", maximum=120)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({
+            "status": status,
+            "maint_note": maintenance_note if status == "Maintenance" else "",
+            "updated_at": now.isoformat(),
+        })
+        record["timeline"] = list(record["timeline"] or [])
+        detail = {
+            "Available": "Marked available",
+            "Cleaning": "Marked for cleaning",
+            "Maintenance": "Marked for maintenance",
+        }[status]
+        record["timeline"].append(_new_timeline_entry(status, detail, now))
+        activity = _bed_activity(
+            current_bed["id"],
+            detail,
+            maintenance_note if status == "Maintenance" else rate_card.bed_room.name,
+            rate_card.bed_room.name,
+            status,
+            icon="build" if status == "Maintenance" else ("cleaning_services" if status == "Cleaning" else "bed"),
+            color="text-red-500" if status == "Maintenance" else ("text-yellow-500" if status == "Cleaning" else "text-shazam-blue"),
+        )
+        _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+        return {"success": True, "message": "Bed status updated."}
+
+    if action == "delete":
+        if not rate_card.is_active:
+            raise BedFacilitiesError("This bed is already deleted.", status=409)
+        if current_bed["status"] == "Occupied" or current_bed["protected"]:
+            raise BedFacilitiesError("Discharge or complete the active appointment before deleting this bed.", status=409)
+        record = _bed_record_from_rate_card(rate_card, saved)
+        record.update({"archived": True, "updated_at": now.isoformat()})
+        record["timeline"] = list(record["timeline"] or [])
+        record["timeline"].append(_new_timeline_entry(current_bed["status"], "Bed removed from inventory", now))
+        activity = _bed_activity(
+            current_bed["id"],
+            "Bed removed from inventory",
+            rate_card.bed_room.name,
+            rate_card.bed_room.name,
+            current_bed["status"],
+            icon="delete",
+            color="text-red-500",
+        )
+        with transaction.atomic():
+            rate_card.is_active = False
+            rate_card.save(update_fields=["is_active", "updated_at"])
+            try:
+                _persist_bed_updates(collection, hospital.id, {rate_id: record}, [activity])
+            except PyMongoError:
+                logger.exception("Unable to persist bed state for hospital %s", hospital.id)
+                raise
+        return {"success": True, "message": "Bed removed from inventory."}
+
+    raise BedFacilitiesError("Unsupported bed-facility action.")
+
+
+@dashboard_login_required
+def hospital_bed_facilities_api(request):
+    user = request.user_obj
+    if user.user_type != "hospital":
+        return JsonResponse({"success": False, "error": "Unauthorized."}, status=403)
+    hospital = HospitalProfile.objects.filter(user=user).first()
+    if not hospital:
+        return JsonResponse({"success": False, "error": "Hospital profile not found."}, status=404)
+
+    try:
+        collection = _bed_facility_collection()
+        if request.method == "GET":
+            bed_data = _build_hospital_bed_data(hospital, request, collection)
+            if request.GET.get("export") == "csv":
+                return _hospital_bed_facilities_csv_response(bed_data["beds"])
+            return JsonResponse(bed_data)
+        if request.method != "POST":
+            return JsonResponse({"success": False, "error": "Method not allowed."}, status=405)
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({"success": False, "error": "Invalid JSON request."}, status=400)
+        if not isinstance(data, dict):
+            return JsonResponse({"success": False, "error": "Invalid request body."}, status=400)
+        result = _handle_hospital_bed_action(request, hospital, collection, data)
+        return JsonResponse(result)
+    except BedFacilitiesError as error:
+        return JsonResponse(
+            {"success": False, "error": error.message},
+            status=error.status,
+        )
+    except PyMongoError:
+        logger.exception("Hospital bed-facility storage failed for hospital %s", hospital.id)
+        return JsonResponse(
+            {"success": False, "error": "Bed-facility storage is temporarily unavailable."},
+            status=503,
+        )
+
+
 # Hospital Services APIs
 @dashboard_login_required
 def get_hospital_services(request):
@@ -886,6 +2397,7 @@ def save_hospital_services(request):
     rooms = data.get("rooms", [])
     
     from appointments.models import (
+        LabAppointments,
         HospitalCategory,
         HospitalServiceDescription,
         HospitalBedRoom
@@ -1065,3 +2577,1196 @@ def delete_hospital_room(request, rate_id):
     rate_card.is_active = False
     rate_card.save(update_fields=["is_active", "updated_at"])
     return JsonResponse({"success": True})
+
+
+
+@dashboard_login_required
+def get_lab_new_requests(request):
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    # Only pending appointments
+    appointments = (
+        LabAppointments.objects
+        .filter(status="Pending")
+        .select_related(
+            "user",
+            "address",
+            "address__city",
+            "address__state",
+            "test_type",
+            "test_description",
+            "test_package"
+        )
+        .exclude(lab_bids__lab=lab)
+        .distinct()
+        .order_by("-created_at")
+    )
+
+    # Search
+    search = request.GET.get("search", "").strip()
+
+    if search:
+        search_filter = (
+            Q(test_type__name__icontains=search) |
+            Q(test_description__description__icontains=search) |
+            Q(test_package__packages__icontains=search) |
+            Q(address__first_name__icontains=search) |
+            Q(address__last_name__icontains=search) |
+            Q(address__pincode__icontains=search) |
+            Q(address__city__name__icontains=search)
+        )
+
+        if search.isdigit():
+            search_filter |= Q(id=int(search))
+
+        appointments = appointments.filter(search_filter)
+
+    # Preferred mode filter
+    preferred_mode = request.GET.get("preferred_mode", "").strip()
+
+    if preferred_mode:
+        appointments = appointments.filter(
+            preferred_mode__iexact=preferred_mode
+        )
+
+    # Service type filter
+    service_type = request.GET.get("service_type", "").strip()
+
+    if service_type:
+        appointments = appointments.filter(
+            service_type__iexact=service_type
+        )
+
+    # Date filters
+    date_from = request.GET.get("date_from")
+    date_to = request.GET.get("date_to")
+
+    if date_from:
+        appointments = appointments.filter(
+            created_at__date__gte=date_from
+        )
+
+    if date_to:
+        appointments = appointments.filter(
+            created_at__date__lte=date_to
+        )
+
+    # Pagination
+    try:
+        page = max(int(request.GET.get("page", 1)), 1)
+        page_size = min(
+            max(int(request.GET.get("page_size", 10)), 1),
+            100
+        )
+    except (ValueError, TypeError):
+        return JsonResponse({
+            "success": False,
+            "error": "Invalid pagination parameters."
+        }, status=400)
+
+    total_count = appointments.count()
+
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    appointment_list = appointments[start:end]
+
+    data = []
+
+    for appointment in appointment_list:
+        address = appointment.address
+
+        full_name = " ".join(filter(None, [
+            address.first_name if address else "",
+            address.last_name if address else ""
+        ]))
+
+        data.append({
+            "appointment_id": appointment.id,
+
+            "customer": {
+                "name": full_name,
+                "phone": address.phone_number if address else "",
+                "address": address.address if address else "",
+                "city": address.city.name if address and address.city else "",
+                "state": address.state.name if address and address.state else "",
+                "pincode": address.pincode if address else ""
+            },
+
+            "test_type": (
+                appointment.test_type.name
+                if appointment.test_type else ""
+            ),
+
+            "test_description": (
+                appointment.test_description.description
+                if appointment.test_description else ""
+            ),
+
+            "test_package": (
+                appointment.test_package.packages
+                if appointment.test_package else ""
+            ),
+
+            "preferred_mode": appointment.preferred_mode or "",
+            "service_type": appointment.service_type or "",
+
+            "preferred_date_time": (
+                appointment.preferred_date_time.isoformat()
+                if appointment.preferred_date_time else None
+            ),
+
+            "budget": (
+                str(appointment.budget)
+                if appointment.budget is not None else None
+            ),
+
+            "status": appointment.status,
+
+            "created_at": appointment.created_at.isoformat()
+        })
+
+    return JsonResponse({
+        "success": True,
+        "count": total_count,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total_count + page_size - 1) // page_size,
+        "data": data
+    })
+
+
+
+
+
+@dashboard_login_required
+def submit_lab_bid(request, appointment_id):
+    if request.method != "POST":
+        return JsonResponse({
+            "success": False,
+            "error": "Only POST method is allowed."
+        }, status=405)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    try:
+        body = json.loads(request.body)
+
+        appointment = LabAppointments.objects.get(
+            id=appointment_id,
+            status="Pending"
+        )
+
+        if LabBidding.objects.filter(
+            appointment=appointment,
+            lab=lab
+        ).exists():
+            return JsonResponse({
+                "success": False,
+                "error": "You have already submitted a bid for this request."
+            }, status=400)
+
+        bid_amount = Decimal(str(body.get("bid_amount")))
+        bid_gst = Decimal(str(body.get("bid_gst", 0)))
+        delivery_time = body.get("delivery_time")
+        remarks = body.get("remarks", "")
+
+        if bid_amount <= 0 or bid_gst < 0:
+            return JsonResponse({
+                "success": False,
+                "error": "Please enter valid bid amount and GST."
+            }, status=400)
+
+        total_amount = bid_amount + bid_gst
+
+        bid = LabBidding.objects.create(
+            appointment=appointment,
+            lab=lab,
+            bid_amount=bid_amount,
+            bid_gst=bid_gst,
+            total_amount=total_amount,
+            delivery_time=delivery_time,
+            remarks=remarks,
+            bid_status="pending"
+        )
+
+        return JsonResponse({
+            "success": True,
+            "message": "Bid submitted successfully.",
+            "data": {
+                "bid_id": bid.id,
+                "appointment_id": appointment.id,
+                "bid_amount": str(bid.bid_amount),
+                "bid_gst": str(bid.bid_gst),
+                "total_amount": str(bid.total_amount),
+                "delivery_time": bid.delivery_time,
+                "remarks": bid.remarks,
+                "bid_status": bid.bid_status
+            }
+        }, status=201)
+
+    except LabAppointments.DoesNotExist:
+        return JsonResponse({
+            "success": False,
+            "error": "Pending appointment not found."
+        }, status=404)
+
+    except (ValueError, TypeError, InvalidOperation):
+        return JsonResponse({
+            "success": False,
+            "error": "Please provide valid bid details."
+        }, status=400)
+
+    except Exception as e:
+        return JsonResponse({
+            "success": False,
+            "error": str(e)
+        }, status=500)
+
+
+
+
+
+@dashboard_login_required
+def get_lab_my_bids(request):
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    bids = (
+        LabBidding.objects
+        .filter(lab=lab, is_active=True)
+        .select_related(
+            "appointment",
+            "appointment__user",
+            "appointment__address",
+            "appointment__test_type",
+            "appointment__test_description",
+            "appointment__test_package"
+        )
+        .order_by("-created_at")
+    )
+
+    # Filter by bid status
+    status_filter = request.GET.get("status", "").strip().lower()
+
+    if status_filter:
+        valid_statuses = ["pending", "accepted", "rejected", "cancelled", "completed"]
+
+        if status_filter not in valid_statuses:
+            return JsonResponse({
+                "success": False,
+                "error": "Invalid bid status."
+            }, status=400)
+
+        bids = bids.filter(bid_status=status_filter)
+
+    data = []
+
+    for bid in bids:
+        appointment = bid.appointment
+        address = appointment.address
+
+        customer_name = " ".join(filter(None, [
+            address.first_name if address else "",
+            address.last_name if address else ""
+        ]))
+
+        data.append({
+            "bid_id": bid.id,
+            "appointment_id": appointment.id,
+            "customer_name": customer_name,
+            "test_type": (
+                appointment.test_type.name
+                if appointment.test_type else ""
+            ),
+            "test_description": (
+                appointment.test_description.description
+                if appointment.test_description else ""
+            ),
+            "test_package": (
+                appointment.test_package.packages
+                if appointment.test_package else ""
+            ),
+            "bid_amount": str(bid.bid_amount),
+            "bid_gst": str(bid.bid_gst),
+            "total_amount": str(bid.total_amount),
+            "delivery_time": bid.delivery_time,
+            "remarks": bid.remarks,
+            "bid_status": bid.bid_status,
+            "created_at": bid.created_at.isoformat()
+        })
+
+    return JsonResponse({
+        "success": True,
+        "count": len(data),
+        "data": data
+    })
+
+
+
+
+@dashboard_login_required
+def update_lab_bid(request, bid_id):
+    if request.method != "PUT":
+        return JsonResponse({
+            "success": False,
+            "error": "Only PUT method is allowed."
+        }, status=405)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    try:
+        body = json.loads(request.body)
+
+        bid = LabBidding.objects.get(
+            id=bid_id,
+            lab=lab,
+            bid_status="pending",
+            is_active=True
+        )
+
+        if "bid_amount" in body:
+            bid.bid_amount = Decimal(str(body["bid_amount"]))
+
+        if "bid_gst" in body:
+            bid.bid_gst = Decimal(str(body["bid_gst"]))
+
+        if bid.bid_amount <= 0 or bid.bid_gst < 0:
+            return JsonResponse({
+                "success": False,
+                "error": "Please enter valid bid amount and GST."
+            }, status=400)
+
+        bid.total_amount = bid.bid_amount + bid.bid_gst
+
+        if "delivery_time" in body:
+            bid.delivery_time = body["delivery_time"]
+
+        if "remarks" in body:
+            bid.remarks = body["remarks"]
+
+        bid.save()
+
+        return JsonResponse({
+            "success": True,
+            "message": "Bid updated successfully.",
+            "data": {
+                "bid_id": bid.id,
+                "appointment_id": bid.appointment_id,
+                "bid_amount": str(bid.bid_amount),
+                "bid_gst": str(bid.bid_gst),
+                "total_amount": str(bid.total_amount),
+                "delivery_time": bid.delivery_time,
+                "remarks": bid.remarks,
+                "bid_status": bid.bid_status
+            }
+        })
+
+    except LabBidding.DoesNotExist:
+        return JsonResponse({
+            "success": False,
+            "error": "Pending bid not found."
+        }, status=404)
+
+    except (ValueError, TypeError, InvalidOperation):
+        return JsonResponse({
+            "success": False,
+            "error": "Invalid bid details."
+        }, status=400)
+
+
+
+
+
+@dashboard_login_required
+def cancel_lab_bid(request, bid_id):
+    if request.method != "POST":
+        return JsonResponse({
+            "success": False,
+            "error": "Only POST method is allowed."
+        }, status=405)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    try:
+        bid = LabBidding.objects.get(
+            id=bid_id,
+            lab=lab,
+            bid_status="pending",
+            is_active=True
+        )
+
+        bid.bid_status = "cancelled"
+        bid.save(update_fields=["bid_status", "updated_at"])
+
+        return JsonResponse({
+            "success": True,
+            "message": "Bid cancelled successfully.",
+            "data": {
+                "bid_id": bid.id,
+                "appointment_id": bid.appointment_id,
+                "bid_status": bid.bid_status
+            }
+        })
+
+    except LabBidding.DoesNotExist:
+        return JsonResponse({
+            "success": False,
+            "error": "Pending bid not found."
+        }, status=404)
+
+
+
+
+
+@dashboard_login_required
+def get_lab_bid_details(request, bid_id):
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    try:
+        bid = (
+            LabBidding.objects
+            .select_related(
+                "appointment",
+                "appointment__address",
+                "appointment__test_type",
+                "appointment__test_description",
+                "appointment__test_package"
+            )
+            .get(
+                id=bid_id,
+                lab=lab
+            )
+        )
+
+        appointment = bid.appointment
+        address = appointment.address
+
+        customer_name = " ".join(filter(None, [
+            address.first_name if address else "",
+            address.last_name if address else ""
+        ]))
+
+        data = {
+            "bid_id": bid.id,
+            "appointment_id": appointment.id,
+
+            "customer": {
+                "name": customer_name,
+                "phone": address.phone_number if address else "",
+                "address": address.address if address else "",
+                "city": address.city.name if address and address.city else "",
+                "state": address.state.name if address and address.state else "",
+                "pincode": address.pincode if address else ""
+            },
+
+            "test_details": {
+                "test_type": appointment.test_type.name if appointment.test_type else "",
+                "test_description": appointment.test_description.description if appointment.test_description else "",
+                "test_package": appointment.test_package.packages if appointment.test_package else "",
+                "preferred_mode": appointment.preferred_mode or "",
+                "service_type": appointment.service_type or "",
+                "preferred_date_time": (
+                    appointment.preferred_date_time.isoformat()
+                    if appointment.preferred_date_time else None
+                ),
+                "budget": str(appointment.budget) if appointment.budget is not None else None
+            },
+
+            "bid_details": {
+                "bid_amount": str(bid.bid_amount),
+                "bid_gst": str(bid.bid_gst),
+                "total_amount": str(bid.total_amount),
+                "delivery_time": bid.delivery_time,
+                "remarks": bid.remarks,
+                "bid_status": bid.bid_status
+            },
+
+            "created_at": bid.created_at.isoformat(),
+            "updated_at": bid.updated_at.isoformat()
+        }
+
+        return JsonResponse({
+            "success": True,
+            "data": data
+        })
+
+    except LabBidding.DoesNotExist:
+        return JsonResponse({
+            "success": False,
+            "error": "Bid not found."
+        }, status=404)
+
+
+
+
+@dashboard_login_required
+def get_lab_accepted_orders(request):
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    accepted_bids = (
+        LabBidding.objects
+        .filter(
+            lab=lab,
+            bid_status="accepted",
+            is_active=True
+        )
+        .select_related(
+            "appointment",
+            "appointment__address",
+            "appointment__test_type",
+            "appointment__test_description",
+            "appointment__test_package"
+        )
+        .order_by("-updated_at")
+    )
+
+    data = []
+
+    for bid in accepted_bids:
+        appointment = bid.appointment
+        address = appointment.address
+
+        patient_name = " ".join(filter(None, [
+            address.first_name if address else "",
+            address.last_name if address else ""
+        ]))
+
+        data.append({
+            "order_id": f"LAB-{appointment.id}",
+            "appointment_id": appointment.id,
+            "bid_id": bid.id,
+
+            "patient_name": patient_name,
+
+            "test_type": (
+                appointment.test_type.name
+                if appointment.test_type else ""
+            ),
+
+            "test_description": (
+                appointment.test_description.description
+                if appointment.test_description else ""
+            ),
+
+            "test_package": (
+                appointment.test_package.packages
+                if appointment.test_package else ""
+            ),
+
+            "visit_type": appointment.preferred_mode or "",
+
+            "appointment_date": (
+                appointment.preferred_date_time.isoformat()
+                if appointment.preferred_date_time else None
+            ),
+
+            "status": "Accepted",
+
+            "bid_amount": str(bid.bid_amount),
+            "total_amount": str(bid.total_amount),
+
+            "created_at": bid.created_at.isoformat()
+        })
+
+    return JsonResponse({
+        "success": True,
+        "count": len(data),
+        "data": data
+    })
+
+
+@dashboard_login_required
+def get_lab_completed_orders(request):
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    completed_bids = (
+        LabBidding.objects
+        .filter(
+            lab=lab,
+            bid_status="completed",
+            is_active=True
+        )
+        .select_related(
+            "appointment",
+            "appointment__address",
+            "appointment__test_type",
+            "appointment__test_description",
+            "appointment__test_package"
+        )
+        .order_by("-updated_at")
+    )
+
+    data = []
+
+    for bid in completed_bids:
+        appointment = bid.appointment
+        address = appointment.address
+
+        patient_name = " ".join(filter(None, [
+            address.first_name if address else "",
+            address.last_name if address else ""
+        ]))
+
+        data.append({
+            "order_id": f"LAB-{appointment.id}",
+            "appointment_id": appointment.id,
+            "bid_id": bid.id,
+            "patient_name": patient_name,
+
+            "test_type": (
+                appointment.test_type.name
+                if appointment.test_type else ""
+            ),
+
+            "test_description": (
+                appointment.test_description.description
+                if appointment.test_description else ""
+            ),
+
+            "test_package": (
+                appointment.test_package.packages
+                if appointment.test_package else ""
+            ),
+
+            "visit_type": appointment.preferred_mode or "",
+
+            "appointment_date": (
+                appointment.preferred_date_time.isoformat()
+                if appointment.preferred_date_time else None
+            ),
+
+            "bid_amount": str(bid.bid_amount),
+            "total_amount": str(bid.total_amount),
+            "status": "Completed",
+            "completed_at": bid.updated_at.isoformat()
+        })
+
+    return JsonResponse({
+        "success": True,
+        "count": len(data),
+        "data": data
+    })
+
+
+
+@dashboard_login_required
+def get_lab_auto_bid_settings(request):
+    if request.method != "GET":
+        return JsonResponse({
+            "success": False,
+            "error": "Only GET method is allowed."
+        }, status=405)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    settings_obj, created = LabAutoBidSettings.objects.get_or_create(
+        lab=lab
+    )
+
+    return JsonResponse({
+        "success": True,
+        "data": {
+            "is_enabled": settings_obj.is_enabled,
+            "home_collection": settings_obj.home_collection,
+            "lab_visit": settings_obj.lab_visit,
+            "service_radius": settings_obj.service_radius,
+            "min_budget": str(settings_obj.min_budget),
+            "max_budget": str(settings_obj.max_budget),
+            "require_full_test_kit": settings_obj.require_full_test_kit,
+            "exclude_expired_tests": settings_obj.exclude_expired_tests,
+            "max_overlapping_bids": settings_obj.max_overlapping_bids,
+            "test_validity_hours": settings_obj.test_validity_hours,
+            "business_hours_enabled": settings_obj.business_hours_enabled,
+            "business_hours_start": settings_obj.business_hours_start.strftime("%H:%M"),
+            "business_hours_end": settings_obj.business_hours_end.strftime("%H:%M"),
+            "bid_validity_minutes": settings_obj.bid_validity_minutes,
+            "delivery_estimate_enabled": settings_obj.delivery_estimate_enabled,
+            "delivery_estimate_minutes": settings_obj.delivery_estimate_minutes,
+            "max_bids_per_day": settings_obj.max_bids_per_day,
+            "max_total_exposure": str(settings_obj.max_total_exposure),
+            "notify_bid_submitted": settings_obj.notify_bid_submitted,
+            "notify_bid_accepted": settings_obj.notify_bid_accepted,
+            "notify_request_skipped": settings_obj.notify_request_skipped,
+            "notify_auto_bid_paused": settings_obj.notify_auto_bid_paused
+        }
+    })
+
+
+@dashboard_login_required
+def save_lab_auto_bid_settings(request):
+    if request.method != "POST":
+        return JsonResponse({
+            "success": False,
+            "error": "Only POST method is allowed."
+        }, status=405)
+
+    try:
+        data = json.loads(request.body)
+
+        lab = getattr(request.user_obj, "lab_profile", None)
+
+        if not lab:
+            return JsonResponse({
+                "success": False,
+                "error": "Lab profile not found."
+            }, status=404)
+
+        start_time = data.get("business_hours_start", "09:00")
+        end_time = data.get("business_hours_end", "17:00")
+
+        def parse_time(value):
+            for fmt in ("%H:%M", "%I:%M %p"):
+                try:
+                    return datetime.strptime(value, fmt).time()
+                except ValueError:
+                    continue
+            raise ValueError("Invalid business hours time format.")
+
+        defaults = {
+            "is_enabled": data.get("is_enabled", False),
+            "home_collection": data.get("home_collection", True),
+            "lab_visit": data.get("lab_visit", False),
+            "service_radius": int(data.get("service_radius", 10)),
+            "min_budget": Decimal(str(data.get("min_budget", 500))),
+            "max_budget": Decimal(str(data.get("max_budget", 3000))),
+            "require_full_test_kit": data.get("require_full_test_kit", True),
+            "exclude_expired_tests": data.get("exclude_expired_tests", True),
+            "max_overlapping_bids": int(data.get("max_overlapping_bids", 5)),
+            "test_validity_hours": int(data.get("test_validity_hours", 24)),
+            "business_hours_enabled": data.get("business_hours_enabled", True),
+            "business_hours_start": parse_time(start_time),
+            "business_hours_end": parse_time(end_time),
+            "bid_validity_minutes": int(data.get("bid_validity_minutes", 30)),
+            "delivery_estimate_enabled": data.get("delivery_estimate_enabled", True),
+            "delivery_estimate_minutes": int(data.get("delivery_estimate_minutes", 60)),
+            "max_bids_per_day": int(data.get("max_bids_per_day", 15)),
+            "max_total_exposure": Decimal(str(data.get("max_total_exposure", 10000))),
+            "notify_bid_submitted": data.get("notify_bid_submitted", True),
+            "notify_bid_accepted": data.get("notify_bid_accepted", True),
+            "notify_request_skipped": data.get("notify_request_skipped", True),
+            "notify_auto_bid_paused": data.get("notify_auto_bid_paused", True),
+        }
+
+        if defaults["min_budget"] > defaults["max_budget"]:
+            return JsonResponse({
+                "success": False,
+                "error": "Minimum budget cannot exceed maximum budget."
+            }, status=400)
+
+        settings_obj, created = LabAutoBidSettings.objects.update_or_create(
+            lab=lab,
+            defaults=defaults
+        )
+
+        return JsonResponse({
+            "success": True,
+            "message": "Auto Bid Settings saved successfully."
+        })
+
+    except (json.JSONDecodeError, ValueError, TypeError, InvalidOperation) as e:
+        return JsonResponse({
+            "success": False,
+            "error": str(e)
+        }, status=400)
+@dashboard_login_required
+@require_POST
+def save_lab_services(request):
+    try:
+        data = json.loads(request.body or "{}")
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid JSON data"
+        }, status=400)
+
+    try:
+        lab = request.user_obj.lab_profile
+
+        services = data.get("services", [])
+        collections = data.get("collections", [])
+
+        saved_services = []
+        saved_collections = []
+
+        # =====================================
+        # SAVE LAB TESTS
+        # =====================================
+        for s in services:
+
+            name = str(s.get("name") or "").strip()
+            code = str(s.get("code") or "").strip()
+
+            if not name or not code:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Test name and code are required"
+                }, status=400)
+
+            # Resolve category using ID or name
+            category_value = (
+                s.get("category_id") or s.get("category")
+            )
+
+            if not category_value:
+                return JsonResponse({
+                    "success": False,
+                    "message": "Please select a test category"
+                }, status=400)
+
+            if str(category_value).isdigit():
+                category = LabTestCategory.objects.filter(
+                    id=int(category_value)
+                ).first()
+            else:
+                category = LabTestCategory.objects.filter(
+                    name__iexact=str(category_value).strip()
+                ).first()
+
+            if not category:
+                return JsonResponse({
+                    "success": False,
+                    "message": f"Category '{category_value}' not found"
+                }, status=400)
+
+            # Package is optional
+            package = None
+            package_id = s.get("package_id")
+
+            if package_id:
+                package = LabTestPackageMaster.objects.filter(
+                    id=package_id
+                ).first()
+
+                if not package:
+                    return JsonResponse({
+                        "success": False,
+                        "message": "Selected package not found"
+                    }, status=400)
+
+            # Prices
+            price = Decimal(str(s.get("price") or "0"))
+
+            compare_price = (
+                Decimal(str(s["compare_price"]))
+                if s.get("compare_price") not in (None, "")
+                else None
+            )
+
+            home_fee = Decimal(str(s.get("home_fee") or "0"))
+
+            # Create test record
+            obj = LabTestDetails.objects.create(
+                lab=lab,
+                category=category,
+                package=package,
+                name=name,
+                code=code,
+                description=s.get("description") or "",
+                markers=s.get("markers") or [],
+                prep_required=bool(s.get("prep_required", False)),
+                price=price,
+                compare_price=compare_price,
+                lab_visit=bool(s.get("lab_visit", False)),
+                home_collection=bool(s.get("home_collection", False)),
+                radius=s.get("radius") or "5 km",
+                home_fee=home_fee,
+                status=s.get("status") or "draft",
+                created_at=timezone.now(),
+                updated_at=timezone.now()
+            )
+
+            saved_services.append({
+                "id": obj.id,
+                "name": obj.name,
+                "code": obj.code,
+                "category": category.name,
+                "category_id": category.id,
+                "price": str(obj.price),
+                "status": obj.status
+            })
+
+        # =====================================
+        # PRESERVE COLLECTION MODE FUNCTIONALITY
+        # =====================================
+        for c in collections:
+
+            mode = LabModeType.objects.filter(
+                id=c.get("mode_id")
+            ).first()
+
+            if not mode:
+                continue
+
+            region = None
+
+            if c.get("region_id"):
+                region = LabRegion.objects.filter(
+                    id=c.get("region_id")
+                ).first()
+
+            obj, created = LabRateMode.objects.update_or_create(
+                lab=lab,
+                mode_type=mode,
+                region=region,
+                defaults={
+                    "price": c.get("price") or 0,
+                    "is_active": True
+                }
+            )
+
+            saved_collections.append({
+                "mode_name": obj.mode_type.name,
+                "region_name": (
+                    obj.region.name if obj.region else None
+                ),
+                "price": str(obj.price)
+            })
+
+        return JsonResponse({
+            "success": True,
+            "message": "Lab services saved successfully",
+            "data": saved_services,
+            "collection_data": saved_collections
+        })
+
+    except (InvalidOperation, ValueError, TypeError) as e:
+        return JsonResponse({
+            "success": False,
+            "message": f"Invalid test details: {str(e)}"
+        }, status=400)
+
+    except Exception as e:
+        logger.exception("Error saving lab services")
+
+        return JsonResponse({
+            "success": False,
+            "message": str(e)
+        }, status=500)
+
+
+
+
+
+# @dashboard_login_required
+# @require_POST
+# def save_lab_services(request):
+#     try:
+#         data = json.loads(request.body or "{}")
+#     except json.JSONDecodeError:
+#         return JsonResponse({
+#             "success": False,
+#             "message": "Invalid JSON data"
+#         }, status=400)
+
+#     lab = request.user_obj.lab_profile
+
+#     services = data.get("services", [])
+#     collections = data.get("collections", [])
+
+#     saved_services = []
+#     saved_collections = []
+
+#     # Save new Lab Tests
+#     for s in services:
+#         try:
+#             category_id = s.get("category_id")
+#             if not category_id:
+#                 return JsonResponse({
+#                     "success": False,
+#                     "message": "Please select a test category"
+#                 }, status=400)
+
+#             category = LabTestCategory.objects.get(id=category_id)
+
+#             package = None
+#             package_id = s.get("package_id")
+#             if package_id:
+#                 package = LabTestPackageMaster.objects.get(id=package_id)
+
+#             price = Decimal(str(s.get("price") or "0"))
+#             compare_price = (
+#                 Decimal(str(s["compare_price"]))
+#                 if s.get("compare_price") not in (None, "")
+#                 else None
+#             )
+#             home_fee = Decimal(str(s.get("home_fee") or "0"))
+
+#             obj = LabTestDetails.objects.create(
+#                 lab=lab,
+#                 category=category,
+#                 package=package,
+#                 name=s.get("name", "").strip(),
+#                 code=s.get("code", "").strip(),
+#                 description=s.get("description", ""),
+#                 markers=s.get("markers", []),
+#                 prep_required=bool(s.get("prep_required", False)),
+#                 price=price,
+#                 compare_price=compare_price,
+#                 lab_visit=bool(s.get("lab_visit", False)),
+#                 home_collection=bool(s.get("home_collection", False)),
+#                 radius=s.get("radius") or "5 km",
+#                 home_fee=home_fee,
+#                 status=s.get("status") or "draft",
+#                 created_at=timezone.now(),
+#                 updated_at=timezone.now()
+#             )
+
+#             saved_services.append({
+#                 "id": obj.id,
+#                 "name": obj.name,
+#                 "code": obj.code,
+#                 "category": category.name,
+#                 "price": str(obj.price),
+#                 "status": obj.status
+#             })
+
+#         except LabTestCategory.DoesNotExist:
+#             return JsonResponse({
+#                 "success": False,
+#                 "message": "Selected category not found"
+#             }, status=400)
+
+#         except LabTestPackageMaster.DoesNotExist:
+#             return JsonResponse({
+#                 "success": False,
+#                 "message": "Selected package not found"
+#             }, status=400)
+
+#         except (InvalidOperation, ValueError, TypeError):
+#             return JsonResponse({
+#                 "success": False,
+#                 "message": "Invalid price or test details"
+#             }, status=400)
+
+#     # Preserve existing collection mode functionality
+#     for c in collections:
+#         try:
+#             mode = LabModeType.objects.get(id=c["mode_id"])
+#         except (LabModeType.DoesNotExist, KeyError):
+#             continue
+
+#         region = None
+#         if c.get("region_id"):
+#             region = LabRegion.objects.filter(
+#                 id=c["region_id"]
+#             ).first()
+
+#         obj, created = LabRateMode.objects.update_or_create(
+#             lab=lab,
+#             mode_type=mode,
+#             region=region,
+#             defaults={
+#                 "price": c.get("price") or 0,
+#                 "is_active": True
+#             }
+#         )
+
+#         saved_collections.append({
+#             "mode_name": obj.mode_type.name,
+#             "region_name": obj.region.name if obj.region else None,
+#             "price": str(obj.price)
+#         })
+
+#     return JsonResponse({
+#         "success": True,
+#         "message": "Lab services saved successfully",
+#         "data": saved_services,
+#         "collection_data": saved_collections
+#     })
+
+
+
+@dashboard_login_required
+def download_lab_tests_template(request):
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="lab_tests_template.csv"'
+
+    writer = csv.writer(response)
+
+    writer.writerow([
+        "name",
+        "code",
+        "category_id",
+        "description",
+        "markers",
+        "prep_required",
+        "price",
+        "compare_price",
+        "lab_visit",
+        "home_collection",
+        "radius",
+        "home_fee",
+        "status"
+    ])
+
+    writer.writerow([
+        "Complete Blood Count",
+        "CBC001",
+        "1",
+        "Blood test description",
+        "Hemoglobin|RBC|WBC",
+        "true",
+        "500",
+        "700",
+        "true",
+        "true",
+        "5 km",
+        "50",
+        "active"
+    ])
+
+    return response

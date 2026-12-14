@@ -2,11 +2,19 @@ from django.db import models
 from django.contrib.postgres.fields import ArrayField
 from registration.models import User
 
+# USER_TYPE_CHOICES = [
+#     ('advertiser', 'Advertiser'),
+#     ('client', 'Client'),
+#     ('ngo', 'NGO'),
+#     ('pharmacy', 'Pharmacy'),
+#     ('user', 'User'),
+# ]
 USER_TYPE_CHOICES = [
     ('advertiser', 'Advertiser'),
     ('client', 'Client'),
     ('ngo', 'NGO'),
     ('pharmacy', 'Pharmacy'),
+    ('lab', 'Lab'),
     ('user', 'User'),
 ]
 

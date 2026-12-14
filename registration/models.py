@@ -438,6 +438,8 @@ class LabProfile(models.Model):
     state = models.ForeignKey(State, on_delete=models.SET_NULL, null=True)
     city = models.ForeignKey(City, on_delete=models.SET_NULL, null=True)
     pincode = models.CharField(max_length=20, null=True, blank=True)
+    latitude = models.FloatField(null=True, blank=True)
+    longitude = models.FloatField(null=True, blank=True)
     country = models.CharField(max_length=128, blank=True, null=True, default='India')
     lab_timing = models.ForeignKey(LabTiming, on_delete=models.SET_NULL, null=True, blank=True, db_column="lab_timing_id", related_name="lab_profiles")
     services = models.ManyToManyField(LabService, through="LabProfileServices", related_name="labs")

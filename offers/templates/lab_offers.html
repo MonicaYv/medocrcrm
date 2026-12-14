@@ -264,7 +264,7 @@
                                 </button>
                                 <button type="button" data-filter="urgency" data-v="Urgent"
                                     class="ob-opt block w-full rounded-lg px-3 py-2.5 text-left text-sm text-dark-gray hover:bg-transparent-living-coral cursor-pointer">
-                                    Priority
+                                    Urgent
                                 </button>
                             </div>
                         </div>
@@ -333,7 +333,11 @@
                                 <th class="px-3 py-3 text-center font-medium uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
+                        <!-- <tbody class="divide-y divide-gray-100"> -->
+                        <!-- <tbody id="new-requests-tbody" class="divide-y divide-gray-100"></tbody> -->
+                        <tbody id="new-requests-tbody"
+                               data-api-url="{% url 'get_lab_new_requests' %}"
+                                class="divide-y divide-gray-100">
                             <tr data-row data-mode="Home Collection" data-urgency="Standard" data-price="450"
                                 data-date="2026-09-29" class="hover:bg-gray-50">
                                 <td class="px-3 py-3">
@@ -485,6 +489,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
+                       
                             <tr data-row data-mode="Home Collection" data-urgency="Standard" data-price="450"
                                 data-date="2026-09-29" class="hover:bg-gray-50">
                                 <td class="px-3 py-3">
@@ -604,7 +609,10 @@
                                 <th class="px-3 py-3 text-center font-medium uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
+                        <!-- <tbody class="divide-y divide-gray-100"> -->
+                        <tbody id="accepted-orders-tbody"
+                            data-api-url="{% url 'get_lab_accepted_orders' %}"
+                            class="divide-y divide-gray-100">
                             <tr data-row data-mode="Home Collection" data-urgency="Standard" data-price="450"
                                 data-date="2026-09-29" class="hover:bg-gray-50">
                                 <td class="px-3 py-3">
@@ -721,7 +729,10 @@
                                 <th class="px-3 py-3 text-center font-medium uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
+                        <!-- <tbody class="divide-y divide-gray-100"> -->
+                        <tbody id="completed-orders-tbody"
+                            data-api-url="{% url 'get_lab_completed_orders' %}"
+                            class="divide-y divide-gray-100">
                             <tr data-row data-mode="Home Visit" data-price="280" data-date="2025-03-27"
                                 class="hover:bg-gray-50">
                                 <td class="px-3 py-3">
@@ -843,40 +854,65 @@
 
               <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                 <div class="flex items-start justify-between gap-3"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">person</span></span><div><h3 class="text-sm font-semibold text-dark-black">Eligibility</h3><p class="text-xs text-ashy-blue">Set which requests are eligible for auto bidding.</p></div></div><span class="rounded-full border border-shazam-blue px-2.5 py-1 text-[10px] text-shazam-blue">Rules</span></div>
-                <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Home Collection</label><label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-shazam-blue">Lab Visit</label></div>
+                <!-- <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Home Collection</label><label class="flex items-center gap-2"><input type="checkbox" class="h-4 w-4 accent-shazam-blue">Lab Visit</label></div> -->
+                <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-dark-gray">
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="auto-home-collection" checked class="h-4 w-4 accent-shazam-blue">
+                        Home Collection
+                    </label>
+                    <label class="flex items-center gap-2">
+                        <input type="checkbox" id="auto-lab-visit" class="h-4 w-4 accent-shazam-blue">
+                        Lab Visit
+                    </label>
+                </div>
                 <div class="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-                  <div class="min-w-0 text-xs text-dark-gray">Service Radius <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="relative mt-1.5" data-custom-dropdown><button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-10 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 text-sm text-dark-gray cursor-pointer"><span data-custom-value>10 km</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" name="service_radius" value="10 km"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="10 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">10 km</button><button type="button" role="option" aria-selected="false" data-value="15 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">15 km</button><button type="button" role="option" aria-selected="false" data-value="20 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">20 km</button><button type="button" role="option" aria-selected="false" data-value="25 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">25 km</button></div></div></div>
-                  <div class="min-w-0 text-xs text-dark-gray">Budget Range <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="mt-1.5 flex h-10 min-w-0 items-center gap-2"><label class="flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" value="500" aria-label="Minimum budget" class="w-full min-w-0 px-2 text-sm outline-none"></label><span class="shrink-0 text-ashy-blue">–</span><label class="flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" value="3000" aria-label="Maximum budget" class="w-full min-w-0 px-2 text-sm outline-none"></label></div></div>
+                  <div class="min-w-0 text-xs text-dark-gray">Service Radius <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="relative mt-1.5" data-custom-dropdown><button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-10 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 text-sm text-dark-gray cursor-pointer"><span data-custom-value>10 km</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" id="auto-service-radius" name="service_radius" value="10 km"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="10 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">10 km</button><button type="button" role="option" aria-selected="false" data-value="15 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">15 km</button><button type="button" role="option" aria-selected="false" data-value="20 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">20 km</button><button type="button" role="option" aria-selected="false" data-value="25 km" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">25 km</button></div></div></div>
+                  <div class="min-w-0 text-xs text-dark-gray">Budget Range <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="mt-1.5 flex h-10 min-w-0 items-center gap-2"><label class="flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" id="auto-min-budget" value="500" aria-label="Minimum budget" class="w-full min-w-0 px-2 text-sm outline-none"></label><span class="shrink-0 text-ashy-blue">–</span><label class="flex h-10 min-w-0 flex-1 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" id="auto-max-budget" value="3000" aria-label="Maximum budget" class="w-full min-w-0 px-2 text-sm outline-none"></label></div></div>
                 </div>
               </section>
 
               <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div class="flex items-start justify-between gap-3"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">deployed_code</span></span><div><h3 class="text-sm font-semibold text-dark-black">Test &amp; Availability</h3><p class="text-xs text-ashy-blue">Ensure required tests and inventory are available.</p></div></div><span class="rounded-full border border-shazam-blue px-2.5 py-1 text-[10px] text-shazam-blue">Test</span></div>
-                  <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Require full test kit availability</label><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Exclude expired / blocked tests</label></div>
-                  <div class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Max Overlapping Bids <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><input type="number" value="5" class="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-shazam-blue"></label><div class="min-w-0 text-xs text-dark-gray">Test Validity (within) <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="relative mt-1.5" data-custom-dropdown><button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-10 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 text-sm text-dark-gray cursor-pointer"><span data-custom-value>24 hours</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" name="test_validity" value="24 hours"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="24 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">24 hours</button><button type="button" role="option" aria-selected="false" data-value="12 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">12 hours</button><button type="button" role="option" aria-selected="false" data-value="48 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">48 hours</button><button type="button" role="option" aria-selected="false" data-value="7 days" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">7 days</button></div></div></div></div>
+                  <!-- <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Require full test kit availability</label><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Exclude expired / blocked tests</label></div> -->
+                   <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm text-dark-gray">
+                        <label class="flex items-center gap-2">
+                           <input type="checkbox" id="auto-require-test-kit" checked class="h-4 w-4 accent-shazam-blue">
+                            Require full test kit availability
+                        </label>
+                        <label class="flex items-center gap-2">
+                           <input type="checkbox" id="auto-exclude-expired" checked class="h-4 w-4 accent-shazam-blue">
+                            Exclude expired / blocked tests
+                        </label>
+                    </div>
+                  <div class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Max Overlapping Bids <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><input type="number" id="auto-max-overlapping-bids" value="5" class="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-shazam-blue"></label><div class="min-w-0 text-xs text-dark-gray">Test Validity (within) <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><div class="relative mt-1.5" data-custom-dropdown><button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-10 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 text-sm text-dark-gray cursor-pointer"><span data-custom-value>24 hours</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" id="auto-test-validity" name="test_validity" value="24 hours"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="24 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">24 hours</button><button type="button" role="option" aria-selected="false" data-value="12 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">12 hours</button><button type="button" role="option" aria-selected="false" data-value="48 hours" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">48 hours</button><button type="button" role="option" aria-selected="false" data-value="7 days" class="custom-option w-full rounded-md px-3 py-2 text-left text-sm hover:bg-sky-50">7 days</button></div></div></div></div>
                 </section>
                 <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div class="flex items-start justify-between gap-3"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">schedule</span></span><div><h3 class="text-sm font-semibold text-dark-black">Timing</h3><p class="text-xs text-ashy-blue">Set when auto bidding is allowed and how fast to respond.</p></div></div><span class="rounded-full border border-shazam-blue px-2.5 py-1 text-[10px] text-shazam-blue">SLA</span></div>
-                  <label class="mt-3 flex items-center gap-2 text-xs text-dark-gray"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Business Hours</label>
-                  <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"><div class="relative min-w-0" data-custom-dropdown><button type="button" data-custom-trigger aria-label="Business hours start" aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-2 text-xs text-dark-gray cursor-pointer"><span data-custom-value>09:00 AM</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" name="business_hours_start" value="09:00 AM"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="09:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 AM</button><button type="button" role="option" aria-selected="false" data-value="08:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">08:00 AM</button><button type="button" role="option" aria-selected="false" data-value="10:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">10:00 AM</button></div></div><div class="relative min-w-0" data-custom-dropdown><button type="button" data-custom-trigger aria-label="Business hours end" aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-2 text-xs text-dark-gray cursor-pointer"><span data-custom-value>09:00 AM</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" name="business_hours_end" value="09:00 AM"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="09:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 AM</button><button type="button" role="option" aria-selected="false" data-value="05:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">05:00 PM</button><button type="button" role="option" aria-selected="false" data-value="06:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">06:00 PM</button><button type="button" role="option" aria-selected="false" data-value="09:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 PM</button></div></div></div>
-                  <div class="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Bid Validity <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><span class="mt-1.5 flex h-9 items-center rounded-lg border border-gray-200 px-3"><input type="number" value="30" class="w-full min-w-0 text-sm outline-none"><span class="shrink-0 text-ashy-blue">mins</span></span></label><label class="min-w-0 text-xs text-dark-gray"><span class="flex min-h-4 items-center gap-2"><input type="checkbox" checked class="h-4 w-4 shrink-0 accent-shazam-blue">Delivery Estimate (TAT)</span><span class="mt-1.5 flex h-9 items-center rounded-lg border border-gray-200 px-3"><input type="number" value="60" class="w-full min-w-0 text-sm outline-none"><span class="shrink-0 text-ashy-blue">mins</span></span></label></div>
+                  <label class="mt-3 flex items-center gap-2 text-xs text-dark-gray"><input type="checkbox" id="auto-business-hours" checked class="h-4 w-4 accent-shazam-blue">Business Hours</label>
+                  <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2"><div class="relative min-w-0" data-custom-dropdown><button type="button" data-custom-trigger aria-label="Business hours start" aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-2 text-xs text-dark-gray cursor-pointer"><span data-custom-value>09:00 AM</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" id="auto-business-hours-start"  name="business_hours_start" value="09:00 AM"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="09:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 AM</button><button type="button" role="option" aria-selected="false" data-value="08:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">08:00 AM</button><button type="button" role="option" aria-selected="false" data-value="10:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">10:00 AM</button></div></div><div class="relative min-w-0" data-custom-dropdown><button type="button" data-custom-trigger aria-label="Business hours end" aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-2 text-xs text-dark-gray cursor-pointer"><span data-custom-value>09:00 AM</span><span class="material-symbols-outlined text-base text-ashy-blue">keyboard_arrow_down</span></button><input type="hidden" id="auto-business-hours-end" name="business_hours_end" value="09:00 AM"><div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white p-1 shadow-lg"><button type="button" role="option" aria-selected="true" data-value="09:00 AM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 AM</button><button type="button" role="option" aria-selected="false" data-value="05:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">05:00 PM</button><button type="button" role="option" aria-selected="false" data-value="06:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">06:00 PM</button><button type="button" role="option" aria-selected="false" data-value="09:00 PM" class="custom-option w-full rounded-md px-3 py-2 text-left text-xs hover:bg-sky-50">09:00 PM</button></div></div></div>
+                  <div class="mt-3 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Bid Validity <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><span class="mt-1.5 flex h-9 items-center rounded-lg border border-gray-200 px-3"><input type="number" id="auto-bid-validity" value="30" class="w-full min-w-0 text-sm outline-none"><span class="shrink-0 text-ashy-blue">mins</span></span></label><label class="min-w-0 text-xs text-dark-gray"><span class="flex min-h-4 items-center gap-2"><input type="checkbox" id="auto-delivery-estimate" checked class="h-4 w-4 shrink-0 accent-shazam-blue">Delivery Estimate (TAT)</span><span class="mt-1.5 flex h-9 items-center rounded-lg border border-gray-200 px-3"><input type="number" id="auto-delivery-minutes" value="60" class="w-full min-w-0 text-sm outline-none"><span class="shrink-0 text-ashy-blue">mins</span></span></label></div>
                 </section>
               </div>
 
               <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div class="flex items-start justify-between gap-3"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">verified_user</span></span><div><h3 class="text-sm font-semibold text-dark-black">Limits</h3><p class="text-xs text-ashy-blue">Control exposure and bidding frequency.</p></div></div><span class="rounded-full border border-shazam-blue px-2.5 py-1 text-[10px] text-shazam-blue">Risk Control</span></div>
-                  <div class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Max Bids per Day<input type="number" value="15" min="1" class="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-shazam-blue"></label><label class="min-w-0 text-xs text-dark-gray">Max Total Exposure <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><span class="mt-1.5 flex h-10 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" value="10000" class="w-full min-w-0 px-2 text-sm outline-none"></span></label></div>
+                  <div class="mt-4 grid grid-cols-1 items-end gap-3 sm:grid-cols-2"><label class="min-w-0 text-xs text-dark-gray">Max Bids per Day<input type="number" id="auto-max-bids-per-day" value="15" min="1" class="mt-1.5 h-10 w-full rounded-lg border border-gray-200 px-3 text-sm outline-none focus:border-shazam-blue"></label><label class="min-w-0 text-xs text-dark-gray">Max Total Exposure <span class="material-symbols-outlined align-middle text-sm text-ashy-blue">info</span><span class="mt-1.5 flex h-10 items-center overflow-hidden rounded-lg border border-gray-200"><span class="border-r border-gray-200 px-2.5 text-gray-500">₹</span><input type="number" id="auto-max-total-exposure" value="10000" class="w-full min-w-0 px-2 text-sm outline-none"></span></label></div>
                 </section>
                 <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div class="flex items-start justify-between gap-3"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">notifications_active</span></span><div><h3 class="text-sm font-semibold text-dark-black">Notifications</h3><p class="text-xs text-ashy-blue">Get alerts for important auto-bid events.</p></div></div><span class="rounded-full border border-shazam-blue px-2.5 py-1 text-[10px] text-shazam-blue">Alerts</span></div>
-                  <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Bid Submitted</label><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Bid Accepted</label><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Request Skipped</label><label class="flex items-center gap-2"><input type="checkbox" checked class="h-4 w-4 accent-shazam-blue">Auto Bid Paused</label></div>
+                  <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm text-dark-gray"><label class="flex items-center gap-2"><input type="checkbox" id="auto-notify-submitted" checked class="h-4 w-4 accent-shazam-blue">Bid Submitted</label><label class="flex items-center gap-2"><input type="checkbox" id="auto-notify-accepted" checked class="h-4 w-4 accent-shazam-blue">Bid Accepted</label><label class="flex items-center gap-2"><input type="checkbox" id="auto-notify-skipped" checked class="h-4 w-4 accent-shazam-blue">Request Skipped</label><label class="flex items-center gap-2"><input type="checkbox" id="auto-notify-paused" checked class="h-4 w-4 accent-shazam-blue">Auto Bid Paused</label></div>
                 </section>
               </div>
 
               <section class="min-h-52 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-shazam-blue"><span class="material-symbols-outlined text-base">description</span></span><div><h3 class="text-sm font-semibold text-dark-black">Auto Bid Activity</h3><p class="text-xs text-ashy-blue">Track all auto bid submissions and outcomes.</p></div></div><div class="flex min-h-36 flex-col items-center justify-center text-center text-sm text-ashy-blue"><span class="material-symbols-outlined text-4xl text-gray-300">pending_actions</span><p>No auto-bid activity yet. Enable Auto Bid to get started.</p></div></section>
-              <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:px-5"><div class="flex items-center gap-3 text-sm text-ashy-blue"><span class="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-shazam-blue"><span class="material-symbols-outlined text-base">bolt</span></span><span>No auto-bid activity yet. Enable Auto Bid to get started.</span></div><button type="button" class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto">Save Changes</button></div>
+              <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white p-4 sm:flex-row sm:px-5"><div class="flex items-center gap-3 text-sm text-ashy-blue"><span class="flex h-9 w-9 items-center justify-center rounded-full border border-gray-200 bg-gray-50 text-shazam-blue"><span class="material-symbols-outlined text-base">bolt</span></span><span>No auto-bid activity yet. Enable Auto Bid to get started.</span></div>
+              <!-- <button type="button" class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto">Save Changes</button></div> -->
+                <button type="button" id="save-auto-bid-settings"
+                   class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto">
+                   Save Changes
+                </button>
             </div>
 
         </div>
@@ -2475,3 +2511,220 @@
     });
 </script>
 {% endblock %}
+
+
+// ================= AUTO BID SETTINGS API =================
+
+const autoBidPanel = document.getElementById("tab-auto-bid");
+const saveAutoBidButton = document.getElementById("save-auto-bid-settings");
+
+const autoBidGetUrl = "{% url 'get_lab_auto_bid_settings' %}";
+const autoBidSaveUrl = "{% url 'save_lab_auto_bid_settings' %}";
+
+// Get CSRF token
+function getAutoBidCSRFToken() {
+    const cookie = document.cookie
+        .split("; ")
+        .find(row => row.startsWith("csrftoken="));
+
+    return cookie ? cookie.split("=")[1] : "";
+}
+
+// Update custom dropdown
+function setAutoBidDropdown(id, value) {
+    const input = document.getElementById(id);
+    if (!input) return;
+
+    const dropdown = input.closest("[data-custom-dropdown]");
+    if (!dropdown) return;
+
+    const label = dropdown.querySelector("[data-custom-value]");
+    const options = dropdown.querySelectorAll("[data-value]");
+
+    const selectedValue = String(value);
+
+    input.value = selectedValue;
+
+    if (label) {
+        label.textContent = selectedValue;
+    }
+
+    options.forEach(option => {
+        const selected = option.dataset.value === selectedValue;
+
+        option.setAttribute("aria-selected", String(selected));
+        option.classList.toggle("bg-sky-50", selected);
+    });
+}
+
+// Convert 24-hour time to 12-hour time
+function convertTo12Hour(time) {
+    if (!time) return "09:00 AM";
+
+    const parts = time.split(":");
+    let hours = Number(parts[0]);
+    const minutes = parts[1] || "00";
+
+    const period = hours >= 12 ? "PM" : "AM";
+
+    hours = hours % 12 || 12;
+
+    return `${String(hours).padStart(2, "0")}:${minutes} ${period}`;
+}
+
+// Load settings from database
+async function loadAutoBidSettings() {
+    try {
+        const response = await fetch(autoBidGetUrl);
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            console.error("Auto Bid GET error:", result);
+            return;
+        }
+
+        const data = result.data;
+
+        const setValue = (id, value) => {
+            const element = document.getElementById(id);
+            if (element) element.value = value ?? "";
+        };
+
+        const setChecked = (id, value) => {
+            const element = document.getElementById(id);
+            if (element) element.checked = Boolean(value);
+        };
+
+        setChecked("auto-bid-toggle", data.is_enabled);
+        setChecked("auto-home-collection", data.home_collection);
+        setChecked("auto-lab-visit", data.lab_visit);
+
+        setAutoBidDropdown("auto-service-radius", `${data.service_radius} km`);
+
+        setValue("auto-min-budget", data.min_budget);
+        setValue("auto-max-budget", data.max_budget);
+
+        setChecked("auto-require-test-kit", data.require_full_test_kit);
+        setChecked("auto-exclude-expired", data.exclude_expired_tests);
+        setValue("auto-max-overlapping-bids", data.max_overlapping_bids);
+
+        let validity = Number(data.test_validity_hours);
+        let validityLabel = validity === 168 ? "7 days" : `${validity} hours`;
+
+        setAutoBidDropdown("auto-test-validity", validityLabel);
+
+        setChecked("auto-business-hours", data.business_hours_enabled);
+
+        setAutoBidDropdown(
+            "auto-business-hours-start",
+            convertTo12Hour(data.business_hours_start)
+        );
+
+        setAutoBidDropdown(
+            "auto-business-hours-end",
+            convertTo12Hour(data.business_hours_end)
+        );
+
+        setValue("auto-bid-validity", data.bid_validity_minutes);
+
+        setChecked("auto-delivery-estimate", data.delivery_estimate_enabled);
+        setValue("auto-delivery-minutes", data.delivery_estimate_minutes);
+
+        setValue("auto-max-bids-per-day", data.max_bids_per_day);
+        setValue("auto-max-total-exposure", data.max_total_exposure);
+
+        setChecked("auto-notify-submitted", data.notify_bid_submitted);
+        setChecked("auto-notify-accepted", data.notify_bid_accepted);
+        setChecked("auto-notify-skipped", data.notify_request_skipped);
+        setChecked("auto-notify-paused", data.notify_auto_bid_paused);
+
+        // Update status
+        document.getElementById("auto-bid-toggle")?.dispatchEvent(
+            new Event("change")
+        );
+
+        console.log("Auto Bid settings loaded successfully.");
+
+    } catch (error) {
+        console.error("Error loading Auto Bid settings:", error);
+    }
+}
+
+// Save settings to database
+saveAutoBidButton?.addEventListener("click", async () => {
+    const getValue = id => document.getElementById(id)?.value ?? "";
+    const isChecked = id => document.getElementById(id)?.checked ?? false;
+
+    const validityText = getValue("auto-test-validity");
+
+    const validityHours = validityText.includes("days")
+        ? parseInt(validityText) * 24
+        : parseInt(validityText);
+
+    const payload = {
+        is_enabled: isChecked("auto-bid-toggle"),
+        home_collection: isChecked("auto-home-collection"),
+        lab_visit: isChecked("auto-lab-visit"),
+
+        service_radius: parseInt(getValue("auto-service-radius")),
+
+        min_budget: getValue("auto-min-budget"),
+        max_budget: getValue("auto-max-budget"),
+
+        require_full_test_kit: isChecked("auto-require-test-kit"),
+        exclude_expired_tests: isChecked("auto-exclude-expired"),
+        max_overlapping_bids: getValue("auto-max-overlapping-bids"),
+        test_validity_hours: validityHours,
+
+        business_hours_enabled: isChecked("auto-business-hours"),
+        business_hours_start: getValue("auto-business-hours-start"),
+        business_hours_end: getValue("auto-business-hours-end"),
+
+        bid_validity_minutes: getValue("auto-bid-validity"),
+
+        delivery_estimate_enabled: isChecked("auto-delivery-estimate"),
+        delivery_estimate_minutes: getValue("auto-delivery-minutes"),
+
+        max_bids_per_day: getValue("auto-max-bids-per-day"),
+        max_total_exposure: getValue("auto-max-total-exposure"),
+
+        notify_bid_submitted: isChecked("auto-notify-submitted"),
+        notify_bid_accepted: isChecked("auto-notify-accepted"),
+        notify_request_skipped: isChecked("auto-notify-skipped"),
+        notify_auto_bid_paused: isChecked("auto-notify-paused")
+    };
+
+    try {
+        saveAutoBidButton.disabled = true;
+        saveAutoBidButton.textContent = "Saving...";
+
+        const response = await fetch(autoBidSaveUrl, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getAutoBidCSRFToken()
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            alert(result.error || "Unable to save Auto Bid settings.");
+            return;
+        }
+
+        alert("Auto Bid Settings saved successfully!");
+
+    } catch (error) {
+        console.error("Auto Bid save error:", error);
+        alert("Something went wrong while saving settings.");
+
+    } finally {
+        saveAutoBidButton.disabled = false;
+        saveAutoBidButton.textContent = "Save Changes";
+    }
+});
+
+// Load settings when page opens
+document.addEventListener("DOMContentLoaded", loadAutoBidSettings);

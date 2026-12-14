@@ -1792,13 +1792,15 @@ $(document).ready(function () {
   initDynamicNGOChart();
 
   // 2. Initialize jQuery UI datepicker
-  $(".ngo-custom-date").datepicker({
-    dateFormat: "yy-mm-dd",
-    onSelect: function (dateText) {
-      console.log("Selected date:", dateText);
-      initDynamicNGOChart(dateText, dateText); // Use same date as start and end
-    },
-  });
+  if ($.fn.datepicker) {
+    $(".ngo-custom-date").datepicker({
+      dateFormat: "yy-mm-dd",
+      onSelect: function (dateText) {
+        console.log("Selected date:", dateText);
+        initDynamicNGOChart(dateText, dateText);
+      },
+    });
+  }
 
   // 3. Toggle filter dropdown
   $(".ngo-filterToggle").click(function (e) {
@@ -1863,12 +1865,25 @@ $(document).ready(function () {
   const $requestRows = $("#request-tabs").length
     ? $(".request-row[data-status]")
     : $();
+  const $requestServiceFilter = $("#request-service-filter");
+  const $requestVisitFilter = $("#request-visit-filter");
+  const $requestStatusFilter = $("#request-status-filter");
   let activeRequestTab = "all";
 
-  function filterHospitalRequests() {
-    if (!$requestRows.length) return;
+  function setActiveDashboardTab($tabs, $selectedTab) {
+    $tabs
+      .removeClass("active text-blue-600 border-blue-600")
+      .addClass("text-gray-500 border-transparent hover:text-gray-800");
+    $selectedTab
+      .removeClass("text-gray-500 border-transparent hover:text-gray-800")
+      .addClass("active text-blue-600 border-blue-600");
+  }
 
+  function filterHospitalRequests() {
     const query = ($("#request-search").val() || "").trim().toLowerCase();
+    const service = $requestServiceFilter.val() || "";
+    const visit = $requestVisitFilter.val() || "";
+    const status = $requestStatusFilter.val() || "";
     let visibleCount = 0;
     $requestRows.each(function () {
       const $row = $(this);
@@ -1876,8 +1891,16 @@ $(document).ready(function () {
         activeRequestTab === "all" ||
         $row.data("status") === activeRequestTab;
       const matchesSearch = !query || $row.text().toLowerCase().includes(query);
-      const visible = matchesTab && matchesSearch;
-      $row.toggle(visible);
+      const matchesService = !service || $row.data("service") === service;
+      const matchesVisit = !visit || $row.data("visit") === visit;
+      const matchesStatus = !status || $row.data("status") === status;
+      const visible =
+        matchesTab &&
+        matchesSearch &&
+        matchesService &&
+        matchesVisit &&
+        matchesStatus;
+      $row.toggleClass("hh-filter-hidden", !visible);
       if (visible) visibleCount += 1;
     });
 
@@ -1895,34 +1918,36 @@ $(document).ready(function () {
 
   $("#request-tabs [data-tab]").on("click", function () {
     activeRequestTab = $(this).data("tab");
-    $("#request-tabs [data-tab]").removeClass("active");
-    $(this).addClass("active");
+    setActiveDashboardTab($("#request-tabs [data-tab]"), $(this));
     filterHospitalRequests();
   });
   $("#request-search").on("input", filterHospitalRequests);
+  $requestServiceFilter.add($requestVisitFilter).add($requestStatusFilter)
+    .on("change", filterHospitalRequests);
   $("#request-reset").on("click", function () {
     activeRequestTab = "all";
-    $("#request-tabs [data-tab]").removeClass("active");
-    $('#request-tabs [data-tab="all"]').addClass("active");
+    setActiveDashboardTab(
+      $("#request-tabs [data-tab]"),
+      $('#request-tabs [data-tab="all"]'),
+    );
     $("#request-search").val("");
+    $requestServiceFilter.add($requestVisitFilter).add($requestStatusFilter)
+      .val("");
     filterHospitalRequests();
   });
   filterHospitalRequests();
 
   $("#schedule-tabs [data-tab]").on("click", function () {
     const selectedState = $(this).data("tab");
-    $("#schedule-tabs [data-tab]").removeClass("active");
-    $(this).addClass("active");
+    setActiveDashboardTab($("#schedule-tabs [data-tab]"), $(this));
 
     let visibleCount = 0;
     $(".schedule-row[data-state]").each(function () {
       const visible = $(this).data("state") === selectedState;
-      $(this).toggle(visible);
+      $(this).toggleClass("hh-filter-hidden", !visible);
       if (visible) visibleCount += 1;
     });
-    $("#schedule-filter-empty").toggle(
-      $(".schedule-row[data-state]").length > 0 && visibleCount === 0,
-    );
+    $("#schedule-filter-empty").toggle(visibleCount === 0);
   });
   $('#schedule-tabs [data-tab="upcoming"]').trigger("click");
 
@@ -2581,15 +2606,18 @@ $(document).on("click", ".appointment-detail-btn", function () {
       }
 
       const a = response.appointment;
+      const shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set("appointment_id", appointmentId);
+      $(".appointmentRequestDetail #share-link").val(shareUrl.toString());
 
-      $("#popup-name, #popup-patient-name").text(a.patient_name);
+      $("#popup-name, #popup-patient-name").text(a.patient_name || "-");
       $("#popup-gender").text(a.gender || "-");
       $("#popup-age").text(a.age || "-");
       $("#popup-phone").text(a.phone || "-");
       $("#popup-address").text(a.address || "-");
 
       $("#popup-visit-type").text(
-        a.visit_type || a.consultation_type || a.preferred_mode || "-"
+        a.visit_type || a.preferred_mode || a.consultation_type || "-"
       );
 
       $("#popup-date").text(a.appointment_date || "-");
@@ -2601,14 +2629,45 @@ $(document).on("click", ".appointment-detail-btn", function () {
       $("#popup-details").text(a.details || "-");
 
       $("#popup-order-id").text(a.order_id || "-");
+      $("#popup-budget").text(
+        a.budget !== "" && a.budget != null ? "₹" + a.budget : "-",
+      );
+      $("#popup-accepted-order-id").text(a.order_id || "-");
+      $("#popup-accepted-date").text(a.appointment_date || "-");
+      $("#popup-accepted-visit").text(
+        a.visit_type || a.preferred_mode || "-",
+      );
+      $("#popup-accepted-budget").text(
+        a.budget !== "" && a.budget != null ? "₹" + a.budget : "-",
+      );
 
-      $("#popup-budget").text("₹" + (a.budget || 0));
-      $(".appointmentRequestDetail .accept-button").toggle(canBid !== "false");
-      $("#popup-medical-requirement").text(a.details || "-");
-      
-      $("#popup-visit-type").text(a.consultation_type || "-");
-
-      $("#popup-medical-requirement").text(a.service_type || "-");
+      const status = (a.status || "Pending").toLowerCase();
+      const isPending = status === "pending";
+      const isAccepted = status === "accepted";
+      $(".appointmentRequestDetail #popup-appointment-status").text(
+        `Appointment Details · ${a.status || "Pending"}`,
+      );
+      $(".appointmentRequestDetail .enquiredDetail").toggleClass(
+        "hidden",
+        !isPending,
+      );
+      $(".appointmentRequestDetail .acceptedDetail").toggleClass(
+        "hidden",
+        !isAccepted,
+      );
+      $(".appointmentRequestDetail .acceptedDetail .complete-btn, .appointmentRequestDetail .acceptedDetail [data-popup='cancelAppointmentPopup']")
+        .toggle(isAccepted);
+      $(".appointmentRequestDetail .accept-button").toggle(
+        isPending && (a.can_bid === true || (a.can_bid == null && canBid !== "false")),
+      );
+      if (a.hospital_bid_id) {
+        $(".appointmentRequestDetail").attr(
+          "data-hospital-bid-id",
+          a.hospital_bid_id,
+        );
+      } else {
+        $(".appointmentRequestDetail").removeAttr("data-hospital-bid-id");
+      }
       $(".appointmentRequestDetail")
         .attr("data-appointment-id", appointmentId)
         .removeClass("hidden")
@@ -2619,6 +2678,17 @@ $(document).on("click", ".appointment-detail-btn", function () {
       toastr.error("Unable to load appointment details");
     },
   });
+});
+
+$(document).ready(function () {
+  const appointmentId = new URLSearchParams(window.location.search)
+    .get("appointment_id");
+  if (!appointmentId) return;
+
+  const detailButton = $(".appointment-detail-btn").filter(function () {
+    return String($(this).data("id")) === appointmentId;
+  }).first();
+  if (detailButton.length) detailButton.trigger("click");
 });
 
 // $(document).on("click", ".place-bid-btn", function () {
@@ -2717,21 +2787,21 @@ $(document).ready(function () {
 });
 
 $(document).on("click", ".accept-button", function () {
+  const button = $(this);
   // First try button's own data-id
-  let appointmentId = $(this).data("id");
+  let appointmentId = button.data("id");
 
   // If clicked inside popup, fallback to popup attribute
   if (!appointmentId) {
     appointmentId = $(".appointmentRequestDetail").attr("data-appointment-id");
   }
 
-  console.log("Appointment ID:", appointmentId);
-
   if (!appointmentId) {
     toastr.error("Appointment ID not found");
     return;
   }
 
+  button.prop("disabled", true);
   $.ajax({
     url: "/appointment/place-bid/",
     type: "POST",
@@ -2751,10 +2821,91 @@ $(document).on("click", ".accept-button", function () {
         }, 1000);
       } else {
         toastr.error(resp.message || "Unable to place bid");
+        button.prop("disabled", false);
       }
+    },
+    error: function (xhr) {
+      toastr.error(xhr.responseJSON?.message || "Unable to place bid");
+      button.prop("disabled", false);
     },
   });
 });
+
+$(document).on("click", ".appointmentRequestDetail .complete-btn", function () {
+  const button = $(this);
+  const appointmentId = button
+    .closest(".appointmentRequestDetail")
+    .attr("data-appointment-id");
+  if (!appointmentId) {
+    toastr.error("Appointment not found");
+    return;
+  }
+
+  button.prop("disabled", true);
+  $.ajax({
+    url: "/history/complete-appointment/",
+    type: "POST",
+    data: {
+      appointment_id: appointmentId,
+      csrfmiddlewaretoken: $('meta[name="csrf-token"]').attr("content"),
+    },
+    success: function (response) {
+      if (!response.success) {
+        toastr.error(response.message || "Unable to complete appointment");
+        button.prop("disabled", false);
+        return;
+      }
+      toastr.success(response.message || "Appointment completed");
+      window.location.reload();
+    },
+    error: function (xhr) {
+      toastr.error(
+        xhr.responseJSON?.message || "Unable to complete appointment",
+      );
+      button.prop("disabled", false);
+    },
+  });
+});
+
+$(document).on(
+  "click",
+  ".appointmentRequestDetail .cancelAppointmentBtn",
+  function () {
+    const button = $(this);
+    const appointmentId = button
+      .closest(".appointmentRequestDetail")
+      .attr("data-appointment-id");
+    if (!appointmentId) {
+      toastr.error("Appointment not found");
+      return;
+    }
+
+    button.css("pointer-events", "none");
+    $.ajax({
+      url: "/history/cancel-bid/",
+      type: "POST",
+      data: {
+        appointment_id: appointmentId,
+        csrfmiddlewaretoken: $('meta[name="csrf-token"]').attr("content"),
+      },
+      success: function (response) {
+        if (!response.success) {
+          toastr.error(response.message || "Unable to cancel appointment");
+          button.css("pointer-events", "");
+          return;
+        }
+        toastr.success(response.message || "Appointment cancelled");
+        window.location.reload();
+      },
+      error: function (xhr) {
+        toastr.error(
+          xhr.responseJSON?.message || "Unable to cancel appointment",
+        );
+        button.css("pointer-events", "");
+      },
+    });
+  },
+);
 $(document).on("click", ".reject-bid-btn", function () {
   const button = $(this);
   const appointmentId = button.data("id");

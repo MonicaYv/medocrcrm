@@ -4,6 +4,7 @@
     var pageData = JSON.parse(pageDataElement.textContent);
     window.MEDICINE_MAP = pageData.medicine_map;
     window.PHARMACY_MEDICINES = pageData.pharmacy_medicines;
+    window.PHARMACY_INVENTORY_ENDPOINTS = { saveMedicines: pageData.save_medicines_url };
 })();
 
 /* =============================================
@@ -13,6 +14,45 @@
     /* ---- Helpers ---- */
     function qs(sel, ctx) { return (ctx || document).querySelector(sel); }
     function qsa(sel, ctx) { return Array.from((ctx || document).querySelectorAll(sel)); }
+    function getCsrfToken() {
+        var match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+        var token = match ? decodeURIComponent(match[1]) : '';
+        var meta = qs('meta[name="csrf-token"]');
+        return token || (meta ? meta.content : '');
+    }
+    function csvEscape(value) {
+        var text = String(value == null ? '' : value);
+        return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    }
+    function downloadCsv(filename, rows) {
+        var csv = rows.map(function(row) { return row.map(csvEscape).join(','); }).join('\r\n');
+        var url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+        var link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+    function parseCsv(text) {
+        var rows = [], row = [], value = '', quoted = false;
+        for (var i = 0; i < text.length; i++) {
+            var char = text[i];
+            if (quoted && char === '"' && text[i + 1] === '"') { value += '"'; i++; }
+            else if (char === '"') quoted = !quoted;
+            else if (char === ',' && !quoted) { row.push(value); value = ''; }
+            else if ((char === '\n' || char === '\r') && !quoted) {
+                if (char === '\r' && text[i + 1] === '\n') i++;
+                row.push(value); value = '';
+                if (row.some(function(cell) { return cell.trim(); })) rows.push(row);
+                row = [];
+            } else value += char;
+        }
+        row.push(value);
+        if (row.some(function(cell) { return cell.trim(); })) rows.push(row);
+        return rows;
+    }
 
     var importModal = qs('#import-csv-modal');
     var importOpenButton = qs('#open-import-csv');
@@ -35,6 +75,8 @@
 
     importOpenButton.addEventListener('click', function() {
         previousFocus = document.activeElement;
+        importStatus.classList.add('hidden');
+        importStatus.textContent = '';
         importModal.classList.remove('hidden');
         importModal.classList.add('flex');
         document.body.classList.add('overflow-hidden');
@@ -119,12 +161,54 @@
         }
     });
 
+    var importStatus = qs('#import-csv-status');
+    qs('#confirm-import-csv').addEventListener('click', async function() {
+        importStatus.classList.remove('hidden');
+        if (!importFileInput.files.length) {
+            importStatus.textContent = 'Choose a CSV file before importing.';
+            return;
+        }
+        if (qs('#import-csv-dataset-value').textContent.trim() !== 'Products') {
+            importStatus.textContent = 'CSV import currently supports Products. Choose Products to continue.';
+            return;
+        }
+        try {
+            var rows = parseCsv(await importFileInput.files[0].text());
+            if (rows.length < 2) throw new Error('The CSV has no product rows.');
+            var headers = rows[0].map(function(header) { return header.replace(/^\ufeff/, '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'); });
+            function col(record, aliases) {
+                var index = headers.findIndex(function(header) { return aliases.indexOf(header) !== -1; });
+                return index < 0 ? '' : (record[index] || '').trim();
+            }
+            var services = rows.slice(1).map(function(record) {
+                var name = col(record, ['name', 'product', 'product_name']);
+                var category = col(record, ['category']);
+                var type = col(record, ['type', 'dosage_form', 'stock_unit']);
+                var quantity = col(record, ['quantity', 'qty', 'on_hand', 'stock']);
+                var price = col(record, ['price', 'selling_price']);
+                return { name: name, category: category, type: type, quantity: quantity, price: price || '0' };
+            }).filter(function(item) { return item.name || item.category || item.type || item.quantity; });
+            if (!services.length || services.some(function(item) { return !item.name || !item.category || !item.type || !/^\d+$/.test(item.quantity); })) {
+                throw new Error('Each product row needs Name, Category, Type, and a whole-number Quantity.');
+            }
+            var response = await fetch(window.PHARMACY_INVENTORY_ENDPOINTS.saveMedicines, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ services: services })
+            });
+            var result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'Could not import products.');
+            importStatus.textContent = services.length + ' product' + (services.length === 1 ? '' : 's') + ' imported.';
+            window.location.reload();
+        } catch (error) {
+            importStatus.textContent = error.message || 'Could not read the CSV file.';
+        }
+    });
+
     var exportModal = qs('#export-csv-modal');
     var exportOpenButton = qs('#open-export-csv');
     var exportCloseButton = qs('#close-export-csv');
-    var exportFileInput = qs('#export-csv-file');
     var exportFilename = qs('#export-csv-filename');
-    var exportDropzone = qs('#export-csv-dropzone');
     var exportPreviousFocus = null;
 
     function closeExportModal() {
@@ -140,6 +224,7 @@
 
     exportOpenButton.addEventListener('click', function() {
         exportPreviousFocus = document.activeElement;
+        exportFilename.textContent = 'A CSV file will be downloaded to your device.';
         exportModal.classList.remove('hidden');
         exportModal.classList.add('flex');
         document.body.classList.add('overflow-hidden');
@@ -193,28 +278,6 @@
         });
     });
 
-    exportFileInput.addEventListener('change', function() {
-        if (this.files.length) exportFilename.textContent = this.files[0].name;
-    });
-    ['dragenter', 'dragover'].forEach(function(eventName) {
-        exportDropzone.addEventListener(eventName, function(event) {
-            event.preventDefault();
-            exportDropzone.classList.add('rounded-lg', 'bg-light-dodger-blue');
-        });
-    });
-    ['dragleave', 'drop'].forEach(function(eventName) {
-        exportDropzone.addEventListener(eventName, function(event) {
-            event.preventDefault();
-            exportDropzone.classList.remove('rounded-lg', 'bg-light-dodger-blue');
-        });
-    });
-    exportDropzone.addEventListener('drop', function(event) {
-        var files = event.dataTransfer.files;
-        if (files.length && /\.csv$/i.test(files[0].name)) {
-            exportFileInput.files = files;
-            exportFilename.textContent = files[0].name;
-        }
-    });
     document.addEventListener('click', function(event) {
         if (!event.target.closest('.export-csv-select')) {
             qsa('.export-csv-menu', exportModal).forEach(function(menu) { menu.classList.add('hidden'); });
@@ -222,6 +285,43 @@
                 button.setAttribute('aria-expanded', 'false');
             });
         }
+    });
+
+    qs('#confirm-export-csv').addEventListener('click', function() {
+        var dataset = qs('#export-csv-dataset-value').textContent.trim();
+        var scope = qs('#export-csv-scope-value').textContent.trim();
+        var rows = [];
+        if (dataset === 'Products') {
+            var products = scope === 'Filtered records' && typeof filteredRows !== 'undefined' ? filteredRows : qsa('#inv-tbody .inv-row');
+            rows.push(['Name', 'Category', 'Type', 'Quantity', 'Price']);
+            products.forEach(function(row) {
+                rows.push([
+                    row.querySelector('td p.text-sm.font-bold').textContent.trim(),
+                    row.dataset.category || '',
+                    row.cells[1].textContent.replace(/\s+/g, ' ').trim(),
+                    row.dataset.qty || '0',
+                    row.cells[2].textContent.replace(/[^\d.]/g, '')
+                ]);
+            });
+        } else {
+            var tableId = dataset === 'Batches' ? '#batch-tbody' : dataset === 'Stock movements' ? '#movement-tbody' : '#supplier-tbody';
+            var tableBody = qs(tableId);
+            var table = tableBody && tableBody.closest('table');
+            var tableRows = tableBody ? qsa('tr', tableBody) : [];
+            var headers = table ? qsa('thead th', table) : [];
+            rows.push(headers.filter(function(header) { return header.textContent.trim().toLowerCase() !== 'actions'; }).map(function(header) { return header.textContent.trim(); }));
+            tableRows.forEach(function(row) {
+                if (scope === 'Filtered records' && row.classList.contains('hidden')) return;
+                rows.push(Array.from(row.cells).slice(0, headers.length ? headers.filter(function(header) { return header.textContent.trim().toLowerCase() !== 'actions'; }).length : row.cells.length)
+                    .map(function(cell) { return cell.textContent.replace(/\s+/g, ' ').trim(); }));
+            });
+        }
+        if (rows.length < 2) {
+            exportFilename.textContent = 'There are no records to export for this selection.';
+            return;
+        }
+        downloadCsv('inventory-' + dataset.toLowerCase().replace(/\s+/g, '-') + '.csv', rows);
+        exportFilename.textContent = rows.length - 1 + ' records exported.';
     });
 
     var addProductModal = qs('#add-product-modal');
@@ -294,7 +394,73 @@
         var prescriptionInput = addProductForm.querySelector('input[name="prescription"][value="' + prescription + '"]');
         if (prescriptionInput) prescriptionInput.checked = true;
     }
+/* =====================================================================
+       REUSE THE PRODUCTS "VIEW DETAILS" POPUP FROM OTHER TABS
+       PASTE inside the first IIFE in pharmacy-inventory.js, right AFTER this block:
 
+           allRows.forEach(function(row) {
+               var viewButton = row.querySelector('.view-pharmacy-medicine');
+               ...
+           });
+
+       (it needs allRows + openMedicineDetails, which live in that scope)
+       ===================================================================== */
+    function normName(value) {
+        return (value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    }
+
+    function cellText(cell) {
+        return cell ? cell.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+
+    /* find the Products-tab row for a medicine name */
+    function findProductRow(name) {
+        var n = normName(name);
+        if (!n) return null;
+        if (n.indexOf('crocin') === 0) {
+            return allRows.find(function(r) { return r.dataset.id === '1'; }) || null; /* row 1 is stored as "Concin500mg" */
+        }
+        return allRows.find(function(r) {
+            var m = normName(r.dataset.name);
+            return m === n || m.indexOf(n) === 0 || n.indexOf(m) === 0;
+        }) || null;
+    }
+
+    /* which medicine does this row (in another tab) belong to? */
+    function getMedicineNameFromTabRow(row) {
+        if (row.classList.contains('batch-row')) {
+            var p = row.cells[0].querySelector('p');
+            return cellText(p);
+        }
+        if (row.classList.contains('movement-row')) {
+            return cellText(row.cells[1]);
+        }
+        if (row.classList.contains('supplier-row')) {
+            /* supplier -> first purchase order of that supplier -> its product */
+            var supplierKey = normName(cellText(row.cells[0].querySelector('p'))).slice(0, 5);
+            var po = qsa('#inv-tab-purchase tbody tr').find(function(r) {
+                return normName(cellText(r.cells[1])).slice(0, 5) === supplierKey;
+            });
+            return po ? cellText(po.cells[4]) : '';
+        }
+        /* purchase order row */
+        return cellText(row.cells[4]);
+    }
+
+    var otherTabScopes = ['#batch-tbody', '#movement-tbody', '#inv-tab-purchase tbody', '#supplier-tbody'];
+    otherTabScopes.forEach(function(scope) {
+        var host = qs(scope);
+        if (!host) return;
+        host.addEventListener('click', function(event) {
+            var button = event.target.closest('button');
+            if (!button || !host.contains(button)) return;
+            var icon = button.querySelector('.material-symbols-outlined');
+            if (!icon || icon.textContent.trim() !== 'visibility') return;
+            var tabRow = button.closest('tr');
+            var productRow = tabRow ? findProductRow(getMedicineNameFromTabRow(tabRow)) : null;
+            if (productRow) openMedicineDetails(productRow, button); /* same popup as Products tab */
+        });
+    });
     function showAddProductStep(step) {
         activeProductStep = step;
         qsa('.add-product-step', addProductModal).forEach(function(button) {
@@ -345,6 +511,8 @@
             addProductReturnsToDetails = false;
             addProductForm.reset();
             syncOpeningStockField();
+            qs('#add-product-save-status').classList.add('hidden');
+            qs('#add-product-save-status').textContent = '';
             showAddProductStep(1);
             qs('#add-product-title', addProductModal).textContent = 'Add Product';
             addProductCloseButton.setAttribute('aria-label', 'Close Add Product dialog');
@@ -372,7 +540,11 @@
         });
     });
     addProductBackButton.addEventListener('click', function() {
-        if (activeProductStep > 1) showAddProductStep(activeProductStep - 1);
+        if (activeProductStep > 1) {
+            showAddProductStep(activeProductStep - 1);
+        } else {
+            closeAddProductModal();
+        }
     });
     addProductContinueButton.addEventListener('click', function() {
         if (activeProductStep < 3) {
@@ -385,6 +557,41 @@
                 return;
             }
             showAddProductStep(activeProductStep + 1);
+        }
+    });
+    qs('#add-product-save').addEventListener('click', async function() {
+        var status = qs('#add-product-save-status');
+        var invalidField = qsa('input[required]', addProductForm).find(function(input) { return !input.checkValidity(); });
+        if (invalidField) {
+            showAddProductStep(Number(invalidField.closest('[data-step-panel]').dataset.stepPanel));
+            invalidField.reportValidity();
+            return;
+        }
+        var value = function(name) { return addProductForm.querySelector('[name="' + name + '"]').value.trim(); };
+        var quantity = addOpeningStockToggle.checked ? (value('opening_stock') || '0') : '0';
+        var strength = value('strength');
+        var name = value('product_name');
+        var type = [value('dosage_form'), value('stock_unit')].filter(Boolean).join(' / ');
+        status.classList.remove('hidden');
+        status.textContent = 'Saving product…';
+        try {
+            var response = await fetch(window.PHARMACY_INVENTORY_ENDPOINTS.saveMedicines, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify({ services: [{
+                    name: name + (strength ? ' ' + strength : ''),
+                    category: value('category'),
+                    type: type,
+                    quantity: quantity,
+                    price: value('selling_price') || '0'
+                }] })
+            });
+            var result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.error || 'Could not save this product.');
+            status.textContent = 'Product saved. Refreshing inventory…';
+            window.location.reload();
+        } catch (error) {
+            status.textContent = error.message || 'Could not save this product.';
         }
     });
 
@@ -861,15 +1068,131 @@
             }
         });
     });
+    var inventoryFilterLabels = {
+        'product-medicine': 'Product Medicine',
+        'batch-status': 'Batch Status',
+        'expiry-status': 'Expiry Status',
+        'stock-availability': 'Stock Availability',
+        location: 'Location',
+        'purchase-cost': 'Purchase Cost'
+    };
+    var productAdvancedFilter = null;
+    var batchAdvancedFilter = null;
+
+    function batchFilterValue(row, filter) {
+        var cells = row.cells;
+        if (filter === 'product-medicine') return cells[0].querySelector('p').textContent.trim();
+        if (filter === 'batch-status') return (row.dataset.batchStatus || '').split(/\s+/).map(function(value) {
+            return value === 'healthy' ? 'Healthy' : value === 'expiring' ? 'Expiring' : value === 'expired' ? 'Expired' : value === 'blocked' ? 'Blocked' : value;
+        });
+        if (filter === 'expiry-status') return (row.dataset.batchStatus || '').split(/\s+/).filter(function(value) {
+            return ['healthy', 'expiring', 'expired'].indexOf(value) !== -1;
+        }).map(function(value) { return value.charAt(0).toUpperCase() + value.slice(1); });
+        if (filter === 'stock-availability') return Number(cells[7].textContent.trim()) > 0 ? 'In Stock' : 'Out of Stock';
+        if (filter === 'location') return cells[9].textContent.trim();
+        if (filter === 'purchase-cost') return cells[8].textContent.trim();
+        return '';
+    }
+
+    function filterValues(filter) {
+        var values = [];
+        batchRows.forEach(function(row) {
+            var value = batchFilterValue(row, filter);
+            (Array.isArray(value) ? value : [value]).forEach(function(item) {
+                if (item && values.indexOf(item) === -1) values.push(item);
+            });
+        });
+        if (filter === 'product-medicine' || filter === 'batch-status' || filter === 'stock-availability') {
+            allRows.forEach(function(row) {
+                var value = filter === 'product-medicine' ? row.querySelector('td p.text-sm.font-bold').textContent.trim() :
+                    filter === 'batch-status' ? (row.dataset.filterStatus || '').replace(/_/g, ' ').replace(/\b\w/g, function(letter) { return letter.toUpperCase(); }) :
+                    Number(row.dataset.qty) > 0 ? 'In Stock' : 'Out of Stock';
+                if (value && values.indexOf(value) === -1) values.push(value);
+            });
+        }
+        return values.sort(function(a, b) { return a.localeCompare(b); });
+    }
+
+    function productMatchesAdvancedFilter(row, filter, value) {
+        var name = (row.dataset.name || '').toLowerCase();
+        if (filter === 'product-medicine') return row.querySelector('td p.text-sm.font-bold').textContent.trim() === value;
+        if (filter === 'batch-status') {
+            var status = (row.dataset.filterStatus || '').replace(/_/g, ' ').replace(/\b\w/g, function(letter) { return letter.toUpperCase(); });
+            return status === value || status.replace(/ /g, '') === value.replace(/ /g, '');
+        }
+        if (filter === 'stock-availability') return (Number(row.dataset.qty) > 0 ? 'In Stock' : 'Out of Stock') === value;
+        var code = (row.innerText.match(/MED-\d+/i) || [''])[0].toLowerCase();
+        return batchRows.some(function(batch) {
+            var related = code ? (batch.dataset.search || '').toLowerCase().includes(code) : (batch.dataset.search || '').toLowerCase().includes(name);
+            if (!related && name) related = (batch.dataset.search || '').toLowerCase().includes(name);
+            var batchValue = batchFilterValue(batch, filter);
+            return related && (Array.isArray(batchValue) ? batchValue.indexOf(value) !== -1 : batchValue === value);
+        });
+    }
+
+    function applyProductAdvancedFilter() { applyFiltersAndSearch(); }
+
+    function applyBatchAdvancedFilter() { applyBatchFilters(); }
+
+    function showFilterValues(menu, category) {
+        menu.dataset.filterCategory = category;
+        menu.classList.add('max-h-80', 'overflow-y-auto');
+        menu.innerHTML = '';
+        var backItem = document.createElement('li');
+        var back = document.createElement('button');
+        back.type = 'button'; back.className = 'w-full rounded-lg px-3 py-3 text-left text-sm font-semibold text-dodger-blue hover:bg-light-dodger-blue';
+        back.textContent = '\u2190 ' + inventoryFilterLabels[category];
+        back.addEventListener('click', function() { restoreFilterCategories(menu); });
+        backItem.appendChild(back); menu.appendChild(backItem);
+        var allItem = document.createElement('li');
+        var allButton = document.createElement('button');
+        allButton.type = 'button'; allButton.className = 'w-full rounded-lg px-3 py-3 text-left text-base text-dark-black hover:bg-light-dodger-blue';
+        allButton.setAttribute('role', 'option'); allButton.dataset.filterValue = ''; allButton.textContent = 'All';
+        allItem.appendChild(allButton); menu.appendChild(allItem);
+        filterValues(category).forEach(function(value) {
+            var item = document.createElement('li');
+            var button = document.createElement('button');
+            button.type = 'button'; button.className = 'w-full rounded-lg px-3 py-3 text-left text-base text-dark-black hover:bg-light-dodger-blue';
+            button.setAttribute('role', 'option'); button.dataset.filterValue = value; button.textContent = value;
+            item.appendChild(button); menu.appendChild(item);
+        });
+        back.focus();
+    }
+
+    function restoreFilterCategories(menu) {
+        menu.dataset.filterCategory = '';
+        menu.classList.remove('max-h-80', 'overflow-y-auto');
+        menu.innerHTML = menu.dataset.categoriesMarkup;
+        var category = qs('[role="option"]', menu);
+        if (category) category.focus();
+    }
+
     qsa('.inventory-filter-menu').forEach(function(menu) {
+        menu.dataset.categoriesMarkup = menu.innerHTML;
         menu.addEventListener('click', function(event) {
+            // Keep menu interactions away from page-level outside-click handlers.
+            event.stopPropagation();
             var option = event.target.closest('[role="option"]');
             if (!option || !menu.contains(option)) return;
-            qsa('[role="option"]', menu).forEach(function(item) {
-                item.setAttribute('aria-selected', String(item === option));
-            });
-            var toggle = menu.closest('.inventory-filter-wrapper').querySelector('.inventory-filter-toggle');
-            toggle.dataset.selectedFilter = option.dataset.filterOption;
+            if (option.dataset.filterOption) {
+                showFilterValues(menu, option.dataset.filterOption);
+                menu.classList.remove('hidden');
+                menu.closest('.inventory-filter-wrapper').querySelector('.inventory-filter-toggle').setAttribute('aria-expanded', 'true');
+                return;
+            }
+            var wrapper = menu.closest('.inventory-filter-wrapper');
+            var toggle = wrapper.querySelector('.inventory-filter-toggle');
+            var filter = menu.dataset.filterCategory;
+            var value = option.dataset.filterValue;
+            toggle.dataset.selectedFilter = filter || '';
+            toggle.dataset.selectedValue = value || '';
+            if (menu.id === 'products-filter-menu') {
+                productAdvancedFilter = filter && value ? { filter: filter, value: value } : null;
+                applyProductAdvancedFilter();
+            } else {
+                batchAdvancedFilter = filter && value ? { filter: filter, value: value } : null;
+                applyBatchAdvancedFilter();
+            }
             menu.classList.add('hidden');
             toggle.setAttribute('aria-expanded', 'false');
             toggle.focus();
@@ -1157,7 +1480,8 @@
             var matchSearch = !q ||
                 (r.dataset.name  && r.dataset.name.includes(q)) ||
                 (r.dataset.category && r.dataset.category.includes(q));
-            return matchFilter && matchSearch;
+            var matchAdvanced = !productAdvancedFilter || productMatchesAdvancedFilter(r, productAdvancedFilter.filter, productAdvancedFilter.value);
+            return matchFilter && matchSearch && matchAdvanced;
         });
         currentPage = 1;
         renderPage();
@@ -1268,7 +1592,11 @@
             var statuses = (row.dataset.batchStatus || '').split(' ');
             var matchesFilter = activeBatchFilter === 'all' || statuses.indexOf(activeBatchFilter) !== -1;
             var matchesSearch = !query || (row.dataset.search || '').toLowerCase().includes(query);
-            var isVisible = matchesFilter && matchesSearch;
+            var matchesAdvanced = !batchAdvancedFilter || (function() {
+                var value = batchFilterValue(row, batchAdvancedFilter.filter);
+                return Array.isArray(value) ? value.indexOf(batchAdvancedFilter.value) !== -1 : value === batchAdvancedFilter.value;
+            })();
+            var isVisible = matchesFilter && matchesSearch && matchesAdvanced;
             row.classList.toggle('hidden', !isVisible);
             if (isVisible) visibleCount++;
         });
@@ -1383,6 +1711,30 @@
     var newStorageLocation = qs('#new-storage-location');
     var storageLocationError = qs('#storage-location-error');
     var settingsSaveStatus = qs('#settings-save-status');
+    var inventoryToastTimer;
+
+    function showInventorySettingsToast(message, type) {
+        if (window.toastr) {
+            if (type === 'error') window.toastr.error(message);
+            else window.toastr.success(message);
+            return;
+        }
+        var toast = qs('#inventory-settings-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'inventory-settings-toast';
+            toast.className = 'fixed right-4 top-4 z-[100] rounded-lg px-4 py-3 text-sm font-semibold text-white shadow-lg';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.classList.toggle('bg-[#C0392B]', type === 'error');
+        toast.classList.toggle('bg-[#16A34A]', type !== 'error');
+        toast.classList.remove('hidden');
+        clearTimeout(inventoryToastTimer);
+        inventoryToastTimer = window.setTimeout(function() { toast.classList.add('hidden'); }, 3000);
+    }
 
     function setNotificationState(button, enabled) {
         var knob = button.querySelector('span');
@@ -1556,7 +1908,17 @@
         qs('#add-storage-location').classList.remove('hidden');
     });
 
+    var settingsStorageKey = 'pharmacy-inventory-settings-v1';
     var savedSettings = getSettingsSnapshot();
+    try {
+        var persistedSettings = localStorage.getItem(settingsStorageKey);
+        if (persistedSettings) {
+            restoreSettings(JSON.parse(persistedSettings));
+            savedSettings = getSettingsSnapshot();
+        }
+    } catch (error) {
+        /* Keep the in-page defaults if saved settings are unavailable. */
+    }
     qs('#save-inventory-settings').addEventListener('click', function() {
         var numericInputs = [
             qs('#setting-reorder-level'),
@@ -1568,13 +1930,22 @@
         });
         if (invalidInput) {
             invalidInput.reportValidity();
+            showInventorySettingsToast('Please enter valid inventory settings.', 'error');
             return;
         }
         savedSettings = getSettingsSnapshot();
-        settingsSaveStatus.textContent = 'Settings saved.';
+        try {
+            localStorage.setItem(settingsStorageKey, JSON.stringify(savedSettings));
+            settingsSaveStatus.textContent = 'Settings saved.';
+            showInventorySettingsToast('Inventory settings saved.');
+        } catch (error) {
+            settingsSaveStatus.textContent = 'Settings saved for this page only.';
+            showInventorySettingsToast('Settings could not be saved in this browser.', 'error');
+        }
     });
     qs('#discard-inventory-settings').addEventListener('click', function() {
         restoreSettings(savedSettings);
         settingsSaveStatus.textContent = 'Changes discarded.';
+        showInventorySettingsToast('Inventory changes discarded.');
     });
 })();

@@ -60,26 +60,30 @@
     return t;
   }
 
-  function renderBars(el, o) {
-    var W = 900, H = o.h || 250, pl = 58, pr = 16, pt = 12, pb = o.subs ? 52 : 34;
-    var ticks = niceTicks(Math.max.apply(null, o.values)), top = ticks[ticks.length - 1];
-    var n = o.values.length, cw = (W - pl - pr) / n, bw = Math.min(o.bw || 30, cw * 0.5);
-    var y = function (v) { return pt + (H - pt - pb) * (1 - v / top); };
-    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" class="w-full h-auto" role="img" aria-label="' + esc(o.aria || 'Bar chart') + '">';
-    ticks.forEach(function (t) {
-      var yy = y(t).toFixed(1);
-      s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e8edf3" />' +
-        '<text x="' + (pl - 10) + '" y="' + (Number(yy) + 4) + '" text-anchor="end" font-size="11" fill="#8a97ab">' + axis(t) + '</text>';
-    });
-    o.values.forEach(function (v, i) {
-      var cx = pl + cw * i + cw / 2, x0 = cx - bw / 2, y0 = y(0), y1 = y(v);
-      s += '<path d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + 'V' + (y1 + 4).toFixed(1) + 'a4 4 0 0 1 4 -4h' + (bw - 8).toFixed(1) +
-        'a4 4 0 0 1 4 4V' + y0.toFixed(1) + 'Z" fill="#2f80ed"><title>' + esc(o.labels[i]) + ': ' + fmt(v) + '</title></path>';
-      s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + 18).toFixed(1) + '" text-anchor="middle" font-size="11" fill="#5b6b80">' + esc(o.labels[i]) + '</text>';
-      if (o.subs) s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + 33).toFixed(1) + '" text-anchor="middle" font-size="10" fill="#8a97ab">' + esc(o.subs[i]) + '</text>';
-    });
-    el.innerHTML = s + '</svg>';
-  }
+function renderBars(el, o) {
+  var FONT = 'font-family="Inter, Arial, sans-serif" font-size="12 font-weight="400"" font-weight="400"';
+var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt = 12, pb = o.subs ? 58 : 38;
+
+  var ticks = niceTicks(Math.max.apply(null, o.values)), top = ticks[ticks.length - 1];
+  var n = o.values.length, cw = (W - pl - pr) / n, bw = Math.min(o.bw || 30, cw * 0.5);
+  var y = function (v) { return pt + (H - pt - pb) * (1 - v / top); };
+  var s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="display:block" role="img" aria-label="' + esc(o.aria || 'Bar chart') + '">';
+  ticks.forEach(function (t) {
+    var yy = y(t).toFixed(1);
+    s += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy + '" y2="' + yy + '" stroke="#e8edf3" />' +
+      '<text x="' + (pl - 10) + '" y="' + (Number(yy) + 4.5) + '" text-anchor="end" ' + FONT + ' fill="#8a97ab">' + axis(t) + '</text>';
+
+  });
+  o.values.forEach(function (v, i) {
+    var cx = pl + cw * i + cw / 2, x0 = cx - bw / 2, y0 = y(0), y1 = y(v);
+    s += '<path d="M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + 'V' + (y1 + 4).toFixed(1) + 'a4 4 0 0 1 4 -4h' + (bw - 8).toFixed(1) +
+      'a4 4 0 0 1 4 4V' + y0.toFixed(1) + 'Z" fill="#2f80ed"><title>' + esc(o.labels[i]) + ': ' + fmt(v) + '</title></path>';
+  s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + 22).toFixed(1) + '" text-anchor="middle" ' + FONT + ' fill="#5b6b80">' + esc(o.labels[i]) + '</text>';
+
+   if (o.subs) s += '<text x="' + cx.toFixed(1) + '" y="' + (y0 + 39).toFixed(1) + '" text-anchor="middle" ' + FONT + ' fill="#8a97ab">' + esc(o.subs[i]) + '</text>';;
+  });
+  el.innerHTML = s + '</svg>';
+}
 
   function renderDonut(id, items, big, small) {
     var el = $('#' + id), R = 62, C = 2 * Math.PI * R, off = 0;
@@ -482,12 +486,20 @@
     { name: 'Online Payment', pct: 65, color: '#2f80ed' },
     { name: 'COD', pct: 35, color: '#8b3dff' }
   ], '₹2.46L', 'Total Received');
-  renderBars($('#peHistory'), {
-    labels: ['Jun', 'Jul', 'Aug', 'Sep'],
-    subs: ['₹1.48L', '₹1.70L', '₹1.9L', '₹1.62L'],
-    values: [148000, 170000, 190000, 162000],
-    bw: 44, h: 240, aria: 'Payment history'
-  });
+ var historyOpts = {
+  labels: ['Jun', 'Jul', 'Aug', 'Sep'],
+  subs: ['₹1.48L', '₹1.70L', '₹1.9L', '₹1.62L'],
+  values: [148000, 170000, 190000, 162000],
+  bw: 44, h: 240, aria: 'Payment history'
+};
+function renderHistory() { renderBars($('#peHistory'), historyOpts); }
+renderHistory();
+
+var resizeTimer;
+window.addEventListener('resize', function () {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function () { renderTrend(); renderHistory(); }, 150);
+});
   renderTables();
   renderMethods();
 })();

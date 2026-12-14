@@ -1,10 +1,11 @@
 from decimal import Decimal
+from unittest.mock import Mock
 
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from orders.models import OrderStatusChoices, PurchaseMedicine, UserPurchase
 from registration.models import PharmacyProfile, User
-from reports.views import _pharmacy_reports_context
+from reports.views import _pharmacy_reports_context, apply_report_visit_type_filter
 from services.models import PharmacyBidding, PharmacyBidStatus, PharmacyMedicine
 
 
@@ -103,3 +104,18 @@ class PharmacyReportDataTests(TestCase):
             [(item["name"], item["quantity"]) for item in context["stock_alerts"]],
             [("Zero", 0), ("Two", 2), ("Three", 3), ("Five", 5), ("Twenty", 20)],
         )
+
+
+class DoctorReportModeFilterTests(SimpleTestCase):
+    def test_unaliased_consultation_modes_are_filtered_exactly(self):
+        queryset = Mock()
+        queryset.filter.return_value = "filtered queryset"
+
+        result = apply_report_visit_type_filter(
+            queryset,
+            "video_call",
+            exact_unknown=True,
+        )
+
+        self.assertEqual(result, "filtered queryset")
+        queryset.filter.assert_called_once_with(consultation_type__iexact="video_call")

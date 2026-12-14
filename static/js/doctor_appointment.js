@@ -52,6 +52,7 @@
     var KEY = "aptSampleRows4";
     var TODAY = "2026-10-12";
     var NOW = "2026-10-12T16:30";
+    var MISSED_APPOINTMENT_PENALTY = 200;
 
     /* ---- Tailwind class tokens (full literals so the Tailwind scanner can see them; shazam-blue comes from your theme) ---- */
     var BTN =
@@ -923,6 +924,7 @@
       view: "calendar",
       cm: "month",
       cd: TODAY,
+      calSelected: null,
       f: {
         mode: "All mode",
         status: "All Status",
@@ -1277,7 +1279,6 @@
             .join("")
         : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
       $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
-      $("#aptDateWrap").classList.toggle("hidden", S.view === "calendar");
       applyView();
       $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
@@ -1449,14 +1450,51 @@ function kind(a) {
 }
 function chip(a) {
   var c = CK[kind(a)];
+  var selected = S.cm === "day" && S.calSelected && S.calSelected.id === a.id;
   return (
-    '<button type="button" data-cid="' + a.id + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + '">' +
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
     '<i class="w-1.5 h-1.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
     '<span class="truncate">' + fmtTime(a.time) + " – " + a.mode + "</span></button>"
   );
 }
+function renderCalDayDetails(a) {
+  var content = $("#calDayDetailsContent");
+  if (!a) {
+    content.innerHTML =
+      '<p class="text-sm text-slate-500">No appointment is available for this date.</p>';
+    return;
+  }
+
+  content.innerHTML =
+    '<div class="flex items-start justify-between gap-3 mb-4"><div><p class="text-xs uppercase tracking-wide text-slate-400">Appointment Details</p><h3 class="text-lg font-semibold text-slate-900 mt-1">' +
+    esc(a.name) +
+    '</h3><p class="text-sm text-slate-500">' +
+    esc(a.id) +
+    "</p></div>" +
+    pill(a.status, STATUS[a.status] || "Appointment", true) +
+    "</div>" +
+    kv([
+      ["Patient ID", a.pid],
+      ["Age / Gender", a.age + " / " + a.gender],
+      ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
+      ["Duration", a.dur + " minutes"],
+      ["Consultation mode", a.mode],
+      ["Health issue", a.issue],
+      ["Urgency", a.urgency],
+      ["Fee", "₹" + a.fee],
+      ["Location", a.loc],
+      ["Status", STATUS[a.status] || "Appointment"],
+    ]) +
+    '<button type="button" data-cal-detail="' +
+    a.id +
+    '" class="' +
+    B.def +
+    ' mt-2">Open full details</button>';
+}
 function applyView() {
-  var cal = S.view === "calendar";
+  var isToday = S.tab === "today";
+  var cal = isToday && S.view === "calendar";
+  $("#aptViewControls").classList.toggle("hidden", !isToday);
   if (cal) renderCal();
   $("#aptCalView").classList.toggle("hidden", !cal);
   ["aptSearchRow", "aptTableBox", "aptPager"].forEach(function (id) {
@@ -1468,6 +1506,11 @@ function applyView() {
 }
 function renderCal() {
   var anchor = toD(S.cd), days = [], i, title;
+  var isDayView = S.cm === "day";
+  $("#calDayLayout").className = isDayView
+    ? "mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+    : "mt-4 grid grid-cols-1 gap-4 items-start";
+  $("#calDayDetails").classList.toggle("hidden", !isDayView);
   if (S.cm === "month") {
     var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     var start = addDays(first, -first.getDay());
@@ -1492,6 +1535,17 @@ function renderCal() {
   S.rows.filter(match).forEach(function (a) {
     (map[a.date] = map[a.date] || []).push(a);
   });
+  var selectedDayAppointments = (map[S.cd] || []).sort(function (x, y) {
+    return x.time < y.time ? -1 : 1;
+  });
+  if (
+    isDayView &&
+    !selectedDayAppointments.some(function (a) {
+      return S.calSelected && a.id === S.calSelected.id;
+    })
+  ) {
+    S.calSelected = selectedDayAppointments[0] || null;
+  }
   var max = S.cm === "month" ? 2 : 99;
   var minH = S.cm === "month" ? "min-h-[96px]" : "min-h-[260px]";
 
@@ -1511,6 +1565,7 @@ function renderCal() {
       );
     })
     .join("");
+  renderCalDayDetails(isDayView ? S.calSelected : null);
 }
 function calNav(n) {
   var d = toD(S.cd);
@@ -1559,7 +1614,17 @@ document.addEventListener("click", function (e) {
   var pop = $("#calPop");
   var c = e.target.closest("[data-cid]");
   if (c && c.closest("#calGrid")) {
+    if (S.cm === "day") {
+      S.calSelected = byId(c.dataset.cid);
+      renderCal();
+      return;
+    }
     showPop(byId(c.dataset.cid), c);
+    return;
+  }
+  var calDetail = e.target.closest("[data-cal-detail]");
+  if (calDetail) {
+    openDetails(byId(calDetail.dataset.calDetail));
     return;
   }
   var vd = e.target.closest("[data-vd]");
@@ -1807,6 +1872,43 @@ document.addEventListener("click", function (e) {
         return "Paid via payment provider";
       return "Pending";
     }
+    function missedAppointmentsInLastThreeMonths(a) {
+      var now = new Date();
+      var cutoffMonth = now.getMonth() - 3;
+      var cutoffLastDay = new Date(
+        now.getFullYear(),
+        cutoffMonth + 1,
+        0,
+      ).getDate();
+      var cutoff = new Date(
+        now.getFullYear(),
+        cutoffMonth,
+        Math.min(now.getDate(), cutoffLastDay),
+      );
+      cutoff.setHours(0, 0, 0, 0);
+      var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return S.rows.filter(function (row) {
+        if (row.pid !== a.pid || row.status !== "missed" || !row.date)
+          return false;
+        var missedDate = toD(row.date);
+        return missedDate >= cutoff && missedDate <= today;
+      }).length;
+    }
+    function penaltyNotice(a) {
+      if (!a.penaltyApplied) return "";
+      var missedCount = Number(a.missedCountAtPenalty) || 3;
+      return (
+        '<div class="mt-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">' +
+        '<p class="text-[13px] leading-5 text-red-800">As per policy, a penalty has been applied for missing 3 or more appointments in the last 3 months. You have missed ' +
+        missedCount +
+        ' appointments in the last 3 months. Further missed appointments may attract higher penalties.</p>' +
+        '<div class="shrink-0 rounded-lg border border-red-200 bg-white/70 px-4 py-2 text-right">' +
+        '<div class="text-[11px] font-medium text-red-700">Penalty amount</div>' +
+        '<div class="text-[18px] font-bold leading-6 text-red-900">₹' +
+        Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY) +
+        '</div><div class="text-[11px] text-red-700">(Deducted from your next payout)</div></div></div>'
+      );
+    }
     function invoiceKv(a) {
       return (
         kv([
@@ -1846,7 +1948,8 @@ document.addEventListener("click", function (e) {
             ["Location", a.loc],
             ["Status", STATUS[a.status]],
             ["Payment", paymentText(a)],
-          ]);
+          ]) +
+          penaltyNotice(a);
       } else if (p === "records") {
         var prev = S.rows.filter(function (x) {
           return x.pid === a.pid && x.id !== a.id;
@@ -1929,13 +2032,20 @@ document.addEventListener("click", function (e) {
           cls: "Patient no-show",
           reason: "Patient did not attend",
         };
+        var noShowFields = [
+          ["Classification", ns.cls],
+          ["Reason", ns.reason],
+          ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
+          ["Replacement", a.replacedBy || "Not rescheduled"],
+        ];
+        if (a.penaltyApplied) {
+          noShowFields.push(
+            ["Penalty Charged", "Yes"],
+            ["Penalty Amount", "₹" + Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY)],
+          );
+        }
         h =
-          kv([
-            ["Classification", ns.cls],
-            ["Reason", ns.reason],
-            ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
-            ["Replacement", a.replacedBy || "Not rescheduled"],
-          ]) +
+          kv(noShowFields) +
           '<div class="' +
           NOTE +
           ' mt-2">No automatic rating deduction is applied.</div>';
@@ -2424,6 +2534,12 @@ document.addEventListener("click", function (e) {
         function () {
           var target = a;
           if (a.status === "missed") {
+            var missedCount = missedAppointmentsInLastThreeMonths(a);
+            if (!a.penaltyApplied && missedCount >= 3) {
+              a.penaltyApplied = true;
+              a.penaltyAmount = MISSED_APPOINTMENT_PENALTY;
+              a.missedCountAtPenalty = missedCount;
+            }
             target = JSON.parse(JSON.stringify(a));
             target.id = a.id + "-R";
             target.status = "confirmed";
