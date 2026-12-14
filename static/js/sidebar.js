@@ -42,6 +42,51 @@ $(document).ready(function () {
         if (event.key === "Escape" && mobileSidebar.matches) setMobileSidebar(false);
     });
 
+    $(document).on("click", "#refer-earn-invite-button", async function () {
+        const inviteUrl = new URL(this.dataset.inviteUrl, window.location.origin).href;
+        const message = `Join me on Medoc CRM: ${inviteUrl}`;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: "Join Medocr CRM", text: "Join me on Medocr CRM", url: inviteUrl });
+                return;
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(message);
+            } else {
+                const temporaryInput = document.createElement("textarea");
+                temporaryInput.value = message;
+                temporaryInput.setAttribute("readonly", "");
+                temporaryInput.style.position = "fixed";
+                temporaryInput.style.opacity = "0";
+                document.body.appendChild(temporaryInput);
+                temporaryInput.select();
+                const copied = document.execCommand("copy");
+                temporaryInput.remove();
+                if (!copied) throw new Error("Clipboard unavailable");
+            }
+            if (window.toastr) toastr.success("Invite link copied. Share it with your colleagues.");
+            else showInviteToast("Invite link copied. Share it with your colleagues.");
+        } catch (error) {
+            if (error.name === "AbortError") return;
+            if (window.toastr) toastr.error("Could not share the invite link. Please try again.");
+            else showInviteToast("Could not share the invite link. Please try again.", true);
+        }
+    });
+
+    function showInviteToast(message, isError = false) {
+        let toast = document.getElementById("refer-earn-toast");
+        if (!toast) {
+            toast = document.createElement("div");
+            toast.id = "refer-earn-toast";
+            toast.style.cssText = "position:fixed;right:20px;top:20px;z-index:9999;padding:12px 16px;border-radius:8px;color:#fff;font:600 14px sans-serif;box-shadow:0 4px 16px #0003";
+            document.body.appendChild(toast);
+        }
+        toast.textContent = message;
+        toast.style.backgroundColor = isError ? "#c0392b" : "#16803c";
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.remove(), 3000);
+    }
+
     // ----------------------------
     // Highlight active menu
     // ----------------------------
