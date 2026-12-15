@@ -33,7 +33,17 @@ let currentMode = "auto";
 let geoWatchId = null;
 let userLocationMarker = null;
 let navigationMarker = null;
-let routeDirectionMarker = null;
+let activeRouteCoordinates = [];
+let activeRouteSteps = [];
+let activeNavigationStepIndex = -1;
+
+function getDialablePhoneNumber(value) {
+    const phoneNumber = String(value ?? "").trim();
+    const digits = phoneNumber.replace(/\D/g, "");
+    if (digits.length < 7 || digits.length > 15) return null;
+
+    return `${phoneNumber.startsWith("+") ? "+" : ""}${digits}`;
+}
 
 const locationDiv = document.getElementById("user-location");
 
@@ -317,6 +327,15 @@ function getNavigationIcon(heading = 0) {
     });
 }
 
+function getDestinationIcon() {
+    return L.divIcon({
+        className: "destination-flag-marker",
+        html: `<span class="material-symbols-outlined" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:2px solid #fff;border-radius:50%;background:#dc2626;color:#fff;box-shadow:0 2px 6px #0005">flag</span>`,
+        iconSize: [36, 36],
+        iconAnchor: [18, 18]
+    });
+}
+
 function getBearing(from, to) {
     const toRadians = degrees => degrees * Math.PI / 180;
     const toDegrees = radians => (radians * 180 / Math.PI + 360) % 360;
@@ -327,24 +346,6 @@ function getBearing(from, to) {
     const x = Math.cos(lat1) * Math.sin(lat2) -
         Math.sin(lat1) * Math.cos(lat2) * Math.cos(longitudeDifference);
     return toDegrees(Math.atan2(y, x));
-}
-
-function setRouteDirectionMarker(coordinates) {
-    if (routeDirectionMarker) map.removeLayer(routeDirectionMarker);
-    if (!Array.isArray(coordinates) || coordinates.length < 2) return;
-
-    const end = coordinates[coordinates.length - 1];
-    const previous = coordinates[coordinates.length - 2];
-    const heading = getBearing(previous, end);
-    const arrowPosition = [
-        previous[0] + (end[0] - previous[0]) * 0.7,
-        previous[1] + (end[1] - previous[1]) * 0.7
-    ];
-    routeDirectionMarker = L.marker(arrowPosition, {
-        icon: getNavigationIcon(heading),
-        interactive: false,
-        zIndexOffset: 1000
-    }).addTo(map);
 }
 
 function stopNavigation() {
@@ -359,7 +360,98 @@ function stopNavigation() {
     if (userLocationMarker && Number.isFinite(Number(currentLat)) && Number.isFinite(Number(currentLon))) {
         userLocationMarker.setLatLng([currentLat, currentLon]).addTo(map);
     }
+    activeNavigationStepIndex = -1;
     $(".start-navigation").text("Start Navigation").prop("disabled", false);
+    const guidance = document.getElementById("navigation-guidance");
+    if (guidance) {
+        guidance.textContent = "Navigation stopped. Start navigation to resume.";
+    }
+}
+
+function distanceBetweenCoordinates(first, second) {
+    const radians = degrees => degrees * Math.PI / 180;
+    const latitudeDelta = radians(second[0] - first[0]);
+    const longitudeDelta = radians(second[1] - first[1]);
+    const latitude1 = radians(first[0]);
+    const latitude2 = radians(second[0]);
+    const haversine = Math.sin(latitudeDelta / 2) ** 2 +
+        Math.cos(latitude1) * Math.cos(latitude2) *
+        Math.sin(longitudeDelta / 2) ** 2;
+    const boundedHaversine = Math.min(1, Math.max(0, haversine));
+    return 6371000 * 2 * Math.atan2(
+        Math.sqrt(boundedHaversine),
+        Math.sqrt(1 - boundedHaversine)
+    );
+}
+
+function getNearestRoutePointIndex(latitude, longitude) {
+    let nearestIndex = 0;
+    let nearestDistance = Infinity;
+
+    activeRouteCoordinates.forEach((point, index) => {
+        const distance = distanceBetweenCoordinates(
+            [latitude, longitude],
+            [Number(point[0]), Number(point[1])]
+        );
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearestIndex = index;
+        }
+    });
+
+    return nearestIndex;
+}
+
+function updateNavigationGuidance(latitude, longitude) {
+    const guidance = document.getElementById("navigation-guidance");
+    if (!guidance) return;
+    if (!activeRouteCoordinates.length || !activeRouteSteps.length) {
+        guidance.textContent = "Follow the route shown on the map.";
+        return;
+    }
+
+    const routeIndex = getNearestRoutePointIndex(latitude, longitude);
+    let nextStepIndex = activeRouteSteps.findIndex(step => {
+        if (step.end_shape_index === null || step.end_shape_index === undefined) {
+            return false;
+        }
+        const endIndex = Number(step.end_shape_index);
+        return Number.isInteger(endIndex) && endIndex >= routeIndex;
+    });
+    if (nextStepIndex < 0) {
+        nextStepIndex = activeRouteSteps.length - 1;
+    }
+    activeNavigationStepIndex = Math.max(activeNavigationStepIndex, nextStepIndex);
+
+    const step = activeRouteSteps[activeNavigationStepIndex];
+    const endIndex = step.end_shape_index === null || step.end_shape_index === undefined
+        ? NaN
+        : Number(step.end_shape_index);
+    const target = Number.isInteger(endIndex) && endIndex >= 0
+        ? activeRouteCoordinates[endIndex]
+        : null;
+    const distance = target
+        ? distanceBetweenCoordinates(
+            [latitude, longitude],
+            [Number(target[0]), Number(target[1])]
+        )
+        : null;
+    const distanceLabel = distance === null
+        ? ""
+        : distance >= 1000
+            ? ` in ${(distance / 1000).toFixed(1)} km`
+            : distance >= 30
+                ? ` in ${Math.round(distance / 10) * 10} m`
+                : "";
+    const instruction = step.instruction || "Continue along the route";
+    guidance.textContent = `Next: ${instruction}${distanceLabel}`;
+
+    document.querySelectorAll("[data-navigation-step]").forEach(element => {
+        const isCurrent = Number(element.dataset.navigationStep) === activeNavigationStepIndex;
+        element.classList.toggle("rounded-md", isCurrent);
+        element.classList.toggle("bg-blue-50", isCurrent);
+        element.classList.toggle("font-semibold", isCurrent);
+    });
 }
 
 function startNavigation() {
@@ -368,13 +460,19 @@ function startNavigation() {
         return;
     }
     if (geoWatchId !== null) return;
+    if (!activeRouteCoordinates.length) {
+        toastr.error("Wait for the route to load before starting navigation.");
+        return;
+    }
 
     if (userLocationMarker) map.removeLayer(userLocationMarker);
     navigationMarker = L.marker([currentLat, currentLon], {
         icon: getNavigationIcon(),
         zIndexOffset: 1000
     }).addTo(map);
-    $(".start-navigation").text("Navigating...").prop("disabled", true);
+    activeNavigationStepIndex = -1;
+    $(".start-navigation").text("Stop Navigation").prop("disabled", false);
+    updateNavigationGuidance(currentLat, currentLon);
 
     geoWatchId = navigator.geolocation.watchPosition(position => {
         const latitude = Number(position.coords.latitude);
@@ -393,6 +491,7 @@ function startNavigation() {
         navigationMarker.setLatLng([currentLat, currentLon]);
         navigationMarker.setIcon(getNavigationIcon(heading));
         map.panTo([currentLat, currentLon]);
+        updateNavigationGuidance(currentLat, currentLon);
     }, error => {
         console.error("Live navigation location error:", error);
         toastr.error(error.message || "Unable to update your live location.");
@@ -796,6 +895,11 @@ function generateStars(rating, reviews) {
 
         places.forEach(place => {
             const isBookmarked = bookmarkedPlaceIds.has(place.mongo_id);
+            const phoneNumber = String(place.phone || place.phone_number || "").trim();
+            const dialablePhone = getDialablePhoneNumber(phoneNumber);
+            const callAction = dialablePhone
+                ? `<a href="tel:${dialablePhone}" class="flex flex-col items-center text-dark-gray text-16-nr"><span class="material-symbols-outlined material-filled">call</span>Call</a>`
+                : `<span class="flex flex-col items-center text-gray-400 text-16-nr cursor-not-allowed" aria-disabled="true" title="No valid phone number available"><span class="material-symbols-outlined material-filled">call</span>Call unavailable</span>`;
             const card = `
                 <div class="places-card">
                     <div>
@@ -814,7 +918,7 @@ function generateStars(rating, reviews) {
                         <p class="text-dark-gray text-16-nr">${place.type}</p>
                         <div class="flex flex-col gap-1">
                             <p class="text-medium-gray text-16-nr line-clamp-2" style="display: -webkit-box;-webkit-line-clamp: 2;-webkit-box-orient: vertical;overflow: hidden;">${place.address || "No address provided"}</p>
-                            <p class="text-medium-gray text-16-nr">${place.phone || "No phone"}</p>
+                            <p class="text-medium-gray text-16-nr">${dialablePhone ? phoneNumber : "Phone number unavailable"}</p>
                         </div>
                         <div class="flex items-center justify-around gap-5">
                             <button 
@@ -825,10 +929,7 @@ function generateStars(rating, reviews) {
                                 <span class="material-symbols-outlined material-filled">directions</span>
                                 Direction
                             </button>
-                            <button class="flex flex-col items-center text-dark-gray text-16-nr" onclick="window.location.href='tel:${place.phone}'">
-                                <span class="material-symbols-outlined material-filled">call</span>
-                                Call
-                            </button>
+                            ${callAction}
                             <button
                                 class="list-share-btn flex flex-col items-center text-dark-gray text-16-nr"
                                 data-id="${place.mongo_id}"
@@ -908,7 +1009,7 @@ function generateStars(rating, reviews) {
             // Show route + right-side directions panel
             showDirections(lat, lon, place);
 
-        }, 350);
+        }, 600);
     });
 
     // Attach click handlers to map buttons to fetch and display places by category.
@@ -970,8 +1071,8 @@ function generateStars(rating, reviews) {
             return;
         }
 
-        const html = (Array.isArray(steps) ? steps : []).map(s => `
-            <div class="flex items-start justify-between gap-2">
+        const html = (Array.isArray(steps) ? steps : []).map((s, index) => `
+            <div data-navigation-step="${index}" class="navigation-step flex items-start justify-between gap-2">
                 <div class="border-l-2 pl-1 border-${selectedColor}">
                     <span class="material-symbols-outlined text-${selectedColor}">two_wheeler</span>
                 </div>
@@ -996,7 +1097,6 @@ function generateStars(rating, reviews) {
 
     // Fetches and shows routes with mode toggle and interactive map directions.
     function showDirections(lat, lon, place = null) {
-    stopNavigation();
     lat = Number(lat);
     lon = Number(lon);
     if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
@@ -1004,52 +1104,60 @@ function generateStars(rating, reviews) {
         toastr.error("Valid start and destination coordinates are required for directions.");
         return;
     }
+    if (!map) {
+        toastr.error("The map is not ready yet. Please try again.");
+        return;
+    }
 
+    stopNavigation();
     lastLat = lat; lastLon = lon; lastPlace = place;
+    activeRouteCoordinates = [];
+    activeRouteSteps = [];
 
     // Clear old routes
     if (window.routeLines && window.routeLines.length) {
         window.routeLines.forEach(l => map.removeLayer(l));
     }
     window.routeLines = [];
-    if (routeDirectionMarker) {
-        map.removeLayer(routeDirectionMarker);
-        routeDirectionMarker = null;
+
+    map.setView([lat, lon], Math.max(map.getZoom(), 14));
+    if (window.destinationMarker) {
+        map.removeLayer(window.destinationMarker);
     }
+    const destinationPopup = document.createElement("div");
+    const destinationTitle = document.createElement("strong");
+    destinationTitle.textContent = place?.title || place?.name || "Selected location";
+    destinationPopup.append(destinationTitle);
+    if (place?.address) {
+        destinationPopup.append(
+            document.createElement("br"),
+            document.createTextNode(place.address)
+        );
+    }
+    window.destinationMarker = L.marker([lat, lon])
+        .setIcon(getDestinationIcon())
+        .addTo(map)
+        .bindPopup(destinationPopup)
+        .openPopup();
 
-        const startLat = currentLat;
-        const startLng = currentLon;
-        // console.log("========== ROUTE DEBUG ==========");
-        // console.log("START LOCATION:");
-        // console.log("Latitude:", startLat);
-        // console.log("Longitude:", startLng);
-
-        // console.log("END LOCATION:");
-        // console.log("Latitude:", lat);
-        // console.log("Longitude:", lon);
-
-        // console.log("DESTINATION PLACE:", place?.title);
-
-        // console.log("MODE:", currentMode);
-        // console.log("=================================");
-        // console.log("Fetching routes from:", startLat, startLng, "to:", lat, lon);
-
-        const payload = {
+    const startLat = currentLat;
+    const startLng = currentLon;
+    const payload = {
         start_lat: startLat,
         start_lng: startLng,
         end_lat: lat,
         end_lng: lon,
         mode: currentMode,
         alternatives: { target_count: 3 }
-        };
+    };
 
-        fetch("get_routes/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": getCookie("csrftoken")
-            },
-            body: JSON.stringify(payload)
+    fetch("get_routes/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify(payload)
         })
         .then(res => {
             if (!res.ok) throw new Error("Server returned error status: " + res.status);
@@ -1061,10 +1169,15 @@ function generateStars(rating, reviews) {
             // console.log("==============================================");
             const routes = Array.isArray(data.routes) ? data.routes : [];
             if (!routes.length) {
+                activeRouteCoordinates = [];
+                activeRouteSteps = [];
                 toastr.info("No routes found.");
                 return;
             }
             console.log("Routes fetched:", routes);
+            activeRouteCoordinates = routes[0].coordinates || [];
+            activeRouteSteps = routes[0].steps || [];
+            activeNavigationStepIndex = -1;
 
             routes.forEach((r, idx) => {
                 const coords = r.coordinates.map(c => [c[0], c[1]]);
@@ -1076,16 +1189,7 @@ function generateStars(rating, reviews) {
                     window.routeLines.push(line);
                 });
 
-            setRouteDirectionMarker(routes[0].coordinates.map(c => [c[0], c[1]]));
             map.fitBounds(window.routeLines[0].getBounds());
-
-            // Remove old destination marker if exists
-            if (window.destinationMarker) {
-                map.removeLayer(window.destinationMarker);
-            }
-
-            // Add default Leaflet destination marker
-            window.destinationMarker = L.marker([lat, lon]).addTo(map);
 
             const isBookmarked = Boolean(place && place.mongo_id && bookmarkedPlaceIds.has(String(place.mongo_id)));
             // Directions HTML
@@ -1179,6 +1283,9 @@ function generateStars(rating, reviews) {
                             Cancel
                         </button>
                     </div>
+                    <div id="navigation-guidance" class="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-gray-800" role="status" aria-live="polite">
+                        Start navigation to receive live turn-by-turn guidance.
+                    </div>
 
                     <button type="button" class="share-directions flex gap-2 items-center justify-center py-5 w-full">
                         <span class="material-symbols-outlined !text-lg">share</span>
@@ -1210,12 +1317,15 @@ function generateStars(rating, reviews) {
             // On route option click
             $(document).off("click.routeOption", ".route-option").on("click.routeOption", ".route-option", function() {
                 const i = $(this).data("idx");
+                stopNavigation();
+                activeRouteCoordinates = routes[i].coordinates || [];
+                activeRouteSteps = routes[i].steps || [];
+                activeNavigationStepIndex = -1;
                 window.routeLines.forEach((ln, j) => {
                         ln.setStyle({ color: j === i ? bgColor : "#aaa", weight: j === i ? 6 : 4, opacity: j === i ? 0.8 : 0.4 });
                         $(".route-option").eq(j).toggleClass("selected", j === i);
                     });
                 map.fitBounds(window.routeLines[i].getBounds());
-                setRouteDirectionMarker(routes[i].coordinates.map(c => [c[0], c[1]]));
                 renderSteps(routes[i].steps);
             });
 
@@ -1236,6 +1346,10 @@ function generateStars(rating, reviews) {
         });
 
         $(document).off("click.startNavigation", ".start-navigation").on("click.startNavigation", ".start-navigation", function () {
+            if (geoWatchId !== null) {
+                stopNavigation();
+                return;
+            }
             startNavigation();
         });
 
@@ -1249,10 +1363,6 @@ function generateStars(rating, reviews) {
             if (window.destinationMarker) {
                 map.removeLayer(window.destinationMarker);
                 window.destinationMarker = null;
-            }
-            if (routeDirectionMarker) {
-                map.removeLayer(routeDirectionMarker);
-                routeDirectionMarker = null;
             }
             $(".route-options").empty();
             if (destination) {
@@ -1293,6 +1403,11 @@ function generateStars(rating, reviews) {
     function createPlaceItem(place) {
         const lat = place.latitude;
         const lon = place.longitude;
+        const phoneNumber = String(place.phone_number || "").trim();
+        const dialablePhone = getDialablePhoneNumber(phoneNumber);
+        const callAction = dialablePhone
+            ? `<a href="tel:${dialablePhone}" title="Call" class="flex flex-col gap-2 text-xs cursor-pointer"><span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call</span></a>`
+            : `<span title="No valid phone number available" aria-disabled="true" class="flex flex-col gap-2 text-xs text-gray-400 cursor-not-allowed"><span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call unavailable</span></span>`;
         const rating = typeof place.rating === 'number' ? place.rating : parseFloat(place.rating) || 0;
         const reviews = typeof place.reviews === 'number' ? place.reviews : parseInt(place.reviews) || 0;
         const stars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
@@ -1307,16 +1422,14 @@ function generateStars(rating, reviews) {
                 </p>
                 <p>${place.type}</p>
                 <p class="text-sm">${place.address}</p>
-                <p class="text-sm">${place.phone_number}</p>
+                <p class="text-sm">${dialablePhone ? phoneNumber : "Phone number unavailable"}</p>
                 <p class="text-sm">${place.email}</p>
                 </div>
                 <div class="ml-4 flex justify-between mt-2">
                 <button class="flex flex-col gap-2 text-xs cursor-pointer" data-lat="${lat}" data-lon="${lon}">
                     <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>directions</span><span>Directions</span>
                 </button>
-                <a href="tel:${place.phone_number}" title="Call" class="flex flex-col gap-2 text-xs cursor-pointer">
-                    <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call</span>
-                    </a>
+                ${callAction}
                 <button
                     class="place-share-btn flex flex-col gap-2 text-xs cursor-pointer"
                 >
@@ -1335,7 +1448,8 @@ function generateStars(rating, reviews) {
             showDirections(lat, lon, place);
             });
 
-        $item.on("click", function () {
+        $item.on("click", function (event) {
+            if ($(event.target).closest("a").length) return;
             showOverview(place);
         });
 
@@ -1401,6 +1515,11 @@ function generateStars(rating, reviews) {
         const stars = '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating));
         const services = getSuggestionServices(place);
         const openingHours = getOpeningHoursEntries(place.opening_hours);
+        const phoneNumber = String(place.phone_number || place.phone || "").trim();
+        const dialablePhone = getDialablePhoneNumber(phoneNumber);
+        const callAction = dialablePhone
+            ? `<a href="tel:${dialablePhone}" title="Call" class="flex flex-col gap-2 text-xs cursor-pointer"><span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call</span></a>`
+            : `<span title="No valid phone number available" aria-disabled="true" class="flex flex-col gap-2 text-xs text-gray-400 cursor-not-allowed"><span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call unavailable</span></span>`;
         recordPlaceVisit(place);
 
             const overviewHtml = `
@@ -1412,7 +1531,7 @@ function generateStars(rating, reviews) {
                     <span class="material-symbols-outlined bookmark-fill cursor-pointer ${bookmarkedPlaceIds.has(String(place.mongo_id)) ? 'material-filled text-' + selectedColor : ''}" data-id="${place.mongo_id}" data-type="${place.type}">bookmark</span>
                     </div>
                     ${place.address ? `<p class="text-sm">${place.address}</p>` : ""}
-                    ${place.phone_number ? `<p class="text-sm">${place.phone_number}</p>` : ""}
+                    ${dialablePhone ? `<p class="text-sm">${phoneNumber}</p>` : '<p class="text-sm">Phone number unavailable</p>'}
                     <p class="flex gap-2 items-center">
                         <span class="text-xl text-star-orange">${stars}</span>
                         <span class="text-sm">(${rating.toFixed(1)}) • ${reviews} reviews</span>
@@ -1428,15 +1547,14 @@ function generateStars(rating, reviews) {
                     <button class="flex flex-col gap-2 text-xs cursor-pointer overviewDirections" data-lat="${lat}" data-lon="${lon}">
                             <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>directions</span><span>Directions</span>
                     </button>
-                    <a href="tel:${place.phone_number}" title="Call" class="flex flex-col gap-2 text-xs cursor-pointer">
-                        <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>call</span><span>Call</span></a>
+                    ${callAction}
                     <button class="flex flex-col gap-2 text-xs cursor-pointer overviewShare">
                         <span class='material-symbols-outlined material-filled !text-xl !font-semibold'>share</span><span>Share</span>
                     </button>
                     </div>
                     <div class="flex flex-col gap-2 text-sm mt-4">
                     <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">location_on</span>${place.address || "N/A"}</p>
-                        <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">call</span>${place.phone_number || "N/A"}</p>
+                        <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">call</span>${dialablePhone ? phoneNumber : "Phone number unavailable"}</p>
                         <p class="flex gap-2"><span class="material-symbols-outlined text-${selectedColor}">mail</span>${place.email || "N/A"}</p>
                         <p class="text-base font-semibold">Services</p>
                         ${services.length ? services.map(service => `<p>${service}</p>`).join('') : '<p>No service information available.</p>'}

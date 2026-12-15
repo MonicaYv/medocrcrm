@@ -219,7 +219,9 @@ def get_routes(request):
                     steps.append({
                         'instruction': m.get('instruction'),
                         'length': m.get('length'),
-                        'time': m.get('time')
+                        'time': m.get('time'),
+                        'begin_shape_index': m.get('begin_shape_index'),
+                        'end_shape_index': m.get('end_shape_index'),
                     })
 
                 routes.append({
