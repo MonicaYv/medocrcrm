@@ -3981,6 +3981,12 @@ def save_doctor_step_3(request):
             "message": "Logo is required."
         }, status=400)
 
+    if os.path.splitext(logo_file.name)[1].lower() not in {".jpg", ".jpeg", ".png"}:
+        return JsonResponse({
+            "success": False,
+            "message": "Hospital logo must be a JPG, JPEG, or PNG image."
+        }, status=400)
+
     if not photo_file:
         return JsonResponse({
             "success": False,

@@ -1702,6 +1702,150 @@
 
     if (supplierSearch) supplierSearch.addEventListener('input', filterSuppliers);
     if (supplierStatusFilter) supplierStatusFilter.addEventListener('change', filterSuppliers);
+
+    var supplierStorageKey = 'pharmacy-inventory-suppliers-v1';
+    var supplierModal = qs('#add-supplier-modal');
+    var supplierForm = qs('#add-supplier-form');
+    var supplierFormStatus = qs('#add-supplier-status');
+    var supplierOpener = null;
+
+    function appendSupplier(supplier) {
+        var row = document.createElement('tr');
+        row.className = 'supplier-row border-b border-[#E2E8F0] hover:bg-frosted-cloud transition-colors';
+        row.dataset.status = supplier.status;
+        row.dataset.search = [supplier.name, supplier.code, supplier.contact, supplier.phone, supplier.email].join(' ').toLowerCase();
+        row.dataset.supplierId = supplier.code;
+
+        var productCell = document.createElement('td');
+        productCell.className = 'px-4 py-4';
+        var name = document.createElement('p');
+        name.className = 'text-sm font-bold text-charcoal-black';
+        name.textContent = supplier.name;
+        var code = document.createElement('p');
+        code.className = 'mt-1 text-xs text-dark-gray';
+        code.textContent = supplier.code;
+        productCell.append(name, code);
+
+        var contactCell = document.createElement('td');
+        contactCell.className = 'px-3 py-4 text-center';
+        contactCell.textContent = supplier.contact;
+        var phoneCell = document.createElement('td');
+        phoneCell.className = 'px-3 py-4 text-center';
+        var phone = document.createElement('a');
+        phone.href = 'tel:' + supplier.phone;
+        phone.className = 'block text-xs text-dodger-blue';
+        phone.textContent = supplier.phone;
+        phoneCell.appendChild(phone);
+        if (supplier.email) {
+            var email = document.createElement('a');
+            email.href = 'mailto:' + supplier.email;
+            email.className = 'mt-1 block text-xs text-dark-gray';
+            email.textContent = supplier.email;
+            phoneCell.appendChild(email);
+        }
+        var suppliedCell = document.createElement('td');
+        suppliedCell.className = 'px-3 py-4 text-center';
+        suppliedCell.textContent = supplier.products + ' Products';
+        var ordersCell = document.createElement('td');
+        ordersCell.className = 'px-3 py-4 text-center';
+        ordersCell.textContent = '0';
+        var leadCell = document.createElement('td');
+        leadCell.className = 'px-3 py-4 text-center';
+        leadCell.textContent = supplier.leadTime + ' days';
+        var statusCell = document.createElement('td');
+        statusCell.className = 'px-3 py-4 text-center';
+        var statusBadge = document.createElement('span');
+        statusBadge.className = supplier.status === 'active'
+            ? 'rounded-full bg-[#E8F8ED] px-2.5 py-1 text-xs text-[#27AE60]'
+            : 'rounded-full bg-[#F1F5F9] px-2.5 py-1 text-xs text-medium-gray';
+        statusBadge.textContent = supplier.status === 'active' ? 'Active' : 'Inactive';
+        statusCell.appendChild(statusBadge);
+        var actionCell = document.createElement('td');
+        actionCell.className = 'px-3 py-4 text-center text-xs text-medium-gray';
+        actionCell.textContent = '—';
+        row.append(productCell, contactCell, phoneCell, suppliedCell, ordersCell, leadCell, statusCell, actionCell);
+        qs('#supplier-tbody').appendChild(row);
+        supplierRows.push(row);
+        return row;
+    }
+
+    function readSavedSuppliers() {
+        try {
+            var suppliers = JSON.parse(localStorage.getItem(supplierStorageKey) || '[]');
+            return Array.isArray(suppliers) ? suppliers : [];
+        } catch (error) {
+            return [];
+        }
+    }
+
+    readSavedSuppliers().forEach(function(supplier) {
+        if (supplier && supplier.name && supplier.code && !supplierRows.some(function(row) { return row.dataset.supplierId === supplier.code; })) {
+            appendSupplier(supplier);
+        }
+    });
+
+    function closeSupplierModal() {
+        supplierModal.classList.add('hidden');
+        supplierModal.classList.remove('flex');
+        if (supplierOpener) supplierOpener.focus();
+    }
+
+    qs('#open-add-supplier').addEventListener('click', function() {
+        supplierOpener = this;
+        supplierForm.reset();
+        supplierFormStatus.classList.add('hidden');
+        supplierFormStatus.textContent = '';
+        supplierModal.classList.remove('hidden');
+        supplierModal.classList.add('flex');
+        supplierForm.querySelector('[name="name"]').focus();
+    });
+    qs('#close-add-supplier').addEventListener('click', closeSupplierModal);
+    qs('#cancel-add-supplier').addEventListener('click', closeSupplierModal);
+    supplierModal.addEventListener('click', function(event) {
+        if (event.target === supplierModal) closeSupplierModal();
+    });
+    supplierModal.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeSupplierModal();
+    });
+    supplierForm.addEventListener('submit', function(event) {
+        event.preventDefault();
+        if (!supplierForm.reportValidity()) return;
+        var formData = new FormData(supplierForm);
+        var name = String(formData.get('name') || '').trim();
+        if (supplierRows.some(function(row) { return row.cells[0].querySelector('p').textContent.trim().toLowerCase() === name.toLowerCase(); })) {
+            supplierFormStatus.textContent = 'A supplier with this name is already listed.';
+            supplierFormStatus.classList.remove('hidden');
+            return;
+        }
+        var nextNumber = supplierRows.reduce(function(maximum, row) {
+            var match = (row.dataset.supplierId || '').match(/(\d+)$/);
+            return match ? Math.max(maximum, Number(match[1])) : maximum;
+        }, 0) + 1;
+        var supplier = {
+            code: 'SUP-' + String(nextNumber).padStart(3, '0'),
+            name: name,
+            contact: String(formData.get('contact') || '').trim(),
+            phone: String(formData.get('phone') || '').trim(),
+            email: String(formData.get('email') || '').trim(),
+            products: String(formData.get('products') || '0'),
+            leadTime: String(formData.get('lead_time') || '0'),
+            status: String(formData.get('status') || 'active')
+        };
+        try {
+            var savedSuppliers = readSavedSuppliers();
+            savedSuppliers.push(supplier);
+            localStorage.setItem(supplierStorageKey, JSON.stringify(savedSuppliers));
+            appendSupplier(supplier);
+            filterSuppliers();
+            supplierForm.reset();
+            closeSupplierModal();
+            if (window.toastr) window.toastr.success('Supplier added to your inventory.');
+        } catch (error) {
+            supplierFormStatus.textContent = 'Could not save the supplier in this browser.';
+            supplierFormStatus.classList.remove('hidden');
+        }
+    });
+
     filterSuppliers();
 
     var settingsPanel = qs('#inv-tab-settings');

@@ -1466,21 +1466,8 @@
       toast(`Quiet hours ${quietToggle.checked ? 'enabled' : 'disabled'}.`, 'info');
     });
 
-    document.querySelectorAll('[data-notif-field]').forEach(toggle => {
-      toggle.addEventListener('change', () => {
-        const field = toggle.dataset.notifField;
-        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-        if (!field || !csrfToken) return;
-        fetch('/settings/update-notification-field/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken,
-          },
-          body: JSON.stringify({ field, value: toggle.checked }),
-        }).catch(() => { /* ignore network errors in offline preview */ });
-      });
-    });
+    // Notification preferences are submitted with the panel's Save Changes
+    // button so toggling a field alone never changes the server-side setting.
   }
 
   /* ─── Tab 6: Prescription & Document Preference ───────────────────── */
@@ -1629,6 +1616,31 @@
 
         persistPanelControls(panel);
         syncDoctorIdentityUI();
+        if (panel.dataset.tabPanel === 'doc_notifications') {
+          const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+          const updates = Array.from(panel.querySelectorAll('[data-notif-field]')).map(toggle => ({
+            field: toggle.dataset.notifField,
+            value: toggle.checked,
+          })).filter(update => update.field);
+
+          if (csrfToken && updates.length) {
+            Promise.all(updates.map(update => fetch('/settings/update-notification-field/', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+              },
+              body: JSON.stringify(update),
+            }))).then(responses => {
+              if (responses.some(response => !response.ok)) {
+                toast('Some notification settings could not be saved.', 'error');
+                return;
+              }
+              toast('Settings saved successfully.', 'success');
+            }).catch(() => toast('Notification settings could not be saved.', 'error'));
+            return;
+          }
+        }
         toast('Settings saved successfully.', 'success');
         return;
       }
