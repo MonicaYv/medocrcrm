@@ -702,10 +702,10 @@ def hospital_settings_api(request):
     section = payload.get("section")
     value = payload.get("data")
     if payload.get("action") == "remove_logo":
-        hospital.hospital_logo_path = ""
-        hospital.hospital_logo_virus_scanned = False
-        hospital.save(update_fields=["hospital_logo_path", "hospital_logo_virus_scanned"])
-        return JsonResponse({"success": True, "message": "Hospital logo removed."})
+        return JsonResponse(
+            {"success": False, "message": "Hospital logo is required and cannot be removed."},
+            status=400,
+        )
     if not isinstance(section, str):
         return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
 
@@ -728,6 +728,12 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Invalid section data."}, status=400)
     else:
         return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
+
+    if section == "profile" and not hospital.hospital_logo_path:
+        return JsonResponse(
+            {"success": False, "message": "Upload a hospital logo before saving the profile."},
+            status=400,
+        )
 
     encoded = json.dumps(value, ensure_ascii=False)
     if len(encoded) > 256_000:

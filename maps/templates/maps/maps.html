@@ -228,6 +228,10 @@
 
 {% block extra_js %}
 <style>
+.navigation-arrow-marker {
+    background: transparent;
+    border: 0;
+}
 @media (max-width: 767px) {
   .map-view > .absolute.top-5 { left: .5rem; right: .5rem; margin-left: 0; gap: .5rem; }
   .map-view > .absolute.top-5 > div { max-width: 100%; }
@@ -249,5 +253,6 @@
     crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
     <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-    <script src="{% static 'js/new-maps.js' %}?v=20261210-maps-dynamic2"></script>
+    <script src="{% static 'js/new-maps.js' %}?v=20261214-navigation-controls"></script>
+
 {% endblock %}
