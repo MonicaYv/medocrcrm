@@ -1425,6 +1425,15 @@ function saveLabStep1() {
     }
 
 
+    if (!labRegistrationNumber) {
+        showLabError(
+           '[name="lab_registration_number"], #lab_registration_number',
+           "Lab registration number is required."
+        );
+        return;
+    }
+
+
     if (!phone) {
 
         showLabError(
@@ -2667,10 +2676,15 @@ function showLabError(
     const field =
         $(selector).first();
 
+    // field.addClass(
+    //     "border-red-400 " +
+    //     "focus:border-red-400 " +
+    //     "focus:ring-red-400"
+    // );
     field.addClass(
-        "border-red-400 " +
-        "focus:border-red-400 " +
-        "focus:ring-red-400"
+       "!border-red-500 " +
+        "!focus:border-red-500 " +
+        "!ring-red-500"
     );
 
     field.focus();
