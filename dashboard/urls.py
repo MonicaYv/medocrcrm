@@ -5,6 +5,7 @@ urlpatterns = [
 
     
     path('', views.dashboard_home, name='advertiser-home'),
+    path('api/notifications/', views.dashboard_notifications, name='dashboard_notifications'),
     path('pharmacy-overview-data/', views.pharmacy_overview_data, name='pharmacy_overview_data'),
     path('lab-overview-data/', views.lab_overview_data, name='lab_overview_data'),
     path('admin-profile-photo/', views.upload_admin_profile_photo, name='upload_admin_profile_photo'),

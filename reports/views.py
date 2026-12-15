@@ -1,6 +1,16 @@
+import csv
+import io
+import re
+import zipfile
+from xml.sax.saxutils import escape as xml_escape
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from collections import Counter, defaultdict
+from collections import Counter
+
+from django.http import HttpResponse, JsonResponse
+from django.db.models import Sum, Avg, Count, Q
+from django.db.models.functions import TruncHour
+from datetime import datetime, timedelta
 
 import random
 import subscription.models as subscription_models
@@ -20,6 +30,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from appointments.models import (
     DoctorAppointment,
@@ -592,14 +603,177 @@ def pharmacy_report_data(request):
 #             context
 #         )
 
+# @dashboard_login_required
+# def reports(request):
+#     user = request.user_obj
+#     context = get_common_context(request, user)
+
+#     # Check if the user is a hospital user
+#     if user.user_type == 'hospital':
+#         context["report_user_id"] = user.id
+#         try:
+#             current_hospital = user.hospital_profile
+#         except AttributeError:
+#             current_hospital = None
+
+#         if current_hospital:
+#             context["hospital_name"] = current_hospital.hospital_name or "Hospital"
+#             # 1. Base Queryset Isolation (Using verified assignment/bid fields)
+#             hospital_appointments = HospitalAppointments.objects.filter(
+#                 Q(accepted_hospital_id=current_hospital.id) | 
+#                 Q(bids__hospital_id=current_hospital.id)
+#             ).distinct().select_related("category", "service_type")
+#             report_filter = request.GET.get("filter", "week").strip().lower()
+#             today = timezone.localdate()
+#             if report_filter == "today":
+#                 report_start = report_end = today
+#             elif report_filter == "week":
+#                 report_start, report_end = today - timedelta(days=6), today
+#             elif report_filter == "30days":
+#                 report_start, report_end = today - timedelta(days=29), today
+#             elif report_filter == "month":
+#                 report_start, report_end = today.replace(day=1), today
+#             elif report_filter == "custom":
+#                 try:
+#                     report_start = date.fromisoformat(request.GET.get("start_date", ""))
+#                     report_end = date.fromisoformat(request.GET.get("end_date", ""))
+#                 except ValueError:
+#                     report_start = report_end = None
+#                 if report_start and report_end and report_start > report_end:
+#                     report_start, report_end = report_end, report_start
+#             else:
+#                 report_start = report_end = None
+#             report_appointments = hospital_appointments
+#             if report_start and report_end:
+#                 report_appointments = report_appointments.filter(
+#                     created_at__date__range=(report_start, report_end)
+#                 )
+#             elif report_filter == "custom":
+#                 report_appointments = report_appointments.none()
+#             won_appointments = report_appointments.filter(
+#                 accepted_hospital=current_hospital,
+#                 status__in=[HospitalAppointmentStatus.ACCEPTED, HospitalAppointmentStatus.COMPLETED],
+#             )
+
+#             # 2. Basic Overview Cards Context Metrics
+#             total_revenue = won_appointments.aggregate(total=Sum("accepted_total_amount"))["total"] or 0
+#             if total_revenue >= 10000000:
+#                 context["total_revenue"] = f"₹{round(total_revenue / 10000000, 2)} Cr"
+#             elif total_revenue >= 100000:
+#                 context["total_revenue"] = f"₹{round(total_revenue / 100000, 2)} L"
+#             else:
+#                 context["total_revenue"] = f"₹{round(total_revenue, 2)}"
+
+#             highest_dept = won_appointments.values("category__name").annotate(total=Sum("accepted_total_amount")).exclude(total__isnull=True).order_by("-total").first()
+#             context["highest_revenue"] = f"{highest_dept['category__name']}" if highest_dept else "None"
+
+#             current_count = report_appointments.count()
+#             context["total_bookings"] = current_count
+#             context["completed_bookings"] = report_appointments.filter(
+#                 status=HospitalAppointmentStatus.COMPLETED
+#             ).count()
+#             context["upcoming_bookings"] = report_appointments.filter(
+#                 status=HospitalAppointmentStatus.ACCEPTED
+#             ).count()
+#             context["cancelled_bookings"] = report_appointments.filter(
+#                 status__in=[HospitalAppointmentStatus.CANCELLED, HospitalAppointmentStatus.NO_SHOW]
+#             ).count()
+#             if report_start and report_end:
+#                 range_days = max((report_end - report_start).days + 1, 1)
+#                 previous_start = report_start - timedelta(days=range_days)
+#                 previous_end = report_start - timedelta(days=1)
+#                 previous_count = hospital_appointments.filter(created_at__date__range=(previous_start, previous_end)).count()
+#                 growth_value = ((current_count - previous_count) / previous_count * 100) if previous_count else (100 if current_count else 0)
+#                 context["growth"] = f"{growth_value:+.1f}%" if previous_count else ("100.0%" if current_count else "0.0%")
+#             else:
+#                 context["growth"] = "—"
+#             context["avg_revenue"] = f"₹{round(won_appointments.aggregate(avg=Avg('accepted_total_amount'))['avg'] or 0, 2)}"
+
+#             # ==========================================================
+#             # 3. PIPELINE PATIENT FUNNEL COUNTS AND CONVERSIONS
+#             # ==========================================================
+#             context["leads_generated"] = report_appointments.count()
+#             context["qualified_leads"] = won_appointments.count()
+#             context["opportunities_created"] = report_appointments.filter(accepted_bid__isnull=False).count()
+#             context["proposals_sent"] = won_appointments.filter(accepted_total_amount__isnull=False).count()
+#             context["deals_closed"] = won_appointments.filter(status=HospitalAppointmentStatus.COMPLETED).count()
+
+#             # Dynamic Conversion Percentages
+#             total = context["leads_generated"] or 1
+#             context["qualified_conversion"] = f"{round((context['qualified_leads'] / total) * 100)}%"
+#             context["opportunity_conversion"] = f"{round((context['opportunities_created'] / total) * 100)}%"
+#             context["proposal_conversion"] = f"{round((context['proposals_sent'] / total) * 100)}%"
+#             context["deals_conversion"] = f"{round((context['deals_closed'] / total) * 100)}%"
+
+#             # ==========================================================
+#             # 4. CONSTRUCT CHARTS RAW DATA ARRAYS FOR INITIAL JAVASCRIPT HYDRATION
+#             # ==========================================================
+#             # Bar Chart: Department Revenues
+#             bar_labels = []
+#             bar_values = []
+#             for item in won_appointments.values("category__name").annotate(total=Sum("accepted_total_amount")).exclude(total__isnull=True):
+#                 bar_labels.append(item["category__name"])
+#                 bar_values.append(float(item["total"] or 0))
+#             context["init_bar_labels"] = bar_labels
+#             context["init_bar_values"] = bar_values
+
+#             # Pie Chart: Service Bookings Count
+#             pie_labels = []
+#             pie_values = []
+#             for item in report_appointments.values("service_type__name").annotate(total=Count("id")):
+#                 if item["service_type__name"]:
+#                     pie_labels.append(item["service_type__name"])
+#                     pie_values.append(item["total"])
+#             context["init_pie_labels"] = pie_labels
+#             context["init_pie_values"] = pie_values
+
+#             # Line Chart: Hourly Load Analytics Datasets
+#             hourly_qs = report_appointments.annotate(hour=ExtractHour("created_at")).values("hour").annotate(total=Count("id")).order_by("hour")
+#             line_labels = []
+#             line_values = []
+#             for item in hourly_qs:
+#                 if item["hour"]:
+#                     line_labels.append(datetime.strptime(f"{item['hour']:02d}", "%H").strftime("%I:%M %p"))
+#                     line_values.append(item["total"])
+#             context["init_line_labels"] = line_labels
+#             context["init_line_values"] = line_values
+
+#         else:
+#             context.update({
+#                 "hospital_name": "Hospital",
+#                 "total_revenue": "₹0", "highest_revenue": "None", "growth": "0%", "avg_revenue": "₹0",
+#                 "leads_generated": 0, "qualified_leads": 0, "opportunities_created": 0, "proposals_sent": 0, "deals_closed": 0,
+#                 "qualified_conversion": "0%", "opportunity_conversion": "0%", "proposal_conversion": "0%", "deals_conversion": "0%",
+#                 "init_bar_labels": [], "init_bar_values": [],
+#                 "init_pie_labels": [], "init_pie_values": [],
+#                 "init_line_labels": [], "init_line_values": [],
+#                 "total_bookings": 0, "completed_bookings": 0,
+#                 "upcoming_bookings": 0, "cancelled_bookings": 0,
+#             })
+
+#         return render(request, 'hospital_reports.html', context)
+
+#     # Keep your other user types layout workflows the same below...
+#     elif user.user_type == 'pharmacy':
+#         context.update(_pharmacy_reports_context(request, user))
+#         return render(request, 'pharmacy_reports.html', context)
+#     elif user.user_type == 'lab':
+#         return render(request, 'lab_reports.html', context)
+#     elif user.user_type == 'doctor':
+#         return render(request, 'doctor_reports.html', context)
+#     else:
+#         return render(request, 'reports.html', context)
+
+
 @dashboard_login_required
 def reports(request):
     user = request.user_obj
     context = get_common_context(request, user)
 
-    # Check if the user is a hospital user
+    # Hospital Reports
     if user.user_type == 'hospital':
         context["report_user_id"] = user.id
+
         try:
             current_hospital = user.hospital_profile
         except AttributeError:
@@ -607,158 +781,339 @@ def reports(request):
 
         if current_hospital:
             context["hospital_name"] = current_hospital.hospital_name or "Hospital"
-            # 1. Base Queryset Isolation (Using verified assignment/bid fields)
+
+            # Base Queryset Isolation
             hospital_appointments = HospitalAppointments.objects.filter(
-                Q(accepted_hospital_id=current_hospital.id) | 
+                Q(accepted_hospital_id=current_hospital.id) |
                 Q(bids__hospital_id=current_hospital.id)
             ).distinct().select_related("category", "service_type")
+
             report_filter = request.GET.get("filter", "week").strip().lower()
             today = timezone.localdate()
+
             if report_filter == "today":
                 report_start = report_end = today
+
             elif report_filter == "week":
-                report_start, report_end = today - timedelta(days=6), today
+                report_start = today - timedelta(days=6)
+                report_end = today
+
             elif report_filter == "30days":
-                report_start, report_end = today - timedelta(days=29), today
+                report_start = today - timedelta(days=29)
+                report_end = today
+
             elif report_filter == "month":
-                report_start, report_end = today.replace(day=1), today
+                report_start = today.replace(day=1)
+                report_end = today
+
             elif report_filter == "custom":
                 try:
-                    report_start = date.fromisoformat(request.GET.get("start_date", ""))
-                    report_end = date.fromisoformat(request.GET.get("end_date", ""))
+                    report_start = date.fromisoformat(
+                        request.GET.get("start_date", "")
+                    )
+                    report_end = date.fromisoformat(
+                        request.GET.get("end_date", "")
+                    )
                 except ValueError:
                     report_start = report_end = None
+
                 if report_start and report_end and report_start > report_end:
                     report_start, report_end = report_end, report_start
+
             else:
                 report_start = report_end = None
+
             report_appointments = hospital_appointments
+
             if report_start and report_end:
                 report_appointments = report_appointments.filter(
                     created_at__date__range=(report_start, report_end)
                 )
+
             elif report_filter == "custom":
                 report_appointments = report_appointments.none()
+
             won_appointments = report_appointments.filter(
                 accepted_hospital=current_hospital,
-                status__in=[HospitalAppointmentStatus.ACCEPTED, HospitalAppointmentStatus.COMPLETED],
+                status__in=[
+                    HospitalAppointmentStatus.ACCEPTED,
+                    HospitalAppointmentStatus.COMPLETED
+                ]
             )
 
-            # 2. Basic Overview Cards Context Metrics
-            total_revenue = won_appointments.aggregate(total=Sum("accepted_total_amount"))["total"] or 0
+            # Basic Overview Cards
+            total_revenue = (
+                won_appointments.aggregate(
+                    total=Sum("accepted_total_amount")
+                )["total"] or 0
+            )
+
             if total_revenue >= 10000000:
-                context["total_revenue"] = f"₹{round(total_revenue / 10000000, 2)} Cr"
+                context["total_revenue"] = (
+                    f"₹{round(total_revenue / 10000000, 2)} Cr"
+                )
+
             elif total_revenue >= 100000:
-                context["total_revenue"] = f"₹{round(total_revenue / 100000, 2)} L"
+                context["total_revenue"] = (
+                    f"₹{round(total_revenue / 100000, 2)} L"
+                )
+
             else:
                 context["total_revenue"] = f"₹{round(total_revenue, 2)}"
 
-            highest_dept = won_appointments.values("category__name").annotate(total=Sum("accepted_total_amount")).exclude(total__isnull=True).order_by("-total").first()
-            context["highest_revenue"] = f"{highest_dept['category__name']}" if highest_dept else "None"
+            highest_dept = (
+                won_appointments
+                .values("category__name")
+                .annotate(total=Sum("accepted_total_amount"))
+                .exclude(total__isnull=True)
+                .order_by("-total")
+                .first()
+            )
+
+            context["highest_revenue"] = (
+                highest_dept["category__name"] if highest_dept else "None"
+            )
 
             current_count = report_appointments.count()
+
             context["total_bookings"] = current_count
+
             context["completed_bookings"] = report_appointments.filter(
                 status=HospitalAppointmentStatus.COMPLETED
             ).count()
+
             context["upcoming_bookings"] = report_appointments.filter(
                 status=HospitalAppointmentStatus.ACCEPTED
             ).count()
+
             context["cancelled_bookings"] = report_appointments.filter(
-                status__in=[HospitalAppointmentStatus.CANCELLED, HospitalAppointmentStatus.NO_SHOW]
+                status__in=[
+                    HospitalAppointmentStatus.CANCELLED,
+                    HospitalAppointmentStatus.NO_SHOW
+                ]
             ).count()
+
+            # Growth Calculation
             if report_start and report_end:
-                range_days = max((report_end - report_start).days + 1, 1)
+                range_days = max(
+                    (report_end - report_start).days + 1, 1
+                )
+
                 previous_start = report_start - timedelta(days=range_days)
                 previous_end = report_start - timedelta(days=1)
-                previous_count = hospital_appointments.filter(created_at__date__range=(previous_start, previous_end)).count()
-                growth_value = ((current_count - previous_count) / previous_count * 100) if previous_count else (100 if current_count else 0)
-                context["growth"] = f"{growth_value:+.1f}%" if previous_count else ("100.0%" if current_count else "0.0%")
+
+                previous_count = hospital_appointments.filter(
+                    created_at__date__range=(
+                        previous_start,
+                        previous_end
+                    )
+                ).count()
+
+                growth_value = (
+                    ((current_count - previous_count) / previous_count * 100)
+                    if previous_count
+                    else (100 if current_count else 0)
+                )
+
+                context["growth"] = (
+                    f"{growth_value:+.1f}%"
+                    if previous_count
+                    else ("100.0%" if current_count else "0.0%")
+                )
+
             else:
                 context["growth"] = "—"
-            context["avg_revenue"] = f"₹{round(won_appointments.aggregate(avg=Avg('accepted_total_amount'))['avg'] or 0, 2)}"
 
-            # ==========================================================
-            # 3. PIPELINE PATIENT FUNNEL COUNTS AND CONVERSIONS
-            # ==========================================================
+            context["avg_revenue"] = (
+                f"₹{round(won_appointments.aggregate(avg=Avg('accepted_total_amount'))['avg'] or 0, 2)}"
+            )
+
+            # Pipeline Metrics
             context["leads_generated"] = report_appointments.count()
             context["qualified_leads"] = won_appointments.count()
-            context["opportunities_created"] = report_appointments.filter(accepted_bid__isnull=False).count()
-            context["proposals_sent"] = won_appointments.filter(accepted_total_amount__isnull=False).count()
-            context["deals_closed"] = won_appointments.filter(status=HospitalAppointmentStatus.COMPLETED).count()
 
-            # Dynamic Conversion Percentages
+            context["opportunities_created"] = (
+                report_appointments.filter(
+                    accepted_bid__isnull=False
+                ).count()
+            )
+
+            context["proposals_sent"] = (
+                won_appointments.filter(
+                    accepted_total_amount__isnull=False
+                ).count()
+            )
+
+            context["deals_closed"] = (
+                won_appointments.filter(
+                    status=HospitalAppointmentStatus.COMPLETED
+                ).count()
+            )
+
+            # Conversion Percentages
             total = context["leads_generated"] or 1
-            context["qualified_conversion"] = f"{round((context['qualified_leads'] / total) * 100)}%"
-            context["opportunity_conversion"] = f"{round((context['opportunities_created'] / total) * 100)}%"
-            context["proposal_conversion"] = f"{round((context['proposals_sent'] / total) * 100)}%"
-            context["deals_conversion"] = f"{round((context['deals_closed'] / total) * 100)}%"
 
-            # ==========================================================
-            # 4. CONSTRUCT CHARTS RAW DATA ARRAYS FOR INITIAL JAVASCRIPT HYDRATION
-            # ==========================================================
-            # Bar Chart: Department Revenues
+            context["qualified_conversion"] = (
+                f"{round((context['qualified_leads'] / total) * 100)}%"
+            )
+
+            context["opportunity_conversion"] = (
+                f"{round((context['opportunities_created'] / total) * 100)}%"
+            )
+
+            context["proposal_conversion"] = (
+                f"{round((context['proposals_sent'] / total) * 100)}%"
+            )
+
+            context["deals_conversion"] = (
+                f"{round((context['deals_closed'] / total) * 100)}%"
+            )
+
+            # Bar Chart: Department Revenue
             bar_labels = []
             bar_values = []
-            for item in won_appointments.values("category__name").annotate(total=Sum("accepted_total_amount")).exclude(total__isnull=True):
+
+            for item in (
+                won_appointments
+                .values("category__name")
+                .annotate(total=Sum("accepted_total_amount"))
+                .exclude(total__isnull=True)
+            ):
                 bar_labels.append(item["category__name"])
                 bar_values.append(float(item["total"] or 0))
+
             context["init_bar_labels"] = bar_labels
             context["init_bar_values"] = bar_values
 
-            # Pie Chart: Service Bookings Count
+            # Pie Chart: Service Bookings
             pie_labels = []
             pie_values = []
-            for item in report_appointments.values("service_type__name").annotate(total=Count("id")):
+
+            for item in (
+                report_appointments
+                .values("service_type__name")
+                .annotate(total=Count("id"))
+            ):
                 if item["service_type__name"]:
                     pie_labels.append(item["service_type__name"])
                     pie_values.append(item["total"])
+
             context["init_pie_labels"] = pie_labels
             context["init_pie_values"] = pie_values
 
-            # Line Chart: Hourly Load Analytics Datasets
-            hourly_qs = report_appointments.annotate(hour=ExtractHour("created_at")).values("hour").annotate(total=Count("id")).order_by("hour")
+            # Line Chart: Hourly Load Analytics
+            hourly_qs = (
+                report_appointments
+                .annotate(hour=ExtractHour("created_at"))
+                .values("hour")
+                .annotate(total=Count("id"))
+                .order_by("hour")
+            )
+
             line_labels = []
             line_values = []
+
             for item in hourly_qs:
-                if item["hour"]:
-                    line_labels.append(datetime.strptime(f"{item['hour']:02d}", "%H").strftime("%I:%M %p"))
+                if item["hour"] is not None:
+                    line_labels.append(
+                        datetime.strptime(
+                            f"{item['hour']:02d}", "%H"
+                        ).strftime("%I:%M %p")
+                    )
                     line_values.append(item["total"])
+
             context["init_line_labels"] = line_labels
             context["init_line_values"] = line_values
 
         else:
             context.update({
                 "hospital_name": "Hospital",
-                "total_revenue": "₹0", "highest_revenue": "None", "growth": "0%", "avg_revenue": "₹0",
-                "leads_generated": 0, "qualified_leads": 0, "opportunities_created": 0, "proposals_sent": 0, "deals_closed": 0,
-                "qualified_conversion": "0%", "opportunity_conversion": "0%", "proposal_conversion": "0%", "deals_conversion": "0%",
-                "init_bar_labels": [], "init_bar_values": [],
-                "init_pie_labels": [], "init_pie_values": [],
-                "init_line_labels": [], "init_line_values": [],
-                "total_bookings": 0, "completed_bookings": 0,
-                "upcoming_bookings": 0, "cancelled_bookings": 0,
+                "total_revenue": "₹0",
+                "highest_revenue": "None",
+                "growth": "0%",
+                "avg_revenue": "₹0",
+                "leads_generated": 0,
+                "qualified_leads": 0,
+                "opportunities_created": 0,
+                "proposals_sent": 0,
+                "deals_closed": 0,
+                "qualified_conversion": "0%",
+                "opportunity_conversion": "0%",
+                "proposal_conversion": "0%",
+                "deals_conversion": "0%",
+                "init_bar_labels": [],
+                "init_bar_values": [],
+                "init_pie_labels": [],
+                "init_pie_values": [],
+                "init_line_labels": [],
+                "init_line_values": [],
+                "total_bookings": 0,
+                "completed_bookings": 0,
+                "upcoming_bookings": 0,
+                "cancelled_bookings": 0,
             })
 
         return render(request, 'hospital_reports.html', context)
 
-    # Keep your other user types layout workflows the same below...
+    # Pharmacy Reports
     elif user.user_type == 'pharmacy':
         context.update(_pharmacy_reports_context(request, user))
         return render(request, 'pharmacy_reports.html', context)
+
+    # Lab Reports
     elif user.user_type == 'lab':
+
+        current_lab = getattr(user, "lab_profile", None)
+        transactions = []
+
+        if current_lab:
+            lab_appointments = (
+                LabAppointments.objects
+                .filter(accepted_lab=current_lab)
+                .select_related(
+                    "test_type",
+                    "test_description",
+                    "test_package"
+                )
+                .order_by("-created_at")
+            )
+
+            for appointment in lab_appointments:
+
+                test_name = "Lab Test"
+
+                if appointment.test_type:
+                    test_name = appointment.test_type.name
+
+                elif appointment.test_package:
+                    test_name = appointment.test_package.packages
+
+                description = ""
+
+                if appointment.test_description:
+                    description = str(appointment.test_description)
+
+                transactions.append({
+                    "id": appointment.id,
+                    "reference": f"APT-{appointment.id}",
+                    "date": appointment.created_at,
+                    "test_name": test_name,
+                    "description": description,
+                    "amount": appointment.accepted_total_amount or 0,
+                    "status": appointment.status,
+                })
+
+        context["transactions"] = transactions
+
         return render(request, 'lab_reports.html', context)
+
+    # Doctor Reports
     elif user.user_type == 'doctor':
         return render(request, 'doctor_reports.html', context)
+
+    # Default Reports
     else:
         return render(request, 'reports.html', context)
-
-
-
-from django.http import JsonResponse
-from django.db.models import Sum, Avg, Count, Q
-from django.db.models.functions import TruncHour
-from datetime import datetime, timedelta
 
 def _report_delta(current, previous):
     change = ((current - previous) / previous * 100) if previous else (100 if current else 0)
@@ -1865,6 +2220,287 @@ def _doctor_report_patient_name(appointment):
     ).strip() or "Patient"
 
 
+def _doctor_report_local_datetime(value):
+    return timezone.localtime(value) if timezone.is_aware(value) else value
+
+
+def _safe_spreadsheet_cell(value):
+    if isinstance(value, str) and re.match(r"^[\x00-\x20\u00a0\ufeff]*[=+\-@]", value):
+        return "'" + value
+    return value
+
+
+def _xlsx_cell(value):
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        return f'<c><v>{value}</v></c>'
+    text = xml_escape(str(value if value is not None else ""))
+    return f'<c t="inlineStr"><is><t>{text}</t></is></c>'
+
+
+def _xlsx_response(sections):
+    workbook_sheets = []
+    workbook_rels = []
+    content_types = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/styles.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+    ]
+    for index, (section_title, headers, rows) in enumerate(sections, start=1):
+        sheet_rows = [
+            "<row r=\"1\">"
+            + "".join(_xlsx_cell(value) for value in headers)
+            + "</row>"
+        ]
+        sheet_rows.extend(
+            f'<row r="{row_index}">'
+            + "".join(_xlsx_cell(value) for value in row)
+            + "</row>"
+            for row_index, row in enumerate(rows, start=2)
+        )
+        worksheet = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            '<sheetData>'
+            + "".join(sheet_rows)
+            + '</sheetData><autoFilter ref="A1:'
+            + chr(65 + max(len(headers) - 1, 0))
+            + str(max(len(rows) + 1, 1))
+            + '"/></worksheet>'
+        )
+        workbook_sheets.append(
+            f'<sheet name="{xml_escape(section_title[:31])}" sheetId="{index}" '
+            f'r:id="rId{index}"/>'
+        )
+        workbook_rels.append(
+            f'<Relationship Id="rId{index}" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
+            f'worksheet" Target="worksheets/sheet{index}.xml"/>'
+        )
+        content_types.append(
+            f'<Override PartName="/xl/worksheets/sheet{index}.xml" '
+            'ContentType="application/vnd.openxmlformats-officedocument.'
+            'spreadsheetml.worksheet+xml"/>'
+        )
+
+    content_types.append("</Types>")
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets>'
+        + "".join(workbook_sheets)
+        + '</sheets></workbook>'
+    )
+    workbook_rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+        'relationships">'
+        + "".join(workbook_rels)
+        + '<Relationship Id="rIdStyles" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+    root_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+        'relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+        '<borders count="1"><border/></borders>'
+        '<cellStyleXfs count="1"><xf/></cellStyleXfs>'
+        '<cellXfs count="1"><xf/></cellXfs>'
+        '</styleSheet>'
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as workbook_zip:
+        workbook_zip.writestr("[Content_Types].xml", "".join(content_types))
+        workbook_zip.writestr("_rels/.rels", root_rels)
+        workbook_zip.writestr("xl/workbook.xml", workbook_xml)
+        workbook_zip.writestr("xl/_rels/workbook.xml.rels", workbook_rels_xml)
+        workbook_zip.writestr("xl/styles.xml", styles_xml)
+        for index, (_, _, _) in enumerate(sections, start=1):
+            sheet_rows = [
+                "<row r=\"1\">"
+                + "".join(_xlsx_cell(value) for value in sections[index - 1][1])
+                + "</row>"
+            ]
+            sheet_rows.extend(
+                f'<row r="{row_index}">'
+                + "".join(_xlsx_cell(value) for value in row)
+                + "</row>"
+                for row_index, row in enumerate(sections[index - 1][2], start=2)
+            )
+            worksheet = (
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+                '<sheetData>'
+                + "".join(sheet_rows)
+                + '</sheetData><autoFilter ref="A1:'
+                + chr(65 + max(len(sections[index - 1][1]) - 1, 0))
+                + str(max(len(sections[index - 1][2]) + 1, 1))
+                + '"/></worksheet>'
+            )
+            workbook_zip.writestr(f"xl/worksheets/sheet{index}.xml", worksheet)
+    return buffer.getvalue()
+
+
+def _pdf_escape(value):
+    return (
+        str(value)
+        .replace("₹", "INR ")
+        .replace("–", "-")
+        .replace("—", "-")
+        .replace("\\", "\\\\")
+        .replace("(", "\\(")
+        .replace(")", "\\)")
+    )
+
+
+def _pdf_response(doctor_name, range_label, sections):
+    page_width, page_height = 842, 595
+    margin = 36
+    lines = [
+        ("title", "Doctor Report"),
+        ("normal", f"{doctor_name} | {range_label}"),
+    ]
+    for section_title, headers, rows in sections:
+        lines.append(("heading", section_title))
+        lines.append(("normal", " | ".join(str(value) for value in headers)))
+        lines.extend(("normal", " | ".join(str(value) for value in row)) for row in rows)
+        lines.append(("normal", ""))
+
+    pages = []
+    current_page = []
+    y = page_height - margin
+    for style, text in lines:
+        font_size = 14 if style == "title" else 10 if style == "heading" else 8
+        if y < margin + font_size:
+            pages.append(current_page)
+            current_page = []
+            y = page_height - margin
+        current_page.append((font_size, _pdf_escape(text)))
+        y -= font_size + 8
+    if current_page:
+        pages.append(current_page)
+
+    objects = []
+    object_ids = []
+    page_object_ids = []
+    font_id = 3
+    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    objects.append(b"")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    for page_index, page_lines in enumerate(pages, start=1):
+        page_object_id = len(objects) + 1
+        content_object_id = page_object_id + 1
+        page_object_ids.append(page_object_id)
+        stream_lines = ["BT"]
+        y = page_height - margin
+        for font_size, text in page_lines:
+            stream_lines.append(
+                f"BT /F1 {font_size} Tf {margin} {y} Td ({text}) Tj ET"
+            )
+            y -= font_size + 8
+        stream_lines.append("ET")
+        stream = "\n".join(stream_lines).encode("latin-1", "replace")
+        objects.append(
+            (
+                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {page_width} {page_height}] "
+                f"/Resources << /Font << /F1 {font_id} 0 R >> >> "
+                f"/Contents {content_object_id} 0 R >>"
+            ).encode("ascii")
+        )
+        objects.append(
+            f"<< /Length {len(stream)} >>\nstream\n".encode("ascii")
+            + stream
+            + b"\nendstream"
+        )
+    objects[1] = (
+        f"<< /Type /Pages /Kids [{' '.join(f'{page_id} 0 R' for page_id in page_object_ids)}] "
+        f"/Count {len(page_object_ids)} >>"
+    ).encode("ascii")
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for object_id, content in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{object_id} 0 obj\n".encode("ascii"))
+        pdf.extend(content)
+        pdf.extend(b"\nendobj\n")
+    xref_offset = len(pdf)
+    pdf.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for offset in offsets[1:]:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        (
+            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
+            f"startxref\n{xref_offset}\n%%EOF\n"
+        ).encode("ascii")
+    )
+    return bytes(pdf)
+
+
+def _doctor_report_export_response(
+    *,
+    doctor_name,
+    range_label,
+    sections,
+    file_format,
+):
+    filename = "doctor-report"
+    if file_format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([doctor_name, range_label])
+        writer.writerow([])
+        for section_title, headers, rows in sections:
+            writer.writerow([section_title])
+            writer.writerow([_safe_spreadsheet_cell(value) for value in headers])
+            for row in rows:
+                writer.writerow([_safe_spreadsheet_cell(value) for value in row])
+            writer.writerow([])
+        response = HttpResponse(
+            "\ufeff" + output.getvalue(),
+            content_type="text/csv; charset=utf-8",
+        )
+        extension = "csv"
+    elif file_format == "xlsx":
+        response = HttpResponse(
+            _xlsx_response(sections),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        extension = "xlsx"
+    else:
+        response = HttpResponse(
+            _pdf_response(doctor_name, range_label, sections),
+            content_type="application/pdf",
+        )
+        extension = "pdf"
+
+    response["Content-Disposition"] = (
+        f'attachment; filename="{filename}.{extension}"'
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @dashboard_login_required
 def doctor_report_data(request):
     user = request.user_obj
@@ -2314,6 +2950,215 @@ def doctor_report_data(request):
         ],
     }
     return JsonResponse(data)
+
+
+@dashboard_login_required
+@require_GET
+def doctor_report_export(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "doctor":
+        return JsonResponse({"error": "Doctor access is required."}, status=403)
+
+    doctor = (
+        DoctorProfile.objects.select_related("city", "state", "specialty")
+        .filter(user=user)
+        .first()
+    )
+    if not doctor:
+        return JsonResponse({"error": "Doctor profile was not found."}, status=404)
+
+    file_format = (request.GET.get("format", "pdf") or "pdf").lower()
+    if file_format not in {"pdf", "xlsx", "csv"}:
+        return JsonResponse({"error": "Unsupported report format."}, status=400)
+
+    report_type = (request.GET.get("report_type", "full") or "full").lower()
+    selected_sections = {
+        section.strip()
+        for section in (request.GET.get("sections", "") or "").split(",")
+        if section.strip()
+    }
+    if report_type != "full":
+        selected_sections = {
+            "overview",
+            "revenue" if report_type == "revenue" else "",
+            "appointments" if report_type == "appointments" else "",
+            "patients" if report_type == "appointments" else "",
+            "issues" if report_type == "issues" else "",
+        } - {""}
+
+    start_date = parse_filter_date(request.GET.get("start_date", ""))
+    end_date = parse_filter_date(request.GET.get("end_date", ""))
+    if start_date and end_date and start_date > end_date:
+        start_date, end_date = end_date, start_date
+    start_date = start_date or end_date
+    end_date = end_date or start_date
+
+    appointments = (
+        DoctorAppointment.objects.filter(doctor=doctor)
+        .select_related("user__userprofile", "address")
+        .order_by("-created_at", "-id")
+    )
+    if start_date and end_date:
+        appointments = appointments.filter(
+            created_at__date__gte=start_date,
+            created_at__date__lte=end_date,
+        )
+    appointment_records = list(appointments)
+    appointment_ids = [appointment.id for appointment in appointment_records]
+    bids = list(
+        DoctorBidding.objects.filter(
+            doctor=doctor,
+            appointment_id__in=appointment_ids,
+        )
+        .select_related("appointment")
+        .order_by("-created_at", "-id")
+    )
+    latest_bid_by_appointment = {
+        bid.appointment_id: bid
+        for bid in reversed(bids)
+    }
+
+    completed_bids = [
+        bid for bid in bids if bid.bid_status == DoctorBidStatus.COMPLETED
+    ]
+    completed_revenue = sum(
+        (bid.total_bid_amount or Decimal("0.00") for bid in completed_bids),
+        Decimal("0.00"),
+    )
+    doctor_name = doctor.full_name or str(doctor)
+    range_label = (
+        f"{start_date:%d %b %Y} – {end_date:%d %b %Y}"
+        if start_date and end_date
+        else "All dates"
+    )
+    sections_data = []
+
+    if "overview" in selected_sections:
+        sections_data.append((
+            "Overview & KPI",
+            ["Metric", "Value"],
+            [
+                ["Appointments", len(appointment_records)],
+                ["Completed consultations", sum(
+                    1 for appointment in appointment_records
+                    if _doctor_report_status_bucket(appointment.status) == "Completed"
+                )],
+                ["Completed revenue", f"₹{completed_revenue:,.2f}"],
+                ["Total bids", len(bids)],
+            ],
+        ))
+
+    if "revenue" in selected_sections:
+        sections_data.append((
+            "Completed Revenue",
+            ["Bid ID", "Appointment", "Patient", "Amount", "Date"],
+            [
+                [
+                    f"BID-{bid.id}",
+                    f"APT-{bid.appointment_id}",
+                    _doctor_report_patient_name(bid.appointment),
+                    f"₹{bid.total_bid_amount:,.2f}",
+                    _doctor_report_local_datetime(bid.created_at).strftime("%d %b %Y"),
+                ]
+                for bid in completed_bids
+            ],
+        ))
+
+    if "appointments" in selected_sections:
+        sections_data.append((
+            "Consultation Log",
+            ["Appointment", "Date", "Patient", "Mode", "Service", "Status", "Budget", "Bid Amount"],
+            [
+                [
+                    f"APT-{appointment.id}",
+                    _doctor_report_local_datetime(appointment.created_at).strftime(
+                        "%d %b %Y, %I:%M %p"
+                    ),
+                    _doctor_report_patient_name(appointment),
+                    _doctor_report_mode_label(appointment.consultation_type),
+                    appointment.service_type or "—",
+                    appointment.status or "Unknown",
+                    f"₹{appointment.budget or 0:,.2f}",
+                    f"₹{latest_bid_by_appointment.get(appointment.id).total_bid_amount if latest_bid_by_appointment.get(appointment.id) else 0:,.2f}",
+                ]
+                for appointment in appointment_records
+            ],
+        ))
+
+    if "patients" in selected_sections:
+        sections_data.append((
+            "Patient Activity",
+            ["Patient", "Appointments", "Latest Appointment"],
+            [
+                [
+                    patient,
+                    len(patient_appointments),
+                    _doctor_report_local_datetime(
+                        max(
+                            appointment.created_at
+                            for appointment in patient_appointments
+                        )
+                    ).strftime("%d %b %Y"),
+                ]
+                for patient, patient_appointments in sorted(
+                    (
+                        (name, [
+                            appointment for appointment in appointment_records
+                            if _doctor_report_patient_name(appointment) == name
+                        ])
+                        for name in {
+                            _doctor_report_patient_name(appointment)
+                            for appointment in appointment_records
+                        }
+                    ),
+                    key=lambda item: item[0],
+                )
+            ],
+        ))
+
+    if "bids" in selected_sections:
+        sections_data.append((
+            "Bid History",
+            ["Bid ID", "Appointment", "Amount", "Status", "Date"],
+            [
+                [
+                    f"BID-{bid.id}",
+                    f"APT-{bid.appointment_id}",
+                    f"₹{bid.total_bid_amount:,.2f}",
+                    bid.bid_status,
+                    _doctor_report_local_datetime(bid.created_at).strftime("%d %b %Y"),
+                ]
+                for bid in bids
+            ],
+        ))
+
+    if "issues" in selected_sections:
+        issue_counts = Counter(
+            issue_id
+            for appointment in appointment_records
+            for issue_id in (appointment.health_issue_ids or [])
+        )
+        sections_data.append((
+            "Health Issue Summary",
+            ["Issue ID", "Appointments"],
+            [
+                [issue_id, count]
+                for issue_id, count in issue_counts.most_common()
+            ],
+        ))
+
+    if not sections_data:
+        return JsonResponse(
+            {"error": "Select at least one report section."},
+            status=400,
+        )
+
+    return _doctor_report_export_response(
+        doctor_name=doctor_name,
+        range_label=range_label,
+        sections=sections_data,
+        file_format=file_format,
+    )
 
 from datetime import timedelta
 from django.db.models import Sum, Avg, Count

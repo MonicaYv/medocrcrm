@@ -21,4 +21,5 @@ urlpatterns = [
     path('hospital/earnings-export/', hospital_earnings_export, name='hospital_earnings_export'),
     path('lab/payout-methods/', lab_payout_methods, name='lab_payout_methods'),
     path("lab/earnings-data/", views.lab_earnings_data, name="lab_earnings_data"),
+    path("lab-transaction/<int:appointment_id>/", views.lab_transaction_details, name="lab_transaction_details"),
 ]

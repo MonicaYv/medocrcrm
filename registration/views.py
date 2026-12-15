@@ -4926,7 +4926,8 @@ def save_lab_step_3(request):
         "success": True,
         "message": "Lab documents saved successfully.",
         "profile_id": lab_profile.id,
-        "redirect_url": reverse("lab_profile_review")
+        # "redirect_url": reverse("lab_profile_review")
+        "redirect_url": reverse("dashboard")
     })
 
 

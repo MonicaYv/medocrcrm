@@ -471,6 +471,7 @@ class LabTestDetails(models.Model):
        LabTestPackageMaster,
        on_delete=models.CASCADE,
        db_column="package_id",
+       
        null=True,
        blank=True
     )

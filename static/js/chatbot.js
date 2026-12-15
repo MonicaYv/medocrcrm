@@ -30,6 +30,8 @@ document.addEventListener('DOMContentLoaded', function() {
             // Always reset visibility state when opening
             initialOptionsArea.classList.remove('hidden');
             subOptionsArea.classList.add('hidden');
+            ticketChatArea.classList.add('hidden');
+            currentOpenTicket = null;
             isSubOptionsDisplayed = false;
             fetchBotContent();
         } else {
@@ -41,6 +43,8 @@ document.addEventListener('DOMContentLoaded', function() {
             customQueryInputArea.classList.add('hidden');
             subOptionsArea.classList.add('hidden');
             initialOptionsArea.classList.remove('hidden');
+            ticketChatArea.classList.add('hidden');
+            currentOpenTicket = null;
             isSubOptionsDisplayed = false;
         }
     };
@@ -225,21 +229,20 @@ document.addEventListener('DOMContentLoaded', function() {
             case 'open_ticket_chat':
                 currentOpenTicket = option.ticket_details;
 
-                // Clear current display and messages
                 clearOptions(initialOptionsArea);
                 clearOptions(subOptionsArea);
                 customQueryInputArea.classList.add('hidden');
                 initialOptionsArea.classList.add('hidden');
                 subOptionsArea.classList.add('hidden');
-                ticketChatMessages.innerHTML = ''; 
+                ticketChatMessages.replaceChildren();
 
                 displayMessage(`**Ticket #${currentOpenTicket.ticket_id}** (Status: ${currentOpenTicket.status})`, 'bot');
                 displayMessage(`*Description:* ${currentOpenTicket.description}`, 'bot');
-                displayMessage("Chat history would load here if live chat were active.", 'bot'); 
 
                 ticketChatArea.classList.remove('hidden');
                 ticketChatInput.value = ''; 
                 ticketChatInput.focus();
+                loadTicketMessages();
                 break;
 
             default:
@@ -306,6 +309,123 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         messageContainer.scrollTop = messageContainer.scrollHeight; 
     }
+
+    function renderTicketMessages(messages) {
+        ticketChatMessages.replaceChildren();
+        if (!messages.length) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'text-sm text-gray-500 text-center py-4';
+            emptyMessage.textContent = 'No messages yet. Send a message to support.';
+            ticketChatMessages.appendChild(emptyMessage);
+            return;
+        }
+
+        messages.forEach(item => {
+            const message = document.createElement('div');
+            const isOwnMessage = item.sender_type === 'user';
+            message.className = `max-w-[85%] rounded-lg p-2 mb-2 ${
+                isOwnMessage ? 'ml-auto bg-blue-100' : 'mr-auto bg-white'
+            }`;
+
+            const text = document.createElement('p');
+            text.className = 'text-sm text-gray-800 whitespace-pre-wrap';
+            text.textContent = item.message || '';
+            message.appendChild(text);
+
+            if (item.attachment_url) {
+                const attachment = document.createElement('a');
+                attachment.className = 'block mt-1 text-sm text-blue-700 underline';
+                attachment.href = item.attachment_url;
+                attachment.target = '_blank';
+                attachment.rel = 'noopener noreferrer';
+                attachment.textContent = item.message_type === 'media'
+                    ? 'View media'
+                    : 'Download attachment';
+                message.appendChild(attachment);
+            }
+
+            if (item.created_at) {
+                const timestamp = document.createElement('time');
+                timestamp.className = 'block mt-1 text-right text-xs text-gray-500';
+                timestamp.textContent = item.created_at;
+                message.appendChild(timestamp);
+            }
+
+            ticketChatMessages.appendChild(message);
+        });
+        ticketChatMessages.scrollTop = ticketChatMessages.scrollHeight;
+    }
+
+    async function loadTicketMessages() {
+        if (!currentOpenTicket?.messages_url) {
+            renderTicketMessages([]);
+            return;
+        }
+
+        const loadingMessage = document.createElement('p');
+        loadingMessage.className = 'text-sm text-gray-500 text-center py-4';
+        loadingMessage.textContent = 'Loading messages...';
+        ticketChatMessages.replaceChildren(loadingMessage);
+
+        try {
+            const response = await fetch(currentOpenTicket.messages_url, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || !Array.isArray(data.messages)) {
+                throw new Error(data.message || 'Unable to load ticket messages.');
+            }
+            window.updateUnreadMessageCount?.(data.unread_message_count);
+            renderTicketMessages(data.messages);
+        } catch (error) {
+            console.error('Unable to load ticket messages:', error);
+            ticketChatMessages.replaceChildren();
+            const errorMessage = document.createElement('p');
+            errorMessage.className = 'text-sm text-red-600 text-center py-4';
+            errorMessage.textContent = error.message || 'Unable to load ticket messages.';
+            ticketChatMessages.appendChild(errorMessage);
+        }
+    }
+
+    async function sendTicketMessage() {
+        const message = ticketChatInput.value.trim();
+        if (!message || !currentOpenTicket?.messages_url || sendTicketMessageBtn.disabled) return;
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+        if (!csrfToken) {
+            ticketChatMessages.textContent = 'Unable to send message: security token is missing. Refresh the page and try again.';
+            return;
+        }
+
+        sendTicketMessageBtn.disabled = true;
+        try {
+            const response = await fetch(currentOpenTicket.messages_url, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'X-CSRFToken': csrfToken,
+                },
+                credentials: 'same-origin',
+                body: new URLSearchParams({ message }),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.success || !Array.isArray(data.messages)) {
+                throw new Error(data.message || 'Unable to send your message.');
+            }
+            ticketChatInput.value = '';
+            renderTicketMessages(data.messages);
+        } catch (error) {
+            console.error('Unable to send ticket message:', error);
+            const errorMessage = document.createElement('p');
+            errorMessage.className = 'text-sm text-red-600 text-center py-2';
+            errorMessage.textContent = error.message || 'Unable to send your message.';
+            ticketChatMessages.appendChild(errorMessage);
+        } finally {
+            sendTicketMessageBtn.disabled = false;
+        }
+    }
     
     // Handle custom query submit
     document.getElementById('submit-custom-query-btn')?.addEventListener('click', function () {
@@ -322,20 +442,20 @@ document.addEventListener('DOMContentLoaded', function() {
         }, 500);
     });
     
-    // Ticket chat send button
-    sendTicketMessageBtn?.addEventListener('click', function () {
-        const msg = ticketChatInput.value.trim();
-        if (!msg) return;
-        displayMessage(msg, 'user');
-        ticketChatInput.value = '';
-        // Fake reply
-        setTimeout(() => displayMessage("Support team received your message.", 'bot'), 700);
+    sendTicketMessageBtn?.addEventListener('click', sendTicketMessage);
+
+    ticketChatInput?.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            sendTicketMessage();
+        }
     });
     
     // Back to tickets button
     backToTicketsBtn?.addEventListener('click', function () {
         ticketChatArea.classList.add('hidden');
-        fetchUserTickets('/support/get-user-tickets/'); // or dynamic endpoint
+        currentOpenTicket = null;
+        fetchUserTickets('/support/get-user-tickets/');
     });
     
     // Adjust displayOptions to allow emojis

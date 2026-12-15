@@ -25,6 +25,10 @@ from reports.revenue import (
 from services.models import DoctorBidding, DoctorBidStatus
 
 from .models import DoctorPayoutMethod, HospitalPayoutMethod, LabPayoutMethod
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required
+from appointments.models import LabAppointments
 
 
 STATUS_LABELS = {
@@ -826,7 +830,11 @@ def _doctor_patient_name(appointment):
 
 def _doctor_transaction(bid):
     appointment = bid.appointment
-    local_updated = timezone.localtime(bid.updated_at)
+    local_updated = (
+        timezone.localtime(bid.updated_at)
+        if timezone.is_aware(bid.updated_at)
+        else bid.updated_at
+    )
     status = (
         "Completed"
         if bid.bid_status == DoctorBidStatus.COMPLETED
@@ -904,7 +912,12 @@ def _doctor_earnings_data(doctor, start_date, end_date, range_label):
 
     day_totals = {}
     for bid in completed_bids:
-        day = timezone.localtime(bid.updated_at).strftime("%A")
+        updated_at = (
+            timezone.localtime(bid.updated_at)
+            if timezone.is_aware(bid.updated_at)
+            else bid.updated_at
+        )
+        day = updated_at.strftime("%A")
         day_totals[day] = day_totals.get(day, Decimal("0")) + (
             bid.total_bid_amount or Decimal("0")
         )
@@ -1675,3 +1688,40 @@ def hospital_earnings_export(request):
     response["Content-Disposition"] = f'attachment; filename="{filename}.{extension}"'
     response["Cache-Control"] = "no-store"
     return response
+
+
+
+
+
+@login_required
+def lab_transaction_details(request, appointment_id):
+    lab = get_object_or_404(
+        LabAppointments.objects.select_related(
+            "user",
+            "test_type",
+            "test_description",
+            "test_package",
+            "accepted_lab"
+        ),
+        id=appointment_id,
+        accepted_lab__user=request.user
+    )
+
+    test_name = (
+        lab.test_type.name if lab.test_type
+        else lab.test_package.packages if lab.test_package
+        else "Lab Test"
+    )
+
+    return JsonResponse({
+        "success": True,
+        "transaction": {
+            "transaction_id": f"LAB-{lab.id}",
+            "appointment_id": lab.id,
+            "customer": lab.user.get_full_name() or lab.user.email,
+            "test_name": test_name,
+            "date": lab.created_at.strftime("%d %b %Y"),
+            "amount": str(lab.accepted_total_amount or lab.budget or 0),
+            "status": lab.status,
+        }
+    })

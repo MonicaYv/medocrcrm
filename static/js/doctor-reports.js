@@ -3,6 +3,7 @@
   if (!dashboard) return;
 
   const reportUrl = dashboard.dataset.reportUrl;
+  const exportUrl = dashboard.dataset.exportUrl;
   const state = {
     filter: "month",
     visitType: "",
@@ -711,6 +712,7 @@
     const closeButtons = exportOverlay.querySelectorAll("[data-close-export]");
     const reportTypeButtons = exportOverlay.querySelectorAll("[data-report-type]");
     const formatButtons = exportOverlay.querySelectorAll(".doctor-report-format-option");
+    const generateButton = document.getElementById("generateDoctorReportExport");
 
     function closeExportDialog() {
       exportOverlay.hidden = true;
@@ -746,6 +748,42 @@
         });
       });
     });
+    if (generateButton) {
+      generateButton.addEventListener("click", function () {
+        if (!exportUrl) {
+          showError("The report export URL is not configured.");
+          return;
+        }
+
+        const selectedType = exportOverlay.querySelector('[data-report-type][aria-pressed="true"]');
+        const selectedFormat = exportOverlay.querySelector('[data-export-format][aria-pressed="true"]');
+        const startDate = document.getElementById("doctorReportExportStart");
+        const endDate = document.getElementById("doctorReportExportEnd");
+        const sections = Array.from(
+          exportOverlay.querySelectorAll("[data-export-section]:checked")
+        ).map(function (checkbox) {
+          return checkbox.dataset.exportSection;
+        });
+        const params = new URLSearchParams({
+          format: selectedFormat ? selectedFormat.dataset.exportFormat : "pdf",
+          report_type: selectedType ? selectedType.dataset.reportType : "full",
+          sections: sections.join(","),
+          start_date: startDate ? startDate.value : "",
+          end_date: endDate ? endDate.value : "",
+        });
+
+        generateButton.disabled = true;
+        generateButton.textContent = "Generating...";
+        window.location.assign(`${exportUrl}?${params.toString()}`);
+
+        window.setTimeout(function () {
+          generateButton.disabled = false;
+          generateButton.innerHTML =
+            '<span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download';
+          closeExportDialog();
+        }, 750);
+      });
+    }
     document.addEventListener("keydown", function (event) {
       if (exportOverlay.hidden) return;
       if (event.key === "Escape") {
