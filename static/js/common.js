@@ -1,3 +1,14 @@
+window.updateUnreadMessageCount = function (count) {
+  const badge = document.getElementById("unread-message-badge");
+  const tooltip = document.getElementById("messages-tooltip");
+  if (!badge || !tooltip) return;
+
+  const unreadCount = Math.max(0, Math.trunc(Number(count) || 0));
+  badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+  badge.classList.toggle("hidden", unreadCount === 0);
+  tooltip.textContent = unreadCount ? `Messages (${unreadCount})` : "Messages";
+};
+
 $(document).ready(function () {
   let rowToDelete = null;
 
@@ -275,9 +286,116 @@ $(document).ready(function () {
     });
 
     //Notification Dropdown on  Home Page of All Sections
+    function renderNotifications(items) {
+      const container = document.getElementById("postDetailContent");
+      if (!container) return;
+
+      container.replaceChildren();
+      container.className = items.length
+        ? "flex flex-col gap-3 p-4"
+        : "flex flex-col items-center justify-center text-center py-8 px-4";
+
+      if (!items.length) {
+        const icon = document.createElement("span");
+        icon.className = "material-symbols-outlined text-5xl text-gray-300 mb-4";
+        icon.textContent = "notifications_off";
+
+        const title = document.createElement("h2");
+        title.className = "text-lg font-semibold text-gray-800 mb-2";
+        title.textContent = "No notifications yet";
+
+        const message = document.createElement("p");
+        message.className = "text-sm text-gray-500";
+        message.textContent = "You're all caught up! We'll notify you when something new arrives.";
+
+        container.append(icon, title, message);
+        return;
+      }
+
+      items.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "rounded-lg border border-gray-200 bg-white p-3";
+
+        const title = document.createElement("h3");
+        title.className = "text-sm font-semibold text-gray-800";
+        title.textContent = item.title || "Notification";
+
+        const message = document.createElement("p");
+        message.className = "mt-1 text-sm text-gray-600";
+        message.textContent = item.message || item.body || "";
+
+        card.append(title, message);
+        const timestamp = item.created_at || item.time;
+        if (timestamp) {
+          const time = document.createElement("p");
+          time.className = "mt-2 text-xs text-gray-400";
+          const parsedTimestamp = new Date(timestamp);
+          time.textContent = Number.isNaN(parsedTimestamp.getTime())
+            ? timestamp
+            : parsedTimestamp.toLocaleString();
+          card.append(time);
+        }
+        container.append(card);
+      });
+    }
+
+    function renderNotificationStatus(titleText, messageText, iconText) {
+      const container = document.getElementById("postDetailContent");
+      if (!container) return;
+
+      container.replaceChildren();
+      container.className = "flex flex-col items-center justify-center text-center py-8 px-4";
+
+      const icon = document.createElement("span");
+      icon.className = "material-symbols-outlined text-5xl text-gray-300 mb-4";
+      icon.textContent = iconText;
+
+      const title = document.createElement("h2");
+      title.className = "text-lg font-semibold text-gray-800 mb-2";
+      title.textContent = titleText;
+
+      const message = document.createElement("p");
+      message.className = "text-sm text-gray-500";
+      message.textContent = messageText;
+
+      container.append(icon, title, message);
+    }
+
+    async function loadNotifications() {
+      const dropdown = document.getElementById("notificationDropdown");
+      if (!dropdown) return;
+
+      renderNotificationStatus("Loading notifications", "Please wait a moment.", "notifications");
+      try {
+        const response = await fetch(dropdown.dataset.notificationsUrl, {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        });
+        if (!response.ok) {
+          throw new Error(`Notification request failed with status ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!data.success || !Array.isArray(data.notifications)) {
+          throw new Error("The notification response was invalid.");
+        }
+        renderNotifications(data.notifications);
+      } catch (error) {
+        console.error("Unable to load dashboard notifications.", error);
+        renderNotificationStatus(
+          "Notifications unavailable",
+          "Please try again in a moment.",
+          "error"
+        );
+      }
+    }
+
     $("#bell-icon").on("click", function (e) {
       e.stopPropagation();
       $("#notificationDropdown").toggleClass("hidden");
+      if (!$("#notificationDropdown").hasClass("hidden")) {
+        loadNotifications();
+      }
     });
     $(".close-notifications").on("click", function () {
       $("#notificationDropdown").toggleClass("hidden");
