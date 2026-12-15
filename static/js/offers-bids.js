@@ -1218,23 +1218,92 @@ loadMyBids();
     if (element) element.textContent = value || "—";
   }
 
+  function configureCallButton(button, record) {
+    if (!button) return;
+    const callPhone = String(record.call_phone || "").replace(/[^\d+]/g, "");
+    const callDigits = callPhone.replace(/\D/g, "");
+    if (/^\+?\d{7,15}$/.test(callPhone) && callDigits.length >= 7 && callDigits.length <= 15) {
+      button.href = `tel:${callPhone}`;
+      button.setAttribute("aria-disabled", "false");
+      button.setAttribute("aria-label", "Call customer");
+      button.title = "Call customer";
+      button.classList.remove("opacity-50", "cursor-not-allowed");
+      return;
+    }
+
+    button.removeAttribute("href");
+    button.setAttribute("aria-disabled", "true");
+    const accepted = record.bid_status === "accepted" || record.bid_status === "completed";
+    const hasCustomerPhone = Boolean(record.phone && record.phone !== "Not provided");
+    const unavailableMessage = !hasCustomerPhone
+      ? "No customer phone number is on file"
+      : accepted
+        ? "Customer phone number unavailable"
+        : "Available after your bid is accepted";
+    button.setAttribute("aria-label", unavailableMessage);
+    button.title = unavailableMessage;
+    button.classList.add("opacity-50", "cursor-not-allowed");
+  }
+
   function populateRequestDetails(record) {
     const modal = $("#request-details");
-    setText(modal.querySelector("header p.text-lg"), record.request_id);
-    setText(modal.querySelector("p.text-xl.font-semibold"), record.customer);
-    const avatar = modal.querySelector(".flex.items-center.gap-2\\.5 > span");
-    setText(avatar, record.initials);
-    const personLine = modal.querySelector("p.text-sm.text-grayish-blue-slate");
-    setText(personLine, [record.age ? `${record.age} yrs` : "", record.gender, record.phone].filter(Boolean).join(" · "));
-    const values = $$(".grid.grid-cols-2 > div > p:last-child", modal);
-    [
-      record.service, record.category,
-      record.date_to ? `${formatDate(record.date)} – ${formatDate(record.date_to)}` : formatDate(record.date),
-      `${formatDate(record.date)} · ${record.time || "Time not set"}`,
-      record.room, record.mode, record.address, currency(record.budget),
-    ].forEach((value, index) => setText(values[index], value));
-    const requirement = modal.querySelector(".rounded-2xl.border.border-gray-100.bg-gray-50 p.text-xs");
-    setText(requirement, record.requirement || "No additional requirements were provided.");
+    setText(modal.querySelector("[data-request-id]"), record.request_id);
+    setText(modal.querySelector("[data-request-status]"), record.status || "New");
+    setText(modal.querySelector("[data-request-priority]"), record.priority || "Standard");
+    setText(modal.querySelector("[data-request-customer]"), record.customer);
+    setText(modal.querySelector("[data-request-initials]"), record.initials);
+    setText(
+      modal.querySelector("[data-request-contact]"),
+      [record.age ? `${record.age} yrs` : "", record.gender, record.phone].filter(Boolean).join(" · ")
+    );
+    setText(modal.querySelector("[data-request-service]"), record.service);
+    setText(modal.querySelector("[data-request-category]"), record.category);
+    setText(
+      modal.querySelector("[data-request-dates]"),
+      record.date_to ? `${formatDate(record.date)} - ${formatDate(record.date_to)}` : formatDate(record.date)
+    );
+    setText(
+      modal.querySelector("[data-request-schedule]"),
+      `${formatDate(record.date)} · ${record.time || "Time not set"}`
+    );
+    setText(modal.querySelector("[data-request-room]"), record.room);
+    setText(modal.querySelector("[data-request-mode]"), record.mode);
+    setText(modal.querySelector("[data-request-address]"), record.address);
+    setText(modal.querySelector("[data-request-budget]"), currency(record.budget));
+    setText(
+      modal.querySelector("[data-request-requirement]"),
+      record.requirement || "No additional requirements were provided."
+    );
+
+    configureCallButton(modal.querySelector("[data-call-customer]"), record);
+
+    const activity = modal.querySelector("[data-request-activity]");
+    if (activity) {
+      activity.replaceChildren();
+      const item = document.createElement("li");
+      item.className = "flex gap-2";
+      const marker = document.createElement("span");
+      marker.className = "mt-1 h-2 w-2 shrink-0 rounded-full bg-shazam-blue";
+      const details = document.createElement("div");
+      const title = document.createElement("p");
+      title.className = "font-semibold text-dark-black";
+      title.textContent = "Request created";
+      const timestamp = document.createElement("p");
+      timestamp.className = "mt-0.5 text-grayish-blue-slate text-xs";
+      const createdAt = new Date(record.created_at);
+      timestamp.textContent = Number.isNaN(createdAt.getTime())
+        ? "Creation time unavailable"
+        : createdAt.toLocaleString("en-IN", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      details.append(title, timestamp);
+      item.append(marker, details);
+      activity.append(item);
+    }
     const bidButton = modal.querySelector('[data-source-request="true"]');
     if (bidButton) bidButton.dataset.recordKey = keyFor(record);
   }
@@ -1251,8 +1320,32 @@ loadMyBids();
     if (price) {
       price.readOnly = true;
       price.value = "";
-      price.placeholder = "Calculated from active rate cards";
+      price.placeholder = "Calculating...";
     }
+    const priceStatus = $("[data-bid-price-status]");
+    if (priceStatus) priceStatus.textContent = "Checking the active rate card...";
+    postForm(app.dataset.placeBidUrl, {
+      appointment_id: record.id,
+      preview: "true",
+    }).then((result) => {
+      if (currentRecord?.id !== record.id) return;
+      const amount = Number(result.quote?.total_bid_amount);
+      if (!Number.isFinite(amount) || amount < 0) {
+        throw new Error("The server returned an invalid bid estimate.");
+      }
+      if (price) price.value = amount.toFixed(2);
+      if (priceStatus) {
+        priceStatus.textContent = result.quote.pricing_source === "rate_card"
+          ? "Calculated from your active rate cards."
+          : "Using the customer budget because no matching service rate card is configured.";
+      }
+    }).catch((error) => {
+      if (currentRecord?.id !== record.id) return;
+      if (price) price.placeholder = "Preview unavailable";
+      if (priceStatus) {
+        priceStatus.textContent = `Price preview unavailable: ${error.message}. You can still submit; the server will validate the request.`;
+      }
+    });
     $("#bid-date").value = draftsByAppointment.get(String(record.id))?.available_date || record.date || "";
     $("#bid-message").value = draftsByAppointment.get(String(record.id))?.remarks || "";
     const draft = draftsByAppointment.get(String(record.id));
@@ -1272,6 +1365,7 @@ loadMyBids();
 
   function populateBidDetails(modalId, record) {
     const modal = $(`#${modalId}`);
+    configureCallButton(modal.querySelector("[data-call-customer]"), record);
     const requestId = $$("p", modal).find((element) => /^REQ-H/.test(element.textContent.trim()));
     setText(requestId, record.request_id);
     setText(modal.querySelector(".bg-gray-50 p.text-sm.font-semibold"), record.customer);
@@ -1437,25 +1531,6 @@ loadMyBids();
 
   async function saveCurrentDraft() {
     if (!currentRecord) throw new Error("Choose a request before saving a draft.");
-    if (currentRecord.is_demo) {
-      const draft = {
-        appointment_id: currentRecord.id,
-        bid_amount: $("#bid-price").value || "",
-        available_date: $("#bid-date").value || "",
-        available_time: $('input[name="available_time"]')?.value || "",
-        department: $('input[name="department"]')?.value || "",
-        remarks: $("#bid-message").value || "",
-      };
-      draftsByAppointment.set(String(currentRecord.id), draft);
-      offersData.drafts = [
-        ...offersData.drafts.filter((item) => item.appointment_id !== currentRecord.id),
-        draft,
-      ];
-      closeAll();
-      showNotice("Demo draft saved on this page; no live data was changed.");
-      renderSampleData();
-      return;
-    }
     await postJson(apiUrl, {
       action: "save_draft",
       appointment_id: currentRecord.id,
@@ -1472,28 +1547,10 @@ loadMyBids();
 
   async function submitCurrentBid() {
     if (!currentRecord) throw new Error("Choose a request before submitting a bid.");
-    if (currentRecord.is_demo) {
-      const amount = Number(currentRecord.budget) || 1000;
-      const demoBid = {
-        ...currentRecord,
-        bid_id: -Date.now(),
-        bid_amount: amount.toFixed(2),
-        bid_status: "pending",
-        bid_created_at: new Date().toISOString(),
-        available_date: $("#bid-date").value || currentRecord.date,
-        available_time: $('input[name="available_time"]')?.value || "",
-        department: $('input[name="department"]')?.value || "",
-        remarks: $("#bid-message").value || "Sample bid for testing.",
-      };
-      offersData.new_requests = offersData.new_requests.filter((item) => item.id !== currentRecord.id);
-      offersData.my_bids.unshift(demoBid);
-      closeAll();
-      showNotice("Demo bid submitted on this page; no real offer was sent.");
-      renderSampleData();
-      return;
-    }
     const button = $("#submit-bid-action");
+    const originalText = button.textContent;
     button.disabled = true;
+    button.textContent = "Submitting...";
     try {
       const result = await postForm(app.dataset.placeBidUrl, { appointment_id: currentRecord.id });
       if (!result.success || !result.bid?.bid_id) throw new Error(result.message || "The bid could not be submitted.");
@@ -1511,28 +1568,22 @@ loadMyBids();
       }
       closeAll();
       showNotice(`${result.message} Bid ID: ${result.bid.bid_id}.`);
-      await refreshOffers();
+      try {
+        await refreshOffers();
+      } catch (error) {
+        showNotice(`Bid submitted, but the offer list could not refresh: ${error.message}`, true);
+      }
       if (metadataError) {
         showNotice(`Bid submitted, but appointment details were not saved: ${metadataError}`, true);
       }
     } finally {
       button.disabled = false;
+      button.textContent = originalText;
     }
   }
 
   async function withdrawCurrentBid() {
     if (!currentRecord?.bid_id) throw new Error("Choose a pending bid to withdraw.");
-    if (currentRecord.is_demo) {
-      const bid = offersData.my_bids.find((item) => item.bid_id === currentRecord.bid_id);
-      if (!bid || bid.bid_status !== "pending") {
-        throw new Error("Only a pending demo bid can be withdrawn.");
-      }
-      bid.bid_status = "cancelled";
-      closeAll();
-      showNotice("Demo bid withdrawn on this page; no live data was changed.");
-      renderSampleData();
-      return;
-    }
     const result = await postForm(app.dataset.cancelBidUrl, { bid_id: currentRecord.bid_id });
     closeAll();
     showNotice(result.message || "Bid withdrawn.");
@@ -1544,7 +1595,7 @@ loadMyBids();
     if (!record) throw new Error("The request is no longer available.");
     const shareData = {
       title: record.request_id,
-      text: `${record.is_demo ? "[Demo] " : ""}${record.service} request from ${record.customer}`,
+      text: `${record.service} request from ${record.customer}`,
       url: window.location.href,
     };
     if (navigator.share) await navigator.share(shareData);
@@ -1863,16 +1914,6 @@ loadMyBids();
   async function refreshOffers() {
     if (!app || !apiUrl) return;
     const data = await requestJson(apiUrl);
-    if (
-      !(data.new_requests || []).length
-      && !(data.my_bids || []).length
-      && !(data.accepted || []).length
-      && !(data.completed || []).length
-    ) {
-      useSampleData();
-      initializeAutoSettings(data.settings || {});
-      return;
-    }
     offersData = data;
     recordsById.clear();
     draftsByAppointment.clear();
@@ -1937,9 +1978,13 @@ loadMyBids();
     bindAutoSettings();
     clearInitialRows();
     refreshOffers().catch((error) => {
-      useSampleData();
-      applyFilters();
-      showNotice(`${error.message} Showing demo data; changes stay on this page and are not sent to the server.`, true);
+      ["new-requests", "my-bids", "accepted", "completed"].forEach((tab) => {
+        const empty = $(`#tab-${tab} tbody tr[data-empty] td`);
+        if (empty) empty.textContent = "Unable to load live records. Refresh the page to try again.";
+      });
+      setText($("[data-hospital-name]"), "Hospital information unavailable");
+      setText($("[data-page-date]"), "Offers unavailable");
+      showNotice(`Could not load live offers: ${error.message}`, true);
     });
   }
 

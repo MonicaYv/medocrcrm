@@ -26,10 +26,10 @@
           Review service requests, submit bids, and manage your hospital offers.
         </p>
         <p class="text-sm text-ashy-blue font-medium" data-page-date>
-          Tuesday 29 September 2026
+          Loading date...
         </p>
         <p class="text-sm font-bold text-black" data-hospital-name>
-          Lifecare Multispeciality Hospital
+          Loading hospital...
         </p>
       </div>
       <button type="button" id="ob-export"
@@ -1660,10 +1660,12 @@
     <form id="offer-bid-form" class="space-y-3" onsubmit="return false;">
       <input id="bid-appointment-id" type="hidden" />
       <label class="block text-sm font-medium text-dark-gray" for="bid-price">
-        Rate-card bid price (₹)
-        <span class="text-living-coral">*</span>
-        <input id="bid-price" type="number" min="1" readonly placeholder="Calculated from active rate cards"
+        Calculated bid price (₹)
+        <input id="bid-price" type="number" min="0" step="0.01" readonly placeholder="Calculating..."
           class="mt-1.5 block h-11 w-full rounded-xl border border-kyc-medium-gray px-3 text-sm outline-none focus:border-shazam-blue" />
+        <span data-bid-price-status class="mt-1 block text-xs font-normal text-grayish-blue-slate">
+          Checking the active rate card...
+        </span>
       </label>
       <label class="block text-sm font-medium text-dark-gray" for="bid-date">
         Available date
@@ -1766,10 +1768,10 @@
     class="flex max-h-252 w-full max-w-125 flex-col overflow-hidden rounded-xl border border-kyc-medium-gray bg-white shadow-xl">
     <header class="flex items-start justify-between border-b border-gray-100 px-4 py-3.5 sm:px-5">
       <div>
-        <p class="text-lg font-semibold text-shazam-blue">REQ-H5501</p>
+        <p class="text-lg font-semibold text-shazam-blue" data-request-id>Loading request...</p>
         <div class="mt-1.5 flex gap-1.5">
-          <span class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-shazam-blue">New</span>
-          <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Standard</span>
+          <span data-request-status class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-shazam-blue">-</span>
+          <span data-request-priority class="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">-</span>
         </div>
       </div>
       <button type="button" data-close aria-label="Close request details"
@@ -1779,126 +1781,66 @@
     </header>
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5 text-[11px] sm:px-5">
       <div class="flex items-center gap-2.5">
-        <span
+        <span data-request-initials
           class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-lg text-white">
-          DP
+          -
         </span>
         <div class="min-w-0 flex-1">
-          <p class="text-xl font-semibold text-dark-black">Dolly Paris</p>
-          <p class="text-sm text-grayish-blue-slate">
-            34 yrs · F · xxxx-xx-7845
-          </p>
+          <p class="text-xl font-semibold text-dark-black" data-request-customer>-</p>
+          <p class="text-sm text-grayish-blue-slate" data-request-contact>-</p>
         </div>
-        <button type="button" aria-label="Call customer"
-          class="flex h-11 w-11 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue">
+        <a id="request-call-button" data-call-customer aria-label="Call customer" aria-disabled="true"
+          title="Available after your bid is accepted"
+          class="flex h-11 w-11 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue opacity-50 cursor-not-allowed">
           <span class="material-symbols-outlined">call</span>
-        </button>
+        </a>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-4">
         <div>
           <p class="text-xs text-ashy-blue">Service Type</p>
-          <p class="text-sm font-semibold text-dark-black">Wound Dressing</p>
+          <p class="text-sm font-semibold text-dark-black" data-request-service>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Category</p>
-          <p class="text-sm font-semibold text-dark-black">OPD / Daycare</p>
+          <p class="text-sm font-semibold text-dark-black" data-request-category>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Preferred Dates</p>
-          <p class="text-sm font-semibold text-dark-black">
-            29 Sep 2026 – 15 Oct 2026
-          </p>
+          <p class="text-sm font-semibold text-dark-black" data-request-dates>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Schedule Date</p>
-          <p class="text-sm font-semibold text-dark-black">
-            29 Sep 2026 · 08:45 AM
-          </p>
+          <p class="text-sm font-semibold text-dark-black" data-request-schedule>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Beds &amp; Rooms</p>
-          <p class="text-sm font-semibold text-dark-black">General Ward</p>
+          <p class="text-sm font-semibold text-dark-black" data-request-room>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Preferred Mode</p>
-          <p class="text-sm font-semibold text-dark-black">Visit Hospital</p>
+          <p class="text-sm font-semibold text-dark-black" data-request-mode>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Selected Address</p>
-          <p class="text-sm font-semibold text-dark-black">
-            Saket Enclave
-            <span class="font-normal text-gray-500">(Chhatarpur)</span>
-          </p>
+          <p class="text-sm font-semibold text-dark-black" data-request-address>-</p>
         </div>
         <div>
           <p class="text-xs text-ashy-blue">Budget</p>
-          <p class="text-sm font-semibold text-dark-black">₹300 – ₹1,000</p>
-        </div>
-      </div>
-      <div>
-        <p class="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-dark-black">
-          <span class="material-symbols-outlined text-shazam-blue">description</span>
-          Prescription
-        </p>
-        <div class="flex items-center gap-2 rounded-lg border border-kyc-medium-gray px-2 py-3">
-          <span
-            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-red-500 text-[10px] font-bold text-white">
-            PDF
-          </span>
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-dark-black">
-              Prescription.pdf
-            </p>
-            <p class="text-xs text-grayish-blue-slate">Uploaded · 1.2 MB</p>
-          </div>
-          <button type="button" data-open="prescription-preview"
-            class="rounded-md border border-shazam-blue px-2.5 py-1 text-xs text-shazam-blue cursor-pointer">
-            View
-          </button>
+          <p class="text-sm font-semibold text-dark-black" data-request-budget>-</p>
         </div>
       </div>
       <div class="rounded-2xl border border-gray-100 bg-gray-50 p-3">
         <p class="mb-1 text-sm font-semibold text-dark-black">
           Your Requirement
         </p>
-        <p class="text-xs leading-4 text-gray-600">
-          Patients require consultation with a qualified general physician for
-          diagnosis and treatment of common illnesses, infections, fever, and
-          general health concerns.
-        </p>
-      </div>
-      <div class="flex items-start gap-2 rounded-2xl border border-green-200 bg-green-50 p-2.5">
-        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-sm text-white">
-          ★
-        </span>
-        <p class="pt-0.5 text-xs leading-4 text-emerald-700">
-          <strong>Earn 2.8 Credit points</strong>
-          on this request completion.
-        </p>
+        <p class="text-xs leading-4 text-gray-600" data-request-requirement>-</p>
       </div>
       <div class="border-b border-gray-100">
         <button type="button" class="border-b-2 border-shazam-blue px-3 py-1.5 text-sm font-medium text-shazam-blue">
           Activity
         </button>
       </div>
-      <ol class="space-y-2.5 py-0.5 text-sm">
-        <li class="flex gap-2">
-          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-shazam-blue"></span>
-          <div>
-            <p class="font-semibold text-dark-black">Request created</p>
-            <p class="mt-0.5 text-grayish-blue-slate text-xs">
-              29 Sep 2026 · 10:42 AM
-            </p>
-          </div>
-        </li>
-        <li class="flex gap-2">
-          <span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-slate-300"></span>
-          <div>
-            <p class="font-semibold text-dark-black">Viewed by hospital</p>
-            <p class="mt-0.5 text-grayish-blue-slate text-xs">Just now</p>
-          </div>
-        </li>
-      </ol>
+      <ol data-request-activity class="space-y-2.5 py-0.5 text-sm"></ol>
     </div>
     <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-3.5 py-3">
       <button type="button" data-action="save-request-draft" data-close
@@ -1940,10 +1882,11 @@
             38 yrs · F · xxxx-xx-7845
           </p>
         </div>
-        <button type="button" aria-label="Call customer"
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue">
+        <a data-call-customer aria-label="Call customer" aria-disabled="true"
+          title="Available after your bid is accepted"
+          class="flex h-8 w-8 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue opacity-50 cursor-not-allowed">
           <span class="material-symbols-outlined text-base">call</span>
-        </button>
+        </a>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-2.5">
         <div>
@@ -2694,10 +2637,11 @@
             38 yrs · F · xxxx-xx-7845
           </p>
         </div>
-        <button type="button" aria-label="Call customer"
-          class="flex h-8 w-8 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue">
+        <a data-call-customer aria-label="Call customer" aria-disabled="true"
+          title="Available after your bid is accepted"
+          class="flex h-8 w-8 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue opacity-50 cursor-not-allowed">
           <span class="material-symbols-outlined text-base">call</span>
-        </button>
+        </a>
       </div>
       <div class="grid grid-cols-2 gap-x-3 gap-y-5 my-4">
         <div>
@@ -2760,5 +2704,5 @@
 
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/offers-bids.js' %}"></script>
+<script src="{% static 'js/offers-bids.js' %}?v=20261215-bid-preview-submit"></script>
 {% endblock %}

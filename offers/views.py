@@ -123,6 +123,41 @@ def _local_datetime(value):
     return timezone.localtime(value) if timezone.is_aware(value) else value
 
 
+def _dialable_phone(phone, country_code=""):
+    value = str(phone or "").strip()
+    digits = "".join(character for character in value if character.isdigit())
+    if not 7 <= len(digits) <= 15:
+        return ""
+    if value.startswith("+"):
+        return f"+{digits}"
+
+    country_digits = "".join(
+        character for character in str(country_code or "") if character.isdigit()
+    )
+    if country_digits and len(digits) <= 10:
+        digits = f"{country_digits}{digits}"
+        return f"+{digits}" if len(digits) <= 15 else ""
+    if country_digits and digits.startswith(country_digits):
+        return f"+{digits}"
+    if not 7 <= len(digits) <= 15:
+        return ""
+    return digits
+
+
+def _customer_call_phone(
+    phone,
+    country_code="",
+    bid_status="",
+    appointment_status="",
+):
+    if appointment_status != HospitalAppointmentStatus.PENDING and bid_status not in (
+        HospitalBidStatus.ACCEPTED,
+        HospitalBidStatus.COMPLETED,
+    ):
+        return ""
+    return _dialable_phone(phone, country_code)
+
+
 def _serialize_appointment(appointment, bid=None, draft=None):
     patient = None
     try:
@@ -143,6 +178,12 @@ def _serialize_appointment(appointment, bid=None, draft=None):
     ) or "Customer"
     phone = getattr(address, "phone_number", None) or appointment.user.phone_number or ""
     masked_phone = f"xxxx-xx-{phone[-4:]}" if phone else "Not provided"
+    call_phone = _customer_call_phone(
+        phone,
+        getattr(appointment.user, "phone_country_code", ""),
+        bid.bid_status if bid else "",
+        appointment.status,
+    )
     address_parts = [
         getattr(address, "address", None),
         getattr(getattr(address, "city", None), "name", None),
@@ -187,6 +228,7 @@ def _serialize_appointment(appointment, bid=None, draft=None):
         "age": getattr(patient, "age", None),
         "gender": getattr(patient, "gender", "") or "",
         "phone": masked_phone,
+        "call_phone": call_phone,
         "service": service_name,
         "category": category_name,
         "mode": mode_label,
@@ -206,6 +248,7 @@ def _serialize_appointment(appointment, bid=None, draft=None):
         if appointment.description
         else "",
         "created_at": appointment.created_at.isoformat(),
+        "updated_at": appointment.updated_at.isoformat(),
         "bid_id": bid.id if bid else None,
         "bid_amount": str(amount) if amount is not None else None,
         "bid_status": bid.bid_status if bid else "",
