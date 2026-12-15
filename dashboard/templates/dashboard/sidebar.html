@@ -52,6 +52,7 @@
   <nav class="h-[calc(100%-160px)] py-4 overflow-y-auto no-scrollbar pb-8">
     <ul class="flex flex-col gap-2">
       {% for menu in sidebar_menu %}
+      {% if user.user_type != 'doctor' or menu.name != 'Services' %}
       <li>
         <a
           href="{{ menu.url }}"
@@ -79,6 +80,35 @@
           <p>{{ menu.name }}</p>
         </a>
       </li>
+      {% if user.user_type == 'doctor' and menu.name == 'Reports' %}
+      <li>
+        <a
+          href="/services/"
+          class="flex items-center gap-3 px-6 py-4 w-full transition-colors text-[#0785f9] hover:text-[#0785f9]
+                 {% if request.path == '/services/' or request.path|slice:':10' == '/services/' %}
+                    !bg-[#0785f9] !text-white font-semibold active-menu pr-5 border-r-4 border-[#0785f9]
+                 {% else %}
+                    hover:bg-gray-100
+                 {% endif %}"
+        >
+          <svg
+            class="h-6 w-6 shrink-0 text-[#0785f9]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect>
+            <path d="M12 8v8M8 12h8"></path>
+          </svg>
+          <p>Services</p>
+        </a>
+      </li>
+      {% endif %}
+      {% endif %}
       {% endfor %}
     </ul>
     <div class="mx-3 mt-4 w-auto bg-primary-blue1 rounded-3xl p-4 shadow-xl">
