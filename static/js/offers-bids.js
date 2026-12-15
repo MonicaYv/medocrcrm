@@ -253,23 +253,22 @@
     const summaryTime = $("#appointment-summary-time");
     if (summaryTime) summaryTime.textContent = selectedLabel?.textContent.replace(" · ", ", ") || "Today, 5:00 PM";
   };
+  function configureAppointmentCalendar(record) {
+    if (record.date) {
+      const [year, month, day] = record.date.split("-").map(Number);
+      selectedAppointmentDate = new Date(year, month - 1, day);
+      appointmentCalendarMonth = new Date(year, month - 1, 1);
+    }
+    selectedAppointmentTime = record.time || "";
+    renderAppointmentCalendar();
+    const dateTime = $("#appointment-date-time");
+    const summary = $("#appointment-summary-time");
+    if (dateTime) dateTime.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
+    if (summary) summary.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
+  }
   $("[data-calendar-prev]")?.addEventListener("click", () => {
     appointmentCalendarMonth = new Date(appointmentCalendarMonth.getFullYear(), appointmentCalendarMonth.getMonth() - 1, 1);
     renderAppointmentCalendar();
-
-    function configureAppointmentCalendar(record) {
-      if (record.date) {
-        const [year, month, day] = record.date.split("-").map(Number);
-        selectedAppointmentDate = new Date(year, month - 1, day);
-        appointmentCalendarMonth = new Date(year, month - 1, 1);
-      }
-      selectedAppointmentTime = record.time || "";
-      renderAppointmentCalendar();
-      const dateTime = $("#appointment-date-time");
-      const summary = $("#appointment-summary-time");
-      if (dateTime) dateTime.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
-      if (summary) summary.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
-    }
   });
   $("[data-calendar-next]")?.addEventListener("click", () => {
     appointmentCalendarMonth = new Date(appointmentCalendarMonth.getFullYear(), appointmentCalendarMonth.getMonth() + 1, 1);
