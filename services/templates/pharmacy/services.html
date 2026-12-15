@@ -1012,7 +1012,7 @@
                     <h2 class="text-base font-semibold text-dark-black">Suppliers</h2>
                     <p class="mt-1 text-xs text-medium-gray">Manage your pharmacy supply network</p>
                 </div>
-                <button type="button" class="inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-report-0088ff px-4 py-2.5 text-sm font-semibold text-white hover:bg-dodger-blue sm:self-auto">
+                <button id="open-add-supplier" type="button" class="inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-report-0088ff px-4 py-2.5 text-sm font-semibold text-white hover:bg-dodger-blue sm:self-auto">
                     <span class="material-symbols-outlined text-base!" aria-hidden="true">apartment</span>
                     Add Supplier
                 </button>
@@ -1078,6 +1078,34 @@
                 </table>
             </div>
             <p id="supplier-empty-state" class="hidden px-4 py-8 text-center text-sm text-medium-gray">No suppliers match your search or status.</p>
+        </div>
+
+        <div id="add-supplier-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-smoky-black p-3 sm:p-6" role="presentation">
+            <section class="w-full max-w-xl rounded-2xl border border-[#E2E8F0] bg-white shadow-xl" role="dialog" aria-modal="true" aria-labelledby="add-supplier-title">
+                <header class="flex items-center justify-between border-b border-white2 px-5 py-4">
+                    <div>
+                        <h2 id="add-supplier-title" class="m-0 text-lg font-bold text-dark-black">Add Supplier</h2>
+                        <p class="mt-1 text-xs text-medium-gray">Add a supplier to your inventory list.</p>
+                    </div>
+                    <button id="close-add-supplier" type="button" class="text-dark-gray" aria-label="Close Add Supplier dialog"><span class="material-symbols-outlined">close</span></button>
+                </header>
+                <form id="add-supplier-form" class="space-y-3 p-5">
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label class="text-xs font-medium text-dark-gray">Supplier name *<input name="name" required maxlength="120" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                        <label class="text-xs font-medium text-dark-gray">Contact person *<input name="contact" required maxlength="120" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                        <label class="text-xs font-medium text-dark-gray">Phone *<input name="phone" type="tel" required maxlength="25" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                        <label class="text-xs font-medium text-dark-gray">Email<input name="email" type="email" maxlength="254" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                        <label class="text-xs font-medium text-dark-gray">Products supplied<input name="products" type="number" min="0" step="1" value="0" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                        <label class="text-xs font-medium text-dark-gray">Lead time (days)<input name="lead_time" type="number" min="0" step="1" value="1" class="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-sm" /></label>
+                    </div>
+                    <label class="block text-xs font-medium text-dark-gray">Status<select name="status" class="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2.5 text-sm"><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
+                    <p id="add-supplier-status" class="hidden text-xs text-medium-gray" role="status" aria-live="polite"></p>
+                    <footer class="flex justify-end gap-2 border-t border-white2 pt-3">
+                        <button id="cancel-add-supplier" type="button" class="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-dark-gray">Cancel</button>
+                        <button type="submit" class="rounded-lg bg-report-0088ff px-4 py-2 text-sm font-semibold text-white">Save Supplier</button>
+                    </footer>
+                </form>
+            </section>
         </div>
 
         <!-- Tab Content: Settings -->
@@ -1727,7 +1755,7 @@
     ]
 }
 </script>
-<script src="{% static 'js/pharmacy-inventory.js' %}?v=20261214-actions"></script>
+<script src="{% static 'js/pharmacy-inventory.js' %}?v=20261215-supplier"></script>
 <script src="/static/js/tabs.js"></script>
 <script src="/static/js/common-services.js"></script>
 <script src="/static/js/table-pagination.js"></script>
