@@ -511,6 +511,15 @@
         element.replaceChildren(image);
       };
 
+      const showEmptyLogo = element => {
+        if (!element) return;
+        const placeholder = document.createElement('span');
+        placeholder.className = 'material-symbols-outlined';
+        placeholder.setAttribute('aria-label', 'No logo');
+        placeholder.textContent = 'storefront';
+        element.replaceChildren(placeholder);
+      };
+
       input?.addEventListener('change', () => {
         const file = input.files?.[0];
         if (!file) return;
@@ -570,10 +579,10 @@
         if (name) name.textContent = 'No file selected';
         if (error) error.classList.add('hidden');
         [mainPreview, identityAvatar, publicLogo, modalPreview].forEach(element => {
-          if (element) element.textContent = 'MP';
+          showEmptyLogo(element);
         });
         closeModal('modal-remove-logo');
-        toast('Pharmacy logo removed.', 'info');
+        toast('Logo removed from the preview.', 'info');
       });
     }
 
