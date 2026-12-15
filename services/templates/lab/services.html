@@ -321,10 +321,29 @@
 </div>
 {% endblock %}
 
+
+
 {% block extra_js %}
-  <script src="/static/js/tabs.js"></script>
-  <script src="/static/js/service-lab.js"></script>
-  <script src="/static/js/table-pagination.js"></script>
-  <script src="/static/js/common-services.js"></script>
-  <script src="{% static 'js/services-autobid.js' %}"></script>
+
+<script src="/static/js/tabs.js"></script>
+<script src="/static/js/table-pagination.js"></script>
+<script src="/static/js/common-services.js"></script>
+
+{{ lab_categories_json|json_script:"lab-categories-data" }}
+
+<script>
+    window.LAB_DATA = window.LAB_DATA || {};
+
+    const categoryDataElement = document.getElementById("lab-categories-data");
+
+    window.LAB_DATA.categories = categoryDataElement
+        ? JSON.parse(categoryDataElement.textContent)
+        : [];
+
+    console.log("Lab Categories Loaded:", window.LAB_DATA.categories);
+</script>
+
+<script src="/static/js/service-lab.js"></script>
+<script src="{% static 'js/services-autobid.js' %}"></script>
+
 {% endblock %}

@@ -167,6 +167,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   enabledToggle.addEventListener("change", () => {
+    if (enabledToggle.checked && !form.reportValidity()) {
+      enabledToggle.checked = false;
+      updateStatus();
+      return;
+    }
+
     updateStatus();
     saveSettings(false);
 
@@ -190,6 +196,8 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("testRules").addEventListener("click", () => {
+    if (!form.reportValidity()) return;
+
     const settings = getSettings();
     saveSettings(false);
     matchingRequests = getMatchingRequests(settings);

@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.template.loader import render_to_string
 
 from .utils import POINTS_ACTION_ALIASES
 from .views import (
@@ -71,6 +72,23 @@ class WalletBalanceTests(SimpleTestCase):
         filter_transactions.return_value = queryset
 
         self.assertEqual(get_wallet_balance(SimpleNamespace(id=1)), Decimal("0.00"))
+
+
+class WalletHeaderTests(SimpleTestCase):
+    @override_settings(
+        STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage"
+    )
+    def test_wallet_icon_links_to_advance_page(self):
+        rendered = render_to_string(
+            "dashboard/header.html",
+            {
+                "border": "blue",
+                "text": "blue",
+                "user": SimpleNamespace(user_type="doctor"),
+            },
+        )
+
+        self.assertIn('href="/dashboard/advance/" class="relative"', rendered)
 
 
 class HospitalVisitModeTests(SimpleTestCase):

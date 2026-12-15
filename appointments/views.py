@@ -1463,15 +1463,18 @@ def place_bid(request):
         match_score = 100
 
         proposed_mode = request.POST.get("consultation_mode", "").strip()
-        if not proposed_mode:
-            proposed_mode = appointment.consultation_type or ""
+        configured_visit_charges = list(
+            DoctorVisitCharge.objects.filter(doctor=doctor).select_related("visit_type")
+        )
+        # Prefer the mode selected in the review form. If it is stale or uses
+        # a different label, resolve against the appointment's requested mode
+        # as well so valid configured Home Visit charges remain usable.
         visit_charge = next(
             (
-                charge for charge in DoctorVisitCharge.objects.filter(doctor=doctor).select_related("visit_type")
-                if visit_types_match(
-                    charge.visit_type.name,
-                    proposed_mode,
-                )
+                charge for mode in (proposed_mode, appointment.consultation_type or "")
+                if mode
+                for charge in configured_visit_charges
+                if visit_types_match(charge.visit_type.name, mode)
             ),
             None,
         )

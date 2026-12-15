@@ -112,14 +112,19 @@
       </a>
       {% endif %}
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
-      <a href="#" class="relative">
+      <!-- <a href="#" class="relative"> -->
+      <a href="{% url 'support_view' %}" class="relative">
         <!-- <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
           chat_bubble
         </span>
+        <span id="unread-message-badge" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center{% if not unread_message_count %} hidden{% endif %}">
+          {% if unread_message_count > 99 %}99+{% else %}{{ unread_message_count }}{% endif %}
+        </span>
         <div
+          id="messages-tooltip"
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
-          Messages
+          Messages{% if unread_message_count %} ({{ unread_message_count }}){% endif %}
         </div>
       </a>
       {% endif %}
@@ -144,14 +149,29 @@
           Notifications
         </div>
         <!-- Notification Dropdown -->
-        <div id="notificationDropdown" class="notificationDropdown hidden absolute right-1 top-8 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-violet-sky">
+        <div id="notificationDropdown" class="notificationDropdown hidden absolute right-1 top-8 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-violet-sky" data-notifications-url="{% url 'dashboard_notifications' %}">
           <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl relative">
             <button onclick="closeNotificationModal()" class="absolute top-2 right-2 text-gray-500 hover:text-black">&times;</button>
-            <div id="postDetailContent">
+            <!-- <div id="postDetailContent">
               <h2 id="modalNgoName" class="text-2xl font-bold mb-2"></h2>
               <h3 id="modalHeader" class="text-xl font-semibold mb-2"></h3>
               <p id="modalDescription" class="mb-4">Notification </p>
               <a id="modalWebsite" href="#" target="_blank" class="text-blue-600 underline mb-4 block"></a>            
+            </div> -->
+            <div id="postDetailContent" class="flex flex-col items-center justify-center text-center py-8 px-4" role="status" aria-live="polite">
+
+              <span class="material-symbols-outlined text-5xl text-gray-300 mb-4">
+                notifications_off
+              </span>
+
+              <h2 class="text-lg font-semibold text-gray-800 mb-2">
+                No notifications yet
+              </h2>
+
+              <p class="text-sm text-gray-500">
+                You're all caught up! We'll notify you when something new arrives.
+              </p>
+
             </div>
           </div>
         </div>

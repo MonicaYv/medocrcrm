@@ -1386,6 +1386,7 @@ function loadSupportTicketMessages() {
     .then(response => response.json())
     .then(data => {
       if (!data.success) return;
+      window.updateUnreadMessageCount?.(data.unread_message_count);
       $(".support-live-message-list").html(data.messages.map(renderSupportMessage).join(""));
     })
     .catch(error => console.error("Support messages failed", error));
