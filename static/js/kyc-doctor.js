@@ -479,16 +479,21 @@ $(document).ready(function () {
     let isValid = true;
 
     currentPanel.find("input[required]").each(function () {
+      const input = $(this);
+      const dropdownButton = input.hasClass("custom-dropdown-input")
+        ? input.closest(".custom-dropdown-container").find(".custom-dropdown-btn")
+        : $();
       if (!$(this).val()) {
         isValid = false;
-
-        $(this).addClass(
+        input.addClass(
           "border-red-400 focus:border-red-400 focus:ring-red-400",
         );
+        dropdownButton.addClass("border-red-400 ring-1 ring-red-400");
       } else {
-        $(this).removeClass(
+        input.removeClass(
           "border-red-400 focus:border-red-400 focus:ring-red-400",
         );
+        dropdownButton.removeClass("border-red-400 ring-1 ring-red-400");
       }
     });
 
