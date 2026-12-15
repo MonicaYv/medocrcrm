@@ -1,6 +1,7 @@
 import os
 import re
 import pyotp
+from concurrent.futures import ThreadPoolExecutor
 from .models import *
 import requests
 from .email_otp import (
@@ -42,6 +43,30 @@ import requests
 import logging
 from dashboard.utils import get_existing_login_redirect
 logger = logging.getLogger(__name__)
+login_notification_executor = ThreadPoolExecutor(
+    max_workers=2,
+    thread_name_prefix="login-notification",
+)
+
+
+def _send_login_notification_email(email, user_type, phone_number):
+    try:
+        send_mail(
+            subject="New Sign-In to MedOCR CRM",
+            message=(
+                "Hello,\n\n"
+                "Your MedOCR CRM account was successfully signed in \n"
+                f"Account Type: {user_type}\n"
+                f"Email: {email}\n"
+                f"Phone Number: {phone_number}\n\n"
+                "If this was not you, please contact support.\n\n"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception("Failed to send sign-in notification email.")
 
 VIRUS_SCAN_URL = "http://192.168.1.99:8090/scan"
 ROLE_TO_TEMPLATE = {
@@ -2127,39 +2152,20 @@ def login_auth(request):
     request.session["user_id"] = user.id
     request.session["auth_method"] = "phone"
 
-    if user.kyc_completed:
-        return JsonResponse({
-            "success": True,
-            "redirect": reverse("dashboard")
-        })
-
-    if user.user_type == "hospital":
-        return JsonResponse({
-            "success": True,
-            "redirect": reverse("hospital_kyc")
-        })
-
-    elif user.user_type == "doctor":
-        return JsonResponse({
-            "success": True,
-            "redirect": reverse("doctor_kyc")
-        })
-
-    elif user.user_type == "lab":
-        return JsonResponse({
-            "success": True,
-            "redirect": reverse("lab_kyc")
-        })
-
-    elif user.user_type == "pharmacy":
-        return JsonResponse({
-            "success": True,
-            "redirect": reverse("pharmacy_kyc")
-        })
-
+    kyc_routes = {
+        "hospital": "hospital_kyc",
+        "doctor": "doctor_kyc",
+        "lab": "lab_kyc",
+        "pharmacy": "pharmacy_kyc",
+    }
+    redirect_name = (
+        "dashboard"
+        if user.kyc_completed
+        else kyc_routes.get(user.user_type, "dashboard")
+    )
     return JsonResponse({
         "success": True,
-        "redirect": reverse("dashboard")
+        "redirect": reverse(redirect_name)
     })
     
 # @csrf_protect
@@ -2337,79 +2343,44 @@ def verify_login_otp(request):
 
     request.session["user_id"] = user.id
     request.session["auth_method"] = "phone"
-    try:
-        if user.email:
-
-            # Get user type
-            user_type = (user.user_type or "user").replace("_", " ").title()
-
-            send_mail(
-                subject="New Sign-In to MedOCR CRM",
-                message=(
-                    "Hello,\n\n"
-                    "Your MedOCR CRM account was successfully signed in \n"
-                    f"Account Type: {user_type}\n"
-                    f"Email: {user.email}\n"
-                    f"Phone Number: {user.phone_number}\n\n"
-                    "If this was not you, please contact support.\n\n"
-                ),
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                fail_silently=False,
+    if user.email:
+        user_type_display = (user.user_type or "user").replace("_", " ").title()
+        try:
+            login_notification_executor.submit(
+                _send_login_notification_email,
+                user.email,
+                user_type_display,
+                user.phone_number,
             )
-
-            print("Sign-in email sent to:", user.email)
-
-    except Exception as e:
-        print("Sign-in email error:", e)
+        except RuntimeError:
+            logger.exception("Failed to queue sign-in notification email.")
     user.last_login = timezone.now()
     user.save(update_fields=["last_login"])
 
-    user_id = user.id
-    user_type = user.user_type
-
-    if user_type == "hospital":
-
-        kyc_result = check_hospital_kyc(user_id)
-
-        return JsonResponse({
-            "success": True,
-            **kyc_result
-        })
-
-    if user_type == "doctor":
-
-        kyc_result = check_doctor_kyc(user_id)
-
-        return JsonResponse({
-            "success": True,
-            **kyc_result
-        })
-
-    if user_type == "lab":
-
-        kyc_result = check_lab_kyc(user_id)
-
-        return JsonResponse({
-            "success": True,
-            **kyc_result
-        })
-        
-    if user_type == "pharmacy":
-
-        kyc_result = check_pharmacy_kyc(user_id)
-
-        return JsonResponse({
-            "success": True,
-            **kyc_result
-        })
-
     return JsonResponse({
         "success": True,
-        "kyc_required": False,
-        "message": "Login Successful",
-        "redirect": reverse("dashboard")
+        "redirect": get_login_redirect(user),
     })
+
+def get_login_redirect(user):
+    if user.kyc_completed:
+        return reverse("dashboard")
+
+    kyc_routes = {
+        "hospital": "hospital_kyc",
+        "doctor": "doctor_kyc",
+        "lab": "lab_kyc",
+        "pharmacy": "pharmacy_kyc",
+    }
+
+    if user.user_type == "hospital":
+        kyc_result = check_hospital_kyc(user.id)
+        if not kyc_result["kyc_required"]:
+            user.kyc_completed = True
+            user.save(update_fields=["kyc_completed"])
+        return kyc_result["redirect"]
+
+    return reverse(kyc_routes.get(user.user_type, "dashboard"))
 
 def check_hospital_kyc(user_id):
     
@@ -3346,6 +3317,8 @@ def save_hospital_step_3(request):
     hospital_profile.hospital_photo_path = hospital_photo_path
 
     hospital_profile.save()
+    user.kyc_completed = True
+    user.save(update_fields=["kyc_completed"])
 
     return JsonResponse({
         "success": True,

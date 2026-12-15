@@ -102,7 +102,11 @@
           <a href="#" class="link-teal text-[13px] hidden" id="resendLink">Resend Code</a>
         </div>
 
-        <button class="btn-primary w-full mt-6" id="doneBtn">Done</button>
+        <button type="button" class="btn-primary w-full mt-6 inline-flex items-center justify-center gap-2" id="doneBtn" aria-busy="false">
+          <span id="doneBtnText">Done</span>
+          <span id="doneBtnSpinner" class="material-symbols-outlined hidden animate-spin" aria-hidden="true">progress_activity</span>
+        </button>
+        <p id="loginProgress" class="hidden text-center text-[13px] mt-2" style="color:var(--muted);" role="status" aria-live="polite"></p>
 
         <p class="text-center text-[13px] mt-4" style="color:var(--muted);">
           <a href="#" class="link-teal">Get OTP on SMS</a> &nbsp;|&nbsp; <a href="#" class="link-teal">Get OTP on Call</a>
@@ -120,5 +124,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/auth-slider.js' %}"></script>
-<script src="{% static 'js/sign-in.js' %}"></script>
+<script src="{% static 'js/sign-in.js' %}?v=20261215-otp-login-feedback"></script>
 {% endblock %}
