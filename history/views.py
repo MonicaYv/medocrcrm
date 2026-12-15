@@ -1,9 +1,14 @@
 from datetime import timedelta
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import logging
 from django.conf import settings
 
 logger = logging.getLogger(__name__)
+bed_inventory_mongo_executor = ThreadPoolExecutor(
+    max_workers=6,
+    thread_name_prefix="bed-inventory-mongo",
+)
 
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -32,6 +37,14 @@ from datetime import datetime, timedelta
 from django.utils import timezone
 
 # Create your views here.
+
+
+def _mongo_future_result(future, hospital_id, error_message):
+    try:
+        return future.result(), True
+    except PyMongoError:
+        logger.exception(error_message, hospital_id)
+        return None, False
 
 
 def get_hospital_bed_inventory(hospital, session_assignments=None):
@@ -75,8 +88,8 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
     assignment_database_available = False
     mongo_db = getattr(settings, "MONGO_DB", None)
     if mongo_db is not None:
-        try:
-            assignments = mongo_db["hospital_bed_assignments"].find(
+        assignment_future = bed_inventory_mongo_executor.submit(
+            lambda: list(mongo_db["hospital_bed_assignments"].find(
                 {
                     "hospital_id": hospital.id,
                     "status": "Occupied",
@@ -88,20 +101,45 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
                     "patient_name": 1,
                     "disease": 1,
                 },
-            )
-            for assignment in assignments:
-                save_assignment(assignment)
-            assignment_database_available = True
-        except PyMongoError:
-            logger.exception(
-                "Unable to load hospital bed assignments for hospital %s",
-                hospital.id,
-            )
-        try:
-            facility_state = mongo_db["hospital_bed_facility_state"].find_one(
+            ))
+        )
+        facility_state_future = bed_inventory_mongo_executor.submit(
+            lambda: mongo_db["hospital_bed_facility_state"].find_one(
                 {"_id": hospital.id},
                 {"beds": 1},
             )
+        )
+        workflow_future = bed_inventory_mongo_executor.submit(
+            lambda: list(mongo_db["hospital_booking_workflow"].find(
+                {
+                    "hospital_id": hospital.id,
+                    "state.status": {"$in": ["Checked in", "In progress"]},
+                },
+                {"state.bed_rate_id": 1},
+            ))
+        )
+
+        assignments, assignments_available = _mongo_future_result(
+            assignment_future,
+            hospital.id,
+            "Unable to load hospital bed assignments for hospital %s",
+        )
+        facility_state, facility_state_available = _mongo_future_result(
+            facility_state_future,
+            hospital.id,
+            "Unable to load hospital bed-facility state for hospital %s",
+        )
+        workflow_bookings, _ = _mongo_future_result(
+            workflow_future,
+            hospital.id,
+            "Unable to load active hospital booking bed assignments for hospital %s",
+        )
+
+        if assignments_available:
+            for assignment in assignments:
+                save_assignment(assignment)
+
+        if facility_state_available:
             if isinstance(facility_state, dict):
                 facility_beds = facility_state.get("beds", {})
                 if isinstance(facility_beds, dict):
@@ -130,42 +168,25 @@ def get_hospital_bed_inventory(hospital, session_assignments=None):
                             "patient_name": patient.get("name", ""),
                             "disease": patient.get("disease", ""),
                         })
-            assignment_database_available = True
-        except PyMongoError:
-            logger.exception(
-                "Unable to load hospital bed-facility state for hospital %s",
-                hospital.id,
-            )
-        try:
-            workflow_bookings = mongo_db["hospital_booking_workflow"].find(
-                {
-                    "hospital_id": hospital.id,
-                    "state.status": {"$in": ["Checked in", "In progress"]},
-                },
-                {"state.bed_rate_id": 1},
-            )
-            beds_by_id = {str(bed.id): bed for bed in beds}
-            for document in workflow_bookings:
-                state = document.get("state", {})
-                if not isinstance(state, dict):
-                    continue
-                rate_id = str(state.get("bed_rate_id") or "")
-                bed = beds_by_id.get(rate_id)
-                if not bed:
-                    continue
-                facility_statuses[rate_id] = "Occupied"
-                save_assignment({
-                    "bed_id": rate_id,
-                    "bed_no": bed.bed_no,
-                    "bed_room_id": bed.bed_room_id,
-                    "patient_name": "",
-                    "disease": "",
-                })
-        except PyMongoError:
-            logger.exception(
-                "Unable to load active hospital booking bed assignments for hospital %s",
-                hospital.id,
-            )
+
+        assignment_database_available = assignments_available or facility_state_available
+        beds_by_id = {str(bed.id): bed for bed in beds}
+        for document in workflow_bookings or []:
+            state = document.get("state", {})
+            if not isinstance(state, dict):
+                continue
+            rate_id = str(state.get("bed_rate_id") or "")
+            bed = beds_by_id.get(rate_id)
+            if not bed:
+                continue
+            facility_statuses[rate_id] = "Occupied"
+            save_assignment({
+                "bed_id": rate_id,
+                "bed_no": bed.bed_no,
+                "bed_room_id": bed.bed_room_id,
+                "patient_name": "",
+                "disease": "",
+            })
 
     if isinstance(session_assignments, dict):
         for assignment in session_assignments.values():

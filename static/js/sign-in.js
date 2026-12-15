@@ -6,6 +6,11 @@ const signinScene = document.getElementById("signinScene");
 const otpScene = document.getElementById("otpScene");
 const otpPhoneDisplay = document.getElementById("otpPhoneDisplay");
 const editNumberBtn = document.getElementById("editNumberBtn");
+const doneBtn = document.getElementById("doneBtn");
+const doneBtnText = document.getElementById("doneBtnText");
+const doneBtnSpinner = document.getElementById("doneBtnSpinner");
+const loginProgress = document.getElementById("loginProgress");
+let isVerifyingOtp = false;
 
 // enable Continue only with 10 digit number
 phoneInput.addEventListener("input", () => {
@@ -181,6 +186,8 @@ otpBoxes.forEach((box, i) => {
 
 async function handleDone() {
 
+    if (isVerifyingOtp) return;
+
     const otp = otpBoxes.map(box => box.value).join("");
 
     if (otp.length !== 6) {
@@ -199,7 +206,16 @@ async function handleDone() {
     const formData = new FormData(form);
 
     formData.set("otp", otp);
+    isVerifyingOtp = true;
+    doneBtn.disabled = true;
+    doneBtn.setAttribute("aria-busy", "true");
+    doneBtnText.textContent = "Signing in...";
+    doneBtnSpinner.classList.remove("hidden");
+    loginProgress.textContent = "Verifying your OTP. Please wait...";
+    loginProgress.classList.remove("hidden");
+    otpBoxes.forEach(box => { box.disabled = true; });
 
+    let redirecting = false;
     try {
         const response = await fetch(form.dataset.loginUrl, {
             method: "POST",
@@ -218,20 +234,32 @@ async function handleDone() {
             return;
         }
 
-        toastr.success(data.message);
+        if (!data.redirect) {
+            toastr.error("Unable to continue after sign-in.");
+            return;
+        }
 
-        setTimeout(() => {
-            window.location.replace(data.redirect);
-        }, 1000);
-
+        redirecting = true;
+        window.location.replace(data.redirect);
     } catch (error) {
         toastr.error("Something went wrong.");
+    } finally {
+        if (!redirecting) {
+            isVerifyingOtp = false;
+            doneBtn.disabled = false;
+            doneBtn.setAttribute("aria-busy", "false");
+            doneBtnText.textContent = "Done";
+            doneBtnSpinner.classList.add("hidden");
+            loginProgress.textContent = "";
+            loginProgress.classList.add("hidden");
+            otpBoxes.forEach(box => { box.disabled = false; });
+        }
     }
 }
 
 
 // Click Done
-document.getElementById("doneBtn").addEventListener("click", handleDone);
+doneBtn.addEventListener("click", handleDone);
 
 
 // Press Enter in any OTP box

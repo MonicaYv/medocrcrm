@@ -119,7 +119,7 @@ def get_existing_login_redirect(request):
     # Redirect authenticated user to their existing dashboard
     return redirect("dashboard")
 
-def get_common_context(request, user):
+def get_common_context(request, user, include_points=True):
     user = request.user_obj
     user_type = user.user_type
     menu_items = SettingMenu.objects.filter(
@@ -152,30 +152,40 @@ def get_common_context(request, user):
         chart_action_types = []
         user_profile = None
 
-    action_ids_by_type = {
-        action_type: list(
-            PointsActionType.objects
-            .filter(build_points_action_query(action_type))
-            .values_list("id", flat=True)
-        )
-        for action_type in chart_action_types
-    }
-    action_points = {
-        action_type: (
-            PointsHistory.objects.filter(user_id=user.id, action_type_id__in=action_ids)
-            .aggregate(total=Sum("points"))["total"]
-            or 0
-        ) if action_ids else 0
-        for action_type, action_ids in action_ids_by_type.items()
-    }
+    if not include_points:
+        chart_action_types = []
 
-    total_points = sum(action_points.values())
-    badge = (
-        PointsBadge.objects.filter(min_points__lte=total_points)
-        .filter(Q(max_points__gte=total_points) | Q(max_points__isnull=True))
-        .order_by("min_points")
-        .first()
-    )
+    if include_points:
+        action_ids_by_type = {
+            action_type: list(
+                PointsActionType.objects
+                .filter(build_points_action_query(action_type))
+                .values_list("id", flat=True)
+            )
+            for action_type in chart_action_types
+        }
+        action_points = {
+            action_type: (
+                PointsHistory.objects.filter(
+                    user_id=user.id,
+                    action_type_id__in=action_ids,
+                )
+                .aggregate(total=Sum("points"))["total"]
+                or 0
+            ) if action_ids else 0
+            for action_type, action_ids in action_ids_by_type.items()
+        }
+        total_points = sum(action_points.values())
+        badge = (
+            PointsBadge.objects.filter(min_points__lte=total_points)
+            .filter(Q(max_points__gte=total_points) | Q(max_points__isnull=True))
+            .order_by("min_points")
+            .first()
+        )
+    else:
+        action_points = {}
+        total_points = 0
+        badge = None
 
     if user_type == "ngo":
         user_display_name = user_profile.ngo_name if user_profile else "Unknown"
@@ -273,13 +283,14 @@ def get_common_context(request, user):
         "action_points": action_points,
         "chart_action_types": chart_action_types,
         "trophy": trophy,
-        "all_badges": PointsBadge.objects.all(),
+        "all_badges": PointsBadge.objects.all() if include_points else [],
         "logo": logo_map.get(user_type),
         "admin_profile_photo_url": (
             default_storage.url(profile_photo_path) if profile_photo_path else None
         ),
     }
-    context.update(get_points_chart_data(user, chart_action_types))
+    if include_points:
+        context.update(get_points_chart_data(user, chart_action_types))
     context["tab_class"] = tab_class_map.get(user_type)
     context["active_tab_class"] = active_tab_class_map.get(user_type)
     context["main_tab_class"] = main_tab_class_map.get(user_type)

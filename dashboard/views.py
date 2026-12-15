@@ -18,7 +18,7 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.template.loader import render_to_string
 from subscription.models import SubscriptionHistory
 from django.views.decorators.http import require_GET, require_POST
-from .utils import dashboard_login_required, get_common_context, get_theme_colors
+from .utils import dashboard_login_required, get_common_context
 from history.views import get_hospital_bed_inventory
 from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
@@ -519,14 +519,7 @@ def dashboard_home(request):
     print("LOGGED USER TYPE =", user.user_type)
     print("=" * 50)
 
-    menu_items = SettingMenu.objects.filter(
-        is_active=True,
-        user_types__contains=[user_type]
-    ).order_by('order')
-
-
-    context = get_common_context(request, user)
-    context["theme_colors"] = get_theme_colors(user_type)
+    context = get_common_context(request, user, include_points=user_type != "hospital")
     admin_user_profile = UserProfile.objects.filter(user=user).first()
     context["admin_profile_photo_url"] = (
         build_image_media_url(admin_user_profile.profile_photo_path)
@@ -534,8 +527,6 @@ def dashboard_home(request):
         else ""
     )
     
-    context["sidebar_menu"] = menu_items
-
     # -------------------------------
     # Wallet Balance (All users)
     # -------------------------------
@@ -2341,42 +2332,77 @@ def dashboard_home(request):
                 for state in ("upcoming", "past", "progress", "completed")
             }
 
-            upcoming_count = appointments_in_range.filter(
-                status=HospitalAppointmentStatus.ACCEPTED,
-                preferred_date_from__gte=current_time,
-            ).count()
-            completed_count = appointments_in_range.filter(
-                status=HospitalAppointmentStatus.COMPLETED,
-            ).count()
-            past_count = appointments_in_range.filter(
-                status=HospitalAppointmentStatus.ACCEPTED,
-                preferred_date_from__lt=current_time,
-            ).count()
-            total_appointments = appointments_in_range.count()
-            today_upcoming_count = today_appointments.filter(
-                status=HospitalAppointmentStatus.ACCEPTED,
-                preferred_date_from__gte=current_time,
-            ).count()
-            today_past_count = today_appointments.filter(
-                status=HospitalAppointmentStatus.ACCEPTED,
-                preferred_date_from__lt=current_time,
-            ).count()
-            today_completed_count = today_appointments.filter(
-                status=HospitalAppointmentStatus.COMPLETED,
-            ).count()
-            total_appointments_today = today_appointments.count()
+            appointment_metrics = appointments_in_range.aggregate(
+                upcoming=Count(
+                    "id",
+                    filter=Q(
+                        status=HospitalAppointmentStatus.ACCEPTED,
+                        preferred_date_from__gte=current_time,
+                    ),
+                ),
+                completed=Count(
+                    "id",
+                    filter=Q(status=HospitalAppointmentStatus.COMPLETED),
+                ),
+                past=Count(
+                    "id",
+                    filter=Q(
+                        status=HospitalAppointmentStatus.ACCEPTED,
+                        preferred_date_from__lt=current_time,
+                    ),
+                ),
+                total=Count("id"),
+            )
+            today_metrics = today_appointments.aggregate(
+                upcoming=Count(
+                    "id",
+                    filter=Q(
+                        status=HospitalAppointmentStatus.ACCEPTED,
+                        preferred_date_from__gte=current_time,
+                    ),
+                ),
+                past=Count(
+                    "id",
+                    filter=Q(
+                        status=HospitalAppointmentStatus.ACCEPTED,
+                        preferred_date_from__lt=current_time,
+                    ),
+                ),
+                completed=Count(
+                    "id",
+                    filter=Q(status=HospitalAppointmentStatus.COMPLETED),
+                ),
+                total=Count("id"),
+            )
+            upcoming_count = appointment_metrics["upcoming"]
+            completed_count = appointment_metrics["completed"]
+            past_count = appointment_metrics["past"]
+            total_appointments = appointment_metrics["total"]
+            today_upcoming_count = today_metrics["upcoming"]
+            today_past_count = today_metrics["past"]
+            today_completed_count = today_metrics["completed"]
+            total_appointments_today = today_metrics["total"]
 
-            request_count = request_queryset.count()
-            new_requests = request_queryset.filter(
-                Q(hospital_bid_status__isnull=True)
-                | Q(hospital_bid_status__in=[
-                    HospitalBidStatus.REJECTED,
-                    HospitalBidStatus.CANCELLED,
-                ])
-            ).count()
-            submitted_requests = request_queryset.filter(
-                hospital_bid_status=HospitalBidStatus.PENDING,
-            ).count()
+            request_metrics = request_queryset.aggregate(
+                total=Count("id"),
+                new=Count(
+                    "id",
+                    filter=(
+                        Q(hospital_bid_status__isnull=True)
+                        | Q(hospital_bid_status__in=[
+                            HospitalBidStatus.REJECTED,
+                            HospitalBidStatus.CANCELLED,
+                        ])
+                    ),
+                ),
+                submitted=Count(
+                    "id",
+                    filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
+                ),
+            )
+            request_count = request_metrics["total"]
+            new_requests = request_metrics["new"]
+            submitted_requests = request_metrics["submitted"]
             request_service_options = sorted(
                 {appointment.service_name for appointment in appointment_requests},
                 key=str.lower,
@@ -2387,41 +2413,57 @@ def dashboard_home(request):
             )
 
             week_start = timezone.localdate() - timedelta(days=6)
-            answered_bids = HospitalBidding.objects.filter(
+            answered_bid_statuses = [
+                HospitalBidStatus.ACCEPTED,
+                HospitalBidStatus.REJECTED,
+                HospitalBidStatus.COMPLETED,
+            ]
+            week_bid_filter = Q(
+                updated_at__date__range=(week_start, timezone.localdate())
+            )
+            bid_metrics = HospitalBidding.objects.filter(
                 hospital=hospital_profile,
-                bid_status__in=[
-                    HospitalBidStatus.ACCEPTED,
-                    HospitalBidStatus.REJECTED,
-                    HospitalBidStatus.COMPLETED,
-                ],
-                updated_at__date__gte=week_start,
-                updated_at__date__lte=timezone.localdate(),
-            )
-            bids_won = answered_bids.filter(
-                bid_status__in=[
-                    HospitalBidStatus.ACCEPTED,
-                    HospitalBidStatus.COMPLETED,
-                ]
-            ).count()
-            bids_lost = answered_bids.filter(
-                bid_status=HospitalBidStatus.REJECTED
-            ).count()
-            bids_answered = answered_bids.count()
-            win_rate = round((bids_won / bids_answered) * 100) if bids_answered else None
-            response_bids = answered_bids.filter(
-                bid_status__in=[
-                    HospitalBidStatus.ACCEPTED,
-                    HospitalBidStatus.REJECTED,
-                ]
-            )
-            average_response = response_bids.aggregate(
-                average=Avg(
+            ).aggregate(
+                active=Count(
+                    "id",
+                    filter=Q(bid_status=HospitalBidStatus.PENDING),
+                ),
+                answered=Count(
+                    "id",
+                    filter=Q(bid_status__in=answered_bid_statuses) & week_bid_filter,
+                ),
+                won=Count(
+                    "id",
+                    filter=Q(
+                        bid_status__in=[
+                            HospitalBidStatus.ACCEPTED,
+                            HospitalBidStatus.COMPLETED,
+                        ]
+                    ) & week_bid_filter,
+                ),
+                lost=Count(
+                    "id",
+                    filter=Q(bid_status=HospitalBidStatus.REJECTED)
+                    & week_bid_filter,
+                ),
+                average_response=Avg(
                     ExpressionWrapper(
                         F("updated_at") - F("appointment__created_at"),
                         output_field=DurationField(),
-                    )
-                )
-            )["average"]
+                    ),
+                    filter=Q(
+                        bid_status__in=[
+                            HospitalBidStatus.ACCEPTED,
+                            HospitalBidStatus.REJECTED,
+                        ]
+                    ) & week_bid_filter,
+                ),
+            )
+            bids_won = bid_metrics["won"]
+            bids_lost = bid_metrics["lost"]
+            bids_answered = bid_metrics["answered"]
+            win_rate = round((bids_won / bids_answered) * 100) if bids_answered else None
+            average_response = bid_metrics["average_response"]
             avg_response_minutes = (
                 round(average_response.total_seconds() / 60, 1)
                 if average_response is not None
@@ -2503,11 +2545,7 @@ def dashboard_home(request):
                 'start_date': start_date,
                 'end_date': end_date,
                 'user_display_name': hospital_profile.hospital_name or "Hospital",
-                'active_bids': HospitalBidding.objects.filter(
-                    hospital=hospital_profile,
-                    bid_status=HospitalBidStatus.PENDING,
-                ).count(),
-                'events': CalendarEvent.objects.all().order_by('date'),
+                'active_bids': bid_metrics["active"],
                 'user': user,
                 'total_appointments_today': total_appointments_today,
                 'overview_appointment_count': total_appointments,
