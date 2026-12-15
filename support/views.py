@@ -6,6 +6,7 @@ from .models import IssueType, IssueOption, SupportTicket, FAQ, ChatOptionGroup,
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_GET, require_POST
 from django.core.serializers.json import DjangoJSONEncoder
 from registration.views import validate_and_save_file
@@ -116,11 +117,13 @@ def get_user_tickets(request):
         tickets_data = []
         for ticket in user_tickets:
             tickets_data.append({
+                'id': ticket.pk,
                 'ticket_id': ticket.ticket_id(),
                 'description': ticket.description,
                 'status': ticket.status,
                 'issue_option_name': ticket.issue_option.name if ticket.issue_option else 'N/A',
                 'created_at': ticket.created_at.isoformat(), 
+                'messages_url': reverse('ticket_messages', args=[ticket.pk]),
                 # 'last_updated_at': ticket.created_at.isoformat(),
             })
 
@@ -368,16 +371,32 @@ def ticket_messages(request, ticket_id):
             sender_type="user", sender_id=user.id, message_type=message_type,
             attachment_url=attachment_url or None,
         )
+    else:
+        ChatSupport.objects.filter(
+            chat_session_id=session_id,
+            user=user,
+            is_read=False,
+        ).exclude(sender_type="user").update(is_read=True)
     messages = ChatSupport.objects.filter(chat_session_id=session_id).order_by("created_at")
-    return JsonResponse({"success": True, "messages": [{
-        "message": item.message, "sender_type": item.sender_type,
-        "message_type": item.message_type,
-        "attachment_url": (
-            f"{settings.MEDIA_URL.rstrip('/')}/{item.attachment_url.lstrip('/')}"
-            if item.attachment_url else ""
-        ),
-        "created_at": item.created_at.strftime("%H:%M"),
-    } for item in messages]})
+    unread_message_count = (
+        ChatSupport.objects
+        .filter(user=user, is_read=False)
+        .exclude(sender_type="user")
+        .count()
+    )
+    return JsonResponse({
+        "success": True,
+        "messages": [{
+            "message": item.message, "sender_type": item.sender_type,
+            "message_type": item.message_type,
+            "attachment_url": (
+                f"{settings.MEDIA_URL.rstrip('/')}/{item.attachment_url.lstrip('/')}"
+                if item.attachment_url else ""
+            ),
+            "created_at": item.created_at.strftime("%H:%M"),
+        } for item in messages],
+        "unread_message_count": unread_message_count,
+    })
 
 @dashboard_login_required
 def filter_tickets(request):

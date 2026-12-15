@@ -24,7 +24,7 @@ from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
 from django.apps import apps
 from services.models import LabRatePackage
-from .models import SettingMenu, CouponPerformance,  CalendarEvent, TrendingCoupon
+from .models import SettingMenu, CouponPerformance, CalendarEvent, TrendingCoupon, Notification
 from django.db.models import (
     Avg,
     Count,
@@ -72,6 +72,29 @@ from django.db.models import Count
 from PIL import Image, UnidentifiedImageError
 
 PHARMACY_LOW_STOCK_THRESHOLD = 20
+
+
+@dashboard_login_required
+@require_GET
+def dashboard_notifications(request):
+    notifications = (
+        Notification.objects
+        .filter(user=request.user_obj, is_active=True)
+        .order_by("-created_at", "-pk")[:20]
+    )
+    return JsonResponse({
+        "success": True,
+        "notifications": [
+            {
+                "id": notification.pk,
+                "title": notification.title,
+                "message": notification.message,
+                "is_read": notification.is_read,
+                "created_at": timezone.localtime(notification.created_at).isoformat(),
+            }
+            for notification in notifications
+        ],
+    })
 
 
 def get_wallet_balance(user):
