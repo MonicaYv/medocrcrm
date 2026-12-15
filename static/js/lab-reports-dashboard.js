@@ -1061,6 +1061,8 @@
         ? 'Show fewer transactions <span class="material-symbols-outlined !text-[14px]">arrow_upward</span>'
         : 'View all transactions <span class="material-symbols-outlined !text-[14px]">arrow_forward</span>';
     });
+
+
     document.querySelectorAll(".lab-report-filter-toggle").forEach((toggle) => {
       toggle.addEventListener("click", (event) => {
         event.stopPropagation();
@@ -1124,13 +1126,89 @@
         closeMenus();
       }
     });
+    // document.addEventListener("keydown", (event) => {
+    //   if (event.key === "Escape") {
+    //     closeMenus();
+    //     closeExportModal();
+    //   }
+    // });
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         closeMenus();
         closeExportModal();
+        closeTransactionModal();
       }
-    });
+   });
   }
+
+
+// ==========================================
+// Lab Transaction Details Modal
+// ==========================================
+
+const transactionModal = document.getElementById("labTransactionModal");
+
+function closeTransactionModal() {
+    if (!transactionModal) return;
+
+    transactionModal.classList.add("hidden");
+    transactionModal.classList.remove("flex");
+}
+
+// Open transaction details
+document.addEventListener("click", function (event) {
+    const button = event.target.closest(".lab-transaction-details");
+
+    if (!button) return;
+
+    if (!transactionModal) {
+        console.error("Transaction modal not found in HTML.");
+        return;
+    }
+
+    document.getElementById("modalAppointmentId").textContent =
+        button.dataset.appointmentId || "—";
+
+    document.getElementById("modalReference").textContent =
+        button.dataset.reference || "—";
+
+    document.getElementById("modalDate").textContent =
+        button.dataset.date || "—";
+
+    document.getElementById("modalTestType").textContent =
+        button.dataset.testType || "—";
+
+    document.getElementById("modalDescription").textContent =
+        button.dataset.description || "—";
+
+    const amount = Number(button.dataset.amount || 0);
+
+    document.getElementById("modalAmount").textContent =
+        "₹" + amount.toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+    document.getElementById("modalStatus").textContent =
+        button.dataset.status || "—";
+
+    transactionModal.classList.remove("hidden");
+    transactionModal.classList.add("flex");
+});
+
+// Close buttons
+document.getElementById("closeLabTransactionModal")
+    ?.addEventListener("click", closeTransactionModal);
+
+document.getElementById("closeLabTransactionModalBtn")
+    ?.addEventListener("click", closeTransactionModal);
+
+// Close on outside click
+transactionModal?.addEventListener("click", function (event) {
+    if (event.target === transactionModal) {
+        closeTransactionModal();
+    }
+});
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initialize);

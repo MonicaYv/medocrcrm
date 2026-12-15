@@ -1033,7 +1033,8 @@
                 <button type="button" class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer action-more-menu-btn" data-id="${order.id}">
                   <span class="material-symbols-outlined text-[18px]">more_vert</span>
                 </button>
-                <div class="hidden group-hover:block absolute right-0 top-full mt-1 w-44 bg-white rounded-lg shadow-lg border border-gray-100 py-1.5 z-30 text-sm">
+             
+                <div class="hidden action-more-menu-dropdown absolute right-0 top-full mt-1 w-44 bg-white rounded-lg shadow-lg border border-gray-100 py-1.5 z-30 text-sm">
                   <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-700 flex items-center gap-2 action-open-details" data-id="${order.id}">
                     <span class="material-symbols-outlined text-[16px]">info</span> View Details
                   </button>
@@ -1765,6 +1766,30 @@
     // Delegated actions on document for dynamically rendered rows
     document.addEventListener('click', function (e) {
       const target = e.target;
+          // Three-dot menu toggle
+      const moreMenuBtn = target.closest('.action-more-menu-btn');
+
+      if (moreMenuBtn) {
+        e.stopPropagation();
+
+        const currentMenu = moreMenuBtn.parentElement.querySelector(
+          '.action-more-menu-dropdown'
+        );
+
+        document.querySelectorAll('.action-more-menu-dropdown').forEach(menu => {
+          if (menu !== currentMenu) {
+            menu.classList.add('hidden');
+          }
+        });
+
+        currentMenu.classList.toggle('hidden');
+        return;
+      }
+
+      // Close three-dot menus when clicking outside or on a menu item
+      document.querySelectorAll('.action-more-menu-dropdown').forEach(menu => {
+        menu.classList.add('hidden');
+      });
 
       // Close modal by clicking X or [data-close-modal]
       const closeBtn = target.closest('[data-close-modal]');

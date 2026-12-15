@@ -278,36 +278,94 @@
           </tr>
         </thead>
         <tbody class="divide-y divide-[#edf0f4] text-[#53627a]">
-          <tr>
+          <!-- <tr>
             <td class="px-3 py-3">30 Sep 2026</td><td class="px-3 py-3">TXN-29091</td><td class="px-3 py-3">Bloods Test</td><td class="px-3 py-3">Online Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹450</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29091">View details</button></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-appointment-id="{{ transaction.id }}">View details</button></td>
           </tr>
-          <tr>
-            <td class="px-3 py-3">25 Sep 2025</td><td class="px-3 py-3">TXN-29092</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">Provider Settlement completed</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
+          <tr> -->
+            <!-- <td class="px-3 py-3">25 Sep 2025</td><td class="px-3 py-3">TXN-29092</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">Provider Settlement completed</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#f1cd63] bg-[#fff8e4] px-2 py-1 text-[12px] text-[#bd8315]">Pending</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29092">View details</button></td>
+            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-appointment-id="{{ transaction.id }}">View details</button></td>
           </tr>
           <tr>
             <td class="px-3 py-3">28 Sep 2026</td><td class="px-3 py-3">TXN-29093</td><td class="px-3 py-3">Health Services</td><td class="px-3 py-3">Refund Completed Thyroid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29093">View details</button></td>
-          </tr>
-          <tr>
+          </tr> -->
+          <!-- <tr>
             <td class="px-3 py-3">26 Sep 2026</td><td class="px-3 py-3">TXN-2994</td><td class="px-3 py-3">Radiology Services</td><td class="px-3 py-3">Direct Payment Recorded Lipid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹8,000</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-2994">View details</button></td>
-          </tr>
-          <tr class="hidden lab-extra-transaction">
+          </tr> -->
+          <!-- <tr class="hidden lab-extra-transaction">
             <td class="px-3 py-3">22 Sep 2026</td><td class="px-3 py-3">TXN-29095</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">UPI Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹1,250</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29095">View details</button></td>
-          </tr>
-          <tr class="hidden lab-extra-transaction">
+          </tr> -->
+          <!-- <tr class="hidden lab-extra-transaction">
             <td class="px-3 py-3">19 Sep 2026</td><td class="px-3 py-3">TXN-29096</td><td class="px-3 py-3">Health Packages</td><td class="px-3 py-3">Settlement for preventive health package</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹2,800</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29096">View details</button></td>
-          </tr>
+          </tr> -->
+          
+
+            {% for transaction in transactions %}
+
+            <tr>
+              <td class="px-3 py-3">
+                {{ transaction.date|date:"d M Y" }}
+              </td>
+
+              <td class="px-3 py-3">
+                {{ transaction.reference }}
+              </td>
+
+              <td class="px-3 py-3">
+                {{ transaction.test_name }}
+              </td>
+
+              <td class="px-3 py-3">
+                {{ transaction.description|default:"—" }}
+              </td>
+
+              <td class="px-3 py-3 font-semibold text-[#18a66a]">
+                ₹{{ transaction.amount|floatformat:2 }}
+              </td>
+
+              <td class="px-3 py-3">
+                <span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">
+                  {{ transaction.status }}
+                </span>
+              </td>
+
+                <td class="px-3 py-3 text-center">
+                  <button
+                    type="button"
+                    class="lab-transaction-details text-[12px] text-[#1683ff] hover:underline"
+                    data-appointment-id="{{ transaction.id }}"
+                    data-reference="{{ transaction.reference }}"
+                    data-test-type="{{ transaction.test_name }}"
+                    data-description="{{ transaction.description }}"
+                    data-amount="{{ transaction.amount }}"
+                    data-status="{{ transaction.status }}"
+                    data-date="{{ transaction.date|date:'d M Y' }}">
+                    View details
+                  </button>
+                </td>
+              </tr>
+
+              {% empty %}
+
+            <tr>
+              <td colspan="7" class="px-3 py-8 text-center text-[#8794a8]">
+                No transactions found.
+              </td>
+            </tr>
+
+            {% endfor %}
+
+          
         </tbody>
       </table>
     </div>
@@ -477,6 +535,82 @@
     </div>
   </section>
 </main>
+<!-- Transaction Details Modal -->
+<div id="labTransactionModal"
+     class="fixed inset-0 z-[110] hidden items-center justify-center bg-[#00000066] p-4"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="labTransactionModalTitle">
+
+    <div class="w-full max-w-[420px] rounded-xl border border-[#e5ebf2] bg-white shadow-2xl">
+
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between border-b border-[#e5ebf2] px-5 py-4">
+            <h2 id="labTransactionModalTitle"
+                class="text-[16px] font-semibold text-[#172033]">
+                Transaction Details
+            </h2>
+
+            <button type="button"
+                    id="closeLabTransactionModal"
+                    class="flex h-8 w-8 items-center justify-center rounded-md text-[#697386] hover:bg-[#f3f7fb]"
+                    aria-label="Close">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="space-y-3 px-5 py-4 text-[13px]">
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Appointment ID</span>
+                <span id="modalAppointmentId" class="font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Reference</span>
+                <span id="modalReference" class="font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Date</span>
+                <span id="modalDate" class="font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Test Type</span>
+                <span id="modalTestType" class="font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Description</span>
+                <span id="modalDescription" class="max-w-[220px] text-right font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Amount</span>
+                <span id="modalAmount" class="font-medium text-[#172033]">—</span>
+            </div>
+
+            <div class="flex justify-between gap-3">
+                <span class="text-[#697386]">Status</span>
+                <span id="modalStatus" class="font-medium text-[#172033]">—</span>
+            </div>
+
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="px-5 pb-4">
+            <button type="button"
+                    id="closeLabTransactionModalBtn"
+                    class="h-10 w-full rounded-lg bg-[#1683ff] text-[13px] font-medium text-white hover:bg-[#126fd8]">
+                Close
+            </button>
+        </div>
+
+    </div>
+</div>
+<!-- End Transaction Details Modal -->
 
 <div id="labReportExportModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#00000066] p-4" role="dialog" aria-modal="true" aria-labelledby="labReportExportTitle">
   <div class="w-full max-w-[350px] rounded-xl border border-[#e5ebf2] bg-white shadow-2xl">
@@ -520,5 +654,6 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261129"></script>
+<!-- <script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261129"></script> -->
+<script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261215"></script>
 {% endblock %}
