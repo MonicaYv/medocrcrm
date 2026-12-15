@@ -56,8 +56,15 @@
         <a
           href="{{ menu.url }}"
           class="flex items-center gap-3 px-6 py-4 w-full transition-colors
+                        {% if user.user_type == 'doctor' %}
+                            text-[#0785f9] hover:text-[#0785f9]
+                        {% endif %}
                         {% if request.path == menu.url or sidebar_active == menu.name|lower %}
-                            bg-{{ secondary_bg }} text-{{ text }} font-semibold active-menu pr-5 border-r-4 border-{{ border }} 
+                            {% if user.user_type == 'doctor' %}
+                                !bg-[#0785f9] !text-white font-semibold active-menu pr-5 border-r-4 border-[#0785f9]
+                            {% else %}
+                                bg-{{ secondary_bg }} text-{{ text }} font-semibold active-menu pr-5 border-r-4 border-{{ border }}
+                            {% endif %}
                         {% else %}
                             hover:bg-gray-100
                         {% endif %}"
