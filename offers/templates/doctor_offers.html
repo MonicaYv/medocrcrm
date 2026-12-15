@@ -199,15 +199,15 @@
             <h3 class="mb-3 mt-5 text-sm font-bold text-slate-800">Matching preference</h3>
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label for="autoBidServiceRadius" class="mb-2 block text-xs text-slate-600">Service radius (km)</label>
+                <label for="autoBidServiceRadius" class="mb-2 block text-xs text-slate-600">Service radius (km) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidServiceRadius" type="number" name="serviceRadius" value="10" min="1" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
               </div>
               <div>
-                <label for="autoBidMinimumBudget" class="mb-2 block text-xs text-slate-600">Minimum patient budget (₹)</label>
+                <label for="autoBidMinimumBudget" class="mb-2 block text-xs text-slate-600">Minimum patient budget (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidMinimumBudget" type="number" name="minimumBudget" value="200" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
               </div>
               <div>
-                <label for="autoBidMaximumFee" class="mb-2 block text-xs text-slate-600">Maximum consultation fee (₹)</label>
+                <label for="autoBidMaximumFee" class="mb-2 block text-xs text-slate-600">Maximum consultation fee (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidMaximumFee" type="number" name="maximumFee" value="10" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400" />
               </div>
             </div>
@@ -216,22 +216,22 @@
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div class="rounded-lg border border-slate-200 p-3">
                 <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeClinic" checked />Clinic Visit</label>
-                <label for="autoBidClinicFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <label for="autoBidClinicFee" class="mb-2 block text-xs text-slate-500">Fee (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidClinicFee" type="number" name="clinicFee" value="10" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </div>
               <div class="rounded-lg border border-slate-200 p-3">
                 <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeHome" />Home Visit</label>
-                <label for="autoBidHomeFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <label for="autoBidHomeFee" class="mb-2 block text-xs text-slate-500">Fee (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidHomeFee" type="number" name="homeFee" value="700" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </div>
               <div class="rounded-lg border border-slate-200 p-3">
                 <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeVideo" checked />Video Call</label>
-                <label for="autoBidVideoFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <label for="autoBidVideoFee" class="mb-2 block text-xs text-slate-500">Fee (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidVideoFee" type="number" name="videoFee" value="300" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </div>
               <div class="rounded-lg border border-slate-200 p-3">
                 <label class="mb-3 flex items-center gap-2 text-xs font-semibold"><input type="checkbox" name="modeVoice" />Voice Call</label>
-                <label for="autoBidVoiceFee" class="mb-2 block text-xs text-slate-500">Fee (₹)</label>
+                <label for="autoBidVoiceFee" class="mb-2 block text-xs text-slate-500">Fee (₹) <span class="text-red-600" aria-hidden="true">*</span></label>
                 <input id="autoBidVoiceFee" type="number" name="voiceFee" value="700" min="0" required class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
               </div>
             </div>
@@ -321,17 +321,17 @@
       </nav>
 
       <section id="request-details-panel" class="space-y-4">
-        <label class="block text-sm font-medium text-slate-700">Your Consultation Fee (₹)
+        <label class="block text-sm font-medium text-slate-700">Your Consultation Fee (₹) <span class="text-red-600" aria-hidden="true">*</span>
           <input id="bid-fee" type="number" min="0.01" step="0.01" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
         </label>
-        <label class="block text-sm font-medium text-slate-700">Consultation Mode
+        <label class="block text-sm font-medium text-slate-700">Consultation Mode <span class="text-red-600" aria-hidden="true">*</span>
           <select id="bid-mode" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5"></select>
         </label>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label class="block text-sm font-medium text-slate-700">Proposed Date
+          <label class="block text-sm font-medium text-slate-700">Proposed Date <span class="text-red-600" aria-hidden="true">*</span>
             <input id="bid-date" type="date" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
           </label>
-          <label class="block text-sm font-medium text-slate-700">Proposed Time
+          <label class="block text-sm font-medium text-slate-700">Proposed Time <span class="text-red-600" aria-hidden="true">*</span>
             <input id="bid-time" type="time" required class="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5" />
           </label>
         </div>
