@@ -107,7 +107,7 @@
             <span class="ml-4">Home collection <b class="font-bold text-white">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</b></span>
           </p>
         </div>
-        <a href="#" class="inline-flex h-12 items-center px-5 rounded-[10px] border border-white/70 text-[17px] font-semibold hover:bg-white/10 transition whitespace-nowrap">View Lab Profile</a>
+        <a href="{% url 'settings_page' %}" class="inline-flex h-12 items-center px-5 rounded-[10px] border border-white/70 text-[17px] font-semibold hover:bg-white/10 transition whitespace-nowrap">View Lab Profile</a>
       </div>
     </div>
 
@@ -273,7 +273,7 @@
           <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Reports Due Today</h2>
           <p class="text-[16px] font-medium text-slate-500 mt-1.5">{{ reports_due|length }} reports from current and earlier orders</p>
         </div>
-        <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View All Lab Reports →</a>
+        <a href="{% url 'reports' %}" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View All Lab Reports →</a>
       </div>
 
       <div class="hs-pills flex flex-wrap justify-start gap-2 mt-5" data-row=".report-row" data-empty="#report-empty">
@@ -417,7 +417,7 @@
             <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Test &amp; Collection Readiness</h2>
             <p class="text-[16px] font-medium text-slate-500 mt-1.5">Operational availability · {{ lab_profile.city|default:"Your" }} branch</p>
           </div>
-          <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">Manage →</a>
+          <a href="{% url 'services' %}" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">Manage →</a>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
@@ -447,7 +447,7 @@
       <div class="bg-white border border-gray-200 rounded-xl px-6 pt-6 pb-5 flex flex-col">
         <div class="flex justify-between items-start gap-3">
           <h2 class="text-[20px] font-bold text-[#0F172A] leading-tight">Lab Insights</h2>
-          <a href="#" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View Analytics →</a>
+          <a href="{% url 'reports' %}" class="text-[17px] font-semibold text-[#1A8CF5] whitespace-nowrap">View Analytics →</a>
         </div>
 
         <div class="mt-5 flex flex-col gap-5">

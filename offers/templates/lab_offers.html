@@ -2510,7 +2510,8 @@
         });
     });
 </script>
-{% endblock %}
+<!-- {% endblock %} -->
+<script>
 
 
 // ================= AUTO BID SETTINGS API =================
@@ -2650,8 +2651,36 @@ async function loadAutoBidSettings() {
     }
 }
 
+// Auto Bid Toast Notification
+function showAutoBidToast(message, type = "success") {
+    const toast = document.createElement("div");
+
+    toast.textContent = message;
+
+    Object.assign(toast.style, {
+        position: "fixed",
+        top: "20px",
+        right: "20px",
+        zIndex: "99999",
+        padding: "14px 22px",
+        borderRadius: "8px",
+        color: "#ffffff",
+        fontSize: "14px",
+        fontWeight: "600",
+        backgroundColor: type === "success" ? "#16a34a" : "#dc2626",
+        boxShadow: "0 4px 12px rgba(0,0,0,0.15)"
+    });
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
 // Save settings to database
 saveAutoBidButton?.addEventListener("click", async () => {
+    console.log("SAVE BUTTON CLICKED");
     const getValue = id => document.getElementById(id)?.value ?? "";
     const isChecked = id => document.getElementById(id)?.checked ?? false;
 
@@ -2697,8 +2726,11 @@ saveAutoBidButton?.addEventListener("click", async () => {
     try {
         saveAutoBidButton.disabled = true;
         saveAutoBidButton.textContent = "Saving...";
+        console.log("Sending Auto Bid Save Request:", payload);
+        console.log("Save URL:", autoBidSaveUrl);
 
         const response = await fetch(autoBidSaveUrl, {
+        
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -2709,16 +2741,31 @@ saveAutoBidButton?.addEventListener("click", async () => {
 
         const result = await response.json();
 
+        // if (!response.ok || !result.success) {
+        //     alert(result.error || "Unable to save Auto Bid settings.");
+        //     return;
+        // }
         if (!response.ok || !result.success) {
-            alert(result.error || "Unable to save Auto Bid settings.");
+            showAutoBidToast(
+               result.error || "Unable to save Auto Bid settings.",
+               "error"
+            );
             return;
         }
 
-        alert("Auto Bid Settings saved successfully!");
+        // alert("Auto Bid Settings saved successfully!");
+        showAutoBidToast(
+           result.message || "Auto Bid Settings saved successfully!",
+           "success"
+        );
 
     } catch (error) {
         console.error("Auto Bid save error:", error);
-        alert("Something went wrong while saving settings.");
+        // alert("Something went wrong while saving settings.");
+        showAutoBidToast(
+            "Something went wrong while saving settings.",
+            "error"
+        );
 
     } finally {
         saveAutoBidButton.disabled = false;
@@ -2728,3 +2775,6 @@ saveAutoBidButton?.addEventListener("click", async () => {
 
 // Load settings when page opens
 document.addEventListener("DOMContentLoaded", loadAutoBidSettings);
+
+</script>
+

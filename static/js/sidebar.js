@@ -42,37 +42,96 @@ $(document).ready(function () {
         if (event.key === "Escape" && mobileSidebar.matches) setMobileSidebar(false);
     });
 
-    $(document).on("click", "#refer-earn-invite-button", async function () {
-        const inviteUrl = new URL(this.dataset.inviteUrl, window.location.origin).href;
-        const message = `Join me on Medoc CRM: ${inviteUrl}`;
-        try {
-            if (navigator.share) {
-                await navigator.share({ title: "Join Medocr CRM", text: "Join me on Medocr CRM", url: inviteUrl });
-                return;
-            }
-            if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(message);
-            } else {
-                const temporaryInput = document.createElement("textarea");
-                temporaryInput.value = message;
-                temporaryInput.setAttribute("readonly", "");
-                temporaryInput.style.position = "fixed";
-                temporaryInput.style.opacity = "0";
-                document.body.appendChild(temporaryInput);
-                temporaryInput.select();
-                const copied = document.execCommand("copy");
-                temporaryInput.remove();
-                if (!copied) throw new Error("Clipboard unavailable");
-            }
-            if (window.toastr) toastr.success("Invite link copied. Share it with your colleagues.");
-            else showInviteToast("Invite link copied. Share it with your colleagues.");
-        } catch (error) {
-            if (error.name === "AbortError") return;
-            if (window.toastr) toastr.error("Could not share the invite link. Please try again.");
-            else showInviteToast("Could not share the invite link. Please try again.", true);
-        }
-    });
+    // $(document).on("click", "#refer-earn-invite-button", async function () {
+    //     const inviteUrl = new URL(this.dataset.inviteUrl, window.location.origin).href;
+    //     const message = `Join me on Medoc CRM: ${inviteUrl}`;
+    //     try {
+    //         if (navigator.share) {
+    //             await navigator.share({ title: "Join Medocr CRM", text: "Join me on Medocr CRM", url: inviteUrl });
+    //             return;
+    //         }
+    //         if (navigator.clipboard && window.isSecureContext) {
+    //             await navigator.clipboard.writeText(message);
+    //         } else {
+    //             const temporaryInput = document.createElement("textarea");
+    //             temporaryInput.value = message;
+    //             temporaryInput.setAttribute("readonly", "");
+    //             temporaryInput.style.position = "fixed";
+    //             temporaryInput.style.opacity = "0";
+    //             document.body.appendChild(temporaryInput);
+    //             temporaryInput.select();
+    //             const copied = document.execCommand("copy");
+    //             temporaryInput.remove();
+    //             if (!copied) throw new Error("Clipboard unavailable");
+    //         }
+    //         if (window.toastr) toastr.success("Invite link copied. Share it with your colleagues.");
+    //         else showInviteToast("Invite link copied. Share it with your colleagues.");
+    //     } catch (error) {
+    //         if (error.name === "AbortError") return;
+    //         if (window.toastr) toastr.error("Could not share the invite link. Please try again.");
+    //         else showInviteToast("Could not share the invite link. Please try again.", true);
+    //     }
+    // });
+    $(document).on("click", "#refer-earn-invite-button", async function (event) {
+       event.preventDefault();
 
+        const inviteUrl = new URL(
+           this.dataset.inviteUrl,
+           window.location.origin
+        ).href;
+
+        const message = `Join me on Medoc CRM: ${inviteUrl}`;
+
+        try {
+          // Mobile: Open native share dialog
+          if (
+            navigator.share &&
+            /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+          ) {
+            await navigator.share({
+                title: "Join Medocr CRM",
+                text: "Join me on Medocr CRM",
+                url: inviteUrl
+            });
+
+            return;
+        }
+
+        // Desktop: Copy invitation link
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(message);
+        } else {
+            const input = document.createElement("textarea");
+            input.value = message;
+            input.style.position = "fixed";
+            input.style.opacity = "0";
+
+            document.body.appendChild(input);
+            input.select();
+
+            const copied = document.execCommand("copy");
+            input.remove();
+
+            if (!copied) {
+                throw new Error("Copy failed");
+            }
+        }
+
+        showInviteToast(
+            "Invite link copied! Share it with your colleagues."
+        );
+
+        } catch (error) {
+           if (error.name === "AbortError") return;
+
+           console.error("Invite error:", error);
+
+            showInviteToast(
+              "Unable to copy invite link. Please try again.",
+               true
+            );
+       }
+    });
     function showInviteToast(message, isError = false) {
         let toast = document.getElementById("refer-earn-toast");
         if (!toast) {
