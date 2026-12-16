@@ -1713,4 +1713,70 @@ $(document).ready(function () {
       else window.alert("Unable to generate the orders report.");
     }
   });
+
+// Top-right Orders Three Dots Menu
+
+$(document).ready(function () {
+
+    const $toggle = $("#labOrdersMoreToggle");
+    const $menu = $("#labOrdersMoreMenu");
+
+    if (!$toggle.length || !$menu.length) return;
+
+    // Open and close menu
+    $toggle.on("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        $menu.toggleClass("hidden");
+
+        $toggle.attr(
+            "aria-expanded",
+            !$menu.hasClass("hidden")
+        );
+    });
+
+    // Handle menu actions
+    $menu.on("click", "[data-lab-orders-more-action]", function () {
+
+        const action = $(this).data("lab-orders-more-action");
+
+        $menu.addClass("hidden");
+        $toggle.attr("aria-expanded", "false");
+
+        if (action === "refresh") {
+            renderLabOrdersTable();
+
+            if (window.toastr) {
+                toastr.success("Orders refreshed successfully!");
+            }
+        }
+
+        if (action === "print") {
+            window.print();
+        }
+
+    });
+
+    // Close menu on outside click
+    $(document).on("click.labOrdersMore", function (e) {
+
+        if (!$(e.target).closest("#labOrdersMoreWrapper").length) {
+            $menu.addClass("hidden");
+            $toggle.attr("aria-expanded", "false");
+        }
+
+    });
+
+    // Close menu with Escape
+    $(document).on("keydown.labOrdersMore", function (e) {
+
+        if (e.key === "Escape") {
+            $menu.addClass("hidden");
+            $toggle.attr("aria-expanded", "false");
+        }
+
+    });
+
+});
 });
