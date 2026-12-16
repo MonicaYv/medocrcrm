@@ -76,3 +76,79 @@ class DoctorLoginRedirectTests(TestCase):
 
         self.assertEqual(redirect_url, "/doctor-kyc/")
         check_kyc.assert_called_once_with(user.id)
+
+
+class LabAndPharmacyLoginRedirectTests(TestCase):
+    @patch("registration.views.check_lab_kyc")
+    def test_completed_lab_profile_skips_kyc_and_marks_user_complete(self, check_kyc):
+        user = SimpleNamespace(
+            id=1,
+            user_type="lab",
+            kyc_completed=False,
+            save=Mock(),
+        )
+        check_kyc.return_value = {
+            "kyc_required": False,
+            "redirect": "/dashboard/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/dashboard/")
+        self.assertTrue(user.kyc_completed)
+        check_kyc.assert_called_once_with(user.id)
+        user.save.assert_called_once_with(update_fields=["kyc_completed"])
+
+    @patch("registration.views.check_lab_kyc")
+    def test_incomplete_lab_profile_still_requires_kyc(self, check_kyc):
+        user = SimpleNamespace(
+            id=2,
+            user_type="lab",
+            kyc_completed=True,
+        )
+        check_kyc.return_value = {
+            "kyc_required": True,
+            "redirect": "/lab-kyc/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/lab-kyc/")
+        check_kyc.assert_called_once_with(user.id)
+
+    @patch("registration.views.check_pharmacy_kyc")
+    def test_completed_pharmacy_profile_skips_kyc_and_marks_user_complete(self, check_kyc):
+        user = SimpleNamespace(
+            id=2,
+            user_type="pharmacy",
+            kyc_completed=False,
+            save=Mock(),
+        )
+        check_kyc.return_value = {
+            "kyc_required": False,
+            "redirect": "/dashboard/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/dashboard/")
+        self.assertTrue(user.kyc_completed)
+        check_kyc.assert_called_once_with(user.id)
+        user.save.assert_called_once_with(update_fields=["kyc_completed"])
+
+    @patch("registration.views.check_pharmacy_kyc")
+    def test_incomplete_pharmacy_profile_redirects_to_pharmacy_kyc(self, check_kyc):
+        user = SimpleNamespace(
+            id=3,
+            user_type="pharmacy",
+            kyc_completed=True,
+        )
+        check_kyc.return_value = {
+            "kyc_required": True,
+            "redirect": "/pharmacy-kyc/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/pharmacy-kyc/")
+        check_kyc.assert_called_once_with(user.id)

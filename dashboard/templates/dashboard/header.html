@@ -92,7 +92,7 @@
           </div>
       <!-- Icons -->
       <!-- <a href="#"> -->
-      <a href="{% url 'advance' %}" class="relative">
+      <a href="{% url 'advance' %}" class="relative" aria-label="Open wallet" title="Wallet">
         <!-- <img src="{% static 'images/wallet-icon.webp' %}" alt="map" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
         <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
           account_balance_wallet
@@ -113,7 +113,7 @@
       {% endif %}
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
       <!-- <a href="#" class="relative"> -->
-      <a href="{% url 'support_view' %}" target="_blank" rel="noopener noreferrer" class="relative">
+      <a href="{% url 'support_view' %}" class="relative" aria-label="Open messages and support" title="Messages">
         <!-- <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
           chat_bubble

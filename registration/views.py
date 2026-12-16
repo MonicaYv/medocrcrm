@@ -2363,8 +2363,14 @@ def verify_login_otp(request):
     })
 
 def get_login_redirect(user):
-    if user.user_type == "doctor":
-        kyc_result = check_doctor_kyc(user.id)
+    kyc_checks = {
+        "doctor": check_doctor_kyc,
+        "lab": check_lab_kyc,
+        "pharmacy": check_pharmacy_kyc,
+    }
+    kyc_check = kyc_checks.get(user.user_type)
+    if kyc_check:
+        kyc_result = kyc_check(user.id)
         if kyc_result["kyc_required"]:
             return kyc_result["redirect"]
 
@@ -2604,7 +2610,7 @@ def check_pharmacy_kyc(user_id):
             "kyc_required": True,
             "kyc_step": 2,
             "message": "Please complete contact person details.",
-            "redirect": reverse("doctor_kyc")
+            "redirect": reverse("pharmacy_kyc")
         }
 
     step3_complete = all([
@@ -2629,7 +2635,7 @@ def check_pharmacy_kyc(user_id):
             "kyc_required": True,
             "kyc_step": 3,
             "message": "Please complete document KYC.",
-            "redirect": reverse("doctor_kyc")
+            "redirect": reverse("pharmacy_kyc")
         }
 
     return {
