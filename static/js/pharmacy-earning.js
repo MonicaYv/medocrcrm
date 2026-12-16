@@ -113,35 +113,85 @@ var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt
 
   /* ================= revenue trend + date filter ================= */
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var DAYS7 = ['23Sep', '24Sep', '25Sep', '26Sep', '27Sep', '28Sep', '29Sep'];
-  var DAILY = [29200, 33600, 35100, 36800, 37900, 38400, 35800];
-  var RANGES = {
-    month: { label: 'This Month · 1–29 Sep 2026', sub: '23–29 Sep 2026', labels: DAYS7, values: DAILY },
-    week: { label: 'Last 7 Days · 23–29 Sep 2026', sub: '23–29 Sep 2026', labels: DAYS7, values: DAILY },
-    days30: { label: 'Last 30 Days · 30 Aug–29 Sep 2026', sub: '30 Aug–29 Sep 2026', labels: ['30Aug', '4Sep', '9Sep', '14Sep', '19Sep', '24Sep', '29Sep'], values: [98000, 104000, 96000, 112000, 108000, 118000, 121000] }
-  };
   var currentRange = 'month';
+  var customDates = null;
 
-  function renderTrend() {
-    var r = RANGES[currentRange];
-    $('#peDateLabel').textContent = r.label;
-    $('#peTrendSub').textContent = r.sub + ' · Total ' + fmt(sum(r.values));
-    renderBars($('#peTrend'), { labels: r.labels, values: r.values, bw: 30, h: 250, aria: 'Revenue trend' });
-    $$('#peDateMenu [data-range]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-range') === currentRange); });
+  function parseDate(value) {
+    var parts = value.split('-');
+    return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   }
-
-  function parseDate(v) { var p = v.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
-  function dm(d) { return d.getDate() + ' ' + MONTHS[d.getMonth()]; }
-  function customRange(from, to) {
-    var days = Math.round((to - from) / 86400000) + 1;
-    var buckets = Math.min(7, days), size = Math.ceil(days / buckets), labels = [], values = [];
-    for (var i = 0; i < buckets; i++) {
-      var d = new Date(from.getTime() + i * size * 86400000);
-      labels.push(d.getDate() + MONTHS[d.getMonth()]);
-      values.push(Math.round(30000 * size * (0.85 + 0.3 * (((i * 37 + days * 13) % 100) / 100)) / 100) * 100);
+  function atMidnight(date) { return new Date(date.getFullYear(), date.getMonth(), date.getDate()); }
+  function dateKey(date) { return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()); }
+  function formatDate(date, includeYear) {
+    return date.getDate() + ' ' + MONTHS[date.getMonth()] + (includeYear ? ' ' + date.getFullYear() : '');
+  }
+  function selectedBounds() {
+    var today = atMidnight(new Date());
+    if (currentRange === 'custom' && customDates) return customDates;
+    if (currentRange === 'week') {
+      var weekStart = new Date(today);
+      weekStart.setDate(weekStart.getDate() - 6);
+      return { from: weekStart, to: today };
     }
-    var txt = dm(from) + ' – ' + dm(to) + ' ' + to.getFullYear();
-    return { label: 'Custom · ' + txt, sub: txt, labels: labels, values: values };
+    if (currentRange === 'days30') {
+      var days30Start = new Date(today);
+      days30Start.setDate(days30Start.getDate() - 29);
+      return { from: days30Start, to: today };
+    }
+    return { from: new Date(today.getFullYear(), today.getMonth(), 1), to: today };
+  }
+  function transactionDate(transaction) {
+    var match = /^(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})$/.exec(transaction.day || '');
+    if (!match) return null;
+    var month = MONTHS.indexOf(match[2]);
+    return month < 0 ? null : new Date(Number(match[3]), month, Number(match[1]));
+  }
+  function filteredTransactions() {
+    var bounds = selectedBounds();
+    var fromKey = dateKey(bounds.from), toKey = dateKey(bounds.to);
+    return TXNS.filter(function (transaction) {
+      var date = transactionDate(transaction);
+      if (!date) return false;
+      var key = dateKey(date);
+      return key >= fromKey && key <= toKey;
+    });
+  }
+  function buildTrendSeries(transactions, bounds) {
+    var totalDays = Math.max(1, Math.round((dateKey(bounds.to) - dateKey(bounds.from)) / 86400000) + 1);
+    var bucketCount = Math.min(7, totalDays);
+    var bucketSize = Math.ceil(totalDays / bucketCount);
+    var labels = [], values = Array(bucketCount).fill(0);
+    for (var i = 0; i < bucketCount; i++) {
+      var start = new Date(bounds.from);
+      start.setDate(start.getDate() + i * bucketSize);
+      labels.push(formatDate(start, false));
+    }
+    transactions.forEach(function (transaction) {
+      var date = transactionDate(transaction);
+      var offset = Math.round((dateKey(date) - dateKey(bounds.from)) / 86400000);
+      var index = Math.min(bucketCount - 1, Math.floor(offset / bucketSize));
+      values[index] += Number(transaction.net) || 0;
+    });
+    return { labels: labels, values: values };
+  }
+  function renderTrend() {
+    var bounds = selectedBounds();
+    var transactions = filteredTransactions();
+    var rangeName = currentRange === 'month' ? 'This Month' : currentRange === 'week' ? 'Last 7 Days' : currentRange === 'days30' ? 'Last 30 Days' : 'Custom Range';
+    var dateText = formatDate(bounds.from, false) + ' - ' + formatDate(bounds.to, true);
+    var total = transactions.reduce(function (amount, transaction) { return amount + (Number(transaction.net) || 0); }, 0);
+    $('#peDateLabel').textContent = rangeName + ' - ' + dateText;
+    $('#peTrendSub').textContent = dateText + ' - Total ' + fmt(total);
+    if (!transactions.length) {
+      $('#peTrend').innerHTML = '<p class="py-12 text-center text-sm text-[#8a97ab]">No earnings found for this date range.</p>';
+    } else {
+      var series = buildTrendSeries(transactions, bounds);
+      renderBars($('#peTrend'), { labels: series.labels, values: series.values, bw: 30, h: 250, aria: 'Revenue trend' });
+    }
+    $$('#peDateMenu [data-range]').forEach(function (button) {
+      button.classList.toggle('active', button.getAttribute('data-range') === currentRange);
+    });
+    renderTables();
   }
 
   var dateMenu = $('#peDateMenu'), exportMenu = $('#peExportMenu');
@@ -165,7 +215,7 @@ var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt
     var f = $('#peFrom').value, t = $('#peTo').value;
     if (!f || !t) { toast('Select both dates'); return; }
     if (f > t) { toast('From date cannot be after To date'); return; }
-    RANGES.custom = customRange(parseDate(f), parseDate(t));
+    customDates = { from: atMidnight(parseDate(f)), to: atMidnight(parseDate(t)) };
     currentRange = 'custom';
     renderTrend();
     $('#peCustomBox').classList.add('hidden');
@@ -194,6 +244,9 @@ var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt
     return '<b class="text-[#16a34a]">' + (t.st === 'Delivered' ? '+' : '') + fmt(t.net) + '</b>';
   }
   function rowsHtml(list) {
+    if (!list.length) {
+      return '<tr><td colspan="6" class="py-8 text-center text-sm text-[#8a97ab]">No transactions found for this date range.</td></tr>';
+    }
     return list.map(function (t) {
       return '<tr><td>' + t.order.replace('-', ' - ') + '</td><td>' + esc(t.cust) + '</td><td>' + esc(t.prod) + '</td><td>' + amtCell(t) + '</td><td>' + pill(t.st) +
         '</td><td><button type="button" data-txn="' + t.id + '" class="text-[12px] text-[#1683ff] hover:underline">View details</button></td></tr>';
@@ -202,8 +255,9 @@ var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt
 
   var showAll = false;
   function renderTables() {
-    $('#peRecentBody').innerHTML = rowsHtml(TXNS.slice(0, 4));
-    $('#peTxnBody').innerHTML = rowsHtml(showAll ? TXNS : TXNS.slice(0, 8));
+    var transactions = filteredTransactions();
+    $('#peRecentBody').innerHTML = rowsHtml(transactions.slice(0, 4));
+    $('#peTxnBody').innerHTML = rowsHtml(showAll ? transactions : transactions.slice(0, 8));
     $('#peToggleAll').textContent = showAll ? 'Show less ←' : 'View all transactions →';
   }
   $('#peToggleAll').addEventListener('click', function () { showAll = !showAll; renderTables(); });
@@ -226,7 +280,7 @@ var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt
 
   /* ================= header actions ================= */
   $('#peExportCsv').addEventListener('click', function () {
-    var rows = [['Order ID', 'Customer', 'Product', 'Amount', 'Status', 'Date']].concat(TXNS.map(function (t) { return [t.order, t.cust, t.prod, t.net, t.st, t.dt]; }));
+    var rows = [['Order ID', 'Customer', 'Product', 'Amount', 'Status', 'Date']].concat(filteredTransactions().map(function (t) { return [t.order, t.cust, t.prod, t.net, t.st, t.dt]; }));
     var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
     download('pharmacy-earnings.csv', csv, 'text/csv');
     exportMenu.classList.remove('open');
