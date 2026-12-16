@@ -1257,6 +1257,19 @@ def place_bid(request):
         total_bid_amount = service_charges + room_charges
         match_score = 80 + (20 if room_rate else 0)
 
+        if request.POST.get("preview") == "true":
+            return JsonResponse({
+                "success": True,
+                "quote": {
+                    "service_charges": str(service_charges),
+                    "room_charges": str(room_charges),
+                    "total_bid_amount": str(total_bid_amount),
+                    "pricing_source": (
+                        "rate_card" if service_rate else "request_budget"
+                    ),
+                },
+            })
+
         with transaction.atomic():
             locked_appointment = HospitalAppointments.objects.select_for_update().filter(
                 id=appointment.id,
