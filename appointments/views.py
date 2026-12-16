@@ -879,10 +879,12 @@ def appointment_details(request, appointment_id):
 
         appointment = HospitalAppointments.objects.select_related(
             "user__userprofile",
+            "service_type",
             "category",
             "description",
             "bed_room",
-            "address",
+            "address__city",
+            "address__state",
         ).filter(
             id=appointment_id,
         ).filter(
@@ -920,6 +922,9 @@ def appointment_details(request, appointment_id):
                 "gender": profile.gender if profile else "",
                 "age": profile.age if profile else "",
                 "phone": appointment.user.phone_number,
+                "service_type": appointment.service_type.name if appointment.service_type else "",
+                "priority": appointment.service_mode or "",
+                "bed_room": str(appointment.bed_room) if appointment.bed_room else "",
                 "address": (
                     f"{address.address}, "
                     f"{address.city.name if address.city else ''}, "
@@ -932,9 +937,14 @@ def appointment_details(request, appointment_id):
                     appointment.preferred_date_from.strftime("%d/%m/%Y, %I:%M %p")
                     if appointment.preferred_date_from else ""
                 ),
+                "preferred_date_to": (
+                    appointment.preferred_date_to.strftime("%d/%m/%Y, %I:%M %p")
+                    if appointment.preferred_date_to else ""
+                ),
                 "medical_requirement": appointment.category.name if appointment.category else "",
                 "details": appointment.description.description if appointment.description else "",
                 "budget": str(appointment.budget) if appointment.budget is not None else "",
+                "created_at": appointment.created_at.isoformat(),
                 "order_id": f"APT-{appointment.id}",
                 "status": appointment.status,
                 "can_bid": can_bid,

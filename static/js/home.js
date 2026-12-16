@@ -1943,6 +1943,18 @@ $(document).ready(function () {
     const selectedState = $(this).data("tab");
     setActiveDashboardTab($("#schedule-tabs [data-tab]"), $(this));
 
+    const bookingTab = {
+      upcoming: "upcoming",
+      past: "missed",
+      progress: "progress",
+      completed: "completed",
+    }[selectedState] || "upcoming";
+    $("[data-booking-page-link]").each(function () {
+      const url = new URL($(this).data("booking-page-url"), window.location.origin);
+      url.searchParams.set("tab", bookingTab);
+      this.href = url.toString();
+    });
+
     let visibleCount = 0;
     $(".schedule-row[data-state]").each(function () {
       const visible = $(this).data("state") === selectedState;
@@ -2637,7 +2649,25 @@ $(document).on("click", ".place-bid-btn", function () {
 
 // });
 
+$(document).on("click", "#request-details [data-close]", function () {
+  const $modal = $("#request-details");
+  $modal.attr("aria-hidden", "true").addClass("hidden").removeClass("flex");
+});
+
+$(document).on("click", "#request-details", function (event) {
+  if (event.target === this) {
+    $(this).attr("aria-hidden", "true").addClass("hidden").removeClass("flex");
+  }
+});
+
+$(document).on("keydown", function (event) {
+  if (event.key === "Escape" && $("#request-details").hasClass("flex")) {
+    $("#request-details").attr("aria-hidden", "true").addClass("hidden").removeClass("flex");
+  }
+});
+
 $(document).on("click", ".appointment-detail-btn", function () {
+  const $detailButton = $(this);
   const appointmentId = $(this).data("id");
   const canBid = $(this).attr("data-can-bid");
 
@@ -2652,6 +2682,97 @@ $(document).on("click", ".appointment-detail-btn", function () {
       }
 
       const a = response.appointment;
+
+      const $sharedDetails = $("#request-details");
+      if ($sharedDetails.length) {
+        const requestRow = $detailButton.closest(".request-row");
+        const requestState = String(requestRow.data("status") || "").toLowerCase();
+        const statusLabels = {
+          new: "New",
+          submitted: "Bid Submitted",
+          bid_submitted: "Bid Submitted",
+        };
+        const dateLabel = a.appointment_date || "-";
+        const patientName = a.patient_name || "-";
+        const initials = patientName === "-"
+          ? "-"
+          : patientName.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+        const setDetail = (selector, value) => {
+          const element = $sharedDetails[0].querySelector(selector);
+          if (element) element.textContent = value || "-";
+        };
+        setDetail(
+          "[data-request-id]",
+          `${requestRow.length ? "REQ-HS" : "APT-"}${a.id}`,
+        );
+        setDetail(
+          "[data-request-status]",
+          statusLabels[requestState] || a.status || "New",
+        );
+        setDetail(
+          "[data-request-priority]",
+          String(a.priority || "").toLowerCase() === "emergency" ? "Emergency" : "Standard",
+        );
+        setDetail("[data-request-customer]", patientName);
+        setDetail("[data-request-initials]", initials);
+        setDetail(
+          "[data-request-contact]",
+          [a.age ? `${a.age} yrs` : "", a.gender, a.phone].filter(Boolean).join(" · ") || "-",
+        );
+        setDetail("[data-request-service]", a.service_type || a.medical_requirement);
+        setDetail("[data-request-category]", a.medical_requirement);
+        setDetail("[data-request-dates]", a.preferred_date_to ? `${dateLabel} - ${a.preferred_date_to}` : dateLabel);
+        setDetail("[data-request-schedule]", dateLabel);
+        setDetail("[data-request-room]", a.bed_room);
+        setDetail("[data-request-mode]", a.visit_type);
+        setDetail("[data-request-address]", a.address);
+        setDetail(
+          "[data-request-budget]",
+          a.budget !== "" && a.budget != null ? `₹${a.budget}` : "-",
+        );
+        setDetail("[data-request-requirement]", a.details || "No additional requirements were provided.");
+
+        const callButton = $sharedDetails[0].querySelector("[data-call-customer]");
+        if (callButton) {
+          callButton.removeAttribute("href");
+          callButton.setAttribute("aria-disabled", "true");
+          callButton.title = "Available after your bid is accepted";
+          callButton.classList.add("opacity-50", "cursor-not-allowed");
+        }
+
+        const activity = $sharedDetails[0].querySelector("[data-request-activity]");
+        activity.replaceChildren();
+        const activityItem = document.createElement("li");
+        activityItem.className = "flex gap-2";
+        const marker = document.createElement("span");
+        marker.className = "mt-1 h-2 w-2 shrink-0 rounded-full bg-shazam-blue";
+        const activityDetails = document.createElement("div");
+        const activityTitle = document.createElement("p");
+        activityTitle.className = "font-semibold text-dark-black";
+        activityTitle.textContent = "Request created";
+        const activityTimestamp = document.createElement("p");
+        activityTimestamp.className = "mt-0.5 text-grayish-blue-slate text-xs";
+        const createdAt = new Date(a.created_at);
+        activityTimestamp.textContent = Number.isNaN(createdAt.getTime())
+          ? "Creation time unavailable"
+          : createdAt.toLocaleString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+        activityDetails.append(activityTitle, activityTimestamp);
+        activityItem.append(marker, activityDetails);
+        activity.append(activityItem);
+
+        $sharedDetails
+          .attr("aria-hidden", "false")
+          .removeClass("hidden")
+          .addClass("flex");
+        return;
+      }
+
       const shareUrl = new URL(window.location.href);
       shareUrl.searchParams.set("appointment_id", appointmentId);
       $(".appointmentRequestDetail #hospital-share-link").val(
