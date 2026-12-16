@@ -2172,6 +2172,7 @@ def dashboard_home(request):
                 'avg_winning_bid': avg_winning_bid,
                 'top_mode': top_mode,
             })
+            context["sidebar_active"] = "home"
             return render(request, "dashboard/home_doctor.html", context)
 
         # ================= HOSPITAL =================

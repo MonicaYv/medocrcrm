@@ -35,7 +35,7 @@
                 SD
             </div>
             <div class="min-w-0">
-                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">Sunrise Diagnostics</h2>
+                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">{{ lab_name|default:user_display_name|default:"Lab" }}</h2>
                 <p class="text-[15px] font-medium text-slate-500 truncate">Lab Seller</p>
             </div>
         </div>
@@ -105,7 +105,7 @@
 
                 <div class="st-stack">
                     <div>
-                        <label class="st-label" for="lb_display_name">Business display name <span class="required-star">*</span></label>
+                        <label class="st-label" for="lb_display_name">Business display name</label>
                         <input type="text" id="lb_display_name" name="lb_display_name" value="Sunrise Diagnostics"
                                data-validate="name" oninput="this.value = this.value.replace(/[0-9]/g, '')"
                                disabled class="st-input settings-field" />

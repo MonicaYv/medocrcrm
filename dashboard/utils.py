@@ -190,7 +190,10 @@ def get_common_context(request, user, include_points=True):
     if user_type == "ngo":
         user_display_name = user_profile.ngo_name if user_profile else "Unknown"
     elif user_type == "doctor":
-        user_display_name = (user_profile.clinic_name if user_profile else "Unknown")
+        user_display_name = (
+            (user_profile.full_name or user_profile.clinic_name)
+            if user_profile else "Unknown"
+        )
     elif user_type == "hospital":
         user_display_name = (user_profile.hospital_name if user_profile else "Unknown")
     elif user_type == "lab":
@@ -255,12 +258,11 @@ def get_common_context(request, user, include_points=True):
         "lab": "active-tab-main",
         "hospital": "active-tab-main",
     }
-    if user_type == "hospital":
-        profile_photo_path = user_profile.hospital_logo_path if user_profile else ""
-    else:
-        profile_photo_path = UserProfile.objects.filter(user=user).values_list(
-            "profile_photo_path", flat=True
-        ).first()
+    profile_photo_path = UserProfile.objects.filter(user=user).values_list(
+        "profile_photo_path", flat=True
+    ).first()
+    if user_type == "hospital" and not profile_photo_path and user_profile:
+        profile_photo_path = user_profile.hospital_logo_path
     app_language = "English"
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(

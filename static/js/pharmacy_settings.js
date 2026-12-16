@@ -731,10 +731,16 @@
   function setupIdentitySync() {
     const nameInput = document.getElementById('ph_store_name');
     const nameEl    = document.getElementById('identity-name');
+    const syncName = () => {
+      const name = nameInput?.value.trim();
+      if (!name) return;
+      if (nameEl) nameEl.textContent = name;
+      window.syncSidebarDisplayName?.(name);
+    };
     if (nameInput && nameEl) {
-      nameInput.addEventListener('input', () => {
-        if (nameInput.value.trim()) nameEl.textContent = nameInput.value.trim();
-      });
+      nameInput.addEventListener('input', syncName);
+      nameInput.addEventListener('change', syncName);
+      syncName();
     }
   }
 
@@ -760,9 +766,9 @@
     setupSessionModals();
     setupSettingsSearch();
     setup24x7Toggle();
-    setupIdentitySync();
     setupGlobalFieldValidation();
     restoreAll();
+    setupIdentitySync();
     document.querySelectorAll('[data-validate]').forEach(applyFieldValidation);
   }
 

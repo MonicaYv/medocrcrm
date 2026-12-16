@@ -29,7 +29,7 @@
                 MP
             </div>
             <div class="min-w-0">
-                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">Med Pluse Pharmancy</h2>
+                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">{{ company_name|default:user_display_name|default:"Pharmacy" }}</h2>
                 <p class="text-[15px] font-medium text-slate-500 truncate">Pharmacy Seller</p>
             </div>
         </div>
@@ -96,7 +96,7 @@
                 <div class="st-grid-2">
                     <div>
                         <label class="st-label" for="ph_store_name">Registered Store Name</label>
-                        <input type="text" id="ph_store_name" name="ph_store_name" value="Med Care Pluse Pharmacy"
+                        <input type="text" id="ph_store_name" name="ph_store_name" value="{{ company_name|default:user_display_name|default:'' }}"
                                data-validate="name" disabled class="st-input settings-field" />
                     </div>
                     <div>

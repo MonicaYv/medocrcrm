@@ -1246,7 +1246,6 @@ function generateStars(rating, reviews) {
                         <input type="text" value="${startName}" aria-label="Starting location" readonly class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;"/>
                         <input type="text" value="${destinationName}" aria-label="Destination" readonly class="${selectedColor === 'dark-blue' ? 'text-white placeholder:text-white' : ''} backdrop-blur-[20px] shadow-[4px_4px_10px_2px_#00000026] text-sm px-3 py-1.5 rounded-md w-full border-none focus:outline-none focus:ring-0" style="background-color: ${bgColor}A6;" />
                         </div>
-                        <span class="material-symbols-outlined">swap_vert</span>
                     </div>
 
                     <div class="mt-3 p-3 rounded-lg border border-gray-300">

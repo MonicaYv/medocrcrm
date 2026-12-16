@@ -1,3 +1,41 @@
+function profileDisplayNameStorageKey() {
+  const userId = document.getElementById('sidebar')?.dataset.profileUser;
+  return userId ? `medocrcrm:profile-display-name:${userId}` : null;
+}
+
+window.syncSidebarDisplayName = function (name, persist = true) {
+  const displayName = String(name || '').trim();
+  if (!displayName) return;
+
+  const nameElement = document.getElementById('sidebar-display-name');
+  const initialsElement = document.getElementById('sidebar-profile-initials');
+  if (nameElement) nameElement.textContent = displayName;
+  document.querySelectorAll('.header-profile-display-name').forEach(element => {
+    element.textContent = displayName;
+  });
+  if (initialsElement) {
+    const parts = displayName.split(/\s+/).filter(Boolean);
+    const initials = parts.length > 1
+      ? parts.slice(0, 2).map(part => part.charAt(0)).join('')
+      : displayName.slice(0, 2);
+    initialsElement.textContent = initials.toUpperCase();
+  }
+  if (persist) {
+    const key = profileDisplayNameStorageKey();
+    if (key) {
+      try { localStorage.setItem(key, displayName); } catch (_) { /* storage may be disabled */ }
+    }
+  }
+};
+
+const savedProfileDisplayNameKey = profileDisplayNameStorageKey();
+if (savedProfileDisplayNameKey) {
+  try {
+    const savedProfileDisplayName = localStorage.getItem(savedProfileDisplayNameKey);
+    if (savedProfileDisplayName) window.syncSidebarDisplayName(savedProfileDisplayName, false);
+  } catch (_) { /* storage may be disabled */ }
+}
+
 window.updateUnreadMessageCount = function (count) {
   const badge = document.getElementById("unread-message-badge");
   const tooltip = document.getElementById("messages-tooltip");
@@ -376,10 +414,14 @@ $(document).ready(function () {
         }
 
         const data = await response.json();
-        if (!data.success || !Array.isArray(data.notifications)) {
+        if (!data.success) {
           throw new Error("The notification response was invalid.");
         }
-        renderNotifications(data.notifications);
+        const notifications = data.notifications ?? [];
+        if (!Array.isArray(notifications)) {
+          throw new Error("The notification response was invalid.");
+        }
+        renderNotifications(notifications);
       } catch (error) {
         console.error("Unable to load dashboard notifications.", error);
         renderNotificationStatus(
