@@ -80,6 +80,7 @@ def dashboard_notifications(request):
     notifications = (
         Notification.objects
         .filter(user=request.user_obj, is_active=True)
+        .exclude(title__iexact="Welcome to MedOCR CRM")
         .order_by("-created_at", "-pk")[:20]
     )
     return JsonResponse({
