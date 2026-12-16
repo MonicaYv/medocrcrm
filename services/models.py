@@ -319,20 +319,20 @@ class LabDays(models.Model):
     class Meta:
         db_table = "lab_days"
 
-class LabRatePackage(models.Model):
-    lab = models.ForeignKey("registration.LabProfile", on_delete=models.CASCADE)
-    category = models.ForeignKey(LabTestCategory, on_delete=models.CASCADE)
-    package = models.ForeignKey(LabTestPackageMaster, on_delete=models.CASCADE)
+# class LabRatePackage(models.Model):
+#     lab = models.ForeignKey("registration.LabProfile", on_delete=models.CASCADE)
+#     category = models.ForeignKey(LabTestCategory, on_delete=models.CASCADE)
+#     package = models.ForeignKey(LabTestPackageMaster, on_delete=models.CASCADE)
 
-    days = models.ForeignKey(LabDays, on_delete=models.PROTECT)
-    price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    is_active = models.BooleanField(default=True)
+#     days = models.ForeignKey(LabDays, on_delete=models.PROTECT)
+#     price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+#     is_active = models.BooleanField(default=True)
 
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
+#     created_at = models.DateTimeField(auto_now_add=True)
+#     updated_at = models.DateTimeField(auto_now=True)
 
-    class Meta:
-        db_table = "lab_rate_package"
+#     class Meta:
+#         db_table = "lab_rate_package"
 
 class LabRateMode(models.Model):
     lab = models.ForeignKey(
