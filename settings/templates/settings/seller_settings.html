@@ -35,7 +35,7 @@
                 <span class="material-symbols-outlined text-[30px]">domain</span>
             </div>
             <div class="min-w-0">
-                <h2 id="identity-name" class="text-[24px] leading-8 font-bold text-[#0F172A] truncate">Hospital</h2>
+                <h2 id="identity-name" class="text-[24px] leading-8 font-bold text-[#0F172A] truncate">{{ hospital_name|default:user_display_name|default:"Hospital" }}</h2>
                 <p id="identity-location" class="text-[16px] font-medium text-slate-500 truncate">Hospital profile</p>
             </div>
         </div>
@@ -111,7 +111,7 @@
                     <div>
                         <label class="st-label" for="hospital_public_name">Business display name <span class="text-rose-500">*</span></label>
                         <input type="text" id="hospital_public_name" name="hospital_public_name" data-validate="name" data-sync="display_name"
-                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                               oninput="this.value = this.value.replace(/[0-9]/g, '')" value="{{ hospital_name|default:user_display_name|default:'' }}" disabled class="st-input settings-field" />
                         <span class="st-note mt-1 block">Only alphabets and spaces are permitted.</span>
                     </div>
                     <div>
