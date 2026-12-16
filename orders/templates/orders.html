@@ -50,6 +50,34 @@
                 <span class="material-symbols-outlined text-[16px]">file_download</span>
                 <span>Export</span>
             </button>
+            <!-- Three Dots Menu -->
+            <div class="relative" id="orders-more-wrapper">
+
+               <button type="button"
+                    id="orders-more-toggle"
+                    class="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 cursor-pointer"
+                    aria-label="More order actions"
+                    aria-expanded="false">
+                    <span class="material-symbols-outlined">more_vert</span>
+                </button>
+
+                <div id="orders-more-menu"
+                    class="hidden absolute right-0 top-full mt-2 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
+
+                    <button type="button"
+                        data-orders-action="refresh"
+                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                      Refresh Orders
+                    </button>
+
+                    <button type="button"
+                        data-orders-action="print"
+                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                      Print Orders
+                    </button>
+
+                </div>
+            </div>
         </div>
     </div>
 

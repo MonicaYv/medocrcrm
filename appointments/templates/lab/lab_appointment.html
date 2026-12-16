@@ -48,10 +48,42 @@
                 </div>
                 <button type="button" id="openLabOrdersExport" class="inline-flex h-9 items-center gap-2 rounded-md bg-[#2868e8] px-3 text-[11px] font-semibold text-white hover:bg-[#1e58cc]">
                   <span class="material-symbols-outlined !text-[15px]">download</span>Export orders
-                </button>
+                <!-- </button>
                 <button type="button" class="flex h-9 w-9 items-center justify-center rounded-md border border-[#e7edf5] bg-white text-[#7d8ba1] hover:bg-[#f8fafc]" aria-label="More order actions">
                   <span class="material-symbols-outlined !text-[17px]">more_horiz</span>
-                </button>
+                </button> -->
+
+                <div class="relative" id="labOrdersMoreWrapper">
+
+                  <button
+                      type="button"
+                      id="labOrdersMoreToggle"
+                      class="flex h-9 w-9 items-center justify-center rounded-md border border-[#e7edf5] bg-white text-[#7d8ba1] hover:bg-[#f8fafc]"
+                      aria-label="More order actions"
+                      aria-expanded="false">
+
+                      <span class="material-symbols-outlined !text-[17px]">
+                        more_horiz
+                      </span>
+                  </button>
+
+                  <div id="labOrdersMoreMenu"
+                    class="absolute right-0 top-full z-50 mt-2 hidden w-44 rounded-lg border border-[#e7edf5] bg-white p-1 shadow-lg">
+
+                    <button type="button"
+                      data-lab-orders-more-action="refresh"
+                      class="w-full rounded-md px-3 py-2 text-left text-[11px] hover:bg-[#f5f8fc]">
+                      Refresh Orders
+                    </button>
+
+                    <button type="button"
+                      data-lab-orders-more-action="print"
+                      class="w-full rounded-md px-3 py-2 text-left text-[11px] hover:bg-[#f5f8fc]">
+                      Print Orders
+                    </button>
+
+                  </div>
+                </div>
               </div>
             </header>
 
