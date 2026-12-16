@@ -786,7 +786,14 @@ def appointment_details(request, appointment_id):
                 "patient_name": f"{profile.first_name} {profile.last_name or ''}",
                 "gender": profile.gender,
                 "age": profile.age,
-                "phone": appointment.user.phone_number,
+                "phone": " ".join(
+                    part
+                    for part in (
+                        appointment.user.phone_country_code,
+                        appointment.user.phone_number,
+                    )
+                    if part
+                ),
                 "address": appointment.address.address if appointment.address else "",
                 "appointment_date": (
                     appointment.preferred_date_time.strftime("%d/%m/%Y, %I:%M %p")

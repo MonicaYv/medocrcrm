@@ -1913,7 +1913,9 @@ $(document).ready(function () {
           }).length;
       $(this).find(".hh-count").text(count);
     });
-    $("#request-filter-empty").toggle(visibleCount === 0);
+    $("#request-filter-empty").toggle(
+      $requestRows.length > 0 && visibleCount === 0,
+    );
   }
 
   $("#request-tabs [data-tab]").on("click", function () {
@@ -2652,7 +2654,9 @@ $(document).on("click", ".appointment-detail-btn", function () {
       const a = response.appointment;
       const shareUrl = new URL(window.location.href);
       shareUrl.searchParams.set("appointment_id", appointmentId);
-      $(".appointmentRequestDetail #share-link").val(shareUrl.toString());
+      $(".appointmentRequestDetail #hospital-share-link").val(
+        shareUrl.toString(),
+      );
 
       $("#popup-name, #popup-patient-name").text(a.patient_name || "-");
       $("#popup-gender").text(a.gender || "-");
@@ -2684,10 +2688,27 @@ $(document).on("click", ".appointment-detail-btn", function () {
       $("#popup-accepted-budget").text(
         a.budget !== "" && a.budget != null ? "₹" + a.budget : "-",
       );
+      $("#popup-completed-order-id").text(a.order_id || "-");
+      $("#popup-completed-date").text(a.appointment_date || "-");
+      $("#popup-completed-visit").text(
+        a.visit_type || a.preferred_mode || "-",
+      );
+      $("#popup-completed-budget").text(
+        a.budget !== "" && a.budget != null ? "₹" + a.budget : "-",
+      );
+      $("#popup-noshow-order-id, #popup-cancelled-order-id").text(
+        a.order_id || "-",
+      );
 
       const status = (a.status || "Pending").toLowerCase();
       const isPending = status === "pending";
       const isAccepted = status === "accepted";
+      const isCompleted = status === "completed";
+      const isNoShow = status === "no_show" || status === "no show";
+      const isCancelled = status === "cancelled";
+      $("#popup-completed-status").text(isCompleted ? "Completed" : "-");
+      $("#popup-noshow-status").text(isNoShow ? "No show recorded" : "-");
+      $("#popup-cancelled-status").text(isCancelled ? "Cancelled" : "-");
       $(".appointmentRequestDetail #popup-appointment-status").text(
         `Appointment Details · ${a.status || "Pending"}`,
       );
@@ -2698,6 +2719,18 @@ $(document).on("click", ".appointment-detail-btn", function () {
       $(".appointmentRequestDetail .acceptedDetail").toggleClass(
         "hidden",
         !isAccepted,
+      );
+      $(".appointmentRequestDetail .completeDetail").toggleClass(
+        "hidden",
+        !isCompleted,
+      );
+      $(".appointmentRequestDetail .missingDetails").toggleClass(
+        "hidden",
+        !isNoShow,
+      );
+      $(".appointmentRequestDetail .cancelDetails").toggleClass(
+        "hidden",
+        !isCancelled,
       );
       $(".appointmentRequestDetail .acceptedDetail .complete-btn, .appointmentRequestDetail .acceptedDetail [data-popup='cancelAppointmentPopup']")
         .toggle(isAccepted);

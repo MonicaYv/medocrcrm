@@ -2358,6 +2358,17 @@ def dashboard_home(request):
                     if appointment.hospital_bid_status == HospitalBidStatus.PENDING
                     else "new"
                 )
+            request_tab_counts = {
+                "all": len(appointment_requests),
+                "new": sum(
+                    appointment.request_state == "new"
+                    for appointment in appointment_requests
+                ),
+                "submitted": sum(
+                    appointment.request_state == "submitted"
+                    for appointment in appointment_requests
+                ),
+            }
 
             appointments_in_range = filter_appointments_between_dates(
                 HospitalAppointments.objects.filter(
@@ -2521,6 +2532,9 @@ def dashboard_home(request):
             request_count = request_metrics["total"]
             new_requests = request_metrics["new"]
             submitted_requests = request_metrics["submitted"]
+            emergency_request_count = request_queryset.filter(
+                service_mode__iexact="emergency"
+            ).count()
             request_service_options = sorted(
                 {appointment.service_name for appointment in appointment_requests},
                 key=str.lower,
@@ -2637,13 +2651,6 @@ def dashboard_home(request):
                 else "Not enough data"
             )
 
-            active_subscription = (
-                SubscriptionHistory.objects.select_related("plan")
-                .filter(user=user, status="active", expiry_date__gte=timezone.now())
-                .order_by("-activation_date")
-                .first()
-            )
-
             context["appointment_requests"] = appointment_requests
             context["scheduled_appointments"] = scheduled_appointments
             context.update({
@@ -2677,9 +2684,11 @@ def dashboard_home(request):
                 'new_requests': new_requests,
                 'request_count': request_count,
                 'submitted_requests': submitted_requests,
+                'emergency_request_count': emergency_request_count,
                 'attention_count': new_requests + submitted_requests,
                 'request_service_options': request_service_options,
                 'request_visit_options': request_visit_options,
+                'request_tab_counts': request_tab_counts,
                 'bed_inventory_configured': bed_capacity > 0,
                 'bed_inventory_by_room': bed_inventory_by_room,
                 'bed_inventory_warning': bed_inventory_warning,
@@ -2701,9 +2710,7 @@ def dashboard_home(request):
                 ),
                 'preferred_visit_window': preferred_visit_window,
                 'customer_rating': None,
-                'review_count': None,
-                'docs_shared': None,
-                'active_subscription': active_subscription,
+                'review_count': 0,
             })
             return render(request, "dashboard/home_hospital.html", context)
 
