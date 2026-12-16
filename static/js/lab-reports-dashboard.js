@@ -973,6 +973,31 @@
   }
 
   function initialize() {
+  // View All Transactions button
+const viewAllBtn = document.getElementById("labViewAllTransactions");
+
+if (viewAllBtn) {
+    viewAllBtn.addEventListener("click", function () {
+        const extraRows = document.querySelectorAll(
+            "#labRecentTransactions .lab-extra-transaction"
+        );
+
+        if (!extraRows.length) {
+            console.log("No additional transactions available.");
+            return;
+        }
+
+        const shouldExpand = extraRows[0].classList.contains("hidden");
+
+        extraRows.forEach(row => {
+            row.classList.toggle("hidden", !shouldExpand);
+        });
+
+        viewAllBtn.textContent = shouldExpand
+            ? "Show fewer transactions"
+            : "View all transactions";
+    });
+}
     if (typeof Chart === "undefined") {
       console.error("Lab reports dashboard could not initialize because Chart.js is unavailable.");
       return;
@@ -1053,14 +1078,36 @@
       }
     });
 
-    document.getElementById("labViewAllTransactions").addEventListener("click", (event) => {
-      const extraRows = document.querySelectorAll(".lab-extra-transaction");
-      const shouldExpand = Array.from(extraRows).some((row) => row.classList.contains("hidden"));
-      extraRows.forEach((row) => row.classList.toggle("hidden", !shouldExpand));
-      event.currentTarget.innerHTML = shouldExpand
-        ? 'Show fewer transactions <span class="material-symbols-outlined !text-[14px]">arrow_upward</span>'
-        : 'View all transactions <span class="material-symbols-outlined !text-[14px]">arrow_forward</span>';
-    });
+    // document.getElementById("labViewAllTransactions").addEventListener("click", (event) => {
+    //   const extraRows = document.querySelectorAll(".lab-extra-transaction");
+    //   const shouldExpand = Array.from(extraRows).some((row) => row.classList.contains("hidden"));
+    //   extraRows.forEach((row) => row.classList.toggle("hidden", !shouldExpand));
+    //   event.currentTarget.innerHTML = shouldExpand
+    //     ? 'Show fewer transactions <span class="material-symbols-outlined !text-[14px]">arrow_upward</span>'
+    //     : 'View all transactions <span class="material-symbols-outlined !text-[14px]">arrow_forward</span>';
+    // });
+    
+
+// if (viewAllBtn) {
+//     viewAllBtn.addEventListener("click", function () {
+
+//         const extraRows = document.querySelectorAll(
+//             "#labRecentTransactions .lab-extra-transaction"
+//         );
+
+//         if (!extraRows.length) return;
+
+//         const isExpanded = extraRows[0].classList.contains("hidden");
+
+//         extraRows.forEach(row => {
+//             row.classList.toggle("hidden", !isExpanded);
+//         });
+
+//         viewAllBtn.innerHTML = isExpanded
+//             ? 'Show fewer transactions <span class="material-symbols-outlined !text-[14px]">arrow_upward</span>'
+//             : 'View all transactions <span class="material-symbols-outlined !text-[14px]">arrow_forward</span>';
+//     });
+// }
 
 
     document.querySelectorAll(".lab-report-filter-toggle").forEach((toggle) => {
@@ -1138,7 +1185,7 @@
         closeExportModal();
         closeTransactionModal();
       }
-   });
+   })
   }
 
 
