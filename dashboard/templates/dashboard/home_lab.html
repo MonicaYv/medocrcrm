@@ -129,10 +129,28 @@
         <p class="text-[20px] font-bold text-[#0F172A]">Overview</p>
 
         <!-- Inline date pills (Figma) - use the original filter hooks, no inline JS -->
-        <div class="lab-home-filter flex items-center gap-1">
+        <!-- <div class="lab-home-filter flex items-center gap-1">
           <div data-filter="today" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'today' or not date_filter %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">Today</div>
           <div data-filter="week" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'week' %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">Last 7 Days</div>
           <div data-filter="month" class="cursor-pointer px-4 py-2 rounded-full text-[17px] font-semibold leading-none {% if date_filter == 'month' %}bg-[#EAF0FB] text-[#1A8CF5]{% else %}text-slate-500{% endif %}">This Month</div>
+        </div> -->
+        <div class="lab-home-filter flex flex-wrap items-center gap-2">
+
+          <button type="button" data-filter="today"
+            class="overview-filter-btn active px-4 py-2 rounded-full text-[15px] font-semibold border transition-all">
+            Today
+          </button>
+
+          <button type="button" data-filter="week"
+            class="overview-filter-btn px-4 py-2 rounded-full text-[15px] font-semibold border transition-all">
+            Last 7 Days
+          </button>
+
+          <button type="button" data-filter="month"
+            class="overview-filter-btn px-4 py-2 rounded-full text-[15px] font-semibold border transition-all">
+            This Month
+          </button>
+
         </div>
 
         <!-- Hidden hooks kept for the existing external JS -->
@@ -152,15 +170,15 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#EAF0FB] text-[#1A8CF5] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">local_shipping</span></div>
-          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Home Collections</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ home_collections|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ total_technicians|default:0 }} collectors available today</p></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Home Collections</p><p id="lab-home-collections-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ home_collections|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ total_technicians|default:0 }} collectors available today</p></div>
         </div>
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#E3F5EC] text-[#1F9D6B] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">location_on</span></div>
-          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Lab Visits</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ lab_visits|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ lab_profile.city|default:"Your location" }} · {{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</p></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Lab Visits</p><p id="lab-home-visits-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ lab_visits|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">{{ lab_profile.city|default:"Your location" }} · {{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</p></div>
         </div>
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#F1E9FD] text-[#8B3FE0] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">verified_user</span></div>
-          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Awaiting Review</p><p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ awaiting_review|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">Reports requiring lab verification</p></div>
+          <div class="min-w-0"><p class="text-[16px] font-medium text-slate-500">Awaiting Review</p><p id="lab-home-awaiting-review-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ awaiting_review|default:0 }}</p><p class="text-[15px] font-medium text-slate-500 mt-1">Reports requiring lab verification</p></div>
         </div>
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#FFF4D6] text-[#E8A317] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">star</span></div>
