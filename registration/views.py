@@ -2363,12 +2363,21 @@ def verify_login_otp(request):
     })
 
 def get_login_redirect(user):
+    if user.user_type == "doctor":
+        kyc_result = check_doctor_kyc(user.id)
+        if kyc_result["kyc_required"]:
+            return kyc_result["redirect"]
+
+        if not user.kyc_completed:
+            user.kyc_completed = True
+            user.save(update_fields=["kyc_completed"])
+        return kyc_result["redirect"]
+
     if user.kyc_completed:
         return reverse("dashboard")
 
     kyc_routes = {
         "hospital": "hospital_kyc",
-        "doctor": "doctor_kyc",
         "lab": "lab_kyc",
         "pharmacy": "pharmacy_kyc",
     }
