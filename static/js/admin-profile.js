@@ -39,7 +39,9 @@ document.addEventListener("DOMContentLoaded", function () {
         image.style.cssText = "display:block;width:100%;height:100%;border-radius:12px;object-fit:cover";
       }
       image.src = `${result.image_url}?v=${Date.now()}`;
+      image.classList.remove("hidden");
       image.style.display = "";
+      document.getElementById("admin-profile-initials")?.classList.add("hidden");
       const fallback = document.getElementById("admin-profile-photo-fallback");
       if (fallback) fallback.style.display = "none";
       const sidebarImage = document.getElementById("sidebar-profile-photo");

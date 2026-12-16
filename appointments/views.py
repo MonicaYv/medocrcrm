@@ -812,7 +812,9 @@ def appointment_details(request, appointment_id):
                 "message": "Appointment not found"
             })
 
-        profile = appointment.user.userprofile
+        # Some imported/test appointments predate creation of a patient
+        # profile. Keep the details endpoint usable for those records too.
+        profile = getattr(appointment.user, "userprofile", None)
         address = appointment.address
 
         full_address = ""
@@ -834,9 +836,10 @@ def appointment_details(request, appointment_id):
                 "id": appointment.id,
                 "patient_name": (
                     f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile else ""
                 ),
-                "gender": profile.gender or "",
-                "age": profile.age or "",
+                "gender": profile.gender or "" if profile else "",
+                "age": profile.age or "" if profile else "",
                 "phone": (
                     f"{appointment.user.phone_country_code or ''}"
                     f"{appointment.user.phone_number or ''}"
