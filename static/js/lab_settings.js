@@ -295,11 +295,14 @@
     const prevName  = document.getElementById('preview-lab-name');
     const prevDesc  = document.getElementById('preview-lab-desc');
 
-    nameInput?.addEventListener('input', () => {
+    const syncName = () => {
       const val = nameInput.value.trim() || 'Sunrise Diagnostics';
       if (idName) idName.textContent = val;
       if (prevName) prevName.textContent = val;
-    });
+      window.syncSidebarDisplayName?.(val);
+    };
+    nameInput?.addEventListener('input', syncName);
+    if (nameInput) syncName();
 
     descInput?.addEventListener('input', () => {
       if (prevDesc) prevDesc.textContent = descInput.value.trim();

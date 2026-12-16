@@ -494,6 +494,9 @@
     const pin = document.getElementById('doc_addr_pin')?.value.trim() || '';
 
     const activeName = dispName || fullName || 'Dr Priya Sharma';
+    window.syncSidebarDisplayName?.(activeName);
+
+    const identityName = document.getElementById('identity-name');
 
     const previewName = document.getElementById('preview-doc-name');
     const previewSpec = document.getElementById('preview-doc-spec');
@@ -505,6 +508,7 @@
     const verifMobile = document.getElementById('verif-mobile-val');
     const docHolder = document.getElementById('doc-preview-holder');
     const docReg = document.getElementById('doc-preview-reg');
+    if (identityName) identityName.textContent = activeName;
 
     if (previewName) previewName.textContent = activeName;
     if (previewSpec) previewSpec.textContent = `${spec} · ${qual} · Reg: ${regNo}`;

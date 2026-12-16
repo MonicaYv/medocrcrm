@@ -473,6 +473,7 @@
         var preview = $('#preview-name');
         if (identity) { identity.textContent = name; }
         if (preview) { preview.textContent = name; }
+        if (window.syncSidebarDisplayName) { window.syncSidebarDisplayName(name); }
     }
 
     /* ------------------------------------------------------------------ *
@@ -1644,6 +1645,7 @@
     document.addEventListener('input', function (e) {
         var el = e.target;
         if (el.matches && el.matches('[data-sync]')) { syncDisplayName(el); }
+        if (el.id === 'hospital_public_name') { applyNameToUi(); }
         if (el.id === 'hospital_description') { updateCounter(); }
         if (el.id === 'br_description') { updateBranchCounter(); }
         if (el.id === 'br_display_name' && !formState.logo) {
