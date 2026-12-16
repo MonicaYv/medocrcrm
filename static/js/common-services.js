@@ -9,7 +9,7 @@ $(document).ready(function () {
             if (!$btn || !$btn.length) return;   // 🛑 safety
 
             const pos = $btn.position();
-            if (!pos) return;                    // 🛑 safety
+            if (!pos) return;
 
             $indicator.css({
                 left: pos.left + 'px',
