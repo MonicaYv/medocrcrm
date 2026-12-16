@@ -856,7 +856,7 @@ def appointment_details(request, appointment_id):
                 "details": appointment.description or "",
                 "budget": float(appointment.budget or 0),
                 "order_id": f"DOC-{appointment.id}",
-                "profile_photo": profile.profile_photo_path or "",
+                "profile_photo": profile.profile_photo_path or "" if profile else "",
             }
         })
 

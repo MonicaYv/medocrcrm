@@ -376,10 +376,14 @@ $(document).ready(function () {
         }
 
         const data = await response.json();
-        if (!data.success || !Array.isArray(data.notifications)) {
+        if (!data.success) {
           throw new Error("The notification response was invalid.");
         }
-        renderNotifications(data.notifications);
+        const notifications = data.notifications ?? [];
+        if (!Array.isArray(notifications)) {
+          throw new Error("The notification response was invalid.");
+        }
+        renderNotifications(notifications);
       } catch (error) {
         console.error("Unable to load dashboard notifications.", error);
         renderNotificationStatus(
