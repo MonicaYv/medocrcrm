@@ -4,7 +4,7 @@
   <!-- Logo div -->
   <div class="w-16">
     <a href="{% url 'dashboard' %}">
-      <img src="{{ logo }}" alt="Logo" loading="lazy" class="w-10"/>
+      <img src="{% static 'images/hospital-logo.svg' %}" alt="Logo" loading="lazy" class="w-10"/>
     </a>  
   </div>
 
@@ -113,7 +113,7 @@
       {% endif %}
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
       <!-- <a href="#" class="relative"> -->
-      <a href="{% url 'support_view' %}" class="relative">
+      <a href="{% url 'support_view' %}" target="_blank" rel="noopener noreferrer" class="relative">
         <!-- <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
           chat_bubble
@@ -165,7 +165,7 @@
               </span>
 
               <h2 class="text-lg font-semibold text-gray-800 mb-2">
-                No notifications yet
+                No record
               </h2>
 
               <p class="text-sm text-gray-500">

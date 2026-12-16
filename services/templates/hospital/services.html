@@ -64,9 +64,6 @@
 {% block content %}
 <div id="bedsPage" class="px-4 py-5 md:px-6 text-slate-800">
   <div class="w-full">
-
-    <p class="text-[17px] text-ashy-blue">Home Admission Management</p>
-
     <!-- ============ HEADER ============ -->
     <div class="flex flex-wrap items-start justify-between gap-4 mt-3">
       <div>
@@ -1526,7 +1523,7 @@
     }
     var exportBeds = beds.filter(function (bed) { return !bed.archived; });
     var page = document.createElement('div');
-    page.style.cssText = 'box-sizing:border-box;width:1120px;padding:24px;background:#fff;color:#172033;font:14px Arial,sans-serif;position:fixed;left:0;top:0;z-index:-1;pointer-events:none;';
+    page.style.cssText = 'box-sizing:border-box;width:1120px;padding:24px;background:#fff;color:#172033;font:14px Arial,sans-serif;position:fixed;left:-10000px;top:0;z-index:-1;pointer-events:none;';
     var categoryRows = categories.map(function (category) {
       return '<tr><td>' + esc(category.name) + '</td><td>' + category.total +
         '</td><td>' + category.occupied + '</td><td>' + category.available +

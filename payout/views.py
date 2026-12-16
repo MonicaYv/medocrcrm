@@ -830,7 +830,11 @@ def _doctor_patient_name(appointment):
 
 def _doctor_transaction(bid):
     appointment = bid.appointment
-    local_updated = timezone.localtime(bid.updated_at)
+    local_updated = (
+        timezone.localtime(bid.updated_at)
+        if timezone.is_aware(bid.updated_at)
+        else bid.updated_at
+    )
     status = (
         "Completed"
         if bid.bid_status == DoctorBidStatus.COMPLETED
@@ -908,7 +912,12 @@ def _doctor_earnings_data(doctor, start_date, end_date, range_label):
 
     day_totals = {}
     for bid in completed_bids:
-        day = timezone.localtime(bid.updated_at).strftime("%A")
+        updated_at = (
+            timezone.localtime(bid.updated_at)
+            if timezone.is_aware(bid.updated_at)
+            else bid.updated_at
+        )
+        day = updated_at.strftime("%A")
         day_totals[day] = day_totals.get(day, Decimal("0")) + (
             bid.total_bid_amount or Decimal("0")
         )

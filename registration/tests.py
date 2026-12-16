@@ -1,6 +1,9 @@
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
 from django.test import TestCase
 
-from registration.views import identify_duplicate_kyc_field
+from registration.views import get_login_redirect, identify_duplicate_kyc_field
 
 
 class DuplicateKycFieldIdentificationTests(TestCase):
@@ -34,3 +37,42 @@ class DuplicateKycFieldIdentificationTests(TestCase):
                 'duplicate key value violates unique constraint "registration_unknown_field_key"'
             )
         )
+
+
+class DoctorLoginRedirectTests(TestCase):
+    @patch("registration.views.check_doctor_kyc")
+    def test_completed_doctor_profile_skips_kyc_and_marks_user_complete(self, check_kyc):
+        user = SimpleNamespace(
+            id=1,
+            user_type="doctor",
+            kyc_completed=False,
+            save=Mock(),
+        )
+        check_kyc.return_value = {
+            "kyc_required": False,
+            "redirect": "/dashboard/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/dashboard/")
+        self.assertTrue(user.kyc_completed)
+        check_kyc.assert_called_once_with(user.id)
+        user.save.assert_called_once_with(update_fields=["kyc_completed"])
+
+    @patch("registration.views.check_doctor_kyc")
+    def test_incomplete_doctor_profile_still_requires_kyc(self, check_kyc):
+        user = SimpleNamespace(
+            id=1,
+            user_type="doctor",
+            kyc_completed=True,
+        )
+        check_kyc.return_value = {
+            "kyc_required": True,
+            "redirect": "/doctor-kyc/",
+        }
+
+        redirect_url = get_login_redirect(user)
+
+        self.assertEqual(redirect_url, "/doctor-kyc/")
+        check_kyc.assert_called_once_with(user.id)

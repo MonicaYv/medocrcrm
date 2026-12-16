@@ -1,8 +1,13 @@
+import csv
+import io
+import re
+import zipfile
+from xml.sax.saxutils import escape as xml_escape
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from collections import Counter
 
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.db.models import Sum, Avg, Count, Q
 from django.db.models.functions import TruncHour
 from datetime import datetime, timedelta
@@ -25,6 +30,7 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 
 from appointments.models import (
     DoctorAppointment,
@@ -2214,6 +2220,287 @@ def _doctor_report_patient_name(appointment):
     ).strip() or "Patient"
 
 
+def _doctor_report_local_datetime(value):
+    return timezone.localtime(value) if timezone.is_aware(value) else value
+
+
+def _safe_spreadsheet_cell(value):
+    if isinstance(value, str) and re.match(r"^[\x00-\x20\u00a0\ufeff]*[=+\-@]", value):
+        return "'" + value
+    return value
+
+
+def _xlsx_cell(value):
+    if isinstance(value, (int, float, Decimal)) and not isinstance(value, bool):
+        return f'<c><v>{value}</v></c>'
+    text = xml_escape(str(value if value is not None else ""))
+    return f'<c t="inlineStr"><is><t>{text}</t></is></c>'
+
+
+def _xlsx_response(sections):
+    workbook_sheets = []
+    workbook_rels = []
+    content_types = [
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/xl/workbook.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+        '<Override PartName="/xl/styles.xml" '
+        'ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>',
+    ]
+    for index, (section_title, headers, rows) in enumerate(sections, start=1):
+        sheet_rows = [
+            "<row r=\"1\">"
+            + "".join(_xlsx_cell(value) for value in headers)
+            + "</row>"
+        ]
+        sheet_rows.extend(
+            f'<row r="{row_index}">'
+            + "".join(_xlsx_cell(value) for value in row)
+            + "</row>"
+            for row_index, row in enumerate(rows, start=2)
+        )
+        worksheet = (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+            '<sheetData>'
+            + "".join(sheet_rows)
+            + '</sheetData><autoFilter ref="A1:'
+            + chr(65 + max(len(headers) - 1, 0))
+            + str(max(len(rows) + 1, 1))
+            + '"/></worksheet>'
+        )
+        workbook_sheets.append(
+            f'<sheet name="{xml_escape(section_title[:31])}" sheetId="{index}" '
+            f'r:id="rId{index}"/>'
+        )
+        workbook_rels.append(
+            f'<Relationship Id="rId{index}" '
+            'Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
+            f'worksheet" Target="worksheets/sheet{index}.xml"/>'
+        )
+        content_types.append(
+            f'<Override PartName="/xl/worksheets/sheet{index}.xml" '
+            'ContentType="application/vnd.openxmlformats-officedocument.'
+            'spreadsheetml.worksheet+xml"/>'
+        )
+
+    content_types.append("</Types>")
+    workbook_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets>'
+        + "".join(workbook_sheets)
+        + '</sheets></workbook>'
+    )
+    workbook_rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+        'relationships">'
+        + "".join(workbook_rels)
+        + '<Relationship Id="rIdStyles" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/styles" Target="styles.xml"/>'
+        '</Relationships>'
+    )
+    root_rels = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+        'relationships">'
+        '<Relationship Id="rId1" '
+        'Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+        'relationships/officeDocument" Target="xl/workbook.xml"/>'
+        '</Relationships>'
+    )
+    styles_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        '<fonts count="1"><font><sz val="11"/><name val="Calibri"/></font></fonts>'
+        '<fills count="1"><fill><patternFill patternType="none"/></fill></fills>'
+        '<borders count="1"><border/></borders>'
+        '<cellStyleXfs count="1"><xf/></cellStyleXfs>'
+        '<cellXfs count="1"><xf/></cellXfs>'
+        '</styleSheet>'
+    )
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as workbook_zip:
+        workbook_zip.writestr("[Content_Types].xml", "".join(content_types))
+        workbook_zip.writestr("_rels/.rels", root_rels)
+        workbook_zip.writestr("xl/workbook.xml", workbook_xml)
+        workbook_zip.writestr("xl/_rels/workbook.xml.rels", workbook_rels_xml)
+        workbook_zip.writestr("xl/styles.xml", styles_xml)
+        for index, (_, _, _) in enumerate(sections, start=1):
+            sheet_rows = [
+                "<row r=\"1\">"
+                + "".join(_xlsx_cell(value) for value in sections[index - 1][1])
+                + "</row>"
+            ]
+            sheet_rows.extend(
+                f'<row r="{row_index}">'
+                + "".join(_xlsx_cell(value) for value in row)
+                + "</row>"
+                for row_index, row in enumerate(sections[index - 1][2], start=2)
+            )
+            worksheet = (
+                '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                '<sheetViews><sheetView workbookViewId="0"/></sheetViews>'
+                '<sheetData>'
+                + "".join(sheet_rows)
+                + '</sheetData><autoFilter ref="A1:'
+                + chr(65 + max(len(sections[index - 1][1]) - 1, 0))
+                + str(max(len(sections[index - 1][2]) + 1, 1))
+                + '"/></worksheet>'
+            )
+            workbook_zip.writestr(f"xl/worksheets/sheet{index}.xml", worksheet)
+    return buffer.getvalue()
+
+
+def _pdf_escape(value):
+    return (
+        str(value)
+        .replace("₹", "INR ")
+        .replace("–", "-")
+        .replace("—", "-")
+        .replace("\\", "\\\\")
+        .replace("(", "\\(")
+        .replace(")", "\\)")
+    )
+
+
+def _pdf_response(doctor_name, range_label, sections):
+    page_width, page_height = 842, 595
+    margin = 36
+    lines = [
+        ("title", "Doctor Report"),
+        ("normal", f"{doctor_name} | {range_label}"),
+    ]
+    for section_title, headers, rows in sections:
+        lines.append(("heading", section_title))
+        lines.append(("normal", " | ".join(str(value) for value in headers)))
+        lines.extend(("normal", " | ".join(str(value) for value in row)) for row in rows)
+        lines.append(("normal", ""))
+
+    pages = []
+    current_page = []
+    y = page_height - margin
+    for style, text in lines:
+        font_size = 14 if style == "title" else 10 if style == "heading" else 8
+        if y < margin + font_size:
+            pages.append(current_page)
+            current_page = []
+            y = page_height - margin
+        current_page.append((font_size, _pdf_escape(text)))
+        y -= font_size + 8
+    if current_page:
+        pages.append(current_page)
+
+    objects = []
+    object_ids = []
+    page_object_ids = []
+    font_id = 3
+    objects.append(b"<< /Type /Catalog /Pages 2 0 R >>")
+    objects.append(b"")
+    objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    for page_index, page_lines in enumerate(pages, start=1):
+        page_object_id = len(objects) + 1
+        content_object_id = page_object_id + 1
+        page_object_ids.append(page_object_id)
+        stream_lines = ["BT"]
+        y = page_height - margin
+        for font_size, text in page_lines:
+            stream_lines.append(
+                f"BT /F1 {font_size} Tf {margin} {y} Td ({text}) Tj ET"
+            )
+            y -= font_size + 8
+        stream_lines.append("ET")
+        stream = "\n".join(stream_lines).encode("latin-1", "replace")
+        objects.append(
+            (
+                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {page_width} {page_height}] "
+                f"/Resources << /Font << /F1 {font_id} 0 R >> >> "
+                f"/Contents {content_object_id} 0 R >>"
+            ).encode("ascii")
+        )
+        objects.append(
+            f"<< /Length {len(stream)} >>\nstream\n".encode("ascii")
+            + stream
+            + b"\nendstream"
+        )
+    objects[1] = (
+        f"<< /Type /Pages /Kids [{' '.join(f'{page_id} 0 R' for page_id in page_object_ids)}] "
+        f"/Count {len(page_object_ids)} >>"
+    ).encode("ascii")
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    offsets = [0]
+    for object_id, content in enumerate(objects, start=1):
+        offsets.append(len(pdf))
+        pdf.extend(f"{object_id} 0 obj\n".encode("ascii"))
+        pdf.extend(content)
+        pdf.extend(b"\nendobj\n")
+    xref_offset = len(pdf)
+    pdf.extend(f"xref\n0 {len(objects) + 1}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for offset in offsets[1:]:
+        pdf.extend(f"{offset:010d} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        (
+            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
+            f"startxref\n{xref_offset}\n%%EOF\n"
+        ).encode("ascii")
+    )
+    return bytes(pdf)
+
+
+def _doctor_report_export_response(
+    *,
+    doctor_name,
+    range_label,
+    sections,
+    file_format,
+):
+    filename = "doctor-report"
+    if file_format == "csv":
+        output = io.StringIO()
+        writer = csv.writer(output)
+        writer.writerow([doctor_name, range_label])
+        writer.writerow([])
+        for section_title, headers, rows in sections:
+            writer.writerow([section_title])
+            writer.writerow([_safe_spreadsheet_cell(value) for value in headers])
+            for row in rows:
+                writer.writerow([_safe_spreadsheet_cell(value) for value in row])
+            writer.writerow([])
+        response = HttpResponse(
+            "\ufeff" + output.getvalue(),
+            content_type="text/csv; charset=utf-8",
+        )
+        extension = "csv"
+    elif file_format == "xlsx":
+        response = HttpResponse(
+            _xlsx_response(sections),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        extension = "xlsx"
+    else:
+        response = HttpResponse(
+            _pdf_response(doctor_name, range_label, sections),
+            content_type="application/pdf",
+        )
+        extension = "pdf"
+
+    response["Content-Disposition"] = (
+        f'attachment; filename="{filename}.{extension}"'
+    )
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @dashboard_login_required
 def doctor_report_data(request):
     user = request.user_obj
@@ -2663,6 +2950,215 @@ def doctor_report_data(request):
         ],
     }
     return JsonResponse(data)
+
+
+@dashboard_login_required
+@require_GET
+def doctor_report_export(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "doctor":
+        return JsonResponse({"error": "Doctor access is required."}, status=403)
+
+    doctor = (
+        DoctorProfile.objects.select_related("city", "state", "specialty")
+        .filter(user=user)
+        .first()
+    )
+    if not doctor:
+        return JsonResponse({"error": "Doctor profile was not found."}, status=404)
+
+    file_format = (request.GET.get("format", "pdf") or "pdf").lower()
+    if file_format not in {"pdf", "xlsx", "csv"}:
+        return JsonResponse({"error": "Unsupported report format."}, status=400)
+
+    report_type = (request.GET.get("report_type", "full") or "full").lower()
+    selected_sections = {
+        section.strip()
+        for section in (request.GET.get("sections", "") or "").split(",")
+        if section.strip()
+    }
+    if report_type != "full":
+        selected_sections = {
+            "overview",
+            "revenue" if report_type == "revenue" else "",
+            "appointments" if report_type == "appointments" else "",
+            "patients" if report_type == "appointments" else "",
+            "issues" if report_type == "issues" else "",
+        } - {""}
+
+    start_date = parse_filter_date(request.GET.get("start_date", ""))
+    end_date = parse_filter_date(request.GET.get("end_date", ""))
+    if start_date and end_date and start_date > end_date:
+        start_date, end_date = end_date, start_date
+    start_date = start_date or end_date
+    end_date = end_date or start_date
+
+    appointments = (
+        DoctorAppointment.objects.filter(doctor=doctor)
+        .select_related("user__userprofile", "address")
+        .order_by("-created_at", "-id")
+    )
+    if start_date and end_date:
+        appointments = appointments.filter(
+            created_at__date__gte=start_date,
+            created_at__date__lte=end_date,
+        )
+    appointment_records = list(appointments)
+    appointment_ids = [appointment.id for appointment in appointment_records]
+    bids = list(
+        DoctorBidding.objects.filter(
+            doctor=doctor,
+            appointment_id__in=appointment_ids,
+        )
+        .select_related("appointment")
+        .order_by("-created_at", "-id")
+    )
+    latest_bid_by_appointment = {
+        bid.appointment_id: bid
+        for bid in reversed(bids)
+    }
+
+    completed_bids = [
+        bid for bid in bids if bid.bid_status == DoctorBidStatus.COMPLETED
+    ]
+    completed_revenue = sum(
+        (bid.total_bid_amount or Decimal("0.00") for bid in completed_bids),
+        Decimal("0.00"),
+    )
+    doctor_name = doctor.full_name or str(doctor)
+    range_label = (
+        f"{start_date:%d %b %Y} – {end_date:%d %b %Y}"
+        if start_date and end_date
+        else "All dates"
+    )
+    sections_data = []
+
+    if "overview" in selected_sections:
+        sections_data.append((
+            "Overview & KPI",
+            ["Metric", "Value"],
+            [
+                ["Appointments", len(appointment_records)],
+                ["Completed consultations", sum(
+                    1 for appointment in appointment_records
+                    if _doctor_report_status_bucket(appointment.status) == "Completed"
+                )],
+                ["Completed revenue", f"₹{completed_revenue:,.2f}"],
+                ["Total bids", len(bids)],
+            ],
+        ))
+
+    if "revenue" in selected_sections:
+        sections_data.append((
+            "Completed Revenue",
+            ["Bid ID", "Appointment", "Patient", "Amount", "Date"],
+            [
+                [
+                    f"BID-{bid.id}",
+                    f"APT-{bid.appointment_id}",
+                    _doctor_report_patient_name(bid.appointment),
+                    f"₹{bid.total_bid_amount:,.2f}",
+                    _doctor_report_local_datetime(bid.created_at).strftime("%d %b %Y"),
+                ]
+                for bid in completed_bids
+            ],
+        ))
+
+    if "appointments" in selected_sections:
+        sections_data.append((
+            "Consultation Log",
+            ["Appointment", "Date", "Patient", "Mode", "Service", "Status", "Budget", "Bid Amount"],
+            [
+                [
+                    f"APT-{appointment.id}",
+                    _doctor_report_local_datetime(appointment.created_at).strftime(
+                        "%d %b %Y, %I:%M %p"
+                    ),
+                    _doctor_report_patient_name(appointment),
+                    _doctor_report_mode_label(appointment.consultation_type),
+                    appointment.service_type or "—",
+                    appointment.status or "Unknown",
+                    f"₹{appointment.budget or 0:,.2f}",
+                    f"₹{latest_bid_by_appointment.get(appointment.id).total_bid_amount if latest_bid_by_appointment.get(appointment.id) else 0:,.2f}",
+                ]
+                for appointment in appointment_records
+            ],
+        ))
+
+    if "patients" in selected_sections:
+        sections_data.append((
+            "Patient Activity",
+            ["Patient", "Appointments", "Latest Appointment"],
+            [
+                [
+                    patient,
+                    len(patient_appointments),
+                    _doctor_report_local_datetime(
+                        max(
+                            appointment.created_at
+                            for appointment in patient_appointments
+                        )
+                    ).strftime("%d %b %Y"),
+                ]
+                for patient, patient_appointments in sorted(
+                    (
+                        (name, [
+                            appointment for appointment in appointment_records
+                            if _doctor_report_patient_name(appointment) == name
+                        ])
+                        for name in {
+                            _doctor_report_patient_name(appointment)
+                            for appointment in appointment_records
+                        }
+                    ),
+                    key=lambda item: item[0],
+                )
+            ],
+        ))
+
+    if "bids" in selected_sections:
+        sections_data.append((
+            "Bid History",
+            ["Bid ID", "Appointment", "Amount", "Status", "Date"],
+            [
+                [
+                    f"BID-{bid.id}",
+                    f"APT-{bid.appointment_id}",
+                    f"₹{bid.total_bid_amount:,.2f}",
+                    bid.bid_status,
+                    _doctor_report_local_datetime(bid.created_at).strftime("%d %b %Y"),
+                ]
+                for bid in bids
+            ],
+        ))
+
+    if "issues" in selected_sections:
+        issue_counts = Counter(
+            issue_id
+            for appointment in appointment_records
+            for issue_id in (appointment.health_issue_ids or [])
+        )
+        sections_data.append((
+            "Health Issue Summary",
+            ["Issue ID", "Appointments"],
+            [
+                [issue_id, count]
+                for issue_id, count in issue_counts.most_common()
+            ],
+        ))
+
+    if not sections_data:
+        return JsonResponse(
+            {"error": "Select at least one report section."},
+            status=400,
+        )
+
+    return _doctor_report_export_response(
+        doctor_name=doctor_name,
+        range_label=range_label,
+        sections=sections_data,
+        file_format=file_format,
+    )
 
 from datetime import timedelta
 from django.db.models import Sum, Avg, Count

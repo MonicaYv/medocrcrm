@@ -461,7 +461,7 @@
   }
 </style>
 
-<main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}">
+<main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}">
   <div class="doctor-reports-breadcrumb">Home / Reports &amp; Analytics</div>
 
   <header class="doctor-reports-header">
@@ -732,11 +732,11 @@
       <fieldset class="doctor-report-export-fieldset">
         <legend>Select Report Types</legend>
         <div class="doctor-report-type-list">
-          <button class="doctor-report-type-option doctor-report-type-option--full" type="button" aria-pressed="true" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span><span><strong>Full Doctor Report</strong><small>Appointment, bid, and health-issue metrics</small></span></button>
+          <button class="doctor-report-type-option doctor-report-type-option--full" type="button" aria-pressed="true" data-report-type="full"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span><span><strong>Full Doctor Report</strong><small>Appointment, bid, and health-issue metrics</small></span></button>
           <div class="doctor-report-type-group">
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">currency_rupee</span></span><span><strong>Consultation Revenue</strong><small>Completed bid amounts and active bid totals</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">person_edit</span></span><span><strong>Appointment Activity</strong><small>Patient and consultation activity</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type><span class="doctor-report-option-icon doctor-report-option-icon--orange"><span class="material-symbols-outlined" aria-hidden="true">medical_information</span></span><span><strong>Health Issue Summary</strong><small>Most frequently recorded appointment issues</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="revenue"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">currency_rupee</span></span><span><strong>Consultation Revenue</strong><small>Completed bid amounts and active bid totals</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="appointments"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">person_edit</span></span><span><strong>Appointment Activity</strong><small>Patient and consultation activity</small></span></button>
+            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="issues"><span class="doctor-report-option-icon doctor-report-option-icon--orange"><span class="material-symbols-outlined" aria-hidden="true">medical_information</span></span><span><strong>Health Issue Summary</strong><small>Most frequently recorded appointment issues</small></span></button>
           </div>
         </div>
       </fieldset>
@@ -746,24 +746,24 @@
       </fieldset>
       <fieldset class="doctor-report-export-fieldset">
         <legend class="doctor-report-export-subheading"><span class="material-symbols-outlined" aria-hidden="true">calculate</span>Appointment &amp; Bid Details</legend>
-        <div class="doctor-report-format-options" role="group" aria-label="Export format"><button type="button" aria-pressed="true" class="doctor-report-format-option doctor-report-format-option--selected">PDF</button><button type="button" aria-pressed="false" class="doctor-report-format-option">Excel(xlsx)</button><button type="button" aria-pressed="false" class="doctor-report-format-option">CSV</button></div>
+        <div class="doctor-report-format-options" role="group" aria-label="Export format"><button type="button" data-export-format="pdf" aria-pressed="true" class="doctor-report-format-option doctor-report-format-option--selected">PDF</button><button type="button" data-export-format="xlsx" aria-pressed="false" class="doctor-report-format-option">Excel(xlsx)</button><button type="button" data-export-format="csv" aria-pressed="false" class="doctor-report-format-option">CSV</button></div>
       </fieldset>
       <fieldset class="doctor-report-export-fieldset">
         <legend>Include Section</legend>
         <div class="doctor-report-section-options">
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Overview &amp; KPI</span></label>
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Completed revenue</span></label>
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Consultation Log</span></label>
-          <label><input type="checkbox" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Patient activity</span></label>
-          <label><input type="checkbox"><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Bid History</span></label>
+          <label><input type="checkbox" data-export-section="overview" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Overview &amp; KPI</span></label>
+          <label><input type="checkbox" data-export-section="revenue" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Completed revenue</span></label>
+          <label><input type="checkbox" data-export-section="appointments" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Consultation Log</span></label>
+          <label><input type="checkbox" data-export-section="patients" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Patient activity</span></label>
+          <label><input type="checkbox" data-export-section="bids"><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Bid History</span></label>
         </div>
       </fieldset>
     </div>
-    <footer class="doctor-report-export-footer"><button type="button" class="doctor-report-export-cancel" data-close-export>Close</button><button type="button" class="doctor-report-export-submit" data-close-export><span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download</button></footer>
+    <footer class="doctor-report-export-footer"><button type="button" class="doctor-report-export-cancel" data-close-export>Close</button><button type="button" id="generateDoctorReportExport" class="doctor-report-export-submit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download</button></footer>
   </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctor-reports.js' %}?v=20261211-badges"></script>
+<script src="{% static 'js/doctor-reports.js' %}?v=20261215-direct-download"></script>
 {% endblock %}
