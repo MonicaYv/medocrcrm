@@ -302,7 +302,7 @@ $(document).ready(function () {
 
         const title = document.createElement("h2");
         title.className = "text-lg font-semibold text-gray-800 mb-2";
-        title.textContent = "No notifications yet";
+        title.textContent = "No record";
 
         const message = document.createElement("p");
         message.className = "text-sm text-gray-500";

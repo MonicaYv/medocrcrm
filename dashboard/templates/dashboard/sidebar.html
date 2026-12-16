@@ -56,6 +56,7 @@
       <li>
         <a
           href="{{ menu.url }}"
+          {% if menu.name == 'Support' %}target="_blank" rel="noopener noreferrer"{% endif %}
           class="flex items-center gap-3 px-6 py-4 w-full transition-colors
                         {% if user.user_type == 'doctor' %}
                             text-[#0785f9] hover:text-[#0785f9]

@@ -1970,8 +1970,10 @@ $(document).ready(function () {
     e.preventDefault();
     e.stopPropagation();
 
-    const $dropdown = $(this).closest(".dropdown");
-    const $filterDropdown = $dropdown.find(".lab-home-filter");
+    // const $dropdown = $(this).closest(".dropdown");
+    // const $filterDropdown = $dropdown.find(".lab-home-filter");
+    const $filterDropdown = $(".lab-home-filter");
+    const $dropdown = $("#lab-home-filter-toggle").parent();
     const shouldOpen = !$filterDropdown.is(":visible");
 
     $(".filterDropdown").not($filterDropdown).addClass("hidden").hide();
@@ -1986,24 +1988,47 @@ $(document).ready(function () {
     }
   });
 
-  $(
-    ".hospital-home-filter [data-filter], .doctor-home-filter [data-filter], .lab-home-filter [data-filter]",
-  ).on("click", function (e) {
+  // $(
+  //   ".hospital-home-filter [data-filter], .doctor-home-filter [data-filter], .lab-home-filter [data-filter]",
+  // ).on("click", function (e) {
+  $(document).on(
+  "click",
+  ".hospital-home-filter [data-filter], .doctor-home-filter [data-filter], .lab-home-filter [data-filter]",
+  function (e) {
     e.stopPropagation();
 
     const filter = $(this).data("filter");
+
+
+    const $buttons = $(this).closest(".lab-home-filter")
+      .find(".overview-filter-btn");
+
+    $buttons
+      .removeClass("active bg-[#EAF0FB] text-[#1A8CF5] border-[#1A8CF5]")
+      .addClass("bg-white text-slate-500 border-gray-200")
+      .attr("aria-pressed", "false");
+
+    $(this)
+      .addClass("active bg-[#EAF0FB] text-[#1A8CF5] border-[#1A8CF5]")
+      .removeClass("bg-white text-slate-500 border-gray-200")
+      .attr("aria-pressed", "true");
     const $labFilter = $(this).closest(".lab-home-filter");
 
     if ($labFilter.length) {
-      const $dropdownRoot = $(this).closest(".dropdown");
-      const $datepickerContainer = $dropdownRoot.find(".datepicker-container");
+      // const $dropdownRoot = $(this).closest(".dropdown");
+      // const $datepickerContainer = $dropdownRoot.find(".datepicker-container");
+      // const $datepicker = $datepickerContainer.find(".datepicker-inline");
+      // const $filterLabel = $("#lab-home-filter-label");
+      const $filterScope = $labFilter.parent();
+      const $datepickerContainer = $filterScope.find(".datepicker-container");
       const $datepicker = $datepickerContainer.find(".datepicker-inline");
       const $filterLabel = $("#lab-home-filter-label");
 
       if (filter === "custom") {
         clearLabDateRangeToast();
         labCustomStartDate = "";
-        $dropdownRoot.find(".filterDropdown").hide();
+        // $dropdownRoot.find(".filterDropdown").hide();
+        $filterScope.find(".filterDropdown").hide();
         $datepickerContainer.removeClass("hidden").show();
 
         if ($.fn.datepicker && $datepicker.length) {
@@ -2040,6 +2065,9 @@ $(document).ready(function () {
             })
               .done(function (data) {
                 $("#lab-home-total-appointments").text(data.total_appointments);
+                $("#lab-home-collections-count").text(data.home_collections);
+                $("#lab-home-visits-count").text(data.lab_visits);
+                $("#lab-home-awaiting-review-count").text(data.awaiting_review);
                 $("#lab-home-confirmed-count").text(data.confirmed_count);
                 $("#lab-home-pending-count").text(data.pending_count);
               })
@@ -2061,10 +2089,15 @@ $(document).ready(function () {
       clearLabDateFilterFromUrl();
       const today = new Date();
       const start = new Date(today);
+      // if (filter === "week") {
+      //   start.setDate(start.getDate() - 6);
+      // } else if (filter === "month") {
+      //   start.setDate(start.getDate() - 29);
+      // }
       if (filter === "week") {
         start.setDate(start.getDate() - 6);
       } else if (filter === "month") {
-        start.setDate(start.getDate() - 29);
+        start.setDate(1);
       }
       const formatIsoDate = (date) => {
         const year = date.getFullYear();
@@ -2072,7 +2105,12 @@ $(document).ready(function () {
         const day = String(date.getDate()).padStart(2, "0");
         return `${year}-${month}-${day}`;
       };
-      const labels = { today: "Today", week: "Week", month: "Month" };
+      // const labels = { today: "Today", week: "Week", month: "Month" };
+      const labels = {
+        today: "Today",
+        week: "Last 7 Days",
+        month: "This Month"
+      };
       $filterLabel.text(labels[filter] || "Today");
       $datepickerContainer.addClass("hidden").hide();
 
@@ -2082,6 +2120,12 @@ $(document).ready(function () {
       })
         .done(function (data) {
           $("#lab-home-total-appointments").text(data.total_appointments);
+
+          // Update Overview cards
+          $("#lab-home-collections-count").text(data.home_collections);
+          $("#lab-home-visits-count").text(data.lab_visits);
+          $("#lab-home-awaiting-review-count").text(data.awaiting_review);
+
           $("#lab-home-confirmed-count").text(data.confirmed_count);
           $("#lab-home-pending-count").text(data.pending_count);
         })

@@ -1,6 +1,7 @@
 import os
 import json
 import random
+from django.http import HttpResponse    
 import uuid
 from decimal import Decimal
 from django.conf import settings
@@ -80,6 +81,7 @@ def dashboard_notifications(request):
     notifications = (
         Notification.objects
         .filter(user=request.user_obj, is_active=True)
+        .exclude(title__iexact="Welcome to MedOCR CRM")
         .order_by("-created_at", "-pk")[:20]
     )
     return JsonResponse({
@@ -396,14 +398,57 @@ def pharmacy_overview_data(request):
     return JsonResponse(data)
 
 
+# @require_GET
+# @dashboard_login_required
+# def lab_overview_data(request):
+#     user = request.user_obj
+#     if user.user_type != "lab":
+#         return JsonResponse({"error": "Lab access required."}, status=403)
+
+#     lab_profile = LabProfile.objects.filter(user=user).first()
+#     if not lab_profile:
+#         return JsonResponse({"error": "Lab profile not found."}, status=404)
+
+#     try:
+#         start_date = datetime.strptime(
+#             request.GET.get("start_date", ""), "%Y-%m-%d"
+#         ).date()
+#         end_date = datetime.strptime(
+#             request.GET.get("end_date", ""), "%Y-%m-%d"
+#         ).date()
+#     except (TypeError, ValueError):
+#         return JsonResponse({"error": "Select valid start and end dates."}, status=400)
+
+#     if start_date > end_date:
+#         start_date, end_date = end_date, start_date
+
+#     appointments = filter_appointments_between_dates(
+#         LabAppointments.objects.filter(accepted_lab=lab_profile),
+#         "lab",
+#         start_date,
+#         end_date,
+#     )
+#     return JsonResponse({
+#         "total_appointments": appointments.count(),
+#         "confirmed_count": appointments.filter(
+#             status=AppointmentStatus.ACCEPTED
+#         ).count(),
+#         "pending_count": appointments.filter(
+#             status=AppointmentStatus.PENDING
+#         ).count(),
+#     })
+
+
 @require_GET
 @dashboard_login_required
 def lab_overview_data(request):
     user = request.user_obj
+
     if user.user_type != "lab":
         return JsonResponse({"error": "Lab access required."}, status=403)
 
     lab_profile = LabProfile.objects.filter(user=user).first()
+
     if not lab_profile:
         return JsonResponse({"error": "Lab profile not found."}, status=404)
 
@@ -411,11 +456,16 @@ def lab_overview_data(request):
         start_date = datetime.strptime(
             request.GET.get("start_date", ""), "%Y-%m-%d"
         ).date()
+
         end_date = datetime.strptime(
             request.GET.get("end_date", ""), "%Y-%m-%d"
         ).date()
+
     except (TypeError, ValueError):
-        return JsonResponse({"error": "Select valid start and end dates."}, status=400)
+        return JsonResponse(
+            {"error": "Select valid start and end dates."},
+            status=400
+        )
 
     if start_date > end_date:
         start_date, end_date = end_date, start_date
@@ -426,15 +476,59 @@ def lab_overview_data(request):
         start_date,
         end_date,
     )
+
+    # Accepted and completed appointments
+    scheduled_appointments = appointments.filter(
+        status__in=[
+            AppointmentStatus.ACCEPTED,
+            AppointmentStatus.COMPLETED,
+        ]
+    )
+
+    # Home collection identification
+    home_mode_values = [
+        "home",
+        "home collection",
+        "home_collection",
+        "home-service",
+        "home_service",
+    ]
+
+    home_collection_filter = (
+        Q(preferred_mode__in=home_mode_values)
+        | Q(service_type__in=home_mode_values)
+    )
+
+    home_collections = scheduled_appointments.filter(
+        home_collection_filter
+    ).count()
+
+    lab_visits = scheduled_appointments.exclude(
+        home_collection_filter
+    ).count()
+
+    awaiting_review = appointments.filter(
+        status=AppointmentStatus.COMPLETED
+    ).count()
+
     return JsonResponse({
         "total_appointments": appointments.count(),
+
         "confirmed_count": appointments.filter(
             status=AppointmentStatus.ACCEPTED
         ).count(),
+
         "pending_count": appointments.filter(
             status=AppointmentStatus.PENDING
         ).count(),
+
+        "home_collections": home_collections,
+        "lab_visits": lab_visits,
+        "awaiting_review": awaiting_review,
     })
+
+
+
 
 
 @require_POST
@@ -530,7 +624,7 @@ def upload_admin_profile_photo(request):
         "image_url": default_storage.url(file_path),
     })
 
-from django.http import HttpResponse    
+
 
 @dashboard_login_required
 def dashboard_home(request):
