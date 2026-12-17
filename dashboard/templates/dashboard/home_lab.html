@@ -674,9 +674,209 @@
 </div>
 {% endblock %}
 
+
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 <script src="{% static 'js/autobid.js' %}"></script>
+
+<script>
+(function () {
+    function initReportFilters() {
+        const container = document.querySelector(
+            '.hs-pills[data-row=".report-row"]'
+        );
+
+        if (!container || container.dataset.initialized === "true") return;
+
+        container.dataset.initialized = "true";
+
+        const rows = document.querySelectorAll(".report-row");
+        const filters = container.querySelectorAll("[data-filter]");
+        const emptyRow = document.querySelector("#report-empty");
+
+        function matches(status, filter) {
+            status = (status || "").toLowerCase().trim();
+
+            if (filter === "all") return true;
+            if (filter === "processing") return status.includes("processing");
+            if (filter === "awaiting") return status.includes("awaiting");
+            if (filter === "ready") return status.includes("ready");
+
+            return false;
+        }
+
+        function applyFilter(filterName) {
+            let visible = 0;
+
+            rows.forEach(row => {
+                const show = matches(row.dataset.status, filterName);
+                row.hidden = !show;
+                if (show) visible++;
+            });
+
+            if (emptyRow) {
+                emptyRow.hidden = visible > 0;
+            }
+
+            filters.forEach(item => {
+                const active = item.dataset.filter === filterName;
+
+                item.style.backgroundColor = active ? "#EAF0FB" : "#F1F4F9";
+                item.style.color = active ? "#1A8CF5" : "#64748b";
+                item.style.fontWeight = active ? "700" : "500";
+            });
+        }
+
+        filters.forEach(item => {
+            item.addEventListener("click", function () {
+                applyFilter(this.dataset.filter);
+            });
+        });
+
+        applyFilter("all");
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initReportFilters);
+    } else {
+        initReportFilters();
+    }
+})();
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Initialize Schedule and New Test Requests tabs
+    document.querySelectorAll(".hs-tabs").forEach(function (container) {
+
+        if (container.dataset.initialized === "true") return;
+
+        container.dataset.initialized = "true";
+
+        const rowSelector = container.dataset.row;
+        const emptySelector = container.dataset.empty;
+
+        const rows = document.querySelectorAll(rowSelector);
+        const tabs = container.querySelectorAll(".hs-tab");
+        const emptyMessage = document.querySelector(emptySelector);
+
+        function normalizeStatus(status) {
+            return (status || "").toLowerCase().trim();
+        }
+
+        function matchesStatus(rowStatus, filter) {
+
+            const status = normalizeStatus(rowStatus);
+
+            if (filter === "all") return true;
+
+            if (filter === "scheduled") {
+                return status === "scheduled" || status === "accepted";
+            }
+
+            if (filter === "sample") {
+                return status.includes("sample");
+            }
+
+            if (filter === "processing") {
+                return status.includes("processing");
+            }
+
+            if (filter === "completed") {
+                return status.includes("completed");
+            }
+
+            if (filter === "new") {
+                return status === "new" || status === "pending";
+            }
+
+            if (filter === "draft") {
+                return status === "draft";
+            }
+
+            if (filter === "bid") {
+                return status === "bid" ||
+                       status.includes("bid submitted");
+            }
+
+            return false;
+        }
+
+        function applyFilter(filter) {
+
+            let visibleCount = 0;
+
+            rows.forEach(function (row) {
+
+                const show = matchesStatus(
+                    row.dataset.status,
+                    filter
+                );
+
+                row.classList.toggle("hidden", !show);
+
+                if (show) visibleCount++;
+
+            });
+
+            // Update tab counts
+            tabs.forEach(function (tab) {
+
+                const tabFilter = tab.dataset.filter;
+
+                const count = Array.from(rows).filter(function (row) {
+                    return matchesStatus(row.dataset.status, tabFilter);
+                }).length;
+
+                const countElement = tab.querySelector(".tab-count");
+
+                if (countElement) {
+                    countElement.textContent = count;
+                }
+
+                // Active tab styling
+                const active = tabFilter === filter;
+
+                tab.classList.toggle("text-[#1A8CF5]", active);
+                tab.classList.toggle("font-semibold", active);
+                tab.classList.toggle("border-[#1A8CF5]", active);
+
+                tab.classList.toggle("text-slate-500", !active);
+                tab.classList.toggle("font-medium", !active);
+                tab.classList.toggle("border-transparent", !active);
+
+            });
+
+            // Show empty message
+            if (emptyMessage) {
+                emptyMessage.classList.toggle(
+                    "hidden",
+                    visibleCount > 0
+                );
+            }
+        }
+
+        // Tab click functionality
+        container.addEventListener("click", function (event) {
+
+            const clickedTab = event.target.closest(".hs-tab");
+
+            if (!clickedTab || !container.contains(clickedTab)) {
+                return;
+            }
+
+            applyFilter(clickedTab.dataset.filter);
+
+        });
+
+        // Initial state
+        applyFilter("all");
+
+    });
+
+});
+</script>
 {% endblock %}
+

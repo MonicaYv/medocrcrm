@@ -35,8 +35,14 @@
   }
 
   function setupGlobalFieldValidation() {
-    document.addEventListener('input', e => applyFieldValidation(e.target));
-    document.addEventListener('change', e => applyFieldValidation(e.target));
+    const validateField = e => {
+      if (e.target instanceof HTMLInputElement && e.target.dataset.profileRequired) {
+        e.target.setCustomValidity('');
+      }
+      applyFieldValidation(e.target);
+    };
+    document.addEventListener('input', validateField);
+    document.addEventListener('change', validateField);
     document.addEventListener('paste', e => {
       setTimeout(() => applyFieldValidation(e.target), 0);
     });
@@ -51,6 +57,88 @@
     return false;
   }
 
+  function setDocumentRowState(row, state) {
+    if (!row) return;
+    const uploaded = Boolean(state.uploaded);
+    const status = state.status || (uploaded ? 'Verified' : 'Required');
+    const date = state.date || '—';
+    row.dataset.documentUploaded = String(uploaded);
+    row.dataset.documentStatus = status;
+
+    const dateCell = row.querySelector('[data-doc-date]');
+    if (dateCell) dateCell.textContent = date;
+
+    const statusCell = row.querySelector('[data-doc-status]');
+    if (statusCell) {
+      const badge = document.createElement('span');
+      badge.className = status === 'Verified' ? 'st-pill green' : uploaded ? 'st-pill amber' : 'st-pill rose';
+      badge.textContent = status;
+      statusCell.replaceChildren(badge);
+    }
+
+    const addButton = row.querySelector('[data-open-modal="modal-add-document"]');
+    if (addButton) {
+      addButton.textContent = uploaded ? 'Uploaded' : '+ Add Document';
+      addButton.disabled = uploaded;
+    }
+  }
+
+  function collectDocumentStates(panel) {
+    const documents = {};
+    panel.querySelectorAll('[data-doc-row][data-required-document="true"]').forEach(row => {
+      documents[row.dataset.docRow] = {
+        uploaded: row.dataset.documentUploaded === 'true',
+        status: row.dataset.documentStatus || '',
+        date: row.querySelector('[data-doc-date]')?.textContent.trim() || '—',
+      };
+    });
+    return documents;
+  }
+
+  function enableEditCard(card) {
+    if (!card) return;
+    card.dataset.editing = 'true';
+    card.querySelectorAll('.settings-field').forEach(field => { field.disabled = false; });
+    const toggle = card.querySelector(`[data-edit-toggle="${card.dataset.editCard}"]`);
+    const label = toggle?.querySelector('[data-edit-label]') || toggle;
+    if (label) label.textContent = 'Save Changes';
+  }
+
+  function validateSettingsPanel(panel) {
+    if (!panel) return true;
+    if (panel.dataset.tabPanel !== 'ph_profile') return validateContainer(panel);
+
+    for (const field of panel.querySelectorAll('[data-profile-required]')) {
+      const wasDisabled = field.disabled;
+      if (wasDisabled) field.disabled = false;
+
+      applyFieldValidation(field);
+      const isBlank = !field.value.trim();
+      const isValid = !isBlank && field.checkValidity();
+      if (!isValid) {
+        if (wasDisabled) {
+          enableEditCard(field.closest('[data-edit-card]'));
+        }
+        field.focus();
+        field.reportValidity();
+        toast('Complete every required pharmacy field before saving.', 'warning');
+        return false;
+      }
+
+      if (wasDisabled) field.disabled = true;
+    }
+
+    const profilePanel = getPanel('ph_profile');
+    const missingDocuments = [...profilePanel.querySelectorAll('[data-doc-row][data-required-document="true"]')]
+      .filter(row => row.dataset.documentUploaded !== 'true');
+    if (missingDocuments.length) {
+      toast('Upload all required verification documents before saving.', 'warning');
+      missingDocuments[0].querySelector('[data-open-modal="modal-add-document"]')?.click();
+      return false;
+    }
+
+    return true;
+  }
   /* ─── Persistence ─────────────────────────────────────────────────── */
   const persistenceKey =
     'pharmacy-settings:' +
@@ -77,8 +165,17 @@
         (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
     });
     const panelKey = panel.dataset.tabPanel;
+    if (panelKey === 'ph_profile') data.documents = collectDocumentStates(panel);
     if (panelKey === 'ph_branch' && saved[panelKey]?.branches) data.branches = saved[panelKey].branches;
     saved[panelKey] = data;
+    localStorage.setItem(persistenceKey, JSON.stringify(saved));
+  }
+
+  function persistDocumentStates(panel) {
+    const saved = getSaved();
+    const data = saved.ph_profile || {};
+    data.documents = collectDocumentStates(panel);
+    saved.ph_profile = data;
     localStorage.setItem(persistenceKey, JSON.stringify(saved));
   }
 
@@ -90,9 +187,18 @@
       panel.querySelectorAll('input, select, textarea').forEach((el, i) => {
         const v = data[controlKey(el, i)];
         if (v === undefined) return;
+        if (el.dataset.profileRequired && typeof v === 'string' && !v.trim()) return;
         if (el.type === 'checkbox' || el.type === 'radio') el.checked = Boolean(v);
         else el.value = v;
       });
+      if (panel.dataset.tabPanel === 'ph_profile' && data.documents) {
+        Object.entries(data.documents).forEach(([key, state]) => {
+          setDocumentRowState(
+            panel.querySelector(`[data-doc-row="${key}"]`),
+            state,
+          );
+        });
+      }
     });
   }
 
@@ -254,16 +360,19 @@
       const toggle  = card.querySelector(`[data-edit-toggle="${cardKey}"]`);
       if (!toggle) return;
       const fields  = card.querySelectorAll('.settings-field');
-      let editing   = false;
+      card.dataset.editing = 'false';
 
       toggle.addEventListener('click', () => {
-        if (editing && !validateContainer(card)) return;
-        editing = !editing;
-        fields.forEach(f => { f.disabled = !editing; });
+        const panel = card.closest('.settings-tab-panel');
+        const editing = card.dataset.editing === 'true';
+        if (editing && !validateSettingsPanel(panel)) return;
+        const nextEditing = !editing;
+        card.dataset.editing = String(nextEditing);
+        fields.forEach(f => { f.disabled = !nextEditing; });
         const lbl = toggle.querySelector('[data-edit-label]') || toggle;
-        if (lbl) lbl.textContent = editing ? 'Save Changes' : 'Edit Details';
-        if (!editing) {
-          persistPanel(card.closest('.settings-tab-panel'));
+        if (lbl) lbl.textContent = nextEditing ? 'Save Changes' : 'Edit Details';
+        if (!nextEditing) {
+          persistPanel(panel);
           toast('Changes saved.', 'success');
         }
       });
@@ -275,7 +384,7 @@
     document.querySelectorAll('.action-save-settings').forEach(btn => {
       btn.addEventListener('click', () => {
         const panel = btn.closest('.settings-tab-panel');
-        if (!validateContainer(panel)) return;
+        if (!validateSettingsPanel(panel)) return;
         if (panel) persistPanel(panel);
         toast('Settings saved successfully.', 'success');
       });
@@ -471,6 +580,12 @@
     const docInput  = document.getElementById('doc-file-input');
     const docName   = document.getElementById('doc-file-name');
     const docError  = document.getElementById('doc-error');
+    document.addEventListener('click', e => {
+      const addButton = e.target.closest('[data-open-modal="modal-add-document"]');
+      if (!addButton || !docInput) return;
+      docInput.dataset.documentTarget = addButton.dataset.docTarget || '';
+    });
+
     if (docInput) {
       docInput.addEventListener('change', () => {
         const file = docInput.files[0];
@@ -597,7 +712,31 @@
           toast('Please select a PNG or JPG file before uploading.', 'warning');
           return;
         }
+
+        const profilePanel = getPanel('ph_profile');
+        const target = docInput.dataset.documentTarget;
+        const row = [...profilePanel.querySelectorAll('[data-doc-row][data-required-document="true"]')]
+          .find(documentRow => documentRow.dataset.docRow === target);
+        if (!row) {
+          toast('Choose a required document before uploading.', 'error');
+          return;
+        }
+
+        setDocumentRowState(row, {
+          uploaded: true,
+          status: 'Pending Review',
+          date: new Date().toLocaleDateString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          }),
+        });
+        persistDocumentStates(profilePanel);
         closeModal('modal-add-document');
+        docInput.value = '';
+        docInput.dataset.documentTarget = '';
+        if (docName) docName.classList.add('hidden');
+        if (docError) docError.classList.add('hidden');
         toast('Document uploaded for review.', 'success');
       });
     }
@@ -731,10 +870,16 @@
   function setupIdentitySync() {
     const nameInput = document.getElementById('ph_store_name');
     const nameEl    = document.getElementById('identity-name');
+    const syncName = () => {
+      const name = nameInput?.value.trim();
+      if (!name) return;
+      if (nameEl) nameEl.textContent = name;
+      window.syncSidebarDisplayName?.(name);
+    };
     if (nameInput && nameEl) {
-      nameInput.addEventListener('input', () => {
-        if (nameInput.value.trim()) nameEl.textContent = nameInput.value.trim();
-      });
+      nameInput.addEventListener('input', syncName);
+      nameInput.addEventListener('change', syncName);
+      syncName();
     }
   }
 
@@ -760,9 +905,9 @@
     setupSessionModals();
     setupSettingsSearch();
     setup24x7Toggle();
-    setupIdentitySync();
     setupGlobalFieldValidation();
     restoreAll();
+    setupIdentitySync();
     document.querySelectorAll('[data-validate]').forEach(applyFieldValidation);
   }
 

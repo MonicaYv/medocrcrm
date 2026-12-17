@@ -1739,6 +1739,50 @@
       });
     }
 
+  // Top-right Three Dots Menu
+const moreToggle = document.getElementById('orders-more-toggle');
+const moreMenu = document.getElementById('orders-more-menu');
+const moreWrapper = document.getElementById('orders-more-wrapper');
+
+if (moreToggle && moreMenu && moreWrapper) {
+
+    moreToggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+
+        const isHidden = moreMenu.classList.contains('hidden');
+        moreMenu.classList.toggle('hidden');
+
+        moreToggle.setAttribute('aria-expanded', String(isHidden));
+    });
+
+    moreMenu.addEventListener('click', function (e) {
+        const actionBtn = e.target.closest('[data-orders-action]');
+        if (!actionBtn) return;
+
+        const action = actionBtn.dataset.ordersAction;
+
+        moreMenu.classList.add('hidden');
+        moreToggle.setAttribute('aria-expanded', 'false');
+
+        if (action === 'refresh') {
+            renderOrdersTable();
+            updateCounts();
+            notify('Orders refreshed successfully!', 'success');
+        }
+
+        if (action === 'print') {
+            window.print();
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!moreWrapper.contains(e.target)) {
+            moreMenu.classList.add('hidden');
+            moreToggle.setAttribute('aria-expanded', 'false');
+        }
+    });
+}
+
     // Export button (opens Export modal)
     document.querySelectorAll('.btn-open-export').forEach(btn => {
       btn.addEventListener('click', function () {
@@ -1748,6 +1792,7 @@
         openModal('modal-export');
       });
     });
+  
 
     // Confirm Export CSV
     const btnConfirmExport = document.getElementById('btn-confirm-export');
@@ -2093,3 +2138,4 @@
   });
 
 })();
+

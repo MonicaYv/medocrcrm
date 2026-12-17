@@ -298,11 +298,11 @@
             <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-2994">View details</button></td>
           </tr> -->
-          <!-- <tr class="hidden lab-extra-transaction">
+          <tr class="hidden lab-extra-transaction">
             <td class="px-3 py-3">22 Sep 2026</td><td class="px-3 py-3">TXN-29095</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">UPI Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹1,250</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
             <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29095">View details</button></td>
-          </tr> -->
+          </tr>
           <!-- <tr class="hidden lab-extra-transaction">
             <td class="px-3 py-3">19 Sep 2026</td><td class="px-3 py-3">TXN-29096</td><td class="px-3 py-3">Health Packages</td><td class="px-3 py-3">Settlement for preventive health package</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹2,800</td>
             <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
@@ -312,7 +312,7 @@
 
             {% for transaction in transactions %}
 
-            <tr>
+            <tr class="{% if forloop.counter > 1 %}lab-extra-transaction hidden{% endif %}">
               <td class="px-3 py-3">
                 {{ transaction.date|date:"d M Y" }}
               </td>

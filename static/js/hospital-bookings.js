@@ -19,6 +19,10 @@
     ['completed', 'Completed'],
     ['cancelled', 'Cancelled']
   ];
+  var requestedTab = new URLSearchParams(window.location.search).get('tab');
+  if (TABS.some(function (tab) { return tab[0] === requestedTab; })) {
+    state.tab = requestedTab;
+  }
   var ICON = {
     eye: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4l13 8-13 8z"/></svg>',

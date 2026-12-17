@@ -786,7 +786,14 @@ def appointment_details(request, appointment_id):
                 "patient_name": f"{profile.first_name} {profile.last_name or ''}",
                 "gender": profile.gender,
                 "age": profile.age,
-                "phone": appointment.user.phone_number,
+                "phone": " ".join(
+                    part
+                    for part in (
+                        appointment.user.phone_country_code,
+                        appointment.user.phone_number,
+                    )
+                    if part
+                ),
                 "address": appointment.address.address if appointment.address else "",
                 "appointment_date": (
                     appointment.preferred_date_time.strftime("%d/%m/%Y, %I:%M %p")
@@ -812,7 +819,9 @@ def appointment_details(request, appointment_id):
                 "message": "Appointment not found"
             })
 
-        profile = appointment.user.userprofile
+        # Some imported/test appointments predate creation of a patient
+        # profile. Keep the details endpoint usable for those records too.
+        profile = getattr(appointment.user, "userprofile", None)
         address = appointment.address
 
         full_address = ""
@@ -834,9 +843,10 @@ def appointment_details(request, appointment_id):
                 "id": appointment.id,
                 "patient_name": (
                     f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile else ""
                 ),
-                "gender": profile.gender or "",
-                "age": profile.age or "",
+                "gender": profile.gender or "" if profile else "",
+                "age": profile.age or "" if profile else "",
                 "phone": (
                     f"{appointment.user.phone_country_code or ''}"
                     f"{appointment.user.phone_number or ''}"
@@ -853,7 +863,7 @@ def appointment_details(request, appointment_id):
                 "details": appointment.description or "",
                 "budget": float(appointment.budget or 0),
                 "order_id": f"DOC-{appointment.id}",
-                "profile_photo": profile.profile_photo_path or "",
+                "profile_photo": profile.profile_photo_path or "" if profile else "",
             }
         })
 
@@ -869,10 +879,12 @@ def appointment_details(request, appointment_id):
 
         appointment = HospitalAppointments.objects.select_related(
             "user__userprofile",
+            "service_type",
             "category",
             "description",
             "bed_room",
-            "address",
+            "address__city",
+            "address__state",
         ).filter(
             id=appointment_id,
         ).filter(
@@ -910,6 +922,9 @@ def appointment_details(request, appointment_id):
                 "gender": profile.gender if profile else "",
                 "age": profile.age if profile else "",
                 "phone": appointment.user.phone_number,
+                "service_type": appointment.service_type.name if appointment.service_type else "",
+                "priority": appointment.service_mode or "",
+                "bed_room": str(appointment.bed_room) if appointment.bed_room else "",
                 "address": (
                     f"{address.address}, "
                     f"{address.city.name if address.city else ''}, "
@@ -922,9 +937,14 @@ def appointment_details(request, appointment_id):
                     appointment.preferred_date_from.strftime("%d/%m/%Y, %I:%M %p")
                     if appointment.preferred_date_from else ""
                 ),
+                "preferred_date_to": (
+                    appointment.preferred_date_to.strftime("%d/%m/%Y, %I:%M %p")
+                    if appointment.preferred_date_to else ""
+                ),
                 "medical_requirement": appointment.category.name if appointment.category else "",
                 "details": appointment.description.description if appointment.description else "",
                 "budget": str(appointment.budget) if appointment.budget is not None else "",
+                "created_at": appointment.created_at.isoformat(),
                 "order_id": f"APT-{appointment.id}",
                 "status": appointment.status,
                 "can_bid": can_bid,

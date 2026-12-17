@@ -722,6 +722,30 @@ body {
   @apply py-2.5 px-3 sm:px-7 text-nowrap cursor-pointer relative z-10 transition-colors duration-300 text-black text-sm font-semibold shadow-[#00000026];
 }
 
+/* Service navigation tabs should keep modest, even padding at every viewport.
+   The shared .tab-btn rule applies wider desktop padding that can make the
+   Visit Charges label look clipped inside its active indicator. */
+.tabs.tabs-inner .tab-btn,
+.tabs.tabs-home .tab-btn {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+/* Keep the active service tab background on the button itself. The shared
+   moving indicator can be narrower than the label when the tab row scrolls. */
+.tabs.tabs-inner .tab-indicator,
+.tabs.tabs-home .tab-indicator {
+  display: none;
+}
+
+.tabs.tabs-inner .tab-btn.active,
+.tabs.tabs-home .tab-btn.active {
+  background: #fff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  box-shadow: 4px 4px 10px 0 #00000026;
+}
+
 .tab-btn-lab {
   @apply py-2.5 px-3 sm:px-7 text-nowrap cursor-pointer relative z-10 transition-colors duration-300 text-black text-sm font-semibold shadow-[#00000026];
 }

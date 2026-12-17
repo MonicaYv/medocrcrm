@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+<style>
+    .required-star {
+        color: #ef4444;
+        font-weight: 700;
+    }
+</style>
+
 <div class="settings-scope relative transition-all duration-300 main-content min-h-full flex-1 flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 lg:p-7" data-settings-user="{{ user.id }}">
 
     <!-- PAGE HEADER -->
@@ -28,7 +35,7 @@
                 SD
             </div>
             <div class="min-w-0">
-                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">Sunrise Diagnostics</h2>
+                <h2 id="identity-name" class="text-[20px] leading-7 font-bold text-[#0F172A] truncate">{{ lab_name|default:user_display_name|default:"Lab" }}</h2>
                 <p class="text-[15px] font-medium text-slate-500 truncate">Lab Seller</p>
             </div>
         </div>
@@ -138,11 +145,11 @@
                         </select>
                     </div>
                     <div>
-                        <label class="st-label" for="lb_business_email">Business email</label>
+                        <label class="st-label" for="lb_business_email">Business email <span class="required-star">*</span> </label>
                         <input type="email" id="lb_business_email" name="lb_business_email" value="contact@sunrisediagnostics.example" disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="lb_public_phone">Public phone</label>
+                        <label class="st-label" for="lb_public_phone">Public phone <span class="required-star">*</span> </label>
                         <input type="text" id="lb_public_phone" name="lb_public_phone" value="+91 90000 04821"
                                data-validate="phone" oninput="this.value = this.value.replace(/[^0-9+\-\s]/g, '')"
                                disabled class="st-input settings-field" />
@@ -194,19 +201,19 @@
                         <input type="text" id="lb_area" name="lb_area" value="Andheri East" disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="lb_city">City</label>
+                        <label class="st-label" for="lb_city">City <span class="required-star">*</span> </label>
                         <input type="text" id="lb_city" name="lb_city" value="Mumbai"
                                data-validate="name" oninput="this.value = this.value.replace(/[0-9]/g, '')"
                                disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="lb_state">State</label>
+                        <label class="st-label" for="lb_state">State <span class="required-star">*</span> </label>
                         <input type="text" id="lb_state" name="lb_state" value="Maharashtra"
                                data-validate="name" oninput="this.value = this.value.replace(/[0-9]/g, '')"
                                disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="lb_pin">PIN</label>
+                        <label class="st-label" for="lb_pin">PIN <span class="required-star">*</span> </label>
                         <input type="text" id="lb_pin" name="lb_pin" value="400069" inputmode="numeric" maxlength="6"
                                data-validate="pin" oninput="this.value = this.value.replace(/[^0-9]/g, '')"
                                disabled class="st-input settings-field" />

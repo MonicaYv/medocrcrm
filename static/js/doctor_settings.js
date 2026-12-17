@@ -39,6 +39,20 @@
     }
   }
 
+  function clearLegacyEditDoneSaves() {
+    const migrationKey = STORAGE_KEY + ':edit-done-migration-v1';
+    if (localStorage.getItem(migrationKey)) return;
+
+    const saved = getSavedState();
+    delete saved.doc_profile;
+    setSavedState(saved);
+    try {
+      localStorage.setItem(migrationKey, '1');
+    } catch (_) {
+      /* ignore storage quota errors */
+    }
+  }
+
   function toast(msg, type = 'info') {
     if (window.toastr) {
       toastr.options = {
@@ -480,6 +494,9 @@
     const pin = document.getElementById('doc_addr_pin')?.value.trim() || '';
 
     const activeName = dispName || fullName || 'Dr Priya Sharma';
+    window.syncSidebarDisplayName?.(activeName);
+
+    const identityName = document.getElementById('identity-name');
 
     const previewName = document.getElementById('preview-doc-name');
     const previewSpec = document.getElementById('preview-doc-spec');
@@ -491,6 +508,7 @@
     const verifMobile = document.getElementById('verif-mobile-val');
     const docHolder = document.getElementById('doc-preview-holder');
     const docReg = document.getElementById('doc-preview-reg');
+    if (identityName) identityName.textContent = activeName;
 
     if (previewName) previewName.textContent = activeName;
     if (previewSpec) previewSpec.textContent = `${spec} · ${qual} · Reg: ${regNo}`;
@@ -535,8 +553,7 @@
           btn.dataset.editing = 'false';
           btn.textContent = 'Edit Details';
           syncDoctorIdentityUI();
-          persistPanelControls(card.closest('.settings-tab-panel'));
-          toast('Details updated.', 'success');
+          toast('Edits are pending. Click Save Changes to keep them.', 'info');
         } else {
           fields.forEach(f => { f.disabled = false; });
           btn.dataset.editing = 'true';
@@ -1705,6 +1722,7 @@
   /* ─── Init ────────────────────────────────────────────────────────── */
   function init() {
     setupGlobalValidation();
+    clearLegacyEditDoneSaves();
     restorePanelControls();
     setupBioCounter();
     setupEditCards();
