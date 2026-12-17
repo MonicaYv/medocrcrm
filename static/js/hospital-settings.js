@@ -917,10 +917,12 @@
 
         var title = $('#branch-form-title');
         var sub = $('#branch-form-sub');
+        var saveButton = $('#btn-save-branch');
         if (title) { title.textContent = branch ? 'Edit Branch' : 'Add Branch'; }
         if (sub) { sub.textContent = branch
             ? 'Update this branch\'s profile, address, hours and documents.'
             : 'Add a new hospital location with its profile, address, hours and documents.'; }
+        if (saveButton) { saveButton.textContent = branch ? 'Update Branch' : 'Add Branch'; }
     }
 
     function openBranchForm(id) {

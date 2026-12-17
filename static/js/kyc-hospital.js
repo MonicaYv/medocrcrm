@@ -6,16 +6,14 @@ const totalSteps = 3;
 $(document).ready(function () {
   const countryId = $("#hos_country").val();
   if (countryId) {
-    const countryName = $("#hos_country option:selected").text().trim();
     const preferredState = $("#hos_state option:selected").text().trim();
-    loadStates(countryId, preferredState || (countryName === "United States" ? "New York" : "Maharashtra"));
+    loadStates(countryId, preferredState || null);
   }
 
   const countryIdAdmin = $("#hos_personal_country").val();
   if (countryIdAdmin) {
-    const countryNameAdmin = $("#hos_personal_country option:selected").text().trim();
     const preferredStateAdmin = $("#hos_personal_state option:selected").text().trim();
-    loadStatesAdmin(countryIdAdmin, preferredStateAdmin || (countryNameAdmin === "United States" ? "New York" : "Maharashtra"));
+    loadStatesAdmin(countryIdAdmin, preferredStateAdmin || null);
   }
 
   // Initialize stepper styling on load
@@ -631,16 +629,16 @@ function loadStates_old(countryId) {
         // Automatically load cities of first state
         loadCities(firstStateId);
       } else {
-        $("#hos_state").html("");
-        $("#hos_city").html("");
+        $("#hos_state").html('<option value="">Select State</option>').val("");
+        $("#hos_city").html('<option value="">Select City</option>').val("");
       }
     },
 
     error: function (xhr) {
       console.log("State AJAX Error:", xhr.responseText);
 
-      $("#hos_state").html("");
-      $("#hos_city").html("");
+      $("#hos_state").html('<option value="">Select State</option>').val("");
+      $("#hos_city").html('<option value="">Select City</option>').val("");
     },
   });
 }
@@ -677,7 +675,7 @@ function loadCities_old(stateId) {
     error: function (xhr) {
       console.log("City AJAX Error:", xhr.responseText);
 
-      $("#hos_city").html("");
+      $("#hos_city").html('<option value="">Select City</option>').val("");
     },
   });
 }
@@ -685,21 +683,22 @@ function loadCities_old(stateId) {
 // Country changed
 $("#hos_country").on("change", function () {
   const countryId = $(this).val();
-
+  $("#hos_state").html('<option value="">Select State</option>').val("");
+  $("#hos_city").html('<option value="">Select City</option>').val("");
   loadStates(countryId);
 });
 
 // State changed
 $("#hos_state").on("change", function () {
   const stateId = $(this).val();
-
+  $("#hos_city").html('<option value="">Select City</option>').val("");
   loadCities(stateId);
 });
 
-function loadStates(countryId, preferredStateName = "Maharashtra") {
+function loadStates(countryId, preferredStateName = null) {
   if (!countryId) {
-    $("#hos_state").html("");
-    $("#hos_city").html("");
+    $("#hos_state").html('<option value="">Select State</option>').val("");
+    $("#hos_city").html('<option value="">Select City</option>').val("");
     return;
   }
 
@@ -712,7 +711,7 @@ function loadStates(countryId, preferredStateName = "Maharashtra") {
 
     success: function (response) {
       if (response.success) {
-        let options = "";
+        let options = '<option value="">Select State</option>';
         let selectedStateId = null;
 
         $.each(response.states, function (index, state) {
@@ -742,13 +741,7 @@ function loadStates(countryId, preferredStateName = "Maharashtra") {
           const preferredCity = $("#hos_city option:selected").text().trim();
           loadCities(selectedStateId, preferredCity || null);
         } else {
-          // If Maharashtra not found,
-          // load cities for the first state
-          const firstStateId = $("#hos_state option:first").val();
-
-          if (firstStateId) {
-            loadCities(firstStateId);
-          }
+          $("#hos_city").html('<option value="">Select City</option>').val("");
         }
       } else {
         $("#hos_state").html("");
@@ -767,7 +760,7 @@ function loadStates(countryId, preferredStateName = "Maharashtra") {
 
 function loadCities(stateId, preferredCityName = null) {
   if (!stateId) {
-    $("#hos_city").html("");
+    $("#hos_city").html('<option value="">Select City</option>').val("");
     return;
   }
 
@@ -779,7 +772,7 @@ function loadCities(stateId, preferredCityName = null) {
     },
 
     success: function (response) {
-      let options = "";
+      let options = '<option value="">Select City</option>';
       let selectedCityFound = false;
 
       if (response.success) {
@@ -1221,20 +1214,21 @@ function saveHospitalStep1() {
 //step - 2 -------------------------------------------
 $("#hos_personal_country").on("change", function () {
   const countryIdAdmin = $(this).val();
-
+  $("#hos_personal_state").html('<option value="">Select State</option>').val("");
+  $("#hos_personal_city").html('<option value="">Select City</option>').val("");
   loadStatesAdmin(countryIdAdmin);
 });
 
 $("#hos_personal_state").on("change", function () {
   const stateId = $(this).val();
-
+  $("#hos_personal_city").html('<option value="">Select City</option>').val("");
   loadCitiesAdmin(stateId);
 });
 
-function loadStatesAdmin(countryIdAdmin, preferredStateName = "Maharashtra") {
+function loadStatesAdmin(countryIdAdmin, preferredStateName = null) {
   if (!countryIdAdmin) {
-    $("#hos_personal_state").html("");
-    $("#hos_personal_city").html("");
+    $("#hos_personal_state").html('<option value="">Select State</option>').val("");
+    $("#hos_personal_city").html('<option value="">Select City</option>').val("");
     return;
   }
 
@@ -1247,7 +1241,7 @@ function loadStatesAdmin(countryIdAdmin, preferredStateName = "Maharashtra") {
 
     success: function (response) {
       if (response.success) {
-        let options = "";
+        let options = '<option value="">Select State</option>';
         let selectedStateId = null;
 
         $.each(response.states, function (index, state) {
@@ -1277,32 +1271,26 @@ function loadStatesAdmin(countryIdAdmin, preferredStateName = "Maharashtra") {
           const preferredCityAdmin = $("#hos_personal_city option:selected").text().trim();
           loadCitiesAdmin(selectedStateId, preferredCityAdmin || null);
         } else {
-          // If Maharashtra not found,
-          // load cities for the first state
-          const firstStateId = $("#hos_personal_state option:first").val();
-
-          if (firstStateId) {
-            loadCitiesAdmin(firstStateId);
-          }
+          $("#hos_personal_city").html('<option value="">Select City</option>').val("");
         }
       } else {
-        $("#hos_personal_state").html("");
-        $("#hos_personal_city").html("");
+        $("#hos_personal_state").html('<option value="">Select State</option>').val("");
+        $("#hos_personal_city").html('<option value="">Select City</option>').val("");
       }
     },
 
     error: function (xhr) {
       console.log("State AJAX Error:", xhr.responseText);
 
-      $("#hos_personal_state").html("");
-      $("#hos_personal_city").html("");
+      $("#hos_personal_state").html('<option value="">Select State</option>').val("");
+      $("#hos_personal_city").html('<option value="">Select City</option>').val("");
     },
   });
 }
 
 function loadCitiesAdmin(stateId, preferredCityName = null) {
   if (!stateId) {
-    $("#hos_personal_city").html("");
+    $("#hos_personal_city").html('<option value="">Select City</option>').val("");
     return;
   }
 
@@ -1314,7 +1302,7 @@ function loadCitiesAdmin(stateId, preferredCityName = null) {
     },
 
     success: function (response) {
-      let options = "";
+      let options = '<option value="">Select City</option>';
       let selectedCityFound = false;
 
       if (response.success) {
@@ -1344,7 +1332,7 @@ function loadCitiesAdmin(stateId, preferredCityName = null) {
     error: function (xhr) {
       console.log("City AJAX Error:", xhr.responseText);
 
-      $("#hos_personal_city").html("");
+      $("#hos_personal_city").html('<option value="">Select City</option>').val("");
     },
   });
 }

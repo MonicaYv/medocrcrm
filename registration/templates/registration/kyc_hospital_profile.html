@@ -192,7 +192,7 @@
                             <div class="relative shrink-0 w-24">
                                 <!-- id="hos_country_code" name="hos_country_code"  -->
                                 <button type="button" class="w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-3 text-slate-700 text-sm focus:outline-none transition-all">
-                                    <span >{{ phone_country_code }}</span>
+                                    <span>{{ phone_country_code|default:'+91' }}</span>
                                     <!-- <span id="facility-selected-code">+91</span> -->
                                     <!-- <span class="material-symbols-outlined text-lg">expand_more</span> -->
                                 </button>
@@ -356,6 +356,7 @@
                     <div class="relative">
                         <select id="hos_state" name="hos_state" 
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                <option value="">Select State</option>
                                 {% if hospital_profile and hospital_profile.state %}
                                     <option value="{{ hospital_profile.state.id }}" selected>
                                         {{ hospital_profile.state.name }}
@@ -369,6 +370,7 @@
                      <div class="relative">
                         <select id="hos_city" name="hos_city" 
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                <option value="">Select City</option>
                                 {% if hospital_profile and hospital_profile.city %}
                                     <option value="{{ hospital_profile.city.id }}" selected>
                                         {{ hospital_profile.city.name }}
@@ -498,6 +500,7 @@
                     <div class="relative">
                         <select id="hos_personal_state" name="hos_personal_state" 
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                <option value="">Select State</option>
                             {% if contact_person and contact_person.state %}
                                 <option value="{{ contact_person.state.id }}" selected>{{ contact_person.state.name }}</option>
                             {% endif %}
@@ -509,6 +512,7 @@
                      <div class="relative">
                         <select id="hos_personal_city" name="hos_personal_city" 
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                <option value="">Select City</option>
                             {% if contact_person and contact_person.city %}
                                 <option value="{{ contact_person.city.id }}" selected>{{ contact_person.city.name }}</option>
                             {% endif %}

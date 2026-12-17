@@ -9,6 +9,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+    .hospital-settings-layout { display:grid; grid-template-columns:250px minmax(0,1fr); gap:24px; align-items:start; }
+    .hospital-settings-nav { position:sticky; top:16px; display:flex; flex-direction:column; gap:14px; padding:14px; border:1px solid #e2e8f0; border-radius:14px; background:#fff; }
+    .hospital-settings-nav-group { display:flex; flex-direction:column; gap:4px; }
+    .hospital-settings-nav-label { padding:5px 10px; color:#64748b; font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; }
+    .hospital-settings-nav .settings-tab-btn { display:flex; align-items:center; gap:10px; width:100%; padding:10px; border:0; border-radius:9px; background:transparent; color:#475569; text-align:left; font-weight:700; cursor:pointer; }
+    .hospital-settings-nav .settings-tab-btn:hover { background:#f1f5f9; }
+    .hospital-settings-nav .settings-tab-btn.is-active { background:#eff6ff; color:#1d4ed8; }
+    .hospital-settings-content { min-width:0; }
+    @media (max-width:767px) { .hospital-settings-layout { grid-template-columns:1fr; gap:14px; } .hospital-settings-nav { position:static; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:10px; } .hospital-settings-nav-group { display:contents; } .hospital-settings-nav-label { grid-column:1/-1; } }
+</style>
 
 <div class="settings-scope relative transition-all duration-300 main-content min-h-full flex-1 flex flex-col gap-4 sm:gap-5 p-3 sm:p-5 lg:p-7" data-settings-user="{{ user.id }}" data-settings-api="{% url 'hospital_settings_api' %}" data-settings-upload-api="{% url 'hospital_settings_upload_api' %}" data-logout-url="{% url 'logout' %}" data-document-preview-template="{% url 'hospital_settings_document' path='__PATH__' %}">
     <form class="hidden" aria-hidden="true">{% csrf_token %}</form>
@@ -48,36 +59,28 @@
         <input type="text" id="settings-search-input" placeholder="Search settings..." class="st-input" style="padding-left:46px;height:48px;border-radius:10px;" />
     </div>
 
-    <!-- TABS (9) -->
-    <div class="st-tabs px-1" role="tablist">
-        <button type="button" role="tab" class="settings-tab-btn is-active" data-tab="profile">
-            <span class="material-symbols-outlined">domain</span><span>Hospital Profile</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="branches">
-            <span class="material-symbols-outlined">location_on</span><span>Branches &amp; Hours</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="booking">
-            <span class="material-symbols-outlined">calendar_month</span><span>Booking Preference</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="admission">
-            <span class="material-symbols-outlined">bed</span><span>Admission &amp; Bed Preferences</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="team">
-            <span class="material-symbols-outlined">group</span><span>Team &amp; Permission</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="notifications">
-            <span class="material-symbols-outlined">notifications</span><span>Notification Settings</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="documents">
-            <span class="material-symbols-outlined">receipt_long</span><span>Document Preference</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="security">
-            <span class="material-symbols-outlined">verified_user</span><span>Security &amp; Access</span>
-        </button>
-        <button type="button" role="tab" class="settings-tab-btn" data-tab="app_pref">
-            <span class="material-symbols-outlined">app_settings_alt</span><span>App Preferences</span>
-        </button>
-    </div>
+    <div class="hospital-settings-layout">
+    <nav class="hospital-settings-nav" aria-label="Settings navigation">
+        <div class="hospital-settings-nav-group">
+            <span class="hospital-settings-nav-label">Hospital</span>
+            <button type="button" role="tab" aria-selected="true" class="settings-tab-btn is-active" data-tab="profile"><span class="material-symbols-outlined">domain</span><span>Hospital Profile</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="branches"><span class="material-symbols-outlined">location_on</span><span>Branches &amp; Hours</span></button>
+        </div>
+        <div class="hospital-settings-nav-group">
+            <span class="hospital-settings-nav-label">Operations</span>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="booking"><span class="material-symbols-outlined">calendar_month</span><span>Booking</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="admission"><span class="material-symbols-outlined">bed</span><span>Admission &amp; Beds</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="team"><span class="material-symbols-outlined">group</span><span>Team &amp; Permissions</span></button>
+        </div>
+        <div class="hospital-settings-nav-group">
+            <span class="hospital-settings-nav-label">Account</span>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="notifications"><span class="material-symbols-outlined">notifications</span><span>Notifications</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="documents"><span class="material-symbols-outlined">receipt_long</span><span>Documents</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="security"><span class="material-symbols-outlined">verified_user</span><span>Security &amp; Access</span></button>
+            <button type="button" role="tab" aria-selected="false" class="settings-tab-btn" data-tab="app_pref"><span class="material-symbols-outlined">app_settings_alt</span><span>App Preferences</span></button>
+        </div>
+    </nav>
+    <div class="hospital-settings-content">
 
     <!-- ================================================================= -->
     <!-- TAB 1: HOSPITAL PROFILE                                            -->
@@ -506,7 +509,7 @@
 
                 <div class="st-footer">
                     <button type="button" data-back-tab="branches" data-back-subview="main" class="st-btn">Cancel</button>
-                    <button type="button" id="btn-save-branch" class="st-btn st-btn-primary">Create Profile</button>
+                    <button type="button" id="btn-save-branch" class="st-btn st-btn-primary">Add Branch</button>
                 </div>
             </div>
         </div>
@@ -962,7 +965,8 @@
             </div>
         </div>
     </div>
-
+    </div>
+    </div>
 </div>
 
 <!-- ================================================================= -->
