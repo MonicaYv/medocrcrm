@@ -2206,6 +2206,17 @@ def dashboard_home(request):
             if not hospital_profile:
                 return redirect("hospital_kyc")
 
+            def mask_sensitive_identifier(value):
+                if value is None:
+                    return ""
+                identifier = str(value).strip()
+                if not identifier:
+                    return ""
+                return "••••••"
+
+            masked_hospital_id = mask_sensitive_identifier(hospital_profile.id)
+            masked_registration_no = mask_sensitive_identifier(hospital_profile.registration_no)
+
             contact_person = ContactPerson.objects.filter(
                 profile_type="hospital",
                 profile=user
@@ -2673,6 +2684,8 @@ def dashboard_home(request):
             context.update({
                 'logo': hospital_logo_url or '/static/images/hospital-logo.svg',
                 'hospital_profile': hospital_profile,
+                'masked_hospital_id': masked_hospital_id,
+                'masked_registration_no': masked_registration_no,
                 'contact_person': contact_person,
                 'hospital_contact_name': hospital_contact_name,
                 'hospital_contact_initials': hospital_contact_initials,

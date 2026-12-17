@@ -661,6 +661,15 @@ def hospital_settings_api(request):
                 f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
                 f"{timing.close_time.strftime('%I:%M %p')}"
             )
+        hospital_country = str(hospital.country or "").strip()
+        if hospital_country.isdigit():
+            country_record = CountryOption.objects.filter(
+                id=int(hospital_country),
+                is_active=True,
+            ).only("name").first()
+            hospital_country = country_record.name if country_record else "India"
+        elif not hospital_country or hospital_country.upper() == "NA":
+            hospital_country = "India"
         stored_notifications = stored.get("notifications", {})
         stored_notifications = stored_notifications if isinstance(stored_notifications, dict) else {}
         return JsonResponse({
@@ -680,7 +689,7 @@ def hospital_settings_api(request):
                 "address_city": hospital.city.name if hospital.city else "",
                 "address_state": hospital.state.name if hospital.state else "",
                 "address_pin": hospital.pincode or "",
-                "address_country": hospital.country or "India",
+                "address_country": hospital_country,
                 "owner_name": hospital.owner_name or "",
                 "hospital_description": profile_data.get("hospital_description", ""),
                 "hospital_short_desc": profile_data.get("hospital_short_desc", ""),
@@ -1710,6 +1719,9 @@ def handle_hospital_profile(user):
             "rejection_reason": "",
             "verified_at": None,
             "referral_code": "",
+            "country_options": CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+            "state_options": [],
+            "city_options": [],
         }
 
     data = {
@@ -1759,6 +1771,15 @@ def handle_hospital_profile(user):
         'state': get_related_location_name(profile, 'state'),
 
         'pincode': profile.pincode or "",
+
+        'country_options': CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'state_options': State.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'city_options': (
+            City.objects.filter(state=profile.state, is_active=True).order_by("name").values("id", "name")
+            if profile.state_id else []
+        ),
 
         'hospital_timing': profile.hospital_timing,
 

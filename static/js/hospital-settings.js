@@ -28,6 +28,12 @@
         return '<option value="' + item.id + '"' + (item.name === selectedName ? ' selected' : '') + '>' + item.name + '</option>';
     }
 
+    function locationSelectEditable(select) {
+        var primaryLocation = select && select.closest('#hospital-primary-location');
+        if (!primaryLocation) { return true; }
+        return primaryLocation.getAttribute('data-editing') === 'true';
+    }
+
     function setLocationOptions(select, items, placeholder, selectedName) {
         select.innerHTML = '<option value="">' + placeholder + '</option>' +
             items.map(function (item) { return locationOption(item, selectedName); }).join('');
@@ -42,7 +48,7 @@
     async function loadLocationStates(country, state, city, preferredState, preferredCity) {
         setLocationOptions(state, [], 'Select state', preferredState);
         setLocationOptions(city, [], 'Select city', preferredCity);
-        state.disabled = !country.value;
+        state.disabled = !country.value || !locationSelectEditable(state);
         city.disabled = true;
         if (!country.value) return;
 
@@ -50,20 +56,20 @@
         setLocationOptions(state, states, 'Select state', preferredState);
         var stateOption = Array.prototype.find.call(state.options, function (item) { return item.text === preferredState; });
         if (stateOption) state.value = stateOption.value;
-        state.disabled = false;
+        state.disabled = !locationSelectEditable(state);
         if (state.value) await loadLocationCities(state, city, preferredCity);
     }
 
     async function loadLocationCities(state, city, preferredCity) {
         setLocationOptions(city, [], 'Select city', preferredCity);
-        city.disabled = !state.value;
+        city.disabled = !state.value || !locationSelectEditable(city);
         if (!state.value) return;
 
         var cities = (await locationGet('/settings/api/location/cities/?state_id=' + encodeURIComponent(state.value))).cities || [];
         setLocationOptions(city, cities, 'Select city', preferredCity);
         var cityOption = Array.prototype.find.call(city.options, function (item) { return item.text === preferredCity; });
         if (cityOption) city.value = cityOption.value;
-        city.disabled = false;
+        city.disabled = !locationSelectEditable(city);
     }
 
     async function initializeLocationDropdown(group) {
@@ -241,7 +247,13 @@
             }
             var key = controlKey(el);
             if (!key) { return; }
-            data[key] = el.type === 'checkbox' ? el.checked : el.value;
+            if (el.type === 'checkbox') {
+                data[key] = el.checked;
+            } else if (el.tagName === 'SELECT' && el.selectedIndex >= 0) {
+                data[key] = el.options[el.selectedIndex].text || el.value;
+            } else {
+                data[key] = el.value;
+            }
         });
         return data;
     }
@@ -268,12 +280,20 @@
             'hospital_public_name', 'hospital_display_name', 'hospital_email',
             'hospital_phone', 'legal_business_name', 'hospital_website',
             'hospital_year', 'hospital_short_desc', 'hospital_description',
-            'address_line1', 'address_line2', 'address_area', 'address_city',
-            'address_state', 'address_pin', 'address_country'
+            'address_line1', 'address_line2', 'address_area', 'address_pin'
         ].forEach(function (id) {
             var el = document.getElementById(id);
             if (el && profile[id] != null) { el.value = profile[id]; }
         });
+        var primaryLocation = $('#hospital-primary-location');
+        if (primaryLocation) {
+            applyLocationValues(
+                primaryLocation,
+                profile.address_country || 'India',
+                profile.address_state || '',
+                profile.address_city || ''
+            );
+        }
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
@@ -899,7 +919,7 @@
             el.value = branch ? (branch[key] || '') : '';
             setError(el, '');
         });
-        var locationGroup = document.querySelector('[data-location-group]');
+        var locationGroup = $('#branch-location-group');
         if (locationGroup) {
             applyLocationValues(
                 locationGroup,
