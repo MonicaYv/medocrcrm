@@ -24,6 +24,99 @@
     var root = $('.settings-scope');
     if (!root) { return; }
 
+    function locationOption(item, selectedName) {
+        return '<option value="' + item.id + '"' + (item.name === selectedName ? ' selected' : '') + '>' + item.name + '</option>';
+    }
+
+    function setLocationOptions(select, items, placeholder, selectedName) {
+        select.innerHTML = '<option value="">' + placeholder + '</option>' +
+            items.map(function (item) { return locationOption(item, selectedName); }).join('');
+    }
+
+    async function locationGet(url) {
+        var response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error('Location request failed (' + response.status + ')');
+        return response.json();
+    }
+
+    async function loadLocationStates(country, state, city, preferredState, preferredCity) {
+        setLocationOptions(state, [], 'Select state', preferredState);
+        setLocationOptions(city, [], 'Select city', preferredCity);
+        state.disabled = !country.value;
+        city.disabled = true;
+        if (!country.value) return;
+
+        var states = (await locationGet('/settings/api/location/states/?country_id=' + encodeURIComponent(country.value))).states || [];
+        setLocationOptions(state, states, 'Select state', preferredState);
+        var stateOption = Array.prototype.find.call(state.options, function (item) { return item.text === preferredState; });
+        if (stateOption) state.value = stateOption.value;
+        state.disabled = false;
+        if (state.value) await loadLocationCities(state, city, preferredCity);
+    }
+
+    async function loadLocationCities(state, city, preferredCity) {
+        setLocationOptions(city, [], 'Select city', preferredCity);
+        city.disabled = !state.value;
+        if (!state.value) return;
+
+        var cities = (await locationGet('/settings/api/location/cities/?state_id=' + encodeURIComponent(state.value))).cities || [];
+        setLocationOptions(city, cities, 'Select city', preferredCity);
+        var cityOption = Array.prototype.find.call(city.options, function (item) { return item.text === preferredCity; });
+        if (cityOption) city.value = cityOption.value;
+        city.disabled = false;
+    }
+
+    async function initializeLocationDropdown(group) {
+        var country = $('[data-location-country]', group);
+        var state = $('[data-location-state]', group);
+        var city = $('[data-location-city]', group);
+        if (!country || !state || !city) return;
+
+        var selectedCountry = country.getAttribute('data-selected') || '';
+        var selectedState = state.getAttribute('data-selected') || '';
+        var selectedCity = city.getAttribute('data-selected') || '';
+        setLocationOptions(country, [], 'Select country');
+        setLocationOptions(state, [], 'Select state');
+        setLocationOptions(city, [], 'Select city');
+        state.disabled = true;
+        city.disabled = true;
+
+        var countries = (await locationGet('/settings/api/location/countries/')).countries || [];
+        setLocationOptions(country, countries, 'Select country', selectedCountry);
+        var countryOption = Array.prototype.find.call(country.options, function (item) { return item.text === selectedCountry; });
+        if (countryOption) country.value = countryOption.value;
+
+        country.addEventListener('change', function () {
+            loadLocationStates(country, state, city);
+        });
+        state.addEventListener('change', function () {
+            loadLocationCities(state, city);
+        });
+        if (country.value) await loadLocationStates(country, state, city, selectedState, selectedCity);
+    }
+
+    async function applyLocationValues(group, countryName, stateName, cityName) {
+        if (locationInitializers.length) {
+            await Promise.all(locationInitializers);
+        }
+        var country = $('[data-location-country]', group);
+        var state = $('[data-location-state]', group);
+        var city = $('[data-location-city]', group);
+        if (!country || !state || !city) return;
+        var countryOption = Array.prototype.find.call(country.options, function (item) { return item.text === countryName; });
+        if (countryOption) country.value = countryOption.value;
+        await loadLocationStates(country, state, city, stateName, cityName);
+    }
+
+    var locationInitializers = [];
+    $$('[data-location-group]').forEach(function (group) {
+        locationInitializers.push(initializeLocationDropdown(group));
+    });
+
+    Promise.all(locationInitializers).catch(function (error) {
+        console.error(error);
+    });
+
     var userId = root.getAttribute('data-settings-user') || 'anon';
     var STORAGE_KEY = 'settings:lastTab:' + userId;
     var MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -744,7 +837,8 @@
     var BR_FIELDS = {
         displayName: 'br_display_name', description: 'br_description', legalName: 'br_legal_name',
         email: 'br_email', phone: 'br_phone', website: 'br_website', year: 'br_year', shortDesc: 'br_short_desc',
-        addr1: 'br_addr1', addr2: 'br_addr2', area: 'br_area', city: 'br_city', state: 'br_state', pin: 'br_pin'
+        addr1: 'br_addr1', addr2: 'br_addr2', area: 'br_area', country: 'br_country',
+        city: 'br_city', state: 'br_state', pin: 'br_pin'
     };
 
     var BRANCHES = [];
@@ -802,6 +896,15 @@
             el.value = branch ? (branch[key] || '') : '';
             setError(el, '');
         });
+        var locationGroup = document.querySelector('[data-location-group]');
+        if (locationGroup) {
+            applyLocationValues(
+                locationGroup,
+                branch && branch.country ? branch.country : 'India',
+                branch ? (branch.state || '') : '',
+                branch ? (branch.city || '') : ''
+            );
+        }
         formState.id = branch ? branch.id : null;
         formState.logo = branch ? branch.logo : null;
         formState.hours = clone(branch ? branch.hours : defaultHours(false));
@@ -843,7 +946,13 @@
         var data = {};
         Object.keys(BR_FIELDS).forEach(function (key) {
             var el = document.getElementById(BR_FIELDS[key]);
-            data[key] = el ? el.value.trim() : '';
+            if (!el) {
+                data[key] = '';
+            } else if (el.tagName === 'SELECT' && el.options[el.selectedIndex]) {
+                data[key] = el.options[el.selectedIndex].text.trim();
+            } else {
+                data[key] = el.value.trim();
+            }
         });
         return data;
     }

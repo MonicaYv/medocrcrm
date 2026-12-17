@@ -452,15 +452,12 @@
                             <label class="st-label" for="br_addr2">Address line 2</label>
                             <input type="text" id="br_addr2" class="st-input" placeholder="Apartment, suite, etc. (optional)" />
                         </div>
-                        <div class="st-grid-2">
+                        <div class="st-grid-2" data-location-group>
                             <div><label class="st-label" for="br_area">Area</label><input type="text" id="br_area" class="st-input" placeholder="Area" /></div>
-                            <div><label class="st-label" for="br_city">City</label><input type="text" id="br_city" class="st-input" /></div>
-                            <div><label class="st-label" for="br_state">State</label><input type="text" id="br_state" class="st-input" /></div>
+                            <div><label class="st-label" for="br_country">Country</label><select id="br_country" class="st-select" data-location-country data-selected="India"></select></div>
+                            <div><label class="st-label" for="br_state">State</label><select id="br_state" class="st-select" data-location-state></select></div>
+                            <div><label class="st-label" for="br_city">City</label><select id="br_city" class="st-select" data-location-city></select></div>
                             <div><label class="st-label" for="br_pin">PIN</label><input type="text" id="br_pin" class="st-input" inputmode="numeric" maxlength="6" oninput="this.value = this.value.replace(/[^0-9]/g, '')" placeholder="400000" /></div>
-                        </div>
-                        <div class="sm:w-[36%]">
-                            <label class="st-label" for="br_country">Country</label>
-                            <input type="text" id="br_country" class="st-input" value="India" disabled data-locked="true" />
                         </div>
                     </div>
 
