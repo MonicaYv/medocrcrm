@@ -478,7 +478,7 @@ $(document).ready(function () {
 
     let isValid = true;
 
-    currentPanel.find("input[required]").each(function () {
+    currentPanel.find("input[required], select[required]").each(function () {
       const input = $(this);
       const dropdownButton = input.hasClass("custom-dropdown-input")
         ? input.closest(".custom-dropdown-container").find(".custom-dropdown-btn")
@@ -982,7 +982,7 @@ function saveDataStep1() {
 
   const altPhonRegex = /^\d{10}$/;
 
-  if (!altPhonRegex.test(alt_no)) {
+  if (alt_no && !altPhonRegex.test(alt_no)) {
     $("#doc_alt_phn").addClass("border-red-400");
     toastr.warning("Contact no must be exactly 10 digits.");
     $("#doc_alt_phn").focus();

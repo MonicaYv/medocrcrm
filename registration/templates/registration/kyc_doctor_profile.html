@@ -161,21 +161,21 @@
                     <div>
                         <input type="text" id="doc_name" name="doc_name" value="{{ profile.full_name }}"
                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" 
-                               placeholder="Doctor Name" required>
+                               placeholder="Doctor Name *" required>
                     </div>
 
                     <!-- Owner Name -->
                     <div>
                         <input type="text" id="doc_owner_name" name="doc_owner_name"  value="{{ profile.owner_name }}"
                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" 
-                               placeholder="Owner Name" required>
+                               placeholder="Owner Name *" required>
                     </div>
 
                     <!-- Clinic Name -->
                     <div>
                         <input type="text" id="doc_clinic" name="doc_clinic"  value="{{ profile.clinic_name }}"
                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" 
-                               placeholder="Clinic Name" required>
+                               placeholder="Clinic Name *" required>
                     </div>
 
                     <!-- Email Address -->
@@ -188,7 +188,7 @@
                             {% if auth_method == "google" %}readonly{% endif %}
                             class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm
                             {% if auth_method == 'google' %}bg-slate-50 cursor-not-allowed{% endif %}"
-                            placeholder="Email Address"
+                            placeholder="Email Address *"
                             required
                         >
                     </div>
@@ -220,7 +220,7 @@
                                 {% if auth_method == "phone" %}readonly{% endif %}
                                 class="flex-1 h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm
                                 {% if auth_method == 'phone' %}bg-slate-50 cursor-not-allowed{% endif %}"
-                                placeholder="Phone no."
+                                placeholder="Phone no. *"
                                 required
                             >
                         </div>
@@ -237,7 +237,7 @@
                                 <input type="hidden" id="phone_otp_verified" name="phone_otp_verified" value="0">
 
                                 <input type="text" id="doc_otp" name="doc_otp"  value="{{ profile.otp }}"
-                                       class="w-full h-12 rounded-md border border-dark-gray pl-4 pr-24 focus:outline-none transition-all text-sm tracking-wide text-blue-charcoal placeholder:text-kyc-light-gray font-semibold" placeholder="Enter OTP" required>
+                                       class="w-full h-12 rounded-md border border-dark-gray pl-4 pr-24 focus:outline-none transition-all text-sm tracking-wide text-blue-charcoal placeholder:text-kyc-light-gray font-semibold" placeholder="Enter OTP *" required>
                                 <div id="doc_verified" class="hidden  absolute right-3 flex items-center gap-1 text-green-600 text-xs font-bold bg-green-50 px-2 py-1 rounded-md border border-green-200">
                                     <span class="material-symbols-outlined text-sm font-black">check</span>
                                     <span>Verified</span>
@@ -271,13 +271,13 @@
                     <div class="relative custom-dropdown-container">
 
                         <button type="button"
-                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Clinic Timing From, required" aria-required="true">
+                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Gender, required" aria-required="true">
 
                             <span class="selected-value-text">
                                 {% if profile and profile.gender %}
                                     {{ profile.gender }}
                                 {% else %}
-                                    Select Gender
+                                    Select Gender *
                                 {% endif %}
                             </span>
 
@@ -323,14 +323,14 @@
                     <div>
                         <input type="number" id="doc_age" name="doc_age" value="{{ profile.age }}" min="1" max="99" oninput="this.value = this.value.slice(0, 2)"
                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" 
-                               placeholder="Age" required>
+                               placeholder="Age *" required>
                     </div>
 
                     <!-- Speciality -->
                     <div class="relative">
-                        <select id="doc_speciality_value" name="doc_speciality_value" 
+                        <select id="doc_speciality_value" name="doc_speciality_value" required
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
-                                    <option value="">Select Speciality</option>
+                                    <option value="">Select Speciality *</option>
                                     {% for speciality in specialties %}
                                         <option value="{{ speciality.id }}"
                                             {% if profile and profile.specialty_id == speciality.id %}
@@ -346,9 +346,9 @@
 
                     <!-- Education -->
                     <div class="relative">
-                        <select id="doc_education_value" name="doc_education_value" 
+                        <select id="doc_education_value" name="doc_education_value" required
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
-                                <option value="">Select Education</option>
+                                <option value="">Select Education *</option>
                                 {% for education in educations %}
                                     <option value="{{ education.id }}"
                                         {% if profile and profile.education_id == education.id %}
@@ -364,9 +364,9 @@
                     
                     <!-- Experience Custom Dropdown -->
                     <div class="relative">
-                        <select id="doc_experience_value" name="doc_experience_value" 
+                        <select id="doc_experience_value" name="doc_experience_value" required
                                 class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
-                                <option value="">Select Experience</option>
+                                <option value="">Select Experience *</option>
                                 {% for experience in experiences %}
                                     <option value="{{ experience.id }}"
                                         {% if profile and profile.experience_id == experience.id %}
@@ -383,7 +383,7 @@
                     <!-- Home Visit -->
                     <div class="relative custom-dropdown-container">
                         <button type="button"
-                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Clinic Timing To, required" aria-required="true">
+                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Home visit availability">
 
                             <span class="selected-value-text">
                                 {% if profile %}
@@ -438,11 +438,11 @@
                     <div class="relative custom-dropdown-container">
 
                         <button type="button"
-                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all">
+                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Clinic Timing From, required" aria-required="true">
 
                             <span class="selected-value-text">
                                 {% if profile and profile.clinic_timing_from %}
-                                    {{ profile.clinic_timing_from }}
+                                    {{ profile.clinic_timing_from }} <span class="text-red-600" aria-hidden="true">*</span>
                                 {% else %}
                                     Clinic Timing From <span class="text-red-600" aria-hidden="true">*</span>
                                 {% endif %}
@@ -496,11 +496,11 @@
                     <div class="relative custom-dropdown-container">
 
                         <button type="button"
-                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all">
+                            class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all" aria-label="Clinic Timing To, required" aria-required="true">
 
                             <span class="selected-value-text">
                                 {% if profile and profile.clinic_timing_to %}
-                                    {{ profile.clinic_timing_to }}
+                                    {{ profile.clinic_timing_to }} <span class="text-red-600" aria-hidden="true">*</span>
                                 {% else %}
                                     Clinic Timing To <span class="text-red-600" aria-hidden="true">*</span>
                                 {% endif %}
@@ -553,13 +553,13 @@
                     <!-- Address (takes full width) -->
                     <div class="md:col-span-2">
                         <input type="text" id="doc_address" name="doc_address"  value="{{ profile.full_address }}"
-                               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" placeholder="Address" required>
+                               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" placeholder="Address *" required>
                     </div>
 
                     <!-- Country -->
                     <div class="relative">
                         <select id="doc_country" name="doc_country" 
-                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                            class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10" required>
                             {% for country in countries %}
                                 <option value="{{ country.id }}"
                                     {% if profile and profile.country == country.name %}
@@ -577,7 +577,7 @@
                     <!-- State -->
                     <div class="relative">
                         <select id="doc_state" name="doc_state" 
-                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10" required>
                                 {% if profile and profile.state %}
                                     <option value="{{ profile.state.id }}" selected>
                                         {{ profile.state.name }}
@@ -590,7 +590,7 @@
                     <!-- City / Town / District -->
                      <div class="relative">
                         <select id="doc_city" name="doc_city" 
-                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10">
+                                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10" required>
                                 {% if profile and profile.city %}
                                     <option value="{{ profile.city.id }}" selected>
                                         {{ profile.city.name }}
@@ -603,7 +603,7 @@
                     <!-- Pincode -->
                     <div>
                         <input type="text" id="doc_pincode" name="doc_pincode"  value="{{ profile.pincode }}"
-                               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" placeholder="Pincode" required>
+                               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" placeholder="Pincode *" required>
                     </div>
                 </div>
             </div>

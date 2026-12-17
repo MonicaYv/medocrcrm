@@ -41,9 +41,11 @@
     font: inherit;
     font-size: 12px;
     white-space: nowrap;
+    cursor: pointer;
   }
   .doctor-reports-control .material-symbols-outlined { font-size: 15px; }
   .doctor-reports-dropdown { position: relative; }
+  .doctor-reports-dropdown.is-open { z-index: 60; }
   .doctor-reports-select-toggle {
     display: inline-flex;
     min-height: 36px;
@@ -77,6 +79,7 @@
     border-radius: 7px;
     background: #fff;
     box-shadow: 0 8px 20px rgba(30, 41, 59, .14);
+    pointer-events: auto;
   }
   .doctor-reports-dropdown-option {
     display: block;
@@ -729,6 +732,7 @@
       <button class="doctor-report-export-close" type="button" aria-label="Close export dialog" data-close-export><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </header>
     <div class="doctor-report-export-body">
+      <p id="doctorReportExportError" class="hidden text-sm text-red-600" role="alert"></p>
       <fieldset class="doctor-report-export-fieldset">
         <legend>Select Report Types</legend>
         <div class="doctor-report-type-list">

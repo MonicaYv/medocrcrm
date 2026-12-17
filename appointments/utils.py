@@ -71,6 +71,15 @@ def _canonical_visit_type(value):
     if canonical_type:
         return canonical_type
 
+    # Visit type labels are managed in Services and can include descriptive
+    # suffixes (for example, "Home Service Visit" or "Home Visit Charge").
+    # Match those labels to the request's canonical consultation mode too.
+    words = set(normalized.split())
+    if "home" in words and words.intersection({"visit", "service", "charge", "consultation"}):
+        return "home"
+    if words.intersection({"clinic", "inclinic"}) and words.intersection({"visit", "consultation"}):
+        return "clinic"
+
     for visit_type, aliases in VISIT_TYPE_FILTER_ALIASES.items():
         if normalized in {_normalize_visit_type(alias) for alias in aliases}:
             return visit_type

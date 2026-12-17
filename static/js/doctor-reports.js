@@ -623,26 +623,26 @@
       const menu = dropdown.querySelector(".doctor-reports-dropdown-menu");
       if (!toggle || !menu) return;
       menu.classList.add("hidden");
+      dropdown.classList.remove("is-open");
       toggle.setAttribute("aria-expanded", "false");
     });
   }
 
-  dropdowns.forEach(function (dropdown) {
-    const toggle = dropdown.querySelector("[data-doctor-report-dropdown-toggle]");
-    const menu = dropdown.querySelector(".doctor-reports-dropdown-menu");
-    if (!toggle || !menu) return;
-
-    toggle.addEventListener("click", function (event) {
+  dashboard.addEventListener("click", function (event) {
+    const toggle = event.target.closest("[data-doctor-report-dropdown-toggle]");
+    if (toggle && dashboard.contains(toggle)) {
       event.stopPropagation();
+      const dropdown = toggle.closest(".doctor-reports-dropdown");
+      const menu = dropdown && dropdown.querySelector(".doctor-reports-dropdown-menu");
+      if (!dropdown || !menu) return;
       const opening = menu.classList.contains("hidden");
       closeDropdowns(dropdown);
       menu.classList.toggle("hidden", !opening);
+      dropdown.classList.toggle("is-open", opening);
       toggle.setAttribute("aria-expanded", String(opening));
-    });
+      return;
+    }
 
-  });
-
-  dashboard.addEventListener("click", function (event) {
     const option = event.target.closest("[data-doctor-report-option]");
     if (!option || !dashboard.contains(option)) return;
     const dropdown = option.closest(".doctor-reports-dropdown");
@@ -668,6 +668,7 @@
     }
 
     menu.classList.add("hidden");
+    dropdown.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
     toggle.focus();
   });
@@ -713,6 +714,16 @@
     const reportTypeButtons = exportOverlay.querySelectorAll("[data-report-type]");
     const formatButtons = exportOverlay.querySelectorAll(".doctor-report-format-option");
     const generateButton = document.getElementById("generateDoctorReportExport");
+    const exportError = document.getElementById("doctorReportExportError");
+
+    function showExportError(message) {
+      if (!exportError) {
+        showError(message);
+        return;
+      }
+      exportError.textContent = message;
+      exportError.classList.remove("hidden");
+    }
 
     function closeExportDialog() {
       exportOverlay.hidden = true;
@@ -749,10 +760,14 @@
       });
     });
     if (generateButton) {
-      generateButton.addEventListener("click", function () {
+      generateButton.addEventListener("click", async function () {
         if (!exportUrl) {
-          showError("The report export URL is not configured.");
+          showExportError("The report export URL is not configured.");
           return;
+        }
+        if (exportError) {
+          exportError.textContent = "";
+          exportError.classList.add("hidden");
         }
 
         const selectedType = exportOverlay.querySelector('[data-report-type][aria-pressed="true"]');
@@ -774,14 +789,54 @@
 
         generateButton.disabled = true;
         generateButton.textContent = "Generating...";
-        window.location.assign(`${exportUrl}?${params.toString()}`);
+        try {
+          const response = await fetch(`${exportUrl}?${params.toString()}`, {
+            method: "GET",
+            credentials: "same-origin",
+            headers: { Accept: "application/octet-stream, application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv" },
+          });
+          if (!response.ok) {
+            let message = `Report export failed (${response.status}).`;
+            try {
+              const body = await response.json();
+              message = body.error || body.message || message;
+            } catch (_) { /* Keep the HTTP status message. */ }
+            throw new Error(message);
+          }
 
-        window.setTimeout(function () {
+          if (response.redirected) {
+            throw new Error("Your session may have expired. Please sign in and try again.");
+          }
+          const file = await response.blob();
+          if (!file.size) throw new Error("The report export returned an empty file.");
+          const extension = selectedFormat ? selectedFormat.dataset.exportFormat : "pdf";
+          const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+          const expectedContentType = {
+            pdf: "application/pdf",
+            xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            csv: "text/csv",
+          }[extension];
+          if (expectedContentType && !contentType.includes(expectedContentType)) {
+            throw new Error("The server returned an unexpected file type. Please try again.");
+          }
+          const downloadUrl = URL.createObjectURL(file);
+          const downloadLink = document.createElement("a");
+          downloadLink.href = downloadUrl;
+          downloadLink.download = `doctor-report.${extension}`;
+          document.body.appendChild(downloadLink);
+          downloadLink.click();
+          downloadLink.remove();
+          window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
           generateButton.disabled = false;
           generateButton.innerHTML =
             '<span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download';
           closeExportDialog();
-        }, 750);
+        } catch (error) {
+          showExportError(error.message || "The report could not be downloaded.");
+          generateButton.disabled = false;
+          generateButton.innerHTML =
+            '<span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download';
+        }
       });
     }
     document.addEventListener("keydown", function (event) {

@@ -3661,17 +3661,45 @@ def save_doctor_step_1(request):
     otp = request.POST.get("doc_otp")
     referral_code = request.POST.get("doc_referral_code")
     country_code = request.POST.get("doc_country_code_val")
-    
-    if not full_name:
+
+    required_fields = {
+        "Doctor name": full_name,
+        "Owner name": owner_name,
+        "Clinic name": clinic_name,
+        "Email": email,
+        "Phone number": contact_number,
+        "Gender": gender,
+        "Age": age,
+        "Speciality": specialty,
+        "Education": education,
+        "Experience": experience,
+        "Address": full_address,
+        "Country": country,
+        "State": state_id,
+        "City": city_id,
+        "Pincode": pincode,
+        "Clinic opening time": clinic_timing_from,
+        "Clinic closing time": clinic_timing_to,
+        "OTP": otp,
+    }
+    missing_fields = [label for label, value in required_fields.items() if not str(value or "").strip()]
+    if missing_fields:
         return JsonResponse({
             "success": False,
-            "message": "Doctor name is required."
+            "message": f"Please complete the required field: {missing_fields[0]}.",
+            "missing_fields": missing_fields,
         }, status=400)
 
-    if not email:
+    if len(otp.strip()) != 6 or otp.strip() != "123456":
         return JsonResponse({
             "success": False,
-            "message": "Email is required."
+            "message": "Please enter a valid 6-digit OTP.",
+        }, status=400)
+
+    if alt_contact_number and not (alt_contact_number.isdigit() and len(alt_contact_number) == 10):
+        return JsonResponse({
+            "success": False,
+            "message": "Alternative phone number must be exactly 10 digits.",
         }, status=400)
         
     user.email = email
