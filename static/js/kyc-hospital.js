@@ -6,12 +6,16 @@ const totalSteps = 3;
 $(document).ready(function () {
   const countryId = $("#hos_country").val();
   if (countryId) {
-    loadStates(countryId, "Maharashtra");
+    const countryName = $("#hos_country option:selected").text().trim();
+    const preferredState = $("#hos_state option:selected").text().trim();
+    loadStates(countryId, preferredState || (countryName === "United States" ? "New York" : "Maharashtra"));
   }
 
   const countryIdAdmin = $("#hos_personal_country").val();
   if (countryIdAdmin) {
-    loadStatesAdmin(countryIdAdmin, "Maharashtra");
+    const countryNameAdmin = $("#hos_personal_country option:selected").text().trim();
+    const preferredStateAdmin = $("#hos_personal_state option:selected").text().trim();
+    loadStatesAdmin(countryIdAdmin, preferredStateAdmin || (countryNameAdmin === "United States" ? "New York" : "Maharashtra"));
   }
 
   // Initialize stepper styling on load
@@ -273,6 +277,11 @@ $(document).ready(function () {
     if (!allowedTypes.includes(file.type)) {
       toastr.error("Only JPG, JPEG, PNG and PDF files are allowed.");
       this.value = "";
+      input[0].dataset.scanPassed = "false";
+      $(input.attr("data-target")).addClass("hidden").text("");
+      input.closest(".flex.items-center.gap-3")
+        .find(".hos_lic_scan, .hos_aadhar_scan, .hos_pan_scan, .hos_logo_scan, .hos_image_scan")
+        .addClass("hidden").removeClass("flex");
       return;
     }
 
@@ -282,54 +291,79 @@ $(document).ready(function () {
     if (file.size > maxSize) {
       toastr.error("File size must not exceed 5 MB.");
       this.value = "";
+      input[0].dataset.scanPassed = "false";
+      $(input.attr("data-target")).addClass("hidden").text("");
+      input.closest(".flex.items-center.gap-3")
+        .find(".hos_lic_scan, .hos_aadhar_scan, .hos_pan_scan, .hos_logo_scan, .hos_image_scan")
+        .addClass("hidden").removeClass("flex");
       return;
     }
 
-    // Update File Name Box
-    const targetSelector = input.attr("data-target");
-
-    if (targetSelector) {
-      const targetBox = $(targetSelector);
-
-      if (targetBox.length) {
-        targetBox
-          .text(file.name)
-          .removeClass("border-blue-400 " + "text-blue-500 " + "bg-blue-50/10")
-          .addClass("border-green-500 " + "text-green-600 " + "bg-green-50/10");
-      }
-    }
-
-    // Update Virus Scan Badge
-    const badgeSelector = input.attr("data-badge");
-
-    if (badgeSelector) {
-      const badge = $(badgeSelector);
-
-      if (badge.length) {
-        badge
-          .removeClass("bg-red-50 " + "text-red-600 " + "border-red-200")
-          .addClass("bg-green-50 " + "text-green-600 " + "border-green-200");
-
-        badge.find(".material-symbols-outlined").text("check");
-
-        badge.find("span:last-child").text("Virus scan");
-      }
-    }
-
-    // Update Upload Button
+    // Reset scan state and document name while the file is being scanned
+    input[0].dataset.scanPassed = "false";
     const uploadButton = input.closest("button");
-
     if (uploadButton.length) {
       uploadButton
-        .removeClass("border-slate-200 " + "text-slate-500 " + "text-slate-400")
-        .addClass("border-green-500 " + "text-green-600");
-
+        .removeClass("border-green-500 text-green-600")
+        .addClass("border-slate-200 text-slate-500");
       uploadButton
         .find(".material-symbols-outlined")
-        .text("task")
-        .removeClass("text-slate-500 " + "text-slate-400")
-        .addClass("text-green-600");
+        .text("upload")
+        .removeClass("text-green-600")
+        .addClass("text-slate-500");
     }
+    const badge = input.closest(".flex.items-center.gap-3").find(
+      ".hos_lic_scan, .hos_aadhar_scan, .hos_pan_scan, .hos_logo_scan, .hos_image_scan",
+    );
+    badge.addClass("hidden").removeClass("flex");
+
+    // Update File Name Box only after a clean virus-scan result
+    const targetSelector = input.attr("data-target");
+    const targetBox = targetSelector ? $(targetSelector) : $();
+    targetBox.addClass("hidden").text("");
+
+    const scanData = new FormData();
+    scanData.append("file", file);
+    scanData.append("csrfmiddlewaretoken", $("input[name='csrfmiddlewaretoken']").val());
+    $.ajax({
+      url: "/user/file-scan/",
+      type: "POST",
+      data: scanData,
+      processData: false,
+      contentType: false,
+      success: function (response) {
+        if (!response.safe) {
+          input[0].dataset.scanPassed = "false";
+          input.val("");
+          toastr.error(response.message || "Virus scan failed.");
+          return;
+        }
+        input[0].dataset.scanPassed = "true";
+        targetBox
+          .text(file.name)
+          .removeClass("hidden")
+          .removeClass("border-blue-400 text-blue-500 bg-blue-50/10")
+          .addClass("border-green-500 text-green-600 bg-green-50/10");
+        badge.removeClass("hidden").addClass("flex");
+        if (uploadButton.length) {
+          uploadButton
+            .removeClass("border-slate-200 text-slate-500")
+            .addClass("border-green-500 text-green-600");
+          uploadButton
+            .find(".material-symbols-outlined")
+            .text("task")
+            .removeClass("text-slate-500")
+            .addClass("text-green-600");
+        }
+      },
+      error: function (xhr) {
+        input[0].dataset.scanPassed = "false";
+        const message = xhr.responseJSON?.message || "Virus scan failed. The document was not accepted.";
+        toastr.error(message);
+        input.val("");
+        targetBox.addClass("hidden").text("");
+      },
+    });
 
     // Update Preview If This Input Is Active
     if (activeFileInput === this) {
@@ -705,7 +739,8 @@ function loadStates(countryId, preferredStateName = "Maharashtra") {
 
         // Automatically load cities of selected state
         if (selectedStateId) {
-          loadCities(selectedStateId, "Mumbai");
+          const preferredCity = $("#hos_city option:selected").text().trim();
+          loadCities(selectedStateId, preferredCity || null);
         } else {
           // If Maharashtra not found,
           // load cities for the first state
@@ -934,6 +969,7 @@ function saveHospitalStep1() {
   const hospitalName = $("#hos_name").val().trim();
   const ownerName = $("#hos_owner_name").val().trim();
   const email = $("#hos_email").val().trim();
+  const websiteUrl = $("#hos_website_url").val().trim();
   const address = $("#hos_address").val().trim();
   const pincode = $("#hos_pincode").val().trim();
   const alt_no = $("#hos_alt_phn").val().trim();
@@ -945,6 +981,22 @@ function saveHospitalStep1() {
   ).removeClass("border-red-400 focus:border-red-400 focus:ring-red-400");
 
   // validations
+  $("#hos_website_url_error").addClass("hidden").text("");
+  $("#hos_website_url").removeClass("border-red-400");
+  if (websiteUrl) {
+    let validUrl = false;
+    try {
+      const parsed = new URL(websiteUrl);
+      validUrl = (parsed.protocol === "http:" || parsed.protocol === "https:") && !!parsed.hostname;
+    } catch (_) {}
+    if (!validUrl) {
+      $("#hos_website_url").addClass("border-red-400");
+      $("#hos_website_url_error").text("Enter a valid website URL beginning with http:// or https://.").removeClass("hidden");
+      toastr.warning("Enter a valid website URL beginning with http:// or https://.");
+      $("#hos_website_url").focus();
+      return;
+    }
+  }
   if (!hospitalName) {
     $("#hos_name").addClass("border-red-400");
     toastr.warning("Hospital name is required.");
@@ -1222,7 +1274,8 @@ function loadStatesAdmin(countryIdAdmin, preferredStateName = "Maharashtra") {
 
         // Automatically load cities of selected state
         if (selectedStateId) {
-          loadCitiesAdmin(selectedStateId, "Mumbai");
+          const preferredCityAdmin = $("#hos_personal_city option:selected").text().trim();
+          loadCitiesAdmin(selectedStateId, preferredCityAdmin || null);
         } else {
           // If Maharashtra not found,
           // load cities for the first state
@@ -1654,6 +1707,21 @@ function saveHospitalStep2() {
 
 //saveHospitalStep3 -------------------------
 function saveHospitalStep3() {
+    const setFieldError = (inputId, message) => {
+        const input = $(`#${inputId}`);
+        const error = $(`#${inputId}_error`);
+        input.addClass("border-red-400");
+        if (error.length) {
+            error.text(message).removeClass("hidden");
+        }
+        toastr.warning(message);
+        input.focus();
+    };
+    const clearFieldError = (inputId) => {
+        $(`#${inputId}`).removeClass("border-red-400");
+        $(`#${inputId}_error`).addClass("hidden").text("");
+    };
+
     // ============================================
     // Get file inputs
     // ============================================
@@ -1687,10 +1755,35 @@ function saveHospitalStep3() {
     const panNo =
         $("#hos_pan_no").val()?.trim() || "";
 
+    $("#hos_registration_no, #hos_aadhar_no, #hos_pan_no").removeClass("border-red-400");
+    $("#hos_registration_no_error, #hos_aadhar_no_error, #hos_pan_no_error").addClass("hidden").text("");
+
 
     // ============================================
     // Validation
     // ============================================
+
+    if (!registrationNo) {
+        setFieldError("hos_registration_no", "Hospital license number is required.");
+        return;
+    }
+    if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{4,127}$/.test(registrationNo)) {
+        setFieldError("hos_registration_no", "Hospital license number must be 5-128 characters using letters, numbers, hyphens, dots or slashes.");
+        return;
+    }
+    clearFieldError("hos_registration_no");
+
+    if (!/^[0-9]{12}$/.test(aadharNo)) {
+        setFieldError("hos_aadhar_no", "Aadhaar number must contain exactly 12 digits.");
+        return;
+    }
+    clearFieldError("hos_aadhar_no");
+
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panNo)) {
+        setFieldError("hos_pan_no", "PAN must be 10 characters: five letters, four digits, and one letter.");
+        return;
+    }
+    clearFieldError("hos_pan_no");
 
     if (!registrationFile) {
         toastr.warning("Please upload the registration certificate.");
@@ -1715,6 +1808,23 @@ function saveHospitalStep3() {
     if (!hospitalPhotoFile) {
         toastr.warning("Please upload the hospital photo.");
         return;
+    }
+
+    const filesToScan = [
+        [registrationFile, "the hospital license"],
+        [aadharFile, "the Aadhaar document"],
+        [panFile, "the PAN document"],
+        [logoFile, "the hospital logo"],
+        [hospitalPhotoFile, "the hospital image"],
+    ];
+    for (const [file, label] of filesToScan) {
+        const input = $(`input[type="file"]`).filter(function () {
+            return this.files && this.files[0] === file;
+        })[0];
+        if (!input || input.dataset.scanPassed !== "true") {
+            toastr.warning(`Please wait for ${label} to complete a clean virus scan.`);
+            return;
+        }
     }
 
 
