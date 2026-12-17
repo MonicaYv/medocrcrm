@@ -2713,6 +2713,7 @@ def dashboard_home(request):
                 'customer_rating': None,
                 'review_count': 0,
             })
+            context["sidebar_active"] = "home"
             return render(request, "dashboard/home_hospital.html", context)
 
     # except Exception:

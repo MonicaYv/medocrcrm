@@ -761,6 +761,8 @@ body {
 .tab-indicator {
   @apply absolute bg-white rounded-md shadow-[4px_4px_10px_0px_#00000026] transition-all duration-500 ease-out pointer-events-none z-0;
 }
+
+
 /* Upload File CSS */
 
 .upload-container {
