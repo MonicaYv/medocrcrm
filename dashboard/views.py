@@ -1259,6 +1259,7 @@ def dashboard_home(request):
 
             lab_profile = (
                 LabProfile.objects
+                .defer("latitude", "longitude")
                 .select_related("city", "state", "lab_timing")
                 .filter(user=user)
                 .first()
