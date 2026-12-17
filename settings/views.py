@@ -149,7 +149,7 @@ from support.models import (
 
 from maps.models import SearchHistory, SavedLocation
 
-from coupon.models import Coupon
+from coupon.models import Coupon, CountryOption
 
 from donate.models import Donation
 
@@ -232,8 +232,23 @@ def validate_email_phone(post_data, errors):
     phone_number = post_data.get("phone", "").strip()
 
     if not re.match(r"^\d{10}$", phone_number):
-
         errors["phone"] = "Enter a valid 10-digit Indian mobile number."
+
+
+def validate_settings_location(post_data, errors):
+    pincode = (post_data.get("pincode") or "").strip()
+    if pincode and not re.fullmatch(r"\d{6}", pincode):
+        errors["pincode"] = "Enter a valid 6-digit PIN code."
+
+    country = (post_data.get("country") or "").strip()
+    state = (post_data.get("state") or "").strip()
+    city = (post_data.get("city") or "").strip()
+    if country and not country.replace(".", "").replace("-", "").replace(" ", "").replace("&", "").replace("'", "").isalnum():
+        errors["country"] = "Enter a valid country."
+    if state and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", state):
+        errors["state"] = "Enter a valid state."
+    if city and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", city):
+        errors["city"] = "Enter a valid city."
 
 
 
@@ -754,6 +769,18 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Hospital name is required."}, status=400)
         if len(name) > 255:
             return JsonResponse({"success": False, "message": "Hospital name is too long."}, status=400)
+        email = str(value.get("hospital_email", "")).strip()
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                return JsonResponse({"success": False, "message": "Enter a valid hospital email address."}, status=400)
+        phone = str(value.get("hospital_phone", "")).strip()
+        if phone and not re.fullmatch(r"\+?[0-9][0-9\s-]{8,14}", phone):
+            return JsonResponse({"success": False, "message": "Enter a valid hospital phone number."}, status=400)
+        pin = str(value.get("address_pin", "")).strip()
+        if pin and not re.fullmatch(r"\d{6}", pin):
+            return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
         for key in ("hospital_email", "legal_business_name", "hospital_description", "hospital_short_desc"):
             if len(str(value.get(key, ""))) > 500:
                 return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
@@ -3075,6 +3102,7 @@ def update_advertiser_profile(request):
     
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     
 
@@ -3193,6 +3221,7 @@ def update_client_profile(request):
     user = request.user_obj
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -3357,6 +3386,7 @@ def update_pharmacy_profile(request):
 
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     # required_fields = ["company_name", "city", "state", "pincode"]
 
@@ -3655,6 +3685,7 @@ def update_lab_profile(request):
     
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     raw_code = post_data.get('phone_country_code') or post_data.get('countryCodes')
 
@@ -4121,6 +4152,7 @@ def update_hospital_profile(request):
     # Existing email and phone validation
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -4467,6 +4499,7 @@ def update_doctor_profile(request):
 
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -5577,6 +5610,35 @@ def get_cities_by_state(request):
         print("Error fetching cities:", e)
 
         return JsonResponse({'cities': []}, status=500)
+
+
+@dashboard_login_required
+@require_GET
+def get_location_countries(request):
+    countries = CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name")
+    return JsonResponse({"countries": list(countries)})
+
+
+@dashboard_login_required
+@require_GET
+def get_location_states(request):
+    country_id = request.GET.get("country_id")
+    states = State.objects.filter(is_active=True)
+    if country_id:
+        states = states.filter(country_id=country_id)
+    states = states.order_by("name").values("id", "name")
+    return JsonResponse({"states": list(states)})
+
+
+@dashboard_login_required
+@require_GET
+def get_location_cities(request):
+    state_id = request.GET.get("state_id")
+    cities = City.objects.filter(is_active=True)
+    if state_id:
+        cities = cities.filter(state_id=state_id)
+    cities = cities.order_by("name").values("id", "name")
+    return JsonResponse({"cities": list(cities)})
 
 
 

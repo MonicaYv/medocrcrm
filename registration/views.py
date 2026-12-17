@@ -2518,7 +2518,10 @@ def check_doctor_kyc(user_id):
 def check_lab_kyc(user_id):
 
     try:
-        lab_profile = LabProfile.objects.get(
+        # Some existing deployments predate the optional geocoding columns.
+        # Keep them out of this KYC read so OTP login does not fail while
+        # checking an otherwise valid lab profile.
+        lab_profile = LabProfile.objects.defer("latitude", "longitude").get(
             user_id=user_id
         )
     except LabProfile.DoesNotExist:

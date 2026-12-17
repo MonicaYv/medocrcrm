@@ -903,6 +903,10 @@ $(document).ready(function () {
         function (e) {
             e.preventDefault();
             const form = document.getElementById("editForm");
+            if (form && !form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
             // Require successful OTP verification before saving pharmacy profile
             if (form && form.action && form.action.includes('update_pharmacy_profile') && form.querySelector('select[name="countryCodes"]')) {
                 const verifiedStatus = form.querySelector(".otp-verification-status");

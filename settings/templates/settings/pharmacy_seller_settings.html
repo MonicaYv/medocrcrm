@@ -93,40 +93,40 @@
                     </div>
                 </div>
 
-                <div class="st-grid-2">
+               <div class="st-grid-2">
                     <div>
-                        <label class="st-label" for="ph_store_name">Registered Store Name</label>
-                        <input type="text" id="ph_store_name" name="ph_store_name" value="{{ company_name|default:user_display_name|default:'' }}"
-                               data-validate="name" disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_store_name">Registered Store Name <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="text" id="ph_store_name" name="ph_store_name" value="Med Care Pluse Pharmacy"
+                               data-validate="name" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="ph_proprietor">Proprietor / Chief Pharmacist</label>
+                        <label class="st-label" for="ph_proprietor">Proprietor / Chief Pharmacist <span class="text-rose-600" aria-hidden="true">*</span></label>
                         <div class="relative">
                             <input type="text" id="ph_proprietor" name="ph_proprietor" value="Dr. Aaron Sharma"
-                                   data-validate="name" disabled class="st-input settings-field pr-[44px]" />
+                                   data-validate="name" data-profile-required required disabled class="st-input settings-field pr-[44px]" />
                             <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-[22px] text-slate-400">verified_user</span>
                         </div>
                     </div>
                     <div>
-                        <label class="st-label" for="ph_gstin">GSTIN Number</label>
-                        <input type="text" id="ph_gstin" name="ph_gstin" value="27AA8GDDMS4R8.325" disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_gstin">GSTIN Number <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="text" id="ph_gstin" name="ph_gstin" value="27AA8GDDMS4R8.325" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="ph_drug_license">Drug License No. (20B/21B)</label>
-                        <input type="text" id="ph_drug_license" name="ph_drug_license" value="DL – 20B – MH – 400101" disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_drug_license">Drug License No. (20B/21B) <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="text" id="ph_drug_license" name="ph_drug_license" value="DL – 20B – MH – 400101" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="ph_contact_phone">Official Contact Phone</label>
-                        <input type="tel" id="ph_contact_phone" name="ph_contact_phone" value="+91 93647665112" data-validate="phone" required disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_contact_phone">Official Contact Phone <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="tel" id="ph_contact_phone" name="ph_contact_phone" value="+91 93647665112" data-validate="phone" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div>
-                        <label class="st-label" for="ph_ops_email">Operations Email</label>
-                        <input type="email" id="ph_ops_email" name="ph_ops_email" value="ops@medplus.co.in" disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_ops_email">Operations Email <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="email" id="ph_ops_email" name="ph_ops_email" value="ops@medplus.co.in" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div class="col-span-full">
-                        <label class="st-label" for="ph_reg_address">Registered Premise Address</label>
+                        <label class="st-label" for="ph_reg_address">Registered Premise Address <span class="text-rose-600" aria-hidden="true">*</span></label>
                         <input type="text" id="ph_reg_address" name="ph_reg_address"
-                               value="Shop 4 Health Plaza MG Road Pune Maharashtra 411001" disabled class="st-input settings-field" />
+                               value="Shop 4 Health Plaza MG Road Pune Maharashtra 411001" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                 </div>
             </div>
@@ -197,8 +197,8 @@
                 </div>
                 <div class="st-stack">
                     <div>
-                        <label class="st-label" for="ph_addr1">Address line 1</label>
-                        <input type="text" id="ph_addr1" value="Shop 12 Silver Arcade" disabled class="st-input settings-field" />
+                        <label class="st-label" for="ph_addr1">Address line 1 <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="text" id="ph_addr1" value="Shop 12 Silver Arcade" data-profile-required required disabled class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="ph_addr2">Address line 2</label>
@@ -206,25 +206,29 @@
                     </div>
                     <div class="st-grid-2">
                         <div>
-                            <label class="st-label" for="ph_area">Area</label>
-                            <input type="text" id="ph_area" value="Andheri East" disabled class="st-input settings-field" />
+                            <label class="st-label" for="ph_area">Area <span class="text-rose-600" aria-hidden="true">*</span></label>
+                            <input type="text" id="ph_area" value="Andheri East" data-profile-required required disabled class="st-input settings-field" />
                         </div>
                         <div>
-                            <label class="st-label" for="ph_city">City</label>
-                            <input type="text" id="ph_city" value="Mumbai" disabled class="st-input settings-field" />
+                            <label class="st-label" for="ph_city">City <span class="text-rose-600" aria-hidden="true">*</span></label>
+                            <input type="text" id="ph_city" value="Mumbai" data-profile-required required disabled class="st-input settings-field" />
                         </div>
                         <div>
-                            <label class="st-label" for="ph_state">State</label>
-                            <input type="text" id="ph_state" value="Maharashtra" disabled class="st-input settings-field" />
+                            <label class="st-label" for="ph_district">District <span class="text-rose-600" aria-hidden="true">*</span></label>
+                            <input type="text" id="ph_district" value="Mumbai Suburban" data-profile-required required disabled class="st-input settings-field" />
                         </div>
                         <div>
-                            <label class="st-label" for="ph_pin">PIN</label>
-                            <input type="text" id="ph_pin" inputmode="numeric" maxlength="6" value="400091" data-validate="pin" required disabled class="st-input settings-field" />
+                            <label class="st-label" for="ph_state">State <span class="text-rose-600" aria-hidden="true">*</span></label>
+                            <input type="text" id="ph_state" value="Maharashtra" data-profile-required required disabled class="st-input settings-field" />
+                        </div>
+                        <div>
+                            <label class="st-label" for="ph_pin">PIN <span class="text-rose-600" aria-hidden="true">*</span></label>
+                            <input type="text" id="ph_pin" inputmode="numeric" maxlength="6" value="400091" data-validate="pin" data-profile-required required disabled class="st-input settings-field" />
                         </div>
                     </div>
                     <div class="sm:w-[36%]">
-                        <label class="st-label" for="ph_country">Country</label>
-                        <input type="text" id="ph_country" value="India" disabled data-locked="true" class="st-input settings-field" />
+                        <label class="st-label" for="ph_country">Country <span class="text-rose-600" aria-hidden="true">*</span></label>
+                        <input type="text" id="ph_country" value="India" data-profile-required required disabled data-locked="true" class="st-input settings-field" />
                     </div>
                 </div>
 
@@ -252,8 +256,8 @@
             <div class="st-card">
                 <div class="st-card-head mb-3">
                     <div>
-                        <h3 class="st-card-title">Verification Documents</h3>
-                        <p class="st-sub">Keep your seller verification current.</p>
+                        <h3 class="st-card-title">Verification Documents <span class="text-rose-600" aria-hidden="true">*</span></h3>
+                        <p class="st-sub">All listed documents are required before the pharmacy profile can be saved.</p>
                     </div>
                 </div>
                 <div class="st-table-wrap border-0">
@@ -262,8 +266,8 @@
                             <tr class="st-mini-head">
                                 <td>Document</td><td>Uploaded</td><td>Status</td><td>Actions</td>
                             </tr>
-                            <tr data-doc-row="drug_license">
-                                <td class="font-bold text-[#0F172A]" data-doc-name>Drug Licence (From 29/93)</td>
+                            <tr data-doc-row="drug_license" data-required-document="true" data-document-uploaded="true" data-document-status="Verified">
+                                <td class="font-bold text-[#0F172A]" data-doc-name>Drug Licence (From 29/93) <span class="text-rose-600" aria-hidden="true">*</span></td>
                                 <td data-doc-date>15 Mar 2024</td>
                                 <td data-doc-status><span class="st-pill green">Verified</span></td>
                                 <td data-doc-actions>
@@ -273,8 +277,8 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr data-doc-row="gst_cert">
-                                <td class="font-bold text-[#0F172A]" data-doc-name>GST Certificate</td>
+                            <tr data-doc-row="gst_cert" data-required-document="true" data-document-uploaded="true" data-document-status="Verified">
+                                <td class="font-bold text-[#0F172A]" data-doc-name>GST Certificate <span class="text-rose-600" aria-hidden="true">*</span></td>
                                 <td data-doc-date>20 Jan 2024</td>
                                 <td data-doc-status><span class="st-pill green">Verified</span></td>
                                 <td data-doc-actions>
@@ -284,8 +288,8 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr data-doc-row="pharmacist_reg">
-                                <td class="font-bold text-[#0F172A]" data-doc-name>Pharmacist Registration</td>
+                            <tr data-doc-row="pharmacist_reg" data-required-document="true" data-document-uploaded="false" data-document-status="Required">
+                                <td class="font-bold text-[#0F172A]" data-doc-name>Pharmacist Registration <span class="text-rose-600" aria-hidden="true">*</span></td>
                                 <td data-doc-date class="text-slate-400">—</td>
                                 <td data-doc-status><span class="st-pill amber">Pending</span></td>
                                 <td data-doc-actions>
@@ -296,6 +300,7 @@
                     </table>
                 </div>
             </div>
+
 
             <!-- Public Profile Preview -->
             <div class="st-card flex items-center justify-between gap-3 flex-wrap px-6 py-[18px]">
@@ -1484,5 +1489,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/pharmacy_settings.js' %}?v=20261214-add-branch"></script>
+<script src="{% static 'js/pharmacy_settings.js' %}?v=20261216-required-save-validation"></script>
 {% endblock %}

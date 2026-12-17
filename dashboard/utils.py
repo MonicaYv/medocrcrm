@@ -141,7 +141,7 @@ def get_common_context(request, user, include_points=True):
         user_profile = PharmacyProfile.objects.filter(user=user).first()
     elif user_type == "lab":
         chart_action_types = ["Referral", "Appointment", "Donate"]
-        user_profile = LabProfile.objects.filter(user=user).first()
+        user_profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
     elif user_type == "doctor":
         chart_action_types = ["Referral", "Appointment", "Donate"]
         user_profile = DoctorProfile.objects.filter(user=user).first()
