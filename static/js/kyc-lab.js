@@ -1388,107 +1388,212 @@ function saveLabStep1() {
 
     // --------------------------------------------------------
     // VALIDATION
-    // --------------------------------------------------------
+    // // --------------------------------------------------------
 
-    if (!labName) {
+    // if (!labName) {
 
-        showLabError(
-            '[name="lab_name"], #lab_name',
-            "Lab name is required."
+    //     showLabError(
+    //         '[name="lab_name"], #lab_name',
+    //         "Lab name is required."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!email) {
+
+    //     showLabError(
+    //         '[name="lab_email"], #lab_email',
+    //         "Email address is required."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (
+    //     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    // ) {
+
+    //     showLabError(
+    //         '[name="lab_email"], #lab_email',
+    //         "Please enter a valid email address."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!labRegistrationNumber) {
+    //     showLabError(
+    //        '[name="lab_registration_number"], #lab_registration_number',
+    //        "Lab registration number is required."
+    //     );
+    //     return;
+    // }
+
+
+    // if (!phone) {
+
+    //     showLabError(
+    //         '[name="lab_phone"], #lab_phone',
+    //         "Phone number is required."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!/^\d{10}$/.test(phone)) {
+
+    //     showLabError(
+    //         '[name="lab_phone"], #lab_phone',
+    //         "Phone number must be exactly 10 digits."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!address) {
+
+    //     showLabError(
+    //         '[name="lab_address"], #lab_address',
+    //         "Address is required."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!pincode) {
+
+    //     showLabError(
+    //         '[name="lab_pincode"], #lab_pincode',
+    //         "Pincode is required."
+    //     );
+
+    //     return;
+    // }
+
+
+    // if (!/^\d{6}$/.test(pincode)) {
+
+    //     showLabError(
+    //         '[name="lab_pincode"], #lab_pincode',
+    //         "Pincode must be exactly 6 digits."
+    //     );
+
+    //     return;
+    // }
+     // ==========================================
+// VALIDATE ALL REQUIRED FIELDS
+// ==========================================
+
+const requiredFields = [
+    ['[name="lab_name"]', "Lab Name"],
+    ['[name="lab_email"]', "Email"],
+    ['[name="owner_name"]', "Owner Name"],
+    ['[name="lab_registration_number"]', "Registration Number"],
+    ['[name="lab_phone"]', "Phone Number"],
+    ['[name="lab_service"]', "Services"],
+    ['[name="lab_facility"]', "Facilities"],
+    ['[name="lab_timing"]', "Working Hours"],
+    ['[name="lab_address"]', "Address"],
+    ['[name="lab_country"]', "Country"],
+    ['[name="lab_state"]', "State"],
+    ['[name="lab_city"]', "City"],
+    ['[name="lab_pincode"]', "Pincode"]
+];
+
+let hasErrors = false;
+let firstInvalidField = null;
+
+requiredFields.forEach(([selector, label]) => {
+
+    const field = $(selector).first();
+    const value = getValue(selector);
+
+    if (!value) {
+
+        field.addClass(
+            "!border-red-500 !ring-red-500"
         );
 
-        return;
+        hasErrors = true;
+
+        if (!firstInvalidField) {
+            firstInvalidField = field;
+        }
+    }
+});
+
+// Phone validation
+if (phone && !/^\d{10}$/.test(phone)) {
+
+    const field = $('[name="lab_phone"]');
+
+    field.addClass("!border-red-500 !ring-red-500");
+
+    hasErrors = true;
+
+    if (!firstInvalidField) {
+        firstInvalidField = field;
+    }
+}
+
+// Pincode validation
+if (pincode && !/^\d{6}$/.test(pincode)) {
+
+    const field = $('[name="lab_pincode"]');
+
+    field.addClass("!border-red-500 !ring-red-500");
+
+    hasErrors = true;
+
+    if (!firstInvalidField) {
+        firstInvalidField = field;
+    }
+}
+
+// Email validation
+if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+
+    const field = $('[name="lab_email"]');
+
+    field.addClass("!border-red-500 !ring-red-500");
+
+    hasErrors = true;
+
+    if (!firstInvalidField) {
+        firstInvalidField = field;
+    }
+}
+
+// Stop saving if validation fails
+if (hasErrors) {
+
+    showWarning("Please enter all required fields correctly.");
+
+    if (firstInvalidField) {
+        firstInvalidField.focus();
     }
 
+    return;
+}
 
-    if (!email) {
+// PHONE OTP VALIDATION
+const facilityOtp = getValue("#facility_otp");
+const phoneOtpVerified = getValue("#phone_otp_verified");
 
-        showLabError(
-            '[name="lab_email"], #lab_email',
-            "Email address is required."
-        );
-
-        return;
-    }
-
-
-    if (
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
-
-        showLabError(
-            '[name="lab_email"], #lab_email',
-            "Please enter a valid email address."
-        );
-
-        return;
-    }
-
-
-    if (!labRegistrationNumber) {
-        showLabError(
-           '[name="lab_registration_number"], #lab_registration_number',
-           "Lab registration number is required."
-        );
-        return;
-    }
-
-
-    if (!phone) {
-
-        showLabError(
-            '[name="lab_phone"], #lab_phone',
-            "Phone number is required."
-        );
-
-        return;
-    }
-
-
-    if (!/^\d{10}$/.test(phone)) {
-
-        showLabError(
-            '[name="lab_phone"], #lab_phone',
-            "Phone number must be exactly 10 digits."
-        );
-
-        return;
-    }
-
-
-    if (!address) {
-
-        showLabError(
-            '[name="lab_address"], #lab_address',
-            "Address is required."
-        );
-
-        return;
-    }
-
-
-    if (!pincode) {
-
-        showLabError(
-            '[name="lab_pincode"], #lab_pincode',
-            "Pincode is required."
-        );
-
-        return;
-    }
-
-
-    if (!/^\d{6}$/.test(pincode)) {
-
-        showLabError(
-            '[name="lab_pincode"], #lab_pincode',
-            "Pincode must be exactly 6 digits."
-        );
-
-        return;
-    }
-
-
+if (!facilityOtp || phoneOtpVerified !== "1") {
+    showLabError(
+        "#facility_otp",
+        "Please enter and verify phone OTP."
+    );
+    return;
+}
     // --------------------------------------------------------
     // FORM DATA
     // --------------------------------------------------------
@@ -2648,6 +2753,21 @@ function updateStepTab(
 // CLEAR ERRORS
 // ============================================================
 
+// function clearLabErrors() {
+
+//     $(
+//         "#step-panel-1 input, " +
+//         "#step-panel-1 select, " +
+//         "#step-panel-2 input, " +
+//         "#step-panel-2 select, " +
+//         "#step-panel-3 input"
+//     ).removeClass(
+//         "border-red-400 " +
+//         "focus:border-red-400 " +
+//         "focus:ring-red-400"
+//     );
+// }
+
 function clearLabErrors() {
 
     $(
@@ -2657,13 +2777,13 @@ function clearLabErrors() {
         "#step-panel-2 select, " +
         "#step-panel-3 input"
     ).removeClass(
+        "!border-red-500 " +
+        "!ring-red-500 " +
         "border-red-400 " +
         "focus:border-red-400 " +
         "focus:ring-red-400"
     );
 }
-
-
 // ============================================================
 // SHOW FIELD ERROR
 // ============================================================
