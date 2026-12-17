@@ -640,20 +640,19 @@ def hospital_settings_api(request):
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
         documents = documents if isinstance(documents, dict) else {}
+        def document_payload(path_value):
+            normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
+            full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
+            exists = bool(normalized_path) and os.path.isfile(full_path)
+            return {
+                "path": normalized_path if exists else "",
+                "status": "uploaded" if exists else "missing",
+            }
         documents = {
             **documents,
-            "hospital_license": {
-                "path": hospital.registration_certificate_path or "",
-                "status": "uploaded",
-            },
-            "hospital_pan": {
-                "path": hospital.pan_doc_path or "",
-                "status": "uploaded",
-            },
-            "hospital_image": {
-                "path": hospital.hospital_photo_path or "",
-                "status": "uploaded",
-            },
+            "hospital_license": document_payload(hospital.registration_certificate_path),
+            "hospital_pan": document_payload(hospital.pan_doc_path),
+            "hospital_image": document_payload(hospital.hospital_photo_path),
         }
         timing = hospital.hospital_timing
         hospital_hours = ""
@@ -688,7 +687,7 @@ def hospital_settings_api(request):
                 "hospital_year": profile_data.get("hospital_year", ""),
                 "is_verified": hospital.is_verified,
                 "verification_status": hospital.verification_status,
-                "hospital_logo_path": hospital.hospital_logo_path or "",
+                "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
                 "hospital_hours": hospital_hours,
             },
@@ -967,23 +966,31 @@ def hospital_settings_document(request, path):
         raise Http404
 
     requested_path = str(path).replace("\\", "/").lstrip("/")
+    requested_path = os.path.normpath(requested_path).replace("\\", "/")
     owned_paths = [
         hospital.hospital_logo_path,
         hospital.registration_certificate_path,
         hospital.pan_doc_path,
         hospital.hospital_photo_path,
     ]
+    owned_paths = [
+        str(owned_path).replace("\\", "/").lstrip("/")
+        for owned_path in owned_paths
+        if owned_path
+    ]
     record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
     stored = record.data if record and isinstance(record.data, dict) else {}
     for branch in stored.get("branches", []):
         if not isinstance(branch, dict):
             continue
-        owned_paths.append(branch.get("logo"))
+        if branch.get("logo"):
+            owned_paths.append(str(branch["logo"]).replace("\\", "/").lstrip("/"))
         documents = branch.get("docs")
         if isinstance(documents, dict):
             for document in documents.values():
                 if isinstance(document, dict):
-                    owned_paths.append(document.get("path"))
+                    if document.get("path"):
+                        owned_paths.append(str(document["path"]).replace("\\", "/").lstrip("/"))
     if not requested_path or requested_path not in owned_paths:
         raise Http404
 

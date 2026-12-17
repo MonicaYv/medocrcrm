@@ -638,11 +638,27 @@ def dashboard_home(request):
 
     context = get_common_context(request, user, include_points=user_type != "hospital")
     admin_user_profile = UserProfile.objects.filter(user=user).first()
-    context["admin_profile_photo_url"] = (
-        build_image_media_url(admin_user_profile.profile_photo_path)
-        if admin_user_profile
-        else ""
-    )
+    if user_type == "hospital":
+        hospital_identity_profile = HospitalProfile.objects.filter(user=user).first()
+        hospital_logo_path = (
+            hospital_identity_profile.hospital_logo_path
+            if hospital_identity_profile
+            else ""
+        )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(hospital_logo_path)
+            or (
+                build_image_media_url(admin_user_profile.profile_photo_path)
+                if admin_user_profile
+                else ""
+            )
+        )
+    else:
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(admin_user_profile.profile_photo_path)
+            if admin_user_profile
+            else ""
+        )
     
     # -------------------------------
     # Wallet Balance (All users)

@@ -223,7 +223,8 @@
         if (!path) { return ''; }
         if (/^(https?:|data:|blob:)/i.test(path)) { return path; }
         var template = root.getAttribute('data-document-preview-template') || '';
-        return template.replace('__PATH__', String(path).replace(/^\/+/, ''));
+        var normalizedPath = String(path).replace(/\\/g, '/').replace(/^\/+/, '');
+        return template.replace('__PATH__', encodeURI(normalizedPath));
     }
 
     function controlKey(el) {
@@ -332,9 +333,11 @@
             if (date) { date.textContent = path ? (doc.date || 'Uploaded') : '—'; }
             if (status) {
                 var statusLabel = doc.status === 'verified' ? 'Verified'
-                    : doc.status === 'pending' ? 'Pending Review' : 'Uploaded';
+                    : doc.status === 'pending' ? 'Pending Review'
+                    : doc.status === 'missing' ? 'Missing' : 'Uploaded';
                 var statusClass = doc.status === 'verified' ? 'green'
-                    : doc.status === 'pending' ? 'amber' : 'blue';
+                    : doc.status === 'pending' ? 'amber'
+                    : doc.status === 'missing' ? 'gray' : 'blue';
                 status.innerHTML = path
                     ? '<span class="st-pill ' + statusClass + '">' + statusLabel + '</span>'
                     : '<span class="st-pill gray">Not Added</span>';
