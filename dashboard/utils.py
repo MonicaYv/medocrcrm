@@ -141,7 +141,7 @@ def get_common_context(request, user, include_points=True):
         user_profile = PharmacyProfile.objects.filter(user=user).first()
     elif user_type == "lab":
         chart_action_types = ["Referral", "Appointment", "Donate"]
-        user_profile = LabProfile.objects.filter(user=user).first()
+        user_profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
     elif user_type == "doctor":
         chart_action_types = ["Referral", "Appointment", "Donate"]
         user_profile = DoctorProfile.objects.filter(user=user).first()
@@ -261,8 +261,11 @@ def get_common_context(request, user, include_points=True):
     profile_photo_path = UserProfile.objects.filter(user=user).values_list(
         "profile_photo_path", flat=True
     ).first()
-    if user_type == "hospital" and not profile_photo_path and user_profile:
-        profile_photo_path = user_profile.hospital_logo_path
+    if user_type == "hospital" and user_profile:
+        profile_photo_path = (
+            user_profile.hospital_logo_path
+            or profile_photo_path
+        )
     app_language = "English"
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(

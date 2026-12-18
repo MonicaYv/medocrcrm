@@ -41,5 +41,8 @@ urlpatterns = [
         name="verify_phone_otp"
     ),
     path("api/cities/", views.get_cities_by_state, name="get_cities_by_state"),
+    path("api/location/countries/", views.get_location_countries, name="get_location_countries"),
+    path("api/location/states/", views.get_location_states, name="get_location_states"),
+    path("api/location/cities/", views.get_location_cities, name="get_location_cities"),
     re_path(r"^doc-preview/(?P<path>.+)$", views.serve_document, name="serve_document"),
 ]

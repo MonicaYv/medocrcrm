@@ -1499,12 +1499,12 @@ def place_bid(request):
         configured_visit_charges = list(
             DoctorVisitCharge.objects.filter(doctor=doctor).select_related("visit_type")
         )
-        # Prefer the mode selected in the review form. If it is stale or uses
-        # a different label, resolve against the appointment's requested mode
-        # as well so valid configured Home Visit charges remain usable.
+        # The appointment's requested mode is authoritative. The form's mode
+        # is a fallback for legacy requests that have no stored consultation
+        # type, and may use a different display label.
         visit_charge = next(
             (
-                charge for mode in (proposed_mode, appointment.consultation_type or "")
+                charge for mode in (appointment.consultation_type or "", proposed_mode)
                 if mode
                 for charge in configured_visit_charges
                 if visit_types_match(charge.visit_type.name, mode)

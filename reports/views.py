@@ -21,7 +21,9 @@ from django.db.models import (
     DecimalField,
     ExpressionWrapper,
     F,
+    Min,
     Q,
+    Subquery,
     Sum,
     Value,
 )
@@ -771,12 +773,12 @@ def reports(request):
     context = get_common_context(request, user)
 
     # Hospital Reports
-    if user.user_type == 'hospital':
+    if (user.user_type or "").strip().lower() == 'hospital':
         context["report_user_id"] = user.id
 
         try:
             current_hospital = user.hospital_profile
-        except AttributeError:
+        except (AttributeError, ObjectDoesNotExist):
             current_hospital = None
 
         if current_hospital:
@@ -1138,14 +1140,16 @@ def _report_series(
         last_offset = ((index + 1) * day_count // count) - 1
         first = start_date + timedelta(days=first_offset)
         last = start_date + timedelta(days=max(last_offset, first_offset))
+        if first == last:
+            label = f"{first.day} {first:%b}"
+        elif first.month == last.month and first.year == last.year:
+            label = f"{first.day}–{last.day} {last:%b}"
+        else:
+            label = f"{first.day} {first:%b}–{last.day} {last:%b}"
         labels.append(
             f"Period {index + 1}"
             if fixed_count
-            else (
-            f"{first.day} {first:%b}"
-            if first == last
-            else f"{first.day}–{last.day} {last:%b}"
-            )
+            else label
         )
 
     aggregate = Sum(value_field) if value_field else Count("pk")
@@ -1229,9 +1233,12 @@ def hospital_report_data(request):
 
     today = timezone.localdate()
     filter_type = request.GET.get("filter", "week").strip().lower()
+    bid_appointment_ids = HospitalBidding.objects.filter(
+        hospital=hospital
+    ).values("appointment_id")
     base = HospitalAppointments.objects.filter(
-        Q(accepted_hospital=hospital) | Q(bids__hospital=hospital)
-    ).distinct().select_related("category", "service_type", "address")
+        Q(accepted_hospital=hospital) | Q(id__in=Subquery(bid_appointment_ids))
+    ).select_related("category", "service_type", "address")
 
     visit_type = request.GET.get("visit_type", "").strip().lower()
     if visit_type:
@@ -1240,9 +1247,16 @@ def hospital_report_data(request):
             return JsonResponse({"error": "Select a valid visit type."}, status=400)
         visit_aliases = list(visit_aliases)
         if visit_type == "home":
-            visit_aliases.append("home-service")
+            visit_aliases.extend(["home-service", "home service", "home_service"])
         elif visit_type == "clinic":
-            visit_aliases.extend(["visit", "hospital"])
+            visit_aliases.extend([
+                "visit",
+                "hospital",
+                "visit hospital",
+                "visit_hospital",
+                "hospital visit",
+                "hospital_visit",
+            ])
         visit_filter = Q()
         for alias in visit_aliases:
             visit_filter |= Q(preferred_mode__iexact=alias)
@@ -1260,14 +1274,31 @@ def hospital_report_data(request):
             return JsonResponse({"error": "Select a valid service."}, status=400)
         base = base.filter(service_type_id=int(service_type_id))
 
+    bid_base = HospitalBidding.objects.filter(hospital=hospital, appointment__in=base)
+    earliest_appt = base.aggregate(first=Min(TruncDate("created_at")))["first"]
+    earliest_bid = bid_base.aggregate(first=Min(TruncDate("created_at")))["first"]
+    earliest_candidates = [d for d in (earliest_appt, earliest_bid) if d is not None]
+    earliest_date = min(earliest_candidates) if earliest_candidates else None
+    thirty_days_start = today - timedelta(days=29)
+    has_30days_data = (
+        base.annotate(_report_date=TruncDate("created_at"))
+        .filter(_report_date__range=(thirty_days_start, today))
+        .exists()
+        or bid_base.annotate(_report_date=TruncDate("created_at"))
+        .filter(_report_date__range=(thirty_days_start, today))
+        .exists()
+    )
+
     if filter_type == "today":
         start_date = end_date = today
     elif filter_type == "week":
         start_date, end_date = today - timedelta(days=6), today
     elif filter_type == "30days":
-        start_date, end_date = today - timedelta(days=29), today
+        start_date, end_date = thirty_days_start, today
     elif filter_type == "month":
         start_date, end_date = today.replace(day=1), today
+    elif filter_type == "all":
+        start_date, end_date = (earliest_date or today), today
     elif filter_type == "custom":
         try:
             start_date = date.fromisoformat(request.GET.get("start_date", ""))
@@ -1282,11 +1313,20 @@ def hospital_report_data(request):
     period_days = (end_date - start_date).days + 1
     previous_start = start_date - timedelta(days=period_days)
     previous_end = start_date - timedelta(days=1)
-    appointments = base.filter(created_at__date__range=(start_date, end_date))
-    previous_appointments = base.filter(created_at__date__range=(previous_start, previous_end))
+    appointments = base.annotate(_report_date=TruncDate("created_at")).filter(
+        _report_date__range=(start_date, end_date)
+    )
+    previous_appointments = base.annotate(_report_date=TruncDate("created_at")).filter(
+        _report_date__range=(previous_start, previous_end)
+    )
     cancelled_statuses = [HospitalAppointmentStatus.CANCELLED, HospitalAppointmentStatus.NO_SHOW]
-    won = hospital_revenue_appointments(appointments, hospital)
-    previous_won = hospital_revenue_appointments(previous_appointments, hospital)
+    revenue_appointments = hospital_revenue_appointments(base, hospital).annotate(
+        _report_date=TruncDate("updated_at")
+    )
+    won = revenue_appointments.filter(_report_date__range=(start_date, end_date))
+    previous_won = revenue_appointments.filter(
+        _report_date__range=(previous_start, previous_end)
+    )
     revenue = won.aggregate(total=Sum("accepted_total_amount"))["total"] or Decimal("0")
     previous_revenue = previous_won.aggregate(total=Sum("accepted_total_amount"))["total"] or Decimal("0")
     if revenue >= 10000000:
@@ -1295,33 +1335,44 @@ def hospital_report_data(request):
         formatted_revenue = f"₹{revenue / 100000:.2f} L"
     else:
         formatted_revenue = f"₹{revenue:.2f}"
-    cancelled_revenue = hospital_cancelled_revenue_appointments(
-        appointments, hospital
+    cancelled_revenue_appointments = hospital_cancelled_revenue_appointments(
+        base, hospital
+    ).annotate(_report_date=TruncDate("updated_at"))
+    cancelled_revenue = cancelled_revenue_appointments.filter(
+        _report_date__range=(start_date, end_date)
     ).aggregate(
         total=Sum("accepted_total_amount")
     )["total"] or Decimal("0")
-    previous_cancelled_revenue = hospital_cancelled_revenue_appointments(
-        previous_appointments, hospital
+    previous_cancelled_revenue = cancelled_revenue_appointments.filter(
+        _report_date__range=(previous_start, previous_end)
     ).aggregate(
         total=Sum("accepted_total_amount")
     )["total"] or Decimal("0")
     highest = won.values("category__name").annotate(total=Sum("accepted_total_amount")).exclude(
         total__isnull=True
     ).order_by("-total").first()
-    highest_revenue = highest["category__name"] if highest else "—"
+    highest_revenue = (highest["category__name"] or "Other departments") if highest else "—"
     total_leads = appointments.count()
     previous_total_leads = previous_appointments.count()
-    completed_count = appointments.filter(status=HospitalAppointmentStatus.COMPLETED).count()
+    hospital_or_unassigned = Q(accepted_hospital=hospital) | Q(accepted_hospital__isnull=True)
+    completed_count = appointments.filter(
+        accepted_hospital=hospital, status=HospitalAppointmentStatus.COMPLETED
+    ).count()
+    upcoming_count = appointments.filter(
+        accepted_hospital=hospital, status=HospitalAppointmentStatus.ACCEPTED
+    ).count()
     pending_count = appointments.filter(status=HospitalAppointmentStatus.PENDING).count()
-    cancelled_count = appointments.filter(status__in=cancelled_statuses).count()
+    cancelled_count = appointments.filter(
+        hospital_or_unassigned, status__in=cancelled_statuses
+    ).count()
     qualified = won.count()
     previous_qualified = previous_won.count()
     opportunities = appointments.filter(accepted_bid__isnull=False).count()
     proposals = won.filter(accepted_total_amount__isnull=False).count()
-    closed = appointments.filter(status=HospitalAppointmentStatus.COMPLETED).count()
+    closed = completed_count
     booking_status = {
         "completed": completed_count,
-        "upcoming": appointments.filter(status=HospitalAppointmentStatus.ACCEPTED).count(),
+        "upcoming": upcoming_count,
         "in_progress": pending_count,
         "cancelled": cancelled_count,
     }
@@ -1338,7 +1389,6 @@ def hospital_report_data(request):
     departments = list(
         won.values("category__name")
         .annotate(total=Sum("accepted_total_amount"))
-        .exclude(category__name__isnull=True)
         .order_by("-total")
     )
     locations = list(
@@ -1353,24 +1403,39 @@ def hospital_report_data(request):
     _, booking_previous_trend = _report_series(previous_appointments, previous_start, previous_end)
     booking_delta = [
         _report_delta(total_leads, previous_total_leads),
-        _report_delta(completed_count, previous_appointments.filter(status=HospitalAppointmentStatus.COMPLETED).count()),
+        _report_delta(
+            completed_count,
+            previous_appointments.filter(
+                accepted_hospital=hospital, status=HospitalAppointmentStatus.COMPLETED
+            ).count(),
+        ),
         _report_delta(pending_count, previous_appointments.filter(status=HospitalAppointmentStatus.PENDING).count()),
-        _report_delta(cancelled_count, previous_appointments.filter(status__in=cancelled_statuses).count()),
+        _report_delta(
+            cancelled_count,
+            previous_appointments.filter(
+                hospital_or_unassigned, status__in=cancelled_statuses
+            ).count(),
+        ),
     ]
-    completed_appointments = appointments.filter(status=HospitalAppointmentStatus.COMPLETED)
+    completed_appointments = appointments.filter(
+        accepted_hospital=hospital, status=HospitalAppointmentStatus.COMPLETED
+    )
     booking_tat = _report_tat_summary(completed_appointments.values_list("created_at", "updated_at"))
 
-    bid_base = HospitalBidding.objects.filter(hospital=hospital, appointment__in=base)
-    bids = bid_base.filter(created_at__date__range=(start_date, end_date))
-    previous_bids = bid_base.filter(created_at__date__range=(previous_start, previous_end))
+    bids = bid_base.annotate(_report_date=TruncDate("created_at")).filter(
+        _report_date__range=(start_date, end_date)
+    )
+    previous_bids = bid_base.annotate(_report_date=TruncDate("created_at")).filter(
+        _report_date__range=(previous_start, previous_end)
+    )
     accepted_bid_statuses = [HospitalBidStatus.ACCEPTED, HospitalBidStatus.COMPLETED]
     answered_bid_statuses = accepted_bid_statuses + [HospitalBidStatus.REJECTED]
-    answered_bids = bid_base.filter(
-        updated_at__date__range=(start_date, end_date),
+    answered_bids = bid_base.annotate(_report_date=TruncDate("updated_at")).filter(
+        _report_date__range=(start_date, end_date),
         bid_status__in=answered_bid_statuses,
     )
-    previous_answered_bids = bid_base.filter(
-        updated_at__date__range=(previous_start, previous_end),
+    previous_answered_bids = bid_base.annotate(_report_date=TruncDate("updated_at")).filter(
+        _report_date__range=(previous_start, previous_end),
         bid_status__in=answered_bid_statuses,
     )
     bid_stats = bids.aggregate(
@@ -1388,6 +1453,19 @@ def hospital_report_data(request):
     )
     bid_labels, bid_trend = _report_series(bids, start_date, end_date)
     _, bid_previous_trend = _report_series(previous_bids, previous_start, previous_end)
+    bid_service_rows = list(
+        bids.values("appointment__service_type_id", "appointment__service_type__name")
+        .annotate(total=Count("id"))
+        .order_by("-total", "appointment__service_type__name")
+    )
+    bid_services = [
+        [
+            str(row["appointment__service_type_id"] or ""),
+            row["appointment__service_type__name"] or "Other services",
+            row["total"],
+        ]
+        for row in bid_service_rows
+    ]
 
     bid_category_counts = answered_bids.values(
         "appointment__service_type__name",
@@ -1449,13 +1527,18 @@ def hospital_report_data(request):
     average_revenue = float(revenue / qualified) if qualified else 0
     revenue_growth = ((float(revenue) - float(previous_revenue)) / float(previous_revenue) * 100) if previous_revenue else (100 if revenue else 0)
     revenue_labels, revenue_trend = _report_series(
-        won, start_date, end_date, value_field="accepted_total_amount"
+        won,
+        start_date,
+        end_date,
+        value_field="accepted_total_amount",
+        date_field="updated_at",
     )
     _, previous_revenue_trend = _report_series(
         previous_won,
         previous_start,
         previous_end,
         value_field="accepted_total_amount",
+        date_field="updated_at",
     )
     revenue_departments = [
         [row["category__name"] or "Other departments", float(row["total"] or 0)]
@@ -1489,6 +1572,8 @@ def hospital_report_data(request):
         "hospital_name": hospital.hospital_name or "Hospital",
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
+        "earliest_date": earliest_date.isoformat() if earliest_date else None,
+        "has_30days_data": has_30days_data,
         "booking": {
             "stats": [total_leads, completed_count, pending_count, cancelled_count],
             "delta": booking_delta,
@@ -1519,6 +1604,7 @@ def hospital_report_data(request):
             "labels": bid_labels,
             "trend": bid_trend,
             "previous_trend": bid_previous_trend,
+            "services": bid_services,
             "status": [
                 bid_stats["accepted"],
                 bid_stats["pending"],
@@ -1561,7 +1647,7 @@ def hospital_report_data(request):
         "transactions": recent_transactions,
     }
 
-    highest_revenue = highest["category__name"] if highest else "—"
+    highest_revenue = (highest["category__name"] or "Other departments") if highest else "—"
     growth_value = _report_delta(total_leads, previous_total_leads)[0]
     growth_direction = _report_delta(total_leads, previous_total_leads)[1]
     growth = f"{'+' if growth_direction else '-'}{growth_value:.1f}%"
@@ -1599,7 +1685,11 @@ def hospital_report_data(request):
                 "date": local_datetime(appointment.created_at).strftime("%d %b %Y, %I:%M %p"),
                 "status": appointment.status,
                 "budget": float(appointment.budget or 0),
-                "amount": float(appointment.accepted_total_amount or 0),
+                "amount": (
+                    float(appointment.accepted_total_amount or 0)
+                    if appointment.accepted_hospital_id == hospital.id
+                    else 0.0
+                ),
             })
         bid_rows = []
         for bid in bids.select_related("appointment__service_type", "appointment__category").order_by("-created_at", "-id"):
@@ -1632,7 +1722,7 @@ def hospital_report_data(request):
             {"id": row["service_type_id"], "name": row["service_type__name"]}
             for row in service_options
         ],
-        "most_requested_test": {"labels": [row["category__name"] for row in departments], "data": [float(row["total"] or 0) for row in departments]},
+        "most_requested_test": {"labels": [row["category__name"] or "Other departments" for row in departments], "data": [float(row["total"] or 0) for row in departments]},
         "revenue_by_test": {"labels": [row["service_type__name"] for row in service_rows], "data": [row["total"] for row in service_rows]},
         "bid_trend": {"labels": [datetime.strptime(f"{row['hour']:02d}", "%H").strftime("%I:%M %p") for row in hours if row["hour"] is not None], "cbc": [row["total"] for row in hours if row["hour"]]},
         "heatmap": {

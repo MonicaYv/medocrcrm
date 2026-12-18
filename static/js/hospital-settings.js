@@ -24,6 +24,105 @@
     var root = $('.settings-scope');
     if (!root) { return; }
 
+    function locationOption(item, selectedName) {
+        return '<option value="' + item.id + '"' + (item.name === selectedName ? ' selected' : '') + '>' + item.name + '</option>';
+    }
+
+    function locationSelectEditable(select) {
+        var primaryLocation = select && select.closest('#hospital-primary-location');
+        if (!primaryLocation) { return true; }
+        return primaryLocation.getAttribute('data-editing') === 'true';
+    }
+
+    function setLocationOptions(select, items, placeholder, selectedName) {
+        select.innerHTML = '<option value="">' + placeholder + '</option>' +
+            items.map(function (item) { return locationOption(item, selectedName); }).join('');
+    }
+
+    async function locationGet(url) {
+        var response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error('Location request failed (' + response.status + ')');
+        return response.json();
+    }
+
+    async function loadLocationStates(country, state, city, preferredState, preferredCity) {
+        setLocationOptions(state, [], 'Select state', preferredState);
+        setLocationOptions(city, [], 'Select city', preferredCity);
+        state.disabled = !country.value || !locationSelectEditable(state);
+        city.disabled = true;
+        if (!country.value) return;
+
+        var states = (await locationGet('/settings/api/location/states/?country_id=' + encodeURIComponent(country.value))).states || [];
+        setLocationOptions(state, states, 'Select state', preferredState);
+        var stateOption = Array.prototype.find.call(state.options, function (item) { return item.text === preferredState; });
+        if (stateOption) state.value = stateOption.value;
+        state.disabled = !locationSelectEditable(state);
+        if (state.value) await loadLocationCities(state, city, preferredCity);
+    }
+
+    async function loadLocationCities(state, city, preferredCity) {
+        setLocationOptions(city, [], 'Select city', preferredCity);
+        city.disabled = !state.value || !locationSelectEditable(city);
+        if (!state.value) return;
+
+        var cities = (await locationGet('/settings/api/location/cities/?state_id=' + encodeURIComponent(state.value))).cities || [];
+        setLocationOptions(city, cities, 'Select city', preferredCity);
+        var cityOption = Array.prototype.find.call(city.options, function (item) { return item.text === preferredCity; });
+        if (cityOption) city.value = cityOption.value;
+        city.disabled = !locationSelectEditable(city);
+    }
+
+    async function initializeLocationDropdown(group) {
+        var country = $('[data-location-country]', group);
+        var state = $('[data-location-state]', group);
+        var city = $('[data-location-city]', group);
+        if (!country || !state || !city) return;
+
+        var selectedCountry = country.getAttribute('data-selected') || '';
+        var selectedState = state.getAttribute('data-selected') || '';
+        var selectedCity = city.getAttribute('data-selected') || '';
+        setLocationOptions(country, [], 'Select country');
+        setLocationOptions(state, [], 'Select state');
+        setLocationOptions(city, [], 'Select city');
+        state.disabled = true;
+        city.disabled = true;
+
+        var countries = (await locationGet('/settings/api/location/countries/')).countries || [];
+        setLocationOptions(country, countries, 'Select country', selectedCountry);
+        var countryOption = Array.prototype.find.call(country.options, function (item) { return item.text === selectedCountry; });
+        if (countryOption) country.value = countryOption.value;
+
+        country.addEventListener('change', function () {
+            loadLocationStates(country, state, city);
+        });
+        state.addEventListener('change', function () {
+            loadLocationCities(state, city);
+        });
+        if (country.value) await loadLocationStates(country, state, city, selectedState, selectedCity);
+    }
+
+    async function applyLocationValues(group, countryName, stateName, cityName) {
+        if (locationInitializers.length) {
+            await Promise.all(locationInitializers);
+        }
+        var country = $('[data-location-country]', group);
+        var state = $('[data-location-state]', group);
+        var city = $('[data-location-city]', group);
+        if (!country || !state || !city) return;
+        var countryOption = Array.prototype.find.call(country.options, function (item) { return item.text === countryName; });
+        if (countryOption) country.value = countryOption.value;
+        await loadLocationStates(country, state, city, stateName, cityName);
+    }
+
+    var locationInitializers = [];
+    $$('[data-location-group]').forEach(function (group) {
+        locationInitializers.push(initializeLocationDropdown(group));
+    });
+
+    Promise.all(locationInitializers).catch(function (error) {
+        console.error(error);
+    });
+
     var userId = root.getAttribute('data-settings-user') || 'anon';
     var STORAGE_KEY = 'settings:lastTab:' + userId;
     var MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -130,7 +229,8 @@
         if (!path) { return ''; }
         if (/^(https?:|data:|blob:)/i.test(path)) { return path; }
         var template = root.getAttribute('data-document-preview-template') || '';
-        return template.replace('__PATH__', String(path).replace(/^\/+/, ''));
+        var normalizedPath = String(path).replace(/\\/g, '/').replace(/^\/+/, '');
+        return template.replace('__PATH__', encodeURI(normalizedPath));
     }
 
     function controlKey(el) {
@@ -147,7 +247,13 @@
             }
             var key = controlKey(el);
             if (!key) { return; }
-            data[key] = el.type === 'checkbox' ? el.checked : el.value;
+            if (el.type === 'checkbox') {
+                data[key] = el.checked;
+            } else if (el.tagName === 'SELECT' && el.selectedIndex >= 0) {
+                data[key] = el.options[el.selectedIndex].text || el.value;
+            } else {
+                data[key] = el.value;
+            }
         });
         return data;
     }
@@ -174,12 +280,20 @@
             'hospital_public_name', 'hospital_display_name', 'hospital_email',
             'hospital_phone', 'legal_business_name', 'hospital_website',
             'hospital_year', 'hospital_short_desc', 'hospital_description',
-            'address_line1', 'address_line2', 'address_area', 'address_city',
-            'address_state', 'address_pin', 'address_country'
+            'address_line1', 'address_line2', 'address_area', 'address_pin'
         ].forEach(function (id) {
             var el = document.getElementById(id);
             if (el && profile[id] != null) { el.value = profile[id]; }
         });
+        var primaryLocation = $('#hospital-primary-location');
+        if (primaryLocation) {
+            applyLocationValues(
+                primaryLocation,
+                profile.address_country || 'India',
+                profile.address_state || '',
+                profile.address_city || ''
+            );
+        }
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
@@ -239,9 +353,11 @@
             if (date) { date.textContent = path ? (doc.date || 'Uploaded') : '—'; }
             if (status) {
                 var statusLabel = doc.status === 'verified' ? 'Verified'
-                    : doc.status === 'pending' ? 'Pending Review' : 'Uploaded';
+                    : doc.status === 'pending' ? 'Pending Review'
+                    : doc.status === 'missing' ? 'Missing' : 'Uploaded';
                 var statusClass = doc.status === 'verified' ? 'green'
-                    : doc.status === 'pending' ? 'amber' : 'blue';
+                    : doc.status === 'pending' ? 'amber'
+                    : doc.status === 'missing' ? 'gray' : 'blue';
                 status.innerHTML = path
                     ? '<span class="st-pill ' + statusClass + '">' + statusLabel + '</span>'
                     : '<span class="st-pill gray">Not Added</span>';
@@ -744,7 +860,8 @@
     var BR_FIELDS = {
         displayName: 'br_display_name', description: 'br_description', legalName: 'br_legal_name',
         email: 'br_email', phone: 'br_phone', website: 'br_website', year: 'br_year', shortDesc: 'br_short_desc',
-        addr1: 'br_addr1', addr2: 'br_addr2', area: 'br_area', city: 'br_city', state: 'br_state', pin: 'br_pin'
+        addr1: 'br_addr1', addr2: 'br_addr2', area: 'br_area', country: 'br_country',
+        city: 'br_city', state: 'br_state', pin: 'br_pin'
     };
 
     var BRANCHES = [];
@@ -802,6 +919,15 @@
             el.value = branch ? (branch[key] || '') : '';
             setError(el, '');
         });
+        var locationGroup = $('#branch-location-group');
+        if (locationGroup) {
+            applyLocationValues(
+                locationGroup,
+                branch && branch.country ? branch.country : 'India',
+                branch ? (branch.state || '') : '',
+                branch ? (branch.city || '') : ''
+            );
+        }
         formState.id = branch ? branch.id : null;
         formState.logo = branch ? branch.logo : null;
         formState.hours = clone(branch ? branch.hours : defaultHours(false));
@@ -814,10 +940,12 @@
 
         var title = $('#branch-form-title');
         var sub = $('#branch-form-sub');
+        var saveButton = $('#btn-save-branch');
         if (title) { title.textContent = branch ? 'Edit Branch' : 'Add Branch'; }
         if (sub) { sub.textContent = branch
             ? 'Update this branch\'s profile, address, hours and documents.'
             : 'Add a new hospital location with its profile, address, hours and documents.'; }
+        if (saveButton) { saveButton.textContent = branch ? 'Update Branch' : 'Add Branch'; }
     }
 
     function openBranchForm(id) {
@@ -843,7 +971,13 @@
         var data = {};
         Object.keys(BR_FIELDS).forEach(function (key) {
             var el = document.getElementById(BR_FIELDS[key]);
-            data[key] = el ? el.value.trim() : '';
+            if (!el) {
+                data[key] = '';
+            } else if (el.tagName === 'SELECT' && el.options[el.selectedIndex]) {
+                data[key] = el.options[el.selectedIndex].text.trim();
+            } else {
+                data[key] = el.value.trim();
+            }
         });
         return data;
     }

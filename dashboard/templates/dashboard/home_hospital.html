@@ -91,7 +91,7 @@
                         {{ hospital_profile.hospital_name|default:user_display_name|default:"Hospital" }}
                     </h2>
                     <span class="text-[13px] font-normal text-white/80">
-                        Hospital ID {{ hospital_profile.id }}
+                        {% if masked_hospital_id %}Hospital ID {{ masked_hospital_id }}{% endif %}
                     </span>
                 </div>
 
@@ -102,7 +102,7 @@
                  <!-- Contact person & role -->
                 <p class="m-0 mb-1 text-[13px] text-white/95 font-medium">
                     {% if hospital_contact_phone %}<span>{{ hospital_contact_phone }}</span>{% else %}<span>Phone not provided</span>{% endif %}
-                    {% if hospital_profile.registration_no %}<span>Registration {{ hospital_profile.registration_no }}</span>{% endif %}
+                    {% if masked_registration_no %}<span>Registration {{ masked_registration_no }}</span>{% endif %}
                 </p>
                 <!-- Safe Address -->
                 <p class="m-0 max-w-[680px] text-[13px] text-white/95">

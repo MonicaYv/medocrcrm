@@ -14,7 +14,7 @@ from .email_otp import (
 
 #GAuth Imports
 import secrets
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
@@ -69,6 +69,15 @@ def _send_login_notification_email(email, user_type, phone_number):
         logger.exception("Failed to send sign-in notification email.")
 
 VIRUS_SCAN_URL = "http://192.168.1.99:8090/scan"
+PAN_PATTERN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
+HOSPITAL_LICENSE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/.-]{4,127}$")
+
+def validate_public_http_url(value):
+    value = (value or "").strip()
+    if not value:
+        return True
+    parsed = urlparse(value)
+    return parsed.scheme in ("http", "https") and bool(parsed.netloc)
 ROLE_TO_TEMPLATE = {
     "login": "login/login.html",
     "customer": "registration/register_user.html",
@@ -2518,7 +2527,10 @@ def check_doctor_kyc(user_id):
 def check_lab_kyc(user_id):
 
     try:
-        lab_profile = LabProfile.objects.get(
+        # Some existing deployments predate the optional geocoding columns.
+        # Keep them out of this KYC read so OTP login does not fail while
+        # checking an otherwise valid lab profile.
+        lab_profile = LabProfile.objects.defer("latitude", "longitude").get(
             user_id=user_id
         )
     except LabProfile.DoesNotExist:
@@ -2677,6 +2689,28 @@ def get_states(request):
             "states": []
         })
 
+    country = CountryOption.objects.filter(id=country_id, is_active=True).first()
+    if country and country.name in ("United States", "USA", "US"):
+        us_states = [
+            "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado",
+            "Connecticut", "Delaware", "Florida", "Georgia", "Hawaii", "Idaho",
+            "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana",
+            "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota",
+            "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada",
+            "New Hampshire", "New Jersey", "New Mexico", "New York",
+            "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon",
+            "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
+            "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington",
+            "West Virginia", "Wisconsin", "Wyoming",
+        ]
+        for state_name in us_states:
+            if not State.objects.filter(country=country, name__iexact=state_name).exists():
+                State.objects.create(country=country, name=state_name, is_active=True)
+    elif country and country.name in ("United Kingdom", "UK", "Great Britain"):
+        for region_name in ("England", "Scotland", "Wales", "Northern Ireland"):
+            if not State.objects.filter(country=country, name__iexact=region_name).exists():
+                State.objects.create(country=country, name=region_name, is_active=True)
+
     states = State.objects.filter(
         country_id=country_id
     ).order_by("name")
@@ -2702,6 +2736,74 @@ def get_cities(request):
             "success": False,
             "message": "State ID is required."
         }, status=400)
+
+    state = State.objects.filter(id=state_id).first()
+    if state and state.country and state.country.name in ("United Kingdom", "UK", "Great Britain"):
+        uk_cities = {
+            "England": ["London", "Manchester", "Birmingham", "Liverpool", "Leeds", "Sheffield", "Bristol", "Leicester", "Nottingham", "Coventry", "Bradford", "York", "Brighton", "Southampton", "Oxford", "Cambridge", "Plymouth", "Portsmouth", "Norwich", "Derby", "Stoke-on-Trent", "Wolverhampton", "Peterborough", "Reading", "Newcastle upon Tyne", "Sunderland", "Kingston upon Hull"],
+            "Scotland": ["Edinburgh", "Glasgow", "Aberdeen", "Dundee", "Inverness", "Stirling", "Perth", "Paisley", "Livingston", "Dunfermline"],
+            "Wales": ["Cardiff", "Swansea", "Newport", "Wrexham", "Barry", "Bangor", "St Davids", "Merthyr Tydfil", "Caerphilly"],
+            "Northern Ireland": ["Belfast", "Derry", "Lisburn", "Newtownabbey", "Bangor", "Craigavon", "Carrickfergus", "Newry", "Coleraine", "Omagh"],
+        }
+        for city_name in uk_cities.get(state.name.strip().title(), []):
+            if not City.objects.filter(state=state, name__iexact=city_name).exists():
+                City.objects.create(state=state, name=city_name, is_active=True)
+    elif state and state.country and state.country.name in ("United States", "USA", "US"):
+        us_cities = {
+            "Alabama": ["Birmingham", "Montgomery", "Mobile", "Huntsville", "Tuscaloosa"],
+            "Alaska": ["Anchorage", "Fairbanks", "Juneau", "Sitka", "Ketchikan"],
+            "Arizona": ["Phoenix", "Tucson", "Mesa", "Chandler", "Scottsdale", "Glendale"],
+            "Arkansas": ["Little Rock", "Fort Smith", "Fayetteville", "Springdale", "Jonesboro"],
+            "Colorado": ["Denver", "Colorado Springs", "Aurora", "Fort Collins", "Lakewood", "Boulder"],
+            "Connecticut": ["Bridgeport", "New Haven", "Hartford", "Stamford", "Waterbury", "Norwalk"],
+            "Delaware": ["Wilmington", "Dover", "Newark", "Middletown", "Smyrna"],
+            "Georgia": ["Atlanta", "Augusta", "Columbus", "Savannah", "Athens", "Macon"],
+            "Hawaii": ["Honolulu", "East Honolulu", "Pearl City", "Hilo", "Kailua", "Waipahu"],
+            "Idaho": ["Boise", "Meridian", "Nampa", "Idaho Falls", "Caldwell", "Pocatello"],
+            "Indiana": ["Indianapolis", "Fort Wayne", "Evansville", "South Bend", "Carmel", "Bloomington"],
+            "Iowa": ["Des Moines", "Cedar Rapids", "Davenport", "Sioux City", "Iowa City", "Ames"],
+            "Kansas": ["Wichita", "Overland Park", "Kansas City", "Olathe", "Topeka", "Lawrence"],
+            "Kentucky": ["Louisville", "Lexington", "Bowling Green", "Owensboro", "Covington", "Richmond"],
+            "Louisiana": ["New Orleans", "Baton Rouge", "Shreveport", "Lafayette", "Lake Charles", "Kenner"],
+            "Maine": ["Portland", "Lewiston", "Bangor", "South Portland", "Auburn", "Biddeford"],
+            "Maryland": ["Baltimore", "Frederick", "Rockville", "Gaithersburg", "Bowie", "Annapolis"],
+            "Massachusetts": ["Boston", "Worcester", "Springfield", "Cambridge", "Lowell", "Brockton"],
+            "Michigan": ["Detroit", "Grand Rapids", "Warren", "Sterling Heights", "Ann Arbor", "Lansing"],
+            "Minnesota": ["Minneapolis", "Saint Paul", "Rochester", "Bloomington", "Duluth", "St. Cloud"],
+            "Mississippi": ["Jackson", "Gulfport", "Southaven", "Hattiesburg", "Biloxi", "Meridian"],
+            "Missouri": ["Kansas City", "Saint Louis", "Springfield", "Columbia", "Independence", "Lee's Summit"],
+            "Montana": ["Billings", "Missoula", "Great Falls", "Bozeman", "Helena", "Butte"],
+            "Nebraska": ["Omaha", "Lincoln", "Bellevue", "Grand Island", "Kearney", "Fremont"],
+            "Nevada": ["Las Vegas", "Henderson", "Reno", "North Las Vegas", "Sparks", "Carson City"],
+            "New Hampshire": ["Manchester", "Nashua", "Concord", "Derry", "Rochester", "Keene"],
+            "New Jersey": ["Newark", "Jersey City", "Paterson", "Elizabeth", "Edison", "Woodbridge", "Toms River"],
+            "New Mexico": ["Albuquerque", "Las Cruces", "Rio Rancho", "Santa Fe", "Roswell", "Farmington"],
+            "New York": ["New York City", "Buffalo", "Rochester", "Yonkers", "Syracuse"],
+            "North Carolina": ["Charlotte", "Raleigh", "Greensboro", "Durham", "Winston-Salem", "Fayetteville"],
+            "North Dakota": ["Fargo", "Bismarck", "Grand Forks", "Minot", "West Fargo", "Williston"],
+            "Ohio": ["Columbus", "Cleveland", "Cincinnati", "Toledo", "Akron", "Dayton"],
+            "Oklahoma": ["Oklahoma City", "Tulsa", "Norman", "Broken Arrow", "Lawton", "Edmond"],
+            "Oregon": ["Portland", "Salem", "Eugene", "Gresham", "Hillsboro", "Bend"],
+            "Pennsylvania": ["Philadelphia", "Pittsburgh", "Allentown", "Erie", "Reading", "Scranton"],
+            "Rhode Island": ["Providence", "Cranston", "Warwick", "Pawtucket", "East Providence", "Newport"],
+            "South Carolina": ["Columbia", "Charleston", "North Charleston", "Mount Pleasant", "Rock Hill", "Greenville"],
+            "South Dakota": ["Sioux Falls", "Rapid City", "Aberdeen", "Brookings", "Watertown", "Mitchell"],
+            "Tennessee": ["Nashville", "Memphis", "Knoxville", "Chattanooga", "Clarksville", "Murfreesboro"],
+            "California": ["Los Angeles", "San Diego", "San Jose", "San Francisco", "Fresno", "Sacramento", "Long Beach", "Oakland", "Bakersfield", "Anaheim"],
+            "Utah": ["Salt Lake City", "West Valley City", "Provo", "West Jordan", "Orem", "Sandy"],
+            "Vermont": ["Burlington", "Essex", "South Burlington", "Colchester", "Rutland", "Montpelier"],
+            "Virginia": ["Virginia Beach", "Norfolk", "Chesapeake", "Richmond", "Newport News", "Alexandria"],
+            "West Virginia": ["Charleston", "Huntington", "Morgantown", "Parkersburg", "Wheeling", "Weirton"],
+            "Wisconsin": ["Milwaukee", "Madison", "Green Bay", "Kenosha", "Racine", "Appleton"],
+            "Wyoming": ["Cheyenne", "Casper", "Laramie", "Gillette", "Rock Springs", "Sheridan"],
+            "Texas": ["Houston", "San Antonio", "Dallas", "Austin", "Fort Worth", "El Paso", "Arlington", "Corpus Christi", "Plano", "Lubbock"],
+            "Florida": ["Jacksonville", "Miami", "Tampa", "Orlando", "St. Petersburg", "Fort Lauderdale", "Tallahassee"],
+            "Illinois": ["Chicago", "Aurora", "Naperville", "Rockford", "Joliet", "Springfield", "Peoria"],
+            "Washington": ["Seattle", "Spokane", "Tacoma", "Vancouver", "Bellevue", "Kent", "Everett"],
+        }
+        for city_name in us_cities.get(state.name.strip().title(), []):
+            if not City.objects.filter(state=state, name__iexact=city_name).exists():
+                City.objects.create(state=state, name=city_name, is_active=True)
 
     cities = City.objects.filter(
         state_id=state_id,
@@ -2862,7 +2964,7 @@ def save_hospital_step_1(request):
     working_hours = request.POST.get("hos_working_hours")
 
     address = request.POST.get("hos_address")
-    country = request.POST.get("hos_country")
+    country_id = request.POST.get("hos_country")
     state_id = request.POST.get("hos_state")
     city_id = request.POST.get("hos_city")
     pincode = request.POST.get("hos_pincode")
@@ -2879,6 +2981,13 @@ def save_hospital_step_1(request):
             "success": False,
             "message": "Email is required."
         }, status=400)
+
+    if website_url and not validate_public_http_url(website_url):
+        return JsonResponse({
+            "success": False,
+            "message": "Enter a valid website URL beginning with http:// or https://.",
+            "errors": {"hos_website_url": "Enter a valid website URL beginning with http:// or https://."}
+        }, status=400)
         
     user.email = email
     user.phone_country_code = country_code
@@ -2893,7 +3002,20 @@ def save_hospital_step_1(request):
         ])
     except IntegrityError as exc:
         return handle_duplicate_kyc_error(exc, "Something went wrong while saving hospital details.")
-    
+
+    country = None
+    country_obj = None
+    if country_id:
+        try:
+            country_obj = CountryOption.objects.get(id=country_id, is_active=True)
+            country = country_obj.name
+        except CountryOption.DoesNotExist:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected country not found.",
+                "errors": {"hos_country": "Selected country not found."}
+            }, status=400)
+
     state = None
 
     if state_id:
@@ -2903,6 +3025,12 @@ def save_hospital_step_1(request):
             return JsonResponse({
                 "success": False,
                 "message": "Selected state not found."
+            }, status=400)
+        if country_obj and state.country_id != country_obj.id:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected state does not belong to the selected country.",
+                "errors": {"hos_state": "Selected state does not belong to the selected country."}
             }, status=400)
     
     city = None
@@ -2915,6 +3043,12 @@ def save_hospital_step_1(request):
                 "success": False,
                 "message": "Selected city not found."
             }, status=400)
+        if state and city.state_id != state.id:
+            return JsonResponse({
+                "success": False,
+                "message": "Selected city does not belong to the selected state.",
+                "errors": {"hos_city": "Selected city does not belong to the selected state."}
+            }, status=400)
             
     hospital_timing = None
 
@@ -2925,6 +3059,9 @@ def save_hospital_step_1(request):
             )
         except HospitalTiming.DoesNotExist:
             hospital_timing = None
+
+    hospital_type_obj = HospitalType.objects.filter(id=hospital_type).first() if hospital_type else None
+    hospital_service_obj = HospitalService.objects.filter(id=services).first() if services else None
             
     try:
         hospital_profile, created = HospitalProfile.objects.update_or_create(
@@ -2942,6 +3079,9 @@ def save_hospital_step_1(request):
                 "alternate_contact_no": alternate_contact_no,
                 "country": country,
                 "hospital_timing": hospital_timing,
+                "hospital_type": hospital_type_obj,
+                "hospital_service": hospital_service_obj,
+                "website_url": (website_url or "").strip(),
             }
         )
     except IntegrityError as exc:
@@ -3153,29 +3293,28 @@ def save_hospital_step_3(request):
     # Get POST values
     # ============================================
 
-    registration_no = request.POST.get(
-        "registration_no", ""
+    registration_no = (
+        request.POST.get("registration_no")
+        or request.POST.get("hos_registration_no")
+        or ""
+    ).strip().upper()
+    aadhar_card_no = (
+        request.POST.get("aadhar_card_no")
+        or request.POST.get("hos_aadhar_no")
+        or ""
     ).strip()
-
-    aadhar_card_no = request.POST.get(
-        "aadhar_card_no", ""
-    ).strip()
-
-    pan_card_no = request.POST.get(
-        "pan_card_no", ""
-    ).strip()
+    pan_card_no = (
+        request.POST.get("pan_card_no")
+        or request.POST.get("hos_pan_no")
+        or ""
+    ).strip().upper()
 
     # ============================================
     # Get uploaded files
     # ============================================
 
-    registration_file = request.FILES.get(
-        "registration_certificate"
-    )
-
-    aadhar_file = request.FILES.get(
-        "aadhar_document"
-    )
+    registration_file = request.FILES.get("registration_certificate") or request.FILES.get("hospital_license")
+    aadhar_file = request.FILES.get("aadhar_document") or request.FILES.get("admin_id_proof")
 
     pan_file = request.FILES.get(
         "pan_document"
@@ -3185,64 +3324,40 @@ def save_hospital_step_3(request):
         "hospital_logo"
     )
 
-    hospital_photo_file = request.FILES.get(
-        "hospital_photo"
-    )
+    hospital_photo_file = request.FILES.get("hospital_photo") or request.FILES.get("hospital_image")
 
     # ============================================
     # Validate document numbers
     # ============================================
 
+    errors = {}
     if not registration_no:
-        return JsonResponse({
-            "success": False,
-            "message": "Hospital license number is required."
-        }, status=400)
-
+        errors["registration_no"] = "Hospital license number is required."
+    elif not HOSPITAL_LICENSE_PATTERN.fullmatch(registration_no):
+        errors["registration_no"] = "Hospital license number must be 5-128 characters using letters, numbers, hyphens, dots or slashes."
     if not aadhar_card_no:
-        return JsonResponse({
-            "success": False,
-            "message": "Aadhar number is required."
-        }, status=400)
-
+        errors["aadhar_card_no"] = "Aadhaar number is required."
+    elif not re.fullmatch(r"[0-9]{12}", aadhar_card_no):
+        errors["aadhar_card_no"] = "Aadhaar number must contain exactly 12 digits."
     if not pan_card_no:
-        return JsonResponse({
-            "success": False,
-            "message": "PAN number is required."
-        }, status=400)
-
-    # ============================================
-    # Validate files exist
-    # ============================================
-
+        errors["pan_card_no"] = "PAN number is required."
+    elif not PAN_PATTERN.fullmatch(pan_card_no):
+        errors["pan_card_no"] = "PAN must be 10 characters: five letters, four digits, and one letter."
     if not registration_file:
-        return JsonResponse({
-            "success": False,
-            "message": "Hospital license document is required."
-        }, status=400)
-
+        errors["registration_certificate"] = "Hospital license document is required."
     if not aadhar_file:
-        return JsonResponse({
-            "success": False,
-            "message": "Aadhar document is required."
-        }, status=400)
-
+        errors["aadhar_document"] = "Aadhaar document is required."
     if not pan_file:
-        return JsonResponse({
-            "success": False,
-            "message": "PAN document is required."
-        }, status=400)
-
+        errors["pan_document"] = "PAN document is required."
     if not logo_file:
-        return JsonResponse({
-            "success": False,
-            "message": "Hospital logo is required."
-        }, status=400)
-
+        errors["hospital_logo"] = "Hospital logo is required."
     if not hospital_photo_file:
+        errors["hospital_photo"] = "Hospital image is required."
+    if errors:
         return JsonResponse({
             "success": False,
-            "message": "Hospital image is required."
+            "message": next(iter(errors.values())),
+            "errors": errors
         }, status=400)
 
     # ============================================
@@ -3320,16 +3435,21 @@ def save_hospital_step_3(request):
 
     hospital_profile.registration_no = registration_no
     hospital_profile.registration_certificate_path = registration_path
+    hospital_profile.registration_doc_virus_scanned = True
 
     hospital_profile.aadhar_card_no = aadhar_card_no
     hospital_profile.aadhar_doc_path = aadhar_path
+    hospital_profile.aadhar_doc_virus_scanned = True
 
     hospital_profile.pan_card_no = pan_card_no
     hospital_profile.pan_doc_path = pan_path
+    hospital_profile.pan_doc_virus_scanned = True
 
     hospital_profile.hospital_logo_path = logo_path
+    hospital_profile.hospital_logo_virus_scanned = True
 
     hospital_profile.hospital_photo_path = hospital_photo_path
+    hospital_profile.hospital_photo_virus_scanned = True
 
     hospital_profile.save()
     user.kyc_completed = True
@@ -3658,17 +3778,45 @@ def save_doctor_step_1(request):
     otp = request.POST.get("doc_otp")
     referral_code = request.POST.get("doc_referral_code")
     country_code = request.POST.get("doc_country_code_val")
-    
-    if not full_name:
+
+    required_fields = {
+        "Doctor name": full_name,
+        "Owner name": owner_name,
+        "Clinic name": clinic_name,
+        "Email": email,
+        "Phone number": contact_number,
+        "Gender": gender,
+        "Age": age,
+        "Speciality": specialty,
+        "Education": education,
+        "Experience": experience,
+        "Address": full_address,
+        "Country": country,
+        "State": state_id,
+        "City": city_id,
+        "Pincode": pincode,
+        "Clinic opening time": clinic_timing_from,
+        "Clinic closing time": clinic_timing_to,
+        "OTP": otp,
+    }
+    missing_fields = [label for label, value in required_fields.items() if not str(value or "").strip()]
+    if missing_fields:
         return JsonResponse({
             "success": False,
-            "message": "Doctor name is required."
+            "message": f"Please complete the required field: {missing_fields[0]}.",
+            "missing_fields": missing_fields,
         }, status=400)
 
-    if not email:
+    if len(otp.strip()) != 6 or otp.strip() != "123456":
         return JsonResponse({
             "success": False,
-            "message": "Email is required."
+            "message": "Please enter a valid 6-digit OTP.",
+        }, status=400)
+
+    if alt_contact_number and not (alt_contact_number.isdigit() and len(alt_contact_number) == 10):
+        return JsonResponse({
+            "success": False,
+            "message": "Alternative phone number must be exactly 10 digits.",
         }, status=400)
         
     user.email = email

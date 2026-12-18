@@ -1,11 +1,17 @@
+from datetime import date
 from decimal import Decimal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from django.test import RequestFactory, SimpleTestCase, TestCase
 
 from orders.models import OrderStatusChoices, PurchaseMedicine, UserPurchase
 from registration.models import PharmacyProfile, User
-from reports.views import _pharmacy_reports_context, apply_report_visit_type_filter
+from reports.views import (
+    _pharmacy_reports_context,
+    _report_series,
+    apply_report_visit_type_filter,
+    hospital_report_data,
+)
 from services.models import PharmacyBidding, PharmacyBidStatus, PharmacyMedicine
 
 
@@ -119,3 +125,36 @@ class DoctorReportModeFilterTests(SimpleTestCase):
 
         self.assertEqual(result, "filtered queryset")
         queryset.filter.assert_called_once_with(consultation_type__iexact="video_call")
+
+
+class HospitalReportSeriesTests(SimpleTestCase):
+    def test_cross_month_bucket_labels_include_both_month_names(self):
+        queryset = Mock()
+        queryset.annotate.return_value.values.return_value.annotate.return_value = [
+            {"report_day": date(2026, 11, 29), "value": 2},
+            {"report_day": date(2026, 12, 2), "value": 3},
+        ]
+
+        labels, values = _report_series(
+            queryset,
+            date(2026, 11, 18),
+            date(2026, 12, 17),
+        )
+
+        self.assertEqual(len(labels), 7)
+        self.assertIn("30 Nov–4 Dec", labels)
+        self.assertEqual(sum(values), 5.0)
+
+    def test_hospital_report_data_returns_403_without_hospital_profile(self):
+        factory = RequestFactory()
+        request = factory.get("/reports/hospital-report-data/")
+        request.session = {"user_id": 1}
+        user = Mock(is_active=True)
+        del user.hospital_profile
+        request.user_obj = user
+
+        with patch("dashboard.utils.User.objects.filter") as mock_filter:
+            mock_filter.return_value.first.return_value = user
+            response = hospital_report_data(request)
+
+        self.assertEqual(response.status_code, 403)

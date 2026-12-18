@@ -2,6 +2,29 @@
 {% load static %}
 {% block title %}Services{% endblock %}
 
+{% block extra_css %}
+<style>
+    .tabs.tabs-home.doctor-service-tabs .tab-indicator {
+        display: none;
+    }
+
+    .doctor-service-tabs .tab-btn {
+        border: 1.5px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: #1f2937;
+        transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .tabs.tabs-home.doctor-service-tabs .tab-btn.active {
+        margin: 0;
+        border: 1.5px solid #bfdbfe;
+        background: #fff;
+        color: #0785f9;
+        box-shadow: 0 4px 10px #00000026;
+    }
+</style>
+{% endblock %}
 
 {% block content %}
             <!--Main Content-->
@@ -136,7 +159,7 @@
                         </div>
 
                         <div class="w-full min-h-[415px] shadow-17 rounded-lg px-5 py-5">
-                            <div class="tabs tabs-home w-fit max-w-full overflow-x-auto">
+                            <div class="tabs tabs-home doctor-service-tabs w-fit max-w-full overflow-x-auto">
                                 <div class="flex flex-nowrap items-center justify-start gap-1 py-0.5 text-sm px-2 relative">
                                     <div class="tab-indicator"></div>
                                     <button class="tab-btn active shrink-0 px-3" data-type="services-home">Services</button>

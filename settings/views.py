@@ -149,7 +149,7 @@ from support.models import (
 
 from maps.models import SearchHistory, SavedLocation
 
-from coupon.models import Coupon
+from coupon.models import Coupon, CountryOption
 
 from donate.models import Donation
 
@@ -232,8 +232,23 @@ def validate_email_phone(post_data, errors):
     phone_number = post_data.get("phone", "").strip()
 
     if not re.match(r"^\d{10}$", phone_number):
-
         errors["phone"] = "Enter a valid 10-digit Indian mobile number."
+
+
+def validate_settings_location(post_data, errors):
+    pincode = (post_data.get("pincode") or "").strip()
+    if pincode and not re.fullmatch(r"\d{6}", pincode):
+        errors["pincode"] = "Enter a valid 6-digit PIN code."
+
+    country = (post_data.get("country") or "").strip()
+    state = (post_data.get("state") or "").strip()
+    city = (post_data.get("city") or "").strip()
+    if country and not country.replace(".", "").replace("-", "").replace(" ", "").replace("&", "").replace("'", "").isalnum():
+        errors["country"] = "Enter a valid country."
+    if state and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", state):
+        errors["state"] = "Enter a valid state."
+    if city and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", city):
+        errors["city"] = "Enter a valid city."
 
 
 
@@ -625,20 +640,19 @@ def hospital_settings_api(request):
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
         documents = documents if isinstance(documents, dict) else {}
+        def document_payload(path_value):
+            normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
+            full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
+            exists = bool(normalized_path) and os.path.isfile(full_path)
+            return {
+                "path": normalized_path if exists else "",
+                "status": "uploaded" if exists else "missing",
+            }
         documents = {
             **documents,
-            "hospital_license": {
-                "path": hospital.registration_certificate_path or "",
-                "status": "uploaded",
-            },
-            "hospital_pan": {
-                "path": hospital.pan_doc_path or "",
-                "status": "uploaded",
-            },
-            "hospital_image": {
-                "path": hospital.hospital_photo_path or "",
-                "status": "uploaded",
-            },
+            "hospital_license": document_payload(hospital.registration_certificate_path),
+            "hospital_pan": document_payload(hospital.pan_doc_path),
+            "hospital_image": document_payload(hospital.hospital_photo_path),
         }
         timing = hospital.hospital_timing
         hospital_hours = ""
@@ -647,6 +661,15 @@ def hospital_settings_api(request):
                 f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
                 f"{timing.close_time.strftime('%I:%M %p')}"
             )
+        hospital_country = str(hospital.country or "").strip()
+        if hospital_country.isdigit():
+            country_record = CountryOption.objects.filter(
+                id=int(hospital_country),
+                is_active=True,
+            ).only("name").first()
+            hospital_country = country_record.name if country_record else "India"
+        elif not hospital_country or hospital_country.upper() == "NA":
+            hospital_country = "India"
         stored_notifications = stored.get("notifications", {})
         stored_notifications = stored_notifications if isinstance(stored_notifications, dict) else {}
         return JsonResponse({
@@ -666,14 +689,14 @@ def hospital_settings_api(request):
                 "address_city": hospital.city.name if hospital.city else "",
                 "address_state": hospital.state.name if hospital.state else "",
                 "address_pin": hospital.pincode or "",
-                "address_country": hospital.country or "India",
+                "address_country": hospital_country,
                 "owner_name": hospital.owner_name or "",
                 "hospital_description": profile_data.get("hospital_description", ""),
                 "hospital_short_desc": profile_data.get("hospital_short_desc", ""),
                 "hospital_year": profile_data.get("hospital_year", ""),
                 "is_verified": hospital.is_verified,
                 "verification_status": hospital.verification_status,
-                "hospital_logo_path": hospital.hospital_logo_path or "",
+                "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
                 "hospital_hours": hospital_hours,
             },
@@ -754,6 +777,18 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Hospital name is required."}, status=400)
         if len(name) > 255:
             return JsonResponse({"success": False, "message": "Hospital name is too long."}, status=400)
+        email = str(value.get("hospital_email", "")).strip()
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                return JsonResponse({"success": False, "message": "Enter a valid hospital email address."}, status=400)
+        phone = str(value.get("hospital_phone", "")).strip()
+        if phone and not re.fullmatch(r"\+?[0-9][0-9\s-]{8,14}", phone):
+            return JsonResponse({"success": False, "message": "Enter a valid hospital phone number."}, status=400)
+        pin = str(value.get("address_pin", "")).strip()
+        if pin and not re.fullmatch(r"\d{6}", pin):
+            return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
         for key in ("hospital_email", "legal_business_name", "hospital_description", "hospital_short_desc"):
             if len(str(value.get(key, ""))) > 500:
                 return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
@@ -940,23 +975,31 @@ def hospital_settings_document(request, path):
         raise Http404
 
     requested_path = str(path).replace("\\", "/").lstrip("/")
+    requested_path = os.path.normpath(requested_path).replace("\\", "/")
     owned_paths = [
         hospital.hospital_logo_path,
         hospital.registration_certificate_path,
         hospital.pan_doc_path,
         hospital.hospital_photo_path,
     ]
+    owned_paths = [
+        str(owned_path).replace("\\", "/").lstrip("/")
+        for owned_path in owned_paths
+        if owned_path
+    ]
     record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
     stored = record.data if record and isinstance(record.data, dict) else {}
     for branch in stored.get("branches", []):
         if not isinstance(branch, dict):
             continue
-        owned_paths.append(branch.get("logo"))
+        if branch.get("logo"):
+            owned_paths.append(str(branch["logo"]).replace("\\", "/").lstrip("/"))
         documents = branch.get("docs")
         if isinstance(documents, dict):
             for document in documents.values():
                 if isinstance(document, dict):
-                    owned_paths.append(document.get("path"))
+                    if document.get("path"):
+                        owned_paths.append(str(document["path"]).replace("\\", "/").lstrip("/"))
     if not requested_path or requested_path not in owned_paths:
         raise Http404
 
@@ -1676,6 +1719,9 @@ def handle_hospital_profile(user):
             "rejection_reason": "",
             "verified_at": None,
             "referral_code": "",
+            "country_options": CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+            "state_options": [],
+            "city_options": [],
         }
 
     data = {
@@ -1725,6 +1771,15 @@ def handle_hospital_profile(user):
         'state': get_related_location_name(profile, 'state'),
 
         'pincode': profile.pincode or "",
+
+        'country_options': CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'state_options': State.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'city_options': (
+            City.objects.filter(state=profile.state, is_active=True).order_by("name").values("id", "name")
+            if profile.state_id else []
+        ),
 
         'hospital_timing': profile.hospital_timing,
 
@@ -3075,6 +3130,7 @@ def update_advertiser_profile(request):
     
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     
 
@@ -3193,6 +3249,7 @@ def update_client_profile(request):
     user = request.user_obj
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -3357,6 +3414,7 @@ def update_pharmacy_profile(request):
 
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     # required_fields = ["company_name", "city", "state", "pincode"]
 
@@ -3655,6 +3713,7 @@ def update_lab_profile(request):
     
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
     raw_code = post_data.get('phone_country_code') or post_data.get('countryCodes')
 
@@ -4121,6 +4180,7 @@ def update_hospital_profile(request):
     # Existing email and phone validation
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -4467,6 +4527,7 @@ def update_doctor_profile(request):
 
 
     validate_email_phone(post_data, errors)
+    validate_settings_location(post_data, errors)
 
 
 
@@ -5577,6 +5638,35 @@ def get_cities_by_state(request):
         print("Error fetching cities:", e)
 
         return JsonResponse({'cities': []}, status=500)
+
+
+@dashboard_login_required
+@require_GET
+def get_location_countries(request):
+    countries = CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name")
+    return JsonResponse({"countries": list(countries)})
+
+
+@dashboard_login_required
+@require_GET
+def get_location_states(request):
+    country_id = request.GET.get("country_id")
+    states = State.objects.filter(is_active=True)
+    if country_id:
+        states = states.filter(country_id=country_id)
+    states = states.order_by("name").values("id", "name")
+    return JsonResponse({"states": list(states)})
+
+
+@dashboard_login_required
+@require_GET
+def get_location_cities(request):
+    state_id = request.GET.get("state_id")
+    cities = City.objects.filter(is_active=True)
+    if state_id:
+        cities = cities.filter(state_id=state_id)
+    cities = cities.order_by("name").values("id", "name")
+    return JsonResponse({"cities": list(cities)})
 
 
 
