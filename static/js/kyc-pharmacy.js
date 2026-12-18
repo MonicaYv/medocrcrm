@@ -976,9 +976,9 @@ function saveDataStep1() {
 
   const altPhonRegex = /^\d{10}$/;
 
-  if (!altPhonRegex.test(alt_no)) {
+  if (alt_no && !altPhonRegex.test(alt_no)) {
     $("#pha_alt_phn").addClass("border-red-400");
-    toastr.warning("Contact no must be exactly 10 digits.");
+    toastr.warning("Alternative contact no must be exactly 10 digits.");
     $("#pha_alt_phn").focus();
     return;
   }
@@ -1641,22 +1641,81 @@ function saveDataStep3() {
   // Get document numbers
   // ============================================
 
-  const registrationNo = $("#pha_registration_no").val()?.trim() || "";
+  const registrationNo = $("#pha_registration_no").val()?.trim().toUpperCase() || "";
 
-  const medLicenseNo = $("#pha_med_lic_no").val()?.trim() || "";
+  const medLicenseNo = $("#pha_med_lic_no").val()?.trim().toUpperCase() || "";
 
   const aadharNo = $("#pha_aadhar_no").val()?.trim() || "";
 
-  const panNo = $("#pha_pan_no").val()?.trim() || "";
+  const panNo = $("#pha_pan_no").val()?.trim().toUpperCase() || "";
 
-  const tanNo = $("#pha_tan_no").val()?.trim() || "";
+  const tanNo = $("#pha_tan_no").val()?.trim().toUpperCase() || "";
 
-  const gstNo = $("#pha_gst_no").val()?.trim() || "";
-
+  const gstNo = $("#pha_gst_no").val()?.trim().toUpperCase() || "";
 
   // ============================================
   // Validation
   // ============================================
+
+  const numberFields = [
+    [registrationNo, "#pha_registration_no", "Please enter the pharmacy registration number."],
+    [medLicenseNo, "#pha_med_lic_no", "Please enter the medical license number."],
+    [aadharNo, "#pha_aadhar_no", "Please enter the Aadhaar number."],
+    [panNo, "#pha_pan_no", "Please enter the PAN number."],
+    [tanNo, "#pha_tan_no", "Please enter the TAN number."],
+    [gstNo, "#pha_gst_no", "Please enter the GST number."],
+  ];
+
+  for (const [value, selector, message] of numberFields) {
+    if (!value) {
+      $(selector).addClass("border-red-400");
+      toastr.warning(message);
+      $(selector).focus();
+      return;
+    }
+  }
+
+  if (!/^\d{12}$/.test(aadharNo)) {
+    $("#pha_aadhar_no").addClass("border-red-400");
+    toastr.warning("Aadhar number must be exactly 12 digits.");
+    $("#pha_aadhar_no").focus();
+    return;
+  }
+
+  if (!/^[A-Z]{5}\d{4}[A-Z]$/.test(panNo)) {
+    $("#pha_pan_no").addClass("border-red-400");
+    toastr.warning("Please enter a valid PAN number.");
+    $("#pha_pan_no").focus();
+    return;
+  }
+
+  if (!/^[A-Z]{4}\d{5}[A-Z]$/.test(tanNo)) {
+    $("#pha_tan_no").addClass("border-red-400");
+    toastr.warning("TAN must be 10 characters: four letters, five digits, and one letter.");
+    $("#pha_tan_no").focus();
+    return;
+  }
+
+  if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z][Z][0-9A-Z]$/.test(gstNo)) {
+    $("#pha_gst_no").addClass("border-red-400");
+    toastr.warning("Please enter a valid 15-character GST number.");
+    $("#pha_gst_no").focus();
+    return;
+  }
+
+  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{4,127}$/.test(registrationNo)) {
+    $("#pha_registration_no").addClass("border-red-400");
+    toastr.warning("Pharmacy registration number format is invalid.");
+    $("#pha_registration_no").focus();
+    return;
+  }
+
+  if (!/^[A-Za-z0-9][A-Za-z0-9/.-]{4,127}$/.test(medLicenseNo)) {
+    $("#pha_med_lic_no").addClass("border-red-400");
+    toastr.warning("Medical license number format is invalid.");
+    $("#pha_med_lic_no").focus();
+    return;
+  }
 
   if (!registrationFile) {
     toastr.warning("Please upload the registration certificate.");
