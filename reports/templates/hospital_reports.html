@@ -28,7 +28,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
         </button>
         <!-- Dropdown Menu -->
-        <div class="absolute right-0 top-full mt-1 w-[280px] bg-white border border-gray-100 shadow-lg rounded-xl hidden z-50 hr-menu">
+        <div class="absolute right-0 top-full mt-1 w-[280px] bg-white border border-gray-100 shadow-lg rounded-xl hidden z-50 hr-menu right">
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hr-opt" data-preset="today">Today</button>
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm font-medium text-blue-600 bg-blue-50/50 hover:bg-blue-50 hr-opt active" data-preset="week">Last 7 days</button>
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hr-opt" data-preset="30days">Last 30 days</button>
@@ -85,7 +85,7 @@
 
     <!-- View Dropdown -->
     <div class="relative hr-dd" id="hrViewDd">
-      <button type="button" class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 min-w-[150px] transition-colors" data-toggle>
+      <button type="button" class="flex items-center justify-between gap-2 bg-[#0b8bff] border border-[#0b8bff] rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-[#0877dd] min-w-[150px] transition-colors" data-toggle>
         <span data-label>Booking View</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -100,7 +100,7 @@
 </main>
 
 <!-- Toast -->
-<div id="hrToast" class="fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-lg shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-[9999]"></div>
+<div id="hrToast" class="hr-toast fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity duration-300 z-[9999]"></div>
 
 <!-- ============ EXPORT REPORT POPUP ============ -->
 <div id="hrExportModal" class="fixed inset-0 bg-black/50 z-[1000] hidden items-center justify-center hr-modal" role="dialog" aria-modal="true" aria-labelledby="hrExportTitle">
@@ -215,5 +215,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-reports.js' %}?v=20261210-spreadsheetml"></script>
+<script src="{% static 'js/hospital-reports.js' %}?v=20261217-revenue-period-donut"></script>
 {% endblock %}
