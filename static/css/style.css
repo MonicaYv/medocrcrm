@@ -4752,6 +4752,27 @@ body {
         }
     }
 
+
+
+    /* map */
+.navigation-arrow-marker {
+    background: transparent;
+    border: 0;
+}
+@media (max-width: 767px) {
+  .map-view > .absolute.top-5 { left: .5rem; right: .5rem; margin-left: 0; gap: .5rem; }
+  .map-view > .absolute.top-5 > div { max-width: 100%; }
+  .map-view > .absolute.top-5 .map-search-btn { padding: .4rem .55rem; }
+  .listview > .rounded-md > .flex.justify-between { flex-wrap: wrap; gap: .75rem; }
+  .listview input[type="text"] { min-width: 0; }
+  .show-sidebar-toggle { pointer-events: auto; top: auto !important; bottom: 5.5rem; }
+}
+
+
+    .map-search-icon {
+    font-variation-settings: 'FILL' 0, 'wght' 600;
+}
+
     #pharmacyEarnings { color: #111c2e; font-family: "Nunito" !important; }
   .pe-card { background: #fff; border: 1px solid #e8edf3; border-radius: 12px; }
   .pe-h { font-size: 18px; font-weight: 300; color: #111c2e; }
