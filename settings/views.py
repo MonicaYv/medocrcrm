@@ -80,6 +80,7 @@ from settings.models import SellerSubscription
 from hospital_settings.models import HospitalSettings
 
 from appointments.models import WalletTransaction
+from dashboard.notifications import create_notification, stable_notification_reference_id
 
 from registration.models import (
 
@@ -2896,6 +2897,16 @@ def update_user_document(request):
     
 
     profile.save()
+    if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        document_label = doc_type.replace('_', ' ').title()
+        create_notification(
+            user,
+            f"Document updated: {document_label}",
+            f"{document_label} was uploaded successfully.",
+            "document",
+            stable_notification_reference_id(doc_type, saved_doc_path),
+            preference_field="document_notifications",
+        )
 
     print("[DEBUG SUCCESS] profile.save() executed smoothly without an exception crash.")
 

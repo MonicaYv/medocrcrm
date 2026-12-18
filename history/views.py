@@ -33,6 +33,7 @@ from services.models import (
     LabBidStatus,
 )
 from pymongo.errors import PyMongoError
+from dashboard.notifications import create_notification
 from datetime import datetime, timedelta
 from django.utils import timezone
 
@@ -1354,6 +1355,22 @@ def assign_bed_patient(request):
     }
     request.session["hospital_bed_assignments"] = session_assignments
     request.session.modified = True
+    create_notification(
+        user,
+        "Bed assigned",
+        f"{patient_name} was assigned to bed {bed_no or bed_id or 'N/A'}.",
+        "bed_assignment",
+        hospital.pk,
+        preference_field="bed_availability_alerts",
+    )
+    create_notification(
+        user,
+        "Admission update",
+        f"{patient_name} was admitted to the hospital.",
+        "admission",
+        hospital.pk,
+        preference_field="admission_updates",
+    )
 
     return JsonResponse({
         "success": True,
@@ -1395,5 +1412,13 @@ def unassign_bed_patient(request):
         session_assignments.pop(key, None)
         request.session["hospital_bed_assignments"] = session_assignments
         request.session.modified = True
+    create_notification(
+        user,
+        "Bed released",
+        f"Bed {bed_no or bed_id or 'N/A'} is available again.",
+        "bed_release",
+        hospital.pk,
+        preference_field="bed_availability_alerts",
+    )
 
     return JsonResponse({"success": True, "message": "Bed unassigned successfully"})

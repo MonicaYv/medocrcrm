@@ -144,6 +144,7 @@
               style="font-variation-settings: 'FILL' 1;">
             notifications
         </span>
+        <span id="notification-badge" class="absolute -top-1 -right-1 hidden min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center"></span>
         <div
           class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
           Notifications
@@ -227,7 +228,7 @@
       <span class="material-symbols-outlined cursor-pointer text-golden-yellow">
         kid_star
       </span>
-      <span class="material-symbols-outlined cursor-pointer">
+      <span class="material-symbols-outlined cursor-pointer" id="bell-icon-mobile">
         notifications
       </span>
       <!-- User Dropdown -->

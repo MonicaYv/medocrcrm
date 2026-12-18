@@ -168,9 +168,9 @@
     <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-2">
       <p class="text-lg font-medium text-gray-800 m-0">Overview</p>
       <div class="flex items-center gap-1 bg-gray-200/60 p-1 rounded-lg" id="hh-date-pills">
-        <button type="button" data-filter="today" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'today' or not date_filter %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Today</button>
-        <button type="button" data-filter="week" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'week' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Last 7 Days</button>
-        <button type="button" data-filter="month" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'month' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">This Month</button>
+        <button type="button" data-filter="today" aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'today' or not date_filter %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Today</button>
+        <button type="button" data-filter="week" aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'week' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Last 7 Days</button>
+        <button type="button" data-filter="month" aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'month' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">This Month</button>
       </div>
       
       <!-- Hidden dropdown for original JS logic -->
@@ -198,11 +198,11 @@
         </div>
         <div>
           <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mb-1">
-            {% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}
+            <span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span>
             <span class="material-symbols-outlined text-[14px] text-gray-400">info</span>
           </p>
-          <p class="text-2xl font-bold text-gray-800 m-0 leading-tight">{{ overview_appointment_count|default:0 }}</p>
-          <p class="text-[11px] text-gray-400 mt-1 mb-0">
+          <p id="overview-booking-count" class="text-2xl font-bold text-gray-800 m-0 leading-tight">{{ overview_appointment_count|default:0 }}</p>
+          <p id="overview-booking-breakdown" class="text-[11px] text-gray-400 mt-1 mb-0">
             {{ upcoming_count|default:0 }} Upcoming · {{ past_count|default:0 }} Past · {{ completed_count|default:0 }} Completed
           </p>
         </div>

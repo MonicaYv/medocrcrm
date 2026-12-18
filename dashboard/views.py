@@ -25,6 +25,7 @@ from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
 from django.apps import apps
 from services.models import LabRatePackage
+from .notifications import create_notification, stable_notification_reference_id
 from .models import SettingMenu, CouponPerformance, CalendarEvent, TrendingCoupon, Notification
 from django.db.models import (
     Avg,
@@ -76,16 +77,276 @@ PHARMACY_LOW_STOCK_THRESHOLD = 20
 
 
 @dashboard_login_required
-@require_GET
 def dashboard_notifications(request):
+    if request.method == "POST":
+        notification_id = request.POST.get("notification_id")
+        if notification_id:
+            Notification.objects.filter(
+                pk=notification_id,
+                user=request.user_obj,
+            ).update(is_active=False)
+            return JsonResponse({"success": True})
+        return JsonResponse({"success": False, "message": "Notification ID required."}, status=400)
+
+    user_type = request.user_obj.user_type
+    if user_type == "lab":
+        from appointments.models import LabAppointments
+        from registration.models import LabProfile
+        from services.models import LabBidding
+
+        profile = LabProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            for appointment in LabAppointments.objects.filter(
+                accepted_lab=profile
+            ).order_by("-updated_at", "-pk")[:20]:
+                status = str(appointment.status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Test booking {status}" if status else "Test booking update",
+                    f"Lab test booking #{appointment.pk} is now {status.lower()}.",
+                    "lab_booking",
+                    appointment.pk,
+                    preference_field="booking_updates",
+                )
+            for bid in LabBidding.objects.filter(lab=profile).order_by("-updated_at", "-pk")[:20]:
+                status = str(bid.bid_status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Bid {status}" if status else "Bid update",
+                    f"Lab bid #{bid.pk} is now {status.lower()}.",
+                    "lab_offer",
+                    bid.pk,
+                    preference_field="offer_notifications",
+                )
+
+    if user_type == "doctor":
+        from appointments.models import DoctorAppointment
+        from registration.models import DoctorProfile
+        from services.models import DoctorBidding
+
+        profile = DoctorProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            for appointment in DoctorAppointment.objects.filter(
+                doctor=profile
+            ).order_by("-created_at", "-pk")[:20]:
+                status = str(appointment.status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Appointment {status}" if status else "Appointment update",
+                    f"Doctor appointment #{appointment.pk} is now {status.lower()}.",
+                    "doctor_booking",
+                    appointment.pk,
+                    preference_field="booking_updates",
+                )
+            for bid in DoctorBidding.objects.filter(doctor=profile).order_by("-updated_at", "-pk")[:20]:
+                status = str(bid.bid_status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Bid {status}" if status else "Bid update",
+                    f"Doctor bid #{bid.pk} is now {status.lower()}.",
+                    "doctor_offer",
+                    bid.pk,
+                    preference_field="offer_notifications",
+                )
+
+    if user_type == "pharmacy":
+        from orders.models import UserPurchase
+        from registration.models import PharmacyProfile
+        from services.models import PharmacyBidding
+
+        profile = PharmacyProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            for order in UserPurchase.objects.filter(
+                assigned_pharmacy=profile
+            ).order_by("-updated_at", "-pk")[:20]:
+                status = str(order.order_status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Order {status}" if status else "Order update",
+                    f"Pharmacy order #{order.pk} is now {status.lower()}.",
+                    "pharmacy_order",
+                    order.pk,
+                    preference_field="order_notifications",
+                )
+            for bid in PharmacyBidding.objects.filter(pharmacy=profile).order_by("-updated_at", "-pk")[:20]:
+                status = str(bid.bid_status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Bid {status}" if status else "Bid update",
+                    f"Pharmacy bid #{bid.pk} is now {status.lower()}.",
+                    "pharmacy_offer",
+                    bid.pk,
+                    preference_field="offer_notifications",
+                )
+
+    if user_type == "lab":
+        from registration.models import LabProfile
+
+        profile = LabProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            document_fields = (
+                ("Lab Certificate", profile.lab_certificate_path),
+                ("Aadhar Document", profile.identity_proof_aadhar_path),
+                ("PAN Document", profile.identity_proof_pan_path),
+                ("Lab Photo", profile.lab_photo_path),
+            )
+            for document_name, document_path in document_fields:
+                if document_path:
+                    create_notification(
+                        request.user_obj,
+                        f"Document updated: {document_name}",
+                        f"{document_name} is uploaded.",
+                        "document",
+                        stable_notification_reference_id(document_name, document_path),
+                        preference_field="document_notifications",
+                    )
+
+    if user_type == "doctor":
+        from registration.models import DoctorProfile
+
+        profile = DoctorProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            document_fields = (
+                ("Clinic Registration", profile.registration_certificate_path),
+                ("Aadhar Document", profile.aadhar_doc_path),
+                ("PAN Document", profile.pan_doc_path),
+                ("Clinic Logo", profile.clinic_logo_path),
+                ("Clinic Photo", profile.clinic_photo_path),
+            )
+            for document_name, document_path in document_fields:
+                if document_path:
+                    create_notification(
+                        request.user_obj,
+                        f"Document updated: {document_name}",
+                        f"{document_name} is uploaded.",
+                        "document",
+                        stable_notification_reference_id(document_name, document_path),
+                        preference_field="document_notifications",
+                    )
+
+    if user_type == "pharmacy":
+        from registration.models import PharmacyProfile
+
+        profile = PharmacyProfile.objects.filter(user=request.user_obj).first()
+        if profile:
+            document_fields = (
+                ("Incorporation Document", profile.incorporation_doc_path),
+                ("PAN Document", profile.pan_doc_path),
+                ("GST Document", profile.gst_doc_path),
+                ("TAN Document", profile.tan_doc_path),
+                ("Medical License", profile.medical_license_doc_path),
+                ("Storefront Image", profile.storefront_image_path),
+            )
+            for document_name, document_path in document_fields:
+                if document_path:
+                    create_notification(
+                        request.user_obj,
+                        f"Document updated: {document_name}",
+                        f"{document_name} is uploaded.",
+                        "document",
+                        stable_notification_reference_id(document_name, document_path),
+                        preference_field="document_notifications",
+                    )
+
+    if request.user_obj.user_type == "hospital":
+        from appointments.models import WalletTransaction
+        from appointments.models import HospitalAppointments
+        from registration.models import HospitalProfile
+        from services.models import HospitalBidding
+
+        hospital_profile = HospitalProfile.objects.filter(
+            user=request.user_obj
+        ).first()
+        if hospital_profile:
+            for appointment in (
+                HospitalAppointments.objects
+                .filter(accepted_hospital=hospital_profile)
+                .order_by("-updated_at", "-pk")[:20]
+            ):
+                status = str(appointment.status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Booking {status}" if status else "Booking update",
+                    f"Hospital booking #{appointment.pk} is now {status.lower()}.",
+                    "booking",
+                    appointment.pk,
+                    preference_field="booking_updates",
+                )
+
+            for bid in (
+                HospitalBidding.objects
+                .filter(hospital=hospital_profile)
+                .order_by("-updated_at", "-pk")[:20]
+            ):
+                status = str(bid.bid_status or "").replace("_", " ").title()
+                create_notification(
+                    request.user_obj,
+                    f"Bid {status}" if status else "Bid update",
+                    f"Hospital bid #{bid.pk} is now {status.lower()}.",
+                    "offer",
+                    bid.pk,
+                    preference_field="offer_notifications",
+                )
+
+            document_fields = (
+                ("Hospital Registration Licence", hospital_profile.registration_certificate_path),
+                ("Hospital PAN Document", hospital_profile.pan_doc_path),
+                ("Hospital Photo", hospital_profile.hospital_photo_path),
+            )
+            for document_name, document_path in document_fields:
+                if document_path:
+                    create_notification(
+                        request.user_obj,
+                        f"Document updated: {document_name}",
+                        f"{document_name} is uploaded.",
+                        "document",
+                        stable_notification_reference_id(
+                            document_name,
+                            document_path,
+                        ),
+                        preference_field="document_notifications",
+                    )
+
+    if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        from appointments.models import WalletTransaction
+
+        for transaction in (
+            WalletTransaction.objects
+            .filter(
+                user=request.user_obj,
+                transaction_type__iexact="CREDIT",
+            )
+            .order_by("-created_at", "-pk")[:20]
+        ):
+            create_notification(
+                request.user_obj,
+                "Payment successful",
+                f"Credit transaction of Rs. {transaction.amount} recorded.",
+                "payment",
+                transaction.pk,
+                preference_field="payment_notifications",
+            )
+
     notifications = (
         Notification.objects
         .filter(user=request.user_obj, is_active=True)
         .exclude(title__iexact="Welcome to MedOCR CRM")
         .order_by("-created_at", "-pk")[:20]
     )
+    unread_count = Notification.objects.filter(
+        user=request.user_obj,
+        is_active=True,
+        is_read=False,
+    ).exclude(title__iexact="Welcome to MedOCR CRM").count()
+    if request.GET.get("mark_read") == "1":
+        Notification.objects.filter(
+            user=request.user_obj,
+            is_active=True,
+            is_read=False,
+        ).exclude(title__iexact="Welcome to MedOCR CRM").update(is_read=True)
     return JsonResponse({
         "success": True,
+        "unread_count": unread_count,
         "notifications": [
             {
                 "id": notification.pk,
@@ -199,6 +460,21 @@ def format_hospital_visit_mode(value):
     return normalized.replace("-", " ").title() or "Not specified"
 
 
+def format_hospital_contact_phone(country_code, phone_number):
+    country_code = (country_code or "").strip()
+    phone_number = (phone_number or "").strip()
+    if not phone_number:
+        return ""
+    if country_code and (
+        phone_number.startswith(country_code)
+        or phone_number.startswith(country_code.lstrip("+"))
+    ):
+        return phone_number
+    if country_code:
+        return f"{country_code} {phone_number}"
+    return phone_number
+
+
 def get_hospital_schedule_state(status, start_time, end_time, current_time):
     if status == HospitalAppointmentStatus.COMPLETED:
         return "completed"
@@ -218,6 +494,43 @@ def get_hospital_schedule_state(status, start_time, end_time, current_time):
     if start_time and start_time < current_time:
         return "past"
     return "upcoming"
+
+
+def get_hospital_overview_metrics(hospital_profile, start_date, end_date):
+    current_time = timezone.now()
+    appointments_in_range = filter_appointments_between_dates(
+        HospitalAppointments.objects.filter(
+            accepted_hospital=hospital_profile,
+            status__in=[
+                HospitalAppointmentStatus.ACCEPTED,
+                HospitalAppointmentStatus.COMPLETED,
+            ],
+        ),
+        "hospital",
+        start_date,
+        end_date,
+    )
+    return appointments_in_range.aggregate(
+        upcoming=Count(
+            "id",
+            filter=Q(
+                status=HospitalAppointmentStatus.ACCEPTED,
+                preferred_date_from__gte=current_time,
+            ),
+        ),
+        completed=Count(
+            "id",
+            filter=Q(status=HospitalAppointmentStatus.COMPLETED),
+        ),
+        past=Count(
+            "id",
+            filter=Q(
+                status=HospitalAppointmentStatus.ACCEPTED,
+                preferred_date_from__lt=current_time,
+            ),
+        ),
+        total=Count("id"),
+    )
 
 
 def parse_pharmacy_overview_range(filter_value, start_value, end_value, today):
@@ -2206,6 +2519,33 @@ def dashboard_home(request):
             if not hospital_profile:
                 return redirect("hospital_kyc")
 
+            if request.GET.get("overview_ajax") == "1":
+                date_filter, start_date, end_date = (
+                    get_dashboard_appointment_date_range(
+                        request,
+                        timezone.localdate(),
+                    )
+                )
+                metrics = get_hospital_overview_metrics(
+                    hospital_profile,
+                    start_date,
+                    end_date,
+                )
+                labels = {
+                    "today": "Today Bookings",
+                    "week": "Bookings - Last 7 Days",
+                    "month": "Bookings - This Month",
+                    "custom": "Bookings - Selected",
+                }
+                return JsonResponse({
+                    "date_filter": date_filter,
+                    "label": labels.get(date_filter, "Bookings - Selected"),
+                    "total": metrics["total"],
+                    "upcoming": metrics["upcoming"],
+                    "past": metrics["past"],
+                    "completed": metrics["completed"],
+                })
+
             def mask_sensitive_identifier(value):
                 if value is None:
                     return ""
@@ -2238,18 +2578,19 @@ def dashboard_home(request):
             hospital_contact_initials = "".join(
                 part[0] for part in hospital_contact_name.split()[:2]
             ).upper()
-            hospital_contact_phone = (
-                (contact_person.phone_number or "").strip()
-                or (hospital_profile.contact_no or "").strip()
-                or (user.phone_number or "").strip()
+            hospital_contact_phone = format_hospital_contact_phone(
+                user.phone_country_code,
+                user.phone_number,
             )
-            hospital_contact_country_code = (
-                (contact_person.phone_country_code or "").strip()
-                or (user.phone_country_code or "").strip()
-            )
-            if hospital_contact_phone and hospital_contact_country_code:
-                hospital_contact_phone = (
-                    f"{hospital_contact_country_code} {hospital_contact_phone}"
+            if not hospital_contact_phone:
+                hospital_contact_phone = format_hospital_contact_phone(
+                    "",
+                    hospital_profile.contact_no,
+                )
+            if not hospital_contact_phone and contact_person:
+                hospital_contact_phone = format_hospital_contact_phone(
+                    contact_person.phone_country_code,
+                    contact_person.phone_number,
                 )
             hospital_hours = ""
             if hospital_profile.hospital_timing:
@@ -2489,26 +2830,10 @@ def dashboard_home(request):
                 for state in ("upcoming", "past", "progress", "completed")
             }
 
-            appointment_metrics = appointments_in_range.aggregate(
-                upcoming=Count(
-                    "id",
-                    filter=Q(
-                        status=HospitalAppointmentStatus.ACCEPTED,
-                        preferred_date_from__gte=current_time,
-                    ),
-                ),
-                completed=Count(
-                    "id",
-                    filter=Q(status=HospitalAppointmentStatus.COMPLETED),
-                ),
-                past=Count(
-                    "id",
-                    filter=Q(
-                        status=HospitalAppointmentStatus.ACCEPTED,
-                        preferred_date_from__lt=current_time,
-                    ),
-                ),
-                total=Count("id"),
+            appointment_metrics = get_hospital_overview_metrics(
+                hospital_profile,
+                start_date,
+                end_date,
             )
             today_metrics = today_appointments.aggregate(
                 upcoming=Count(
@@ -3373,7 +3698,7 @@ def add_advance_amount(request):
     points = round(amount * Decimal("0.0028"), 2)
 
     # 🔹 Create Transaction Entry
-    WalletTransaction.objects.create(
+    advance_transaction = WalletTransaction.objects.create(
         user=user,
         tranx_id=str(uuid.uuid4()),
         amount=amount,
@@ -3382,6 +3707,18 @@ def add_advance_amount(request):
         current_balance=current_balance,
         created_at=timezone.now(),
     )
+    if user.user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        create_notification(
+            user,
+            "Payment successful",
+            (
+                f"Credit transaction of Rs. {advance_transaction.amount} "
+                "recorded."
+            ),
+            "payment",
+            advance_transaction.pk,
+            preference_field="payment_notifications",
+        )
 
     return JsonResponse({
         "success": True,
