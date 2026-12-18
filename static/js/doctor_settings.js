@@ -579,6 +579,7 @@
     const pubPreview = document.getElementById('preview-doc-avatar');
 
     let pendingDataUrl = null;
+    let pendingFile = null;
 
     function applyLogoVisual(dataUrl) {
       const saved = getSavedState();
@@ -622,6 +623,7 @@
         }
         fileInput.value = '';
         pendingDataUrl = null;
+        pendingFile = null;
         return;
       }
       if (file.size > MAX_LOGO_BYTES) {
@@ -631,9 +633,11 @@
         }
         fileInput.value = '';
         pendingDataUrl = null;
+        pendingFile = null;
         return;
       }
 
+      pendingFile = file;
       if (fileNameEl) fileNameEl.textContent = file.name;
       const reader = new FileReader();
       reader.onload = ev => {
@@ -645,23 +649,67 @@
       reader.readAsDataURL(file);
     });
 
-    document.getElementById('btn-save-doc-logo')?.addEventListener('click', () => {
-      if (!pendingDataUrl) {
+    document.getElementById('btn-save-doc-logo')?.addEventListener('click', async () => {
+      if (!pendingDataUrl || !pendingFile) {
         if (errEl) {
           errEl.textContent = 'Please select a PNG or JPG image first.';
           errEl.classList.remove('hidden');
         }
         return;
       }
-      applyLogoVisual(pendingDataUrl);
-      pendingDataUrl = null;
-      if (fileInput) fileInput.value = '';
-      closeModal('modal-upload-logo');
-      toast('Profile logo updated.', 'success');
+
+      const saveButton = document.getElementById('btn-save-doc-logo');
+      const originalButtonText = saveButton?.textContent || 'Save Logo';
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = 'Saving...';
+      }
+      try {
+        const formData = new FormData();
+        formData.append('profile_photo', pendingFile);
+        const response = await fetch(fileInput.dataset.profileUploadUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '',
+          },
+          body: formData,
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.image_url) {
+          throw new Error(result.error || result.message || 'Unable to update the profile image.');
+        }
+
+        const imageUrl = `${result.image_url}${result.image_url.includes('?') ? '&' : '?'}v=${Date.now()}`;
+        applyLogoVisual(imageUrl);
+        document.querySelectorAll('.header-profile-photo, #identity-avatar-img, #admin-profile-photo, #sidebar-profile-photo')
+          .forEach(image => {
+            image.src = imageUrl;
+            image.classList.remove('hidden');
+          });
+        document.getElementById('sidebar-profile-initials')?.classList.add('hidden');
+        pendingDataUrl = null;
+        pendingFile = null;
+        if (fileInput) fileInput.value = '';
+        closeModal('modal-upload-logo');
+        toast('Profile logo updated.', 'success');
+      } catch (error) {
+        if (errEl) {
+          errEl.textContent = error.message || 'Unable to update the profile image.';
+          errEl.classList.remove('hidden');
+        }
+        toast(error.message || 'Unable to update the profile image.', 'error');
+      } finally {
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.textContent = originalButtonText;
+        }
+      }
     });
 
     document.getElementById('btn-confirm-remove-doc-logo')?.addEventListener('click', () => {
       pendingDataUrl = null;
+      pendingFile = null;
       if (fileInput) fileInput.value = '';
       if (fileNameEl) fileNameEl.textContent = 'No file selected';
       applyLogoVisual(null);

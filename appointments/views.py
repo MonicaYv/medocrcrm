@@ -56,6 +56,7 @@ from services.models import (
 )
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
 from offers.models import DoctorBidProposal
+from dashboard.notifications import create_notification
 
 logger = logging.getLogger(__name__)
 
@@ -526,6 +527,16 @@ def hospital_bookings_api(request):
                 return JsonResponse({"success": False, "message": "Unsupported booking action."}, status=400)
 
             _save_hospital_booking_state(collection, hospital.id, appointment.id, state)
+            create_notification(
+                user,
+                f"Booking {action.replace('_', ' ').title()}",
+                "Hospital booking {} was updated successfully.".format(
+                    action.replace("_", " ").lower()
+                ),
+                "hospital_booking",
+                appointment.id,
+                preference_field="booking_updates",
+            )
             booking = _serialize_hospital_booking(
                 appointment, state, now
             )
@@ -1159,6 +1170,14 @@ def place_bid(request):
                 bid_status=LabBidStatus.PENDING,
                 is_active=True,
             )
+            create_notification(
+                user,
+                "Bid submitted",
+                "Your lab bid was submitted successfully.",
+                "lab_bid",
+                bid.id,
+                preference_field="offer_notifications",
+            )
         appointment.refresh_from_db()
         print(
             appointment.id,
@@ -1316,6 +1335,14 @@ def place_bid(request):
                 ),
                 bid_status=HospitalBidStatus.PENDING,
                 is_active=True,
+            )
+            create_notification(
+                user,
+                "Bid submitted",
+                "Your hospital bid was submitted successfully.",
+                "hospital_bid",
+                bid.id,
+                preference_field="offer_notifications",
             )
 
         return JsonResponse({
@@ -1499,12 +1526,12 @@ def place_bid(request):
         configured_visit_charges = list(
             DoctorVisitCharge.objects.filter(doctor=doctor).select_related("visit_type")
         )
-        # Prefer the mode selected in the review form. If it is stale or uses
-        # a different label, resolve against the appointment's requested mode
-        # as well so valid configured Home Visit charges remain usable.
+        # The appointment's requested mode is authoritative. The form's mode
+        # is a fallback for legacy requests that have no stored consultation
+        # type, and may use a different display label.
         visit_charge = next(
             (
-                charge for mode in (proposed_mode, appointment.consultation_type or "")
+                charge for mode in (appointment.consultation_type or "", proposed_mode)
                 if mode
                 for charge in configured_visit_charges
                 if visit_types_match(charge.visit_type.name, mode)
@@ -1613,6 +1640,14 @@ def place_bid(request):
                     "note_to_patient": note_to_patient,
                 },
             )
+        create_notification(
+            user,
+            "Bid submitted" if not existing_bid else "Bid updated",
+            "Your doctor bid was submitted or updated successfully.",
+            "doctor_bid",
+            bid.id,
+            preference_field="offer_notifications",
+        )
 
         return JsonResponse({
             "success": True,

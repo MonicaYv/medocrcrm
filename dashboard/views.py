@@ -25,6 +25,7 @@ from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
 from django.apps import apps
 from services.models import LabRatePackage
+from .notifications import create_notification
 from .models import SettingMenu, CouponPerformance, CalendarEvent, TrendingCoupon, Notification
 from django.db.models import (
     Avg,
@@ -76,16 +77,40 @@ PHARMACY_LOW_STOCK_THRESHOLD = 20
 
 
 @dashboard_login_required
-@require_GET
 def dashboard_notifications(request):
-    notifications = (
+    if request.method == "POST":
+        notification_id = request.POST.get("notification_id")
+        if notification_id:
+            Notification.objects.filter(
+                pk=notification_id,
+                user=request.user_obj,
+            ).update(is_active=False)
+            return JsonResponse({"success": True})
+        return JsonResponse({"success": False, "message": "Notification ID required."}, status=400)
+
+    newest = list(
         Notification.objects
         .filter(user=request.user_obj, is_active=True)
         .exclude(title__iexact="Welcome to MedOCR CRM")
-        .order_by("-created_at", "-pk")[:20]
+        .order_by("-created_at", "-pk")[:5]
     )
+    newest_ids = [notification.pk for notification in newest]
+    unread_count = Notification.objects.filter(
+        pk__in=newest_ids,
+        user=request.user_obj,
+        is_active=True,
+        is_read=False,
+    ).count()
+    if request.GET.get("mark_read") == "1":
+        Notification.objects.filter(
+            pk__in=newest_ids,
+            user=request.user_obj,
+            is_active=True,
+            is_read=False,
+        ).update(is_read=True)
     return JsonResponse({
         "success": True,
+        "unread_count": unread_count,
         "notifications": [
             {
                 "id": notification.pk,
@@ -94,7 +119,7 @@ def dashboard_notifications(request):
                 "is_read": notification.is_read,
                 "created_at": timezone.localtime(notification.created_at).isoformat(),
             }
-            for notification in notifications
+            for notification in newest
         ],
     })
 
@@ -199,6 +224,21 @@ def format_hospital_visit_mode(value):
     return normalized.replace("-", " ").title() or "Not specified"
 
 
+def format_hospital_contact_phone(country_code, phone_number):
+    country_code = (country_code or "").strip()
+    phone_number = (phone_number or "").strip()
+    if not phone_number:
+        return ""
+    if country_code and (
+        phone_number.startswith(country_code)
+        or phone_number.startswith(country_code.lstrip("+"))
+    ):
+        return phone_number
+    if country_code:
+        return f"{country_code} {phone_number}"
+    return phone_number
+
+
 def get_hospital_schedule_state(status, start_time, end_time, current_time):
     if status == HospitalAppointmentStatus.COMPLETED:
         return "completed"
@@ -218,6 +258,43 @@ def get_hospital_schedule_state(status, start_time, end_time, current_time):
     if start_time and start_time < current_time:
         return "past"
     return "upcoming"
+
+
+def get_hospital_overview_metrics(hospital_profile, start_date, end_date):
+    current_time = timezone.now()
+    appointments_in_range = filter_appointments_between_dates(
+        HospitalAppointments.objects.filter(
+            accepted_hospital=hospital_profile,
+            status__in=[
+                HospitalAppointmentStatus.ACCEPTED,
+                HospitalAppointmentStatus.COMPLETED,
+            ],
+        ),
+        "hospital",
+        start_date,
+        end_date,
+    )
+    return appointments_in_range.aggregate(
+        upcoming=Count(
+            "id",
+            filter=Q(
+                status=HospitalAppointmentStatus.ACCEPTED,
+                preferred_date_from__gte=current_time,
+            ),
+        ),
+        completed=Count(
+            "id",
+            filter=Q(status=HospitalAppointmentStatus.COMPLETED),
+        ),
+        past=Count(
+            "id",
+            filter=Q(
+                status=HospitalAppointmentStatus.ACCEPTED,
+                preferred_date_from__lt=current_time,
+            ),
+        ),
+        total=Count("id"),
+    )
 
 
 def parse_pharmacy_overview_range(filter_value, start_value, end_value, today):
@@ -638,11 +715,27 @@ def dashboard_home(request):
 
     context = get_common_context(request, user, include_points=user_type != "hospital")
     admin_user_profile = UserProfile.objects.filter(user=user).first()
-    context["admin_profile_photo_url"] = (
-        build_image_media_url(admin_user_profile.profile_photo_path)
-        if admin_user_profile
-        else ""
-    )
+    if user_type == "hospital":
+        hospital_identity_profile = HospitalProfile.objects.filter(user=user).first()
+        hospital_logo_path = (
+            hospital_identity_profile.hospital_logo_path
+            if hospital_identity_profile
+            else ""
+        )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(hospital_logo_path)
+            or (
+                build_image_media_url(admin_user_profile.profile_photo_path)
+                if admin_user_profile
+                else ""
+            )
+        )
+    else:
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(admin_user_profile.profile_photo_path)
+            if admin_user_profile
+            else ""
+        )
     
     # -------------------------------
     # Wallet Balance (All users)
@@ -2190,6 +2283,44 @@ def dashboard_home(request):
             if not hospital_profile:
                 return redirect("hospital_kyc")
 
+            if request.GET.get("overview_ajax") == "1":
+                date_filter, start_date, end_date = (
+                    get_dashboard_appointment_date_range(
+                        request,
+                        timezone.localdate(),
+                    )
+                )
+                metrics = get_hospital_overview_metrics(
+                    hospital_profile,
+                    start_date,
+                    end_date,
+                )
+                labels = {
+                    "today": "Today Bookings",
+                    "week": "Bookings - Last 7 Days",
+                    "month": "Bookings - This Month",
+                    "custom": "Bookings - Selected",
+                }
+                return JsonResponse({
+                    "date_filter": date_filter,
+                    "label": labels.get(date_filter, "Bookings - Selected"),
+                    "total": metrics["total"],
+                    "upcoming": metrics["upcoming"],
+                    "past": metrics["past"],
+                    "completed": metrics["completed"],
+                })
+
+            def mask_sensitive_identifier(value):
+                if value is None:
+                    return ""
+                identifier = str(value).strip()
+                if not identifier:
+                    return ""
+                return "••••••"
+
+            masked_hospital_id = mask_sensitive_identifier(hospital_profile.id)
+            masked_registration_no = mask_sensitive_identifier(hospital_profile.registration_no)
+
             contact_person = ContactPerson.objects.filter(
                 profile_type="hospital",
                 profile=user
@@ -2211,18 +2342,19 @@ def dashboard_home(request):
             hospital_contact_initials = "".join(
                 part[0] for part in hospital_contact_name.split()[:2]
             ).upper()
-            hospital_contact_phone = (
-                (contact_person.phone_number or "").strip()
-                or (hospital_profile.contact_no or "").strip()
-                or (user.phone_number or "").strip()
+            hospital_contact_phone = format_hospital_contact_phone(
+                user.phone_country_code,
+                user.phone_number,
             )
-            hospital_contact_country_code = (
-                (contact_person.phone_country_code or "").strip()
-                or (user.phone_country_code or "").strip()
-            )
-            if hospital_contact_phone and hospital_contact_country_code:
-                hospital_contact_phone = (
-                    f"{hospital_contact_country_code} {hospital_contact_phone}"
+            if not hospital_contact_phone:
+                hospital_contact_phone = format_hospital_contact_phone(
+                    "",
+                    hospital_profile.contact_no,
+                )
+            if not hospital_contact_phone and contact_person:
+                hospital_contact_phone = format_hospital_contact_phone(
+                    contact_person.phone_country_code,
+                    contact_person.phone_number,
                 )
             hospital_hours = ""
             if hospital_profile.hospital_timing:
@@ -2462,26 +2594,10 @@ def dashboard_home(request):
                 for state in ("upcoming", "past", "progress", "completed")
             }
 
-            appointment_metrics = appointments_in_range.aggregate(
-                upcoming=Count(
-                    "id",
-                    filter=Q(
-                        status=HospitalAppointmentStatus.ACCEPTED,
-                        preferred_date_from__gte=current_time,
-                    ),
-                ),
-                completed=Count(
-                    "id",
-                    filter=Q(status=HospitalAppointmentStatus.COMPLETED),
-                ),
-                past=Count(
-                    "id",
-                    filter=Q(
-                        status=HospitalAppointmentStatus.ACCEPTED,
-                        preferred_date_from__lt=current_time,
-                    ),
-                ),
-                total=Count("id"),
+            appointment_metrics = get_hospital_overview_metrics(
+                hospital_profile,
+                start_date,
+                end_date,
             )
             today_metrics = today_appointments.aggregate(
                 upcoming=Count(
@@ -2657,6 +2773,8 @@ def dashboard_home(request):
             context.update({
                 'logo': hospital_logo_url or '/static/images/hospital-logo.svg',
                 'hospital_profile': hospital_profile,
+                'masked_hospital_id': masked_hospital_id,
+                'masked_registration_no': masked_registration_no,
                 'contact_person': contact_person,
                 'hospital_contact_name': hospital_contact_name,
                 'hospital_contact_initials': hospital_contact_initials,
@@ -2713,6 +2831,7 @@ def dashboard_home(request):
                 'customer_rating': None,
                 'review_count': 0,
             })
+            context["sidebar_active"] = "home"
             return render(request, "dashboard/home_hospital.html", context)
 
     # except Exception:
@@ -3343,7 +3462,7 @@ def add_advance_amount(request):
     points = round(amount * Decimal("0.0028"), 2)
 
     # 🔹 Create Transaction Entry
-    WalletTransaction.objects.create(
+    advance_transaction = WalletTransaction.objects.create(
         user=user,
         tranx_id=str(uuid.uuid4()),
         amount=amount,
@@ -3352,6 +3471,18 @@ def add_advance_amount(request):
         current_balance=current_balance,
         created_at=timezone.now(),
     )
+    if user.user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        create_notification(
+            user,
+            "Payment successful",
+            (
+                f"Credit transaction of Rs. {advance_transaction.amount} "
+                "recorded."
+            ),
+            "payment",
+            advance_transaction.pk,
+            preference_field="payment_notifications",
+        )
 
     return JsonResponse({
         "success": True,
@@ -3869,6 +4000,14 @@ def pharmacy_submit_bid(request):
             bid_status=PharmacyBidStatus.PENDING,
             is_active=True,
         )
+    create_notification(
+        user,
+        "Bid submitted",
+        "Your pharmacy bid was submitted successfully.",
+        "pharmacy_bid",
+        bid.id,
+        preference_field="offer_notifications",
+    )
 
     active_bids_count = PharmacyBidding.objects.filter(
         pharmacy=pharmacy_profile,

@@ -172,6 +172,54 @@
         </div>
         </div>
     </form>
+    <script>
+    (function () {
+        var countrySelect = document.getElementById("hospital-country");
+        var countryName = document.getElementById("hospital-country-name");
+        var stateSelect = document.getElementById("hospital-state");
+        var citySelect = document.getElementById("hospital-city");
+        if (!countrySelect || !stateSelect || !citySelect) return;
+
+        if (countrySelect.value) {
+            countryName.value = countrySelect.options[countrySelect.selectedIndex].dataset.name || countryName.value;
+        }
+
+        countrySelect.addEventListener("change", function () {
+            var selected = countrySelect.options[countrySelect.selectedIndex];
+            countryName.value = selected.dataset.name || "";
+            stateSelect.innerHTML = '<option value="">Select State</option>';
+            citySelect.innerHTML = '<option value="">City/Town/District</option>';
+            if (!countrySelect.value) return;
+
+            fetch("/settings/api/location/states/?country_id=" + encodeURIComponent(countrySelect.value), {
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            }).then(function (response) { return response.json(); }).then(function (data) {
+                (data.states || []).forEach(function (state) {
+                    var option = document.createElement("option");
+                    option.value = state.name;
+                    option.textContent = state.name;
+                    stateSelect.appendChild(option);
+                });
+            });
+        });
+
+        stateSelect.addEventListener("change", function () {
+            citySelect.innerHTML = '<option value="">City/Town/District</option>';
+            if (!stateSelect.value) return;
+
+            fetch("/settings/api/cities/?state_name=" + encodeURIComponent(stateSelect.value), {
+                headers: { "X-Requested-With": "XMLHttpRequest" }
+            }).then(function (response) { return response.json(); }).then(function (data) {
+                (data.cities || []).forEach(function (cityName) {
+                    var option = document.createElement("option");
+                    option.value = cityName;
+                    option.textContent = cityName;
+                    citySelect.appendChild(option);
+                });
+            });
+        });
+    })();
+    </script>
 {% elif user.user_type == 'advertiser' %}
     <form id="editForm" method="POST" action="{% url 'update_advertiser_profile' %}" class="submit-formgrid grid-cols-1 gap-x-6 md:gap-x-12 gap-y-6 px-4 sm:px-6 pt-6 text-sm">
         {% csrf_token %}
@@ -1235,20 +1283,33 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 md:gap-x-12 gap-y-6 text-sm">
             <!-- City,Town,District -->
             <div class="flex flex-col">
-                <input name="city" type="text" class="border rounded px-3 py-2"
-                    placeholder="City,Town,District" value="{{city}}"/>
+                <select id="hospital-city" name="city" class="border rounded px-3 py-2">
+                    <option value="">City/Town/District</option>
+                    {% for city_option in city_options %}
+                        <option value="{{ city_option.name }}" {% if city_option.name == city %}selected{% endif %}>{{ city_option.name }}</option>
+                    {% endfor %}
+                </select>
                 <span class="error cityError text-red-500 text-sm mt-1 hidden"></span>
             </div>
             <!-- State -->
             <div class="flex flex-col">
-                <input name="state" type="text" class="border rounded px-3 py-2"
-                    placeholder="State" value="{{state}}"/>
+                <select id="hospital-state" name="state" class="border rounded px-3 py-2">
+                    <option value="">Select State</option>
+                    {% for state_option in state_options %}
+                        <option value="{{ state_option.name }}" {% if state_option.name == state %}selected{% endif %}>{{ state_option.name }}</option>
+                    {% endfor %}
+                </select>
                 <span class="error stateError text-red-500 text-sm mt-1 hidden"></span>
             </div>
             <!-- Country -->
             <div class="flex flex-col">
-                <input name="country" type="text" class="border rounded px-3 py-2"
-                    placeholder="Country" value="{{country}}"/>
+                <input type="hidden" name="country" id="hospital-country-name" value="{{country}}">
+                <select id="hospital-country" class="border rounded px-3 py-2">
+                    <option value="">Select Country</option>
+                    {% for country_option in country_options %}
+                        <option value="{{ country_option.id }}" data-name="{{ country_option.name }}" {% if country_option.name == country %}selected{% endif %}>{{ country_option.name }}</option>
+                    {% endfor %}
+                </select>
                 <span class="error countryError text-red-500 text-sm mt-1 hidden"></span>
             </div>
             <!-- Pincode -->

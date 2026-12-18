@@ -193,12 +193,8 @@ $(document).ready(function () {
         ) {
             // ✅ If Django already set active-menu, don't override it
             if (!$(this).hasClass("active-menu")) {
-                // Optional: apply inline fallback style if no active-menu
-                $(this).css({
-                    backgroundColor: "#f0f0f0",
-                    color: "#000",
-                    borderRight: "4px solid #000",
-                });
+                // Optional: apply fallback active classes if no active-menu
+                $(this).addClass("bg-primary-blue text-white font-semibold active-menu pr-5 border-r-4 border-sidebar-border-2 rounded-md");
             }
         }
     });
@@ -215,12 +211,12 @@ $(document).ready(function () {
     // ----------------------------
     $(".sidebar nav a").hover(
         function () {
-            if (!$(this).hasClass("bg-blue-50")) {
+            if (!$(this).hasClass("bg-blue-50") && !$(this).hasClass("active-menu")) {
                 $(this).css("background-color", "#f8f9fa");
             }
         },
         function () {
-            if (!$(this).hasClass("bg-blue-50")) {
+            if (!$(this).hasClass("bg-blue-50") && !$(this).hasClass("active-menu")) {
                 $(this).css("background-color", "");
             }
         }

@@ -43,6 +43,7 @@ from registration.models import LabProfile, HospitalProfile, UserProfile
 from settings.models import SellerSubscription
 from core.settings import MONGO_COLLECTIONS
 from django.conf import settings
+from dashboard.notifications import create_notification
 from appointments.models import (
     LabAppointments,
     HospitalCategory,
@@ -2312,6 +2313,43 @@ def hospital_bed_facilities_api(request):
         if not isinstance(data, dict):
             return JsonResponse({"success": False, "error": "Invalid request body."}, status=400)
         result = _handle_hospital_bed_action(request, hospital, collection, data)
+        action = str(data.get("action") or "").strip().lower()
+        if result.get("success"):
+            if action in {"assign", "occupy", "allocate", "admit"}:
+                create_notification(
+                    user,
+                    "Admission update",
+                    "A patient admission or bed allocation was updated.",
+                    "admission",
+                    hospital.pk,
+                    preference_field="admission_updates",
+                )
+                create_notification(
+                    user,
+                    "Bed availability changed",
+                    "A bed status changed due to a patient admission.",
+                    "bed_availability",
+                    hospital.pk,
+                    preference_field="bed_availability_alerts",
+                )
+            elif action in {"release", "unassign", "clean"}:
+                create_notification(
+                    user,
+                    "Bed availability changed",
+                    "A bed status changed and may now be available or cleaning.",
+                    "bed_availability",
+                    hospital.pk,
+                    preference_field="bed_availability_alerts",
+                )
+            elif action == "discharge":
+                create_notification(
+                    user,
+                    "Admission update",
+                    "A patient discharge was completed.",
+                    "admission",
+                    hospital.pk,
+                    preference_field="admission_updates",
+                )
         return JsonResponse(result)
     except BedFacilitiesError as error:
         return JsonResponse(

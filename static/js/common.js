@@ -352,7 +352,36 @@ $(document).ready(function () {
 
       items.forEach((item) => {
         const card = document.createElement("article");
-        card.className = "rounded-lg border border-gray-200 bg-white p-3";
+        card.className = "relative rounded-lg border border-gray-200 bg-white p-3";
+        card.dataset.notificationId = item.id || "";
+
+        if (item.id) {
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.className = "absolute right-2 top-2 text-gray-400 hover:text-red-600";
+          deleteButton.setAttribute("aria-label", "Delete notification");
+          deleteButton.textContent = "×";
+          deleteButton.addEventListener("click", async function () {
+            try {
+              const formData = new FormData();
+              formData.append("notification_id", item.id);
+              const meta = document.querySelector('meta[name="csrf-token"]');
+              const response = await fetch(document.getElementById("notificationDropdown").dataset.notificationsUrl, {
+                method: "POST",
+                headers: meta ? { "X-CSRFToken": meta.content } : {},
+                credentials: "same-origin",
+                body: formData,
+              });
+              if (!response.ok) {
+                throw new Error(`Unable to delete notification: ${response.status}`);
+              }
+              card.remove();
+            } catch (error) {
+              console.error("Unable to delete notification.", error);
+            }
+          });
+          card.append(deleteButton);
+        }
 
         const title = document.createElement("h3");
         title.className = "text-sm font-semibold text-gray-800";
@@ -405,7 +434,9 @@ $(document).ready(function () {
 
       renderNotificationStatus("Loading notifications", "Please wait a moment.", "notifications");
       try {
-        const response = await fetch(dropdown.dataset.notificationsUrl, {
+        const notificationUrl = new URL(dropdown.dataset.notificationsUrl, window.location.origin);
+        notificationUrl.searchParams.set("mark_read", "1");
+        const response = await fetch(notificationUrl.toString(), {
           headers: { Accept: "application/json" },
           credentials: "same-origin",
         });
@@ -416,6 +447,11 @@ $(document).ready(function () {
         const data = await response.json();
         if (!data.success) {
           throw new Error("The notification response was invalid.");
+        }
+        const badge = document.getElementById("notification-badge");
+        if (badge) {
+          badge.textContent = "";
+          badge.classList.add("hidden");
         }
         const notifications = data.notifications ?? [];
         if (!Array.isArray(notifications)) {
@@ -432,7 +468,30 @@ $(document).ready(function () {
       }
     }
 
-    $("#bell-icon").on("click", function (e) {
+    async function loadNotificationUnreadCount() {
+      const dropdown = document.getElementById("notificationDropdown");
+      const badge = document.getElementById("notification-badge");
+      if (!dropdown || !badge) return;
+
+      try {
+        const response = await fetch(dropdown.dataset.notificationsUrl, {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        const count = Number(data.unread_count || 0);
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.classList.toggle("hidden", count === 0);
+      } catch (error) {
+        console.debug("Unable to load notification count.", error);
+      }
+    }
+
+    loadNotificationUnreadCount();
+    window.setInterval(loadNotificationUnreadCount, 2000);
+
+    $("#bell-icon, #bell-icon-mobile").on("click", function (e) {
       e.stopPropagation();
       $("#notificationDropdown").toggleClass("hidden");
       if (!$("#notificationDropdown").hasClass("hidden")) {
@@ -445,7 +504,7 @@ $(document).ready(function () {
     $(document).on("click", function (e) {
       if (
         !$(e.target).closest("#notificationDropdown").length &&
-        !$(e.target).is("#bell-icon")
+        !$(e.target).is("#bell-icon, #bell-icon-mobile")
       ) {
         $("#notificationDropdown").addClass("hidden");
       }

@@ -3,26 +3,65 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
+<style>
+  .lab-appointments-page [class~="text-[8px]"] { font-size: 14px !important; }
+  .lab-appointments-page [class~="text-[9px]"],
+  .lab-appointments-page [class~="text-[10px]"] { font-size: 15px !important; }
+  .lab-appointments-page [class~="text-[11px]"],
+  .lab-appointments-page [class~="text-[12px]"],
+  .lab-appointments-page [class~="text-[13px]"] { font-size: 16px !important; }
+  .lab-appointments-page .appointment-page > .flex.flex-col { display: flex; flex-direction: column; gap: 32px !important; }
+  .lab-appointments-page #labOrdersStatusTabs { margin-bottom: 24px !important; padding-block: 12px; }
+  .lab-appointments-page #labOrdersStatusTabs + div { padding-block: 16px; }
+  .lab-appointments-page #labOrdersResultCount { margin: 20px 20px 16px !important; }
+  .lab-appointments-page #labOrdersTableBody > tr > td { padding-block: 16px; }
+  .lab-appointments-page #labOrdersTableBody > tr > td > div + div { margin-top: 8px; }
+  #labOrdersMoreMenu { width: 208px; padding: 8px; }
+  #labOrderActionMenu { width: 220px !important; padding: 8px; }
+  #labOrdersMoreMenu button,
+  #labOrderActionMenu button { min-height: 44px; padding: 10px 14px; font-size: 16px !important; line-height: 1.4; }
+  #labOrderActionMenu .material-symbols-outlined { font-size: 18px !important; }
+  #labOrderDetailsModal > div { max-width: 720px !important; }
+  #labOrderDetailsModal [class~="text-[8px]"] { font-size: 14px !important; }
+  #labOrderDetailsModal [class~="text-[9px]"],
+  #labOrderDetailsModal [class~="text-[10px]"] { font-size: 15px !important; }
+  #labOrderDetailsModal [class~="text-[11px]"],
+  #labOrderDetailsModal [class~="text-[12px]"],
+  #labOrderDetailsModal [class~="text-[13px]"] { font-size: 16px !important; }
+  #labOrderDetailsModal > p { font-size: 24px !important; line-height: 1.25; }
+  #labOrderDetailsTitle { font-size: 18px !important; }
+  #labOrderDetailsModal button { font-size: 16px !important; }
+  #labReceiptModal { z-index: 170; }
+  #labReceiptForm { max-width: 800px; }
+  #labProcessingModal { z-index: 180; }
+  #labProcessingForm { max-width: 760px; }
+  #labUploadReportModal { z-index: 190; }
+  #labUploadReportForm { max-width: 700px; }
+  #labCollectionCollector,
+  #labReceiptReference,
+  #labReceiptStaff,
+  #labProcessingTeam { appearance: none; -webkit-appearance: none; padding-right: 3rem; }
+</style>
       <div
-        class="h-full flex-1 flex flex-col gap-8 p-6 overflow-y-auto scroll bg-slate-white relative transition-all duration-300 main-content">
+        class="h-full flex-1 flex flex-col gap-10 p-6 overflow-y-auto scroll bg-slate-white relative transition-all duration-300 main-content lab-appointments-page">
         <div
           class="show-sidebar-toggle hidden fixed top-18 left-0 z-50 h-10 w-10 bg-transparent-dark-blue items-center justify-center rounded-r-md cursor-pointer">
           <span class="material-symbols-outlined bold-weight text-dark-blue">
             arrow_forward_ios
           </span>
         </div>
-        <div class="bg-white shadow-(--box-shadow-5) rounded-[10px] p-5 max-w-full appointment-page">
-          <div class="flex flex-col gap-7">
-            <header class="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
+        <div class="bg-white shadow-(--box-shadow-5) rounded-[10px] p-6 max-w-full appointment-page">
+          <div class="flex flex-col gap-10">
+            <header class="flex flex-col justify-between gap-6 xl:flex-row xl:items-center">
               <div>
                 <nav class="mb-6 flex items-center gap-2 text-[11px] text-[#98a1b1]" aria-label="Breadcrumb">
                   <span>Workspace</span><span>/</span><span>Orders</span>
                 </nav>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4e7fd6]">Lab Operations</p>
-                <h1 class="mt-2 text-[26px] font-semibold leading-none text-[#1d2b45]">Orders</h1>
-                <p class="mt-3 text-[11px] text-[#8794a8]">Manage lab visits, sample collections and the path to every report.</p>
+                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4e7fd6] mt-6">Lab Operations</p>
+                <h1 class="mt-4 text-[26px] font-semibold leading-none text-[#1d2b45]">Orders</h1>
+                <p class="mt-4 text-[11px] text-[#8794a8]">Manage lab visits, sample collections and the path to every report.</p>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-3">
                 <a href="{% url 'history' %}" class="inline-flex h-9 items-center rounded-md border border-[#dfe5ec] bg-white px-3 text-[11px] font-medium text-[#1d2b45] hover:bg-[#f8fafc]">
                   View Order History
                 </a>
@@ -87,96 +126,96 @@
               </div>
             </header>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#98a1b1]">
+            <div class="flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#98a1b1] mt-2">
               <p>Sunrise Diagnostics &amp; Pathology · Andheri East</p>
               <p>Demo clock · {% now "d M Y" %}, 10:00 AM IST</p>
             </div>
 
-            <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="Order summary">
-              <article class="rounded-xl border border-[#9ec2ff] bg-white p-4 shadow-[0_2px_6px_rgba(47,111,237,.08)]">
+            <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 mt-6" aria-label="Order summary">
+              <article class="rounded-xl border border-[#9ec2ff] bg-white p-5 shadow-[0_2px_6px_rgba(47,111,237,.08)]">
                 <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
                   <span>Total orders</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">assignment</span></span>
                 </div>
-                <p class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">12</p>
+                <p data-lab-order-summary-total class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">12</p>
                 <p class="mt-3 text-[10px] text-[#8794a8]">7 home · 5 lab visits</p>
               </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-4">
+              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
                 <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
                   <span>Scheduled</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">calendar_month</span></span>
                 </div>
-                <p class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">5</p>
+                <p data-lab-order-stage-summary="scheduled" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">5</p>
                 <p class="mt-3 text-[10px] text-[#8794a8]">Awaiting collection</p>
               </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-4">
+              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
                 <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
                   <span>Sample Collected</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">science</span></span>
                 </div>
-                <p class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">3</p>
+                <p data-lab-order-stage-summary="sample-collected" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">3</p>
                 <p class="mt-3 text-[10px] text-[#8794a8]">Transport &amp; receipt</p>
               </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-4">
+              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
                 <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
                   <span>Processing</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">monitor_heart</span></span>
                 </div>
-                <p class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
+                <p data-lab-order-stage-summary="processing" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
                 <p class="mt-3 text-[10px] text-[#8794a8]">Preparation &amp; review</p>
               </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-4">
+              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
                 <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
                   <span>Completed</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">check</span></span>
                 </div>
-                <p class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
+                <p data-lab-order-stage-summary="completed" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
                 <p class="mt-3 text-[10px] text-[#8794a8]">Approved reports shared</p>
               </article>
             </section>
 
-            <section class="overflow-hidden rounded-xl border border-[#e7edf5] bg-white" aria-label="Lab orders list">
-              <div id="labOrdersStatusTabs" class="flex overflow-x-auto border-b border-[#e7edf5] px-4">
-                <button type="button" data-stage-filter="all" class="lab-orders-tab active flex shrink-0 items-center gap-1.5 border-b-2 border-[#2868e8] px-2 py-3 text-[10px] font-semibold text-[#2868e8]">
+            <section class="overflow-hidden rounded-xl border border-[#e7edf5] bg-white mt-10" aria-label="Lab orders list">
+              <div id="labOrdersStatusTabs" class="mb-3 flex gap-2 overflow-x-auto border-b border-[#e7edf5] px-5">
+                <button type="button" data-stage-filter="all" class="lab-orders-tab active flex shrink-0 items-center gap-1.5 border-b-2 border-[#2868e8] px-3 py-4 text-[10px] font-semibold text-[#2868e8]">
                   All Orders <span data-stage-count="all" class="rounded bg-[#edf4ff] px-1.5 py-0.5 text-[9px]">12</span>
                 </button>
-                <button type="button" data-stage-filter="scheduled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
+                <button type="button" data-stage-filter="scheduled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
                   Scheduled <span data-stage-count="scheduled" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">5</span>
                 </button>
-                <button type="button" data-stage-filter="sample-collected" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
+                <button type="button" data-stage-filter="sample-collected" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
                   Sample Collected <span data-stage-count="sample-collected" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">3</span>
                 </button>
-                <button type="button" data-stage-filter="processing" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
+                <button type="button" data-stage-filter="processing" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
                   Processing <span data-stage-count="processing" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
-                <button type="button" data-stage-filter="completed" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
+                <button type="button" data-stage-filter="completed" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
                   Completed <span data-stage-count="completed" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
-                <button type="button" data-stage-filter="cancelled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2 py-3 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
+                <button type="button" data-stage-filter="cancelled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
                   Cancelled <span data-stage-count="cancelled" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
               </div>
 
-              <div class="flex flex-col gap-2 border-b border-[#edf0f4] px-4 py-3 xl:flex-row xl:items-center">
-                <label class="flex h-9 min-w-[220px] flex-1 items-center gap-2 rounded-md border border-[#dfe5ec] px-2.5">
+              <div class="flex flex-col gap-3 border-b border-[#edf0f4] px-5 py-4 xl:flex-row xl:items-center">
+                <label class="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-md border border-[#dfe5ec] px-3">
                   <span class="material-symbols-outlined !text-[15px] text-[#98a1b1]">search</span>
                   <input type="search" id="appointmentSearch" placeholder="Search order ID, patient, test or sample reference..." class="w-full border-0 bg-transparent text-[10px] text-[#344054] placeholder:text-[#98a1b1] focus:outline-none focus:ring-0">
                 </label>
-                <div class="flex flex-wrap items-center gap-1 rounded-md bg-[#f5f8fc] p-1 text-[9px]">
-                  <button type="button" data-visit-filter="all" class="lab-visit-filter rounded bg-white px-2 py-2 font-medium text-[#2868e8] shadow-sm">All visits</button>
-                  <button type="button" data-visit-filter="home" class="lab-visit-filter rounded px-2 py-2 text-[#8794a8] hover:text-[#2868e8]">Home Collection</button>
-                  <button type="button" data-visit-filter="lab" class="lab-visit-filter rounded px-2 py-2 text-[#8794a8] hover:text-[#2868e8]">Lab Visit</button>
+                <div class="flex flex-wrap items-center gap-2 rounded-md bg-[#f5f8fc] p-1.5 text-[9px]">
+                  <button type="button" data-visit-filter="all" class="lab-visit-filter rounded bg-white px-3 py-2 font-medium text-[#2868e8] shadow-sm">All visits</button>
+                  <button type="button" data-visit-filter="home" class="lab-visit-filter rounded px-3 py-2 text-[#8794a8] hover:text-[#2868e8]">Home Collection</button>
+                  <button type="button" data-visit-filter="lab" class="lab-visit-filter rounded px-3 py-2 text-[#8794a8] hover:text-[#2868e8]">Lab Visit</button>
                 </div>
-                <select id="labOrdersTestFilter" class="h-9 rounded-md border border-[#dfe5ec] bg-white px-2 text-[10px] text-[#53627a] focus:outline-none">
+                <select id="labOrdersTestFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
                   <option value="all">Test / Package</option>
                   <option value="cbc">CBC</option>
                   <option value="thyroid profile">Thyroid Profile</option>
                   <option value="lipid profile">Lipid Profile</option>
                   <option value="hba1c">HbA1c</option>
                 </select>
-                <select id="labOrdersCollectorFilter" class="h-9 rounded-md border border-[#dfe5ec] bg-white px-2 text-[10px] text-[#53627a] focus:outline-none">
+                <select id="labOrdersCollectorFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
                   <option value="all">Assigned collector</option>
                   <option value="amit sharma">Amit Sharma</option>
                   <option value="sana khan">Sana Khan</option>
                   <option value="front desk 1">Front Desk 1</option>
                   <option value="riya kapoor">Riya Kapoor</option>
                 </select>
-                <select id="labOrdersStageFilter" class="h-9 rounded-md border border-[#dfe5ec] bg-white px-2 text-[10px] text-[#53627a] focus:outline-none">
+                <select id="labOrdersStageFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
                   <option value="all">Collection stage</option>
                   <option value="scheduled">Scheduled</option>
                   <option value="sample-collected">Sample Collected</option>
@@ -186,23 +225,23 @@
                 </select>
               </div>
 
-              <p id="labOrdersResultCount" class="px-4 py-2 text-[9px] text-[#98a1b1]" aria-live="polite">Showing 12 of 12 orders</p>
+              <p id="labOrdersResultCount" class="mx-5 mb-3 mt-4 text-[9px] text-[#98a1b1]" aria-live="polite">Showing 12 of 12 orders</p>
               <div class="overflow-x-auto">
                 <table class="w-full min-w-[900px] table-auto border-collapse text-left">
                   <thead class="bg-[#f8fafc] text-[9px] font-medium uppercase tracking-[0.04em] text-[#8794a8]">
                     <tr>
-                      <th class="px-4 py-3">Order / Patient</th>
-                      <th class="px-3 py-3">Tests / Package</th>
-                      <th class="px-3 py-3">Visit / Assignment</th>
-                      <th class="px-3 py-3">Schedule / Latest Event</th>
-                      <th class="px-3 py-3">Order Status</th>
-                      <th class="px-4 py-3">Actions</th>
+                      <th class="px-5 py-4">Order / Patient</th>
+                      <th class="px-4 py-4">Tests / Package</th>
+                      <th class="px-4 py-4">Visit / Assignment</th>
+                      <th class="px-4 py-4">Schedule / Latest Event</th>
+                      <th class="px-4 py-4">Order Status</th>
+                      <th class="px-5 py-4">Actions</th>
                     </tr>
                   </thead>
                   <tbody id="labOrdersTableBody" class="divide-y divide-[#edf0f4]"></tbody>
                 </table>
               </div>
-              <footer class="flex flex-col gap-3 border-t border-[#edf0f4] px-4 py-3 text-[9px] text-[#98a1b1] sm:flex-row sm:items-center sm:justify-between">
+              <footer class="flex flex-col gap-4 border-t border-[#edf0f4] px-5 py-4 text-[9px] text-[#98a1b1] sm:flex-row sm:items-center sm:justify-between">
                 <label class="flex items-center gap-2">
                   Rows per page
                   <select id="labOrdersRowsPerPage" class="h-7 rounded-md border border-[#dfe5ec] bg-white px-2 text-[9px] text-[#344054] focus:outline-none">
@@ -289,11 +328,11 @@
         </div>
 
         <div id="labOrderDetailsModal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-[#00000070] p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="labOrderDetailsTitle">
-          <p class="absolute left-4 top-3 text-[13px] font-medium text-white sm:left-6">Details Page</p>
+          <p class="absolute left-4 top-3 text-2xl font-semibold text-white sm:left-6">Order details</p>
           <div class="mt-5 flex max-h-[88vh] w-full max-w-[540px] flex-col overflow-hidden rounded-xl border border-[#e4e9f0] bg-white shadow-2xl">
             <header class="flex items-center justify-between border-b border-[#edf0f4] px-4 py-3">
               <div class="flex flex-wrap items-center gap-2">
-                <h2 id="labOrderDetailsTitle" class="text-[13px] font-semibold text-[#2868e8]">LAB-2401</h2>
+                <h2 id="labOrderDetailsTitle" class="text-lg font-semibold text-[#2868e8]">LAB-2401</h2>
                 <span id="labOrderDetailsStatus" class="rounded-md bg-[#edf4ff] px-2 py-1 text-[9px] text-[#3774d8]">Scheduled</span>
                 <span id="labOrderDetailsVisit" class="rounded-md bg-[#f0f5fc] px-2 py-1 text-[9px] text-[#6d7f99]">Home Collection</span>
               </div>
@@ -374,13 +413,242 @@
 
             <footer class="flex items-center justify-between gap-2 border-t border-[#edf0f4] bg-white px-4 py-2.5">
               <span id="labOrderDetailsSampleId" class="text-[8px] text-[#98a1b1]">SMP-2401</span>
-              <div class="flex items-center gap-2">
-                <button type="button" id="closeLabOrderDetailsFooter" class="h-8 rounded-md border border-[#dfe5ec] px-3 text-[9px] font-medium text-[#344054] hover:bg-[#f8fafc]">Close</button>
+              <div class="flex items-center">
                 <button type="button" id="labOrderDetailsFooterAction" class="h-8 rounded-md bg-[#2868e8] px-3 text-[9px] font-semibold text-white hover:bg-[#1e58cc]">Record Collection</button>
               </div>
             </footer>
           </div>
         </div>
+
+      <div id="labCollectionModal" class="fixed inset-0 z-[160] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="labCollectionTitle">
+        <form id="labCollectionForm" class="flex max-h-[94vh] w-full max-w-[700px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-7">
+            <h2 id="labCollectionTitle" class="text-2xl font-semibold text-slate-900">Record sample collection</h2>
+            <button type="button" id="closeLabCollectionModal" class="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close collection form">
+              <span class="material-symbols-outlined !text-[22px]">close</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+            <section class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-5" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="labCollectionOrderId" class="text-lg font-semibold text-blue-600"></p>
+                  <p id="labCollectionPatientAndTests" class="mt-1 text-base font-medium text-slate-700"></p>
+                </div>
+                <span id="labCollectionOrderStatus" class="shrink-0 rounded-lg bg-blue-100 px-3 py-1.5 text-sm font-medium text-blue-700">Scheduled</span>
+              </div>
+              <p id="labCollectionAppointment" class="mt-2 text-sm text-slate-600"></p>
+              <p class="mt-1 text-sm text-slate-600">Sample reference: <span id="labCollectionSummaryReference" class="font-medium text-slate-700"></span></p>
+            </section>
+
+            <div class="space-y-4">
+              <label class="block text-base font-medium text-slate-700" for="labCollectionReference">
+                Sample reference
+                <input id="labCollectionReference" name="sampleReference" type="text" required maxlength="40" autocomplete="off" class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+              </label>
+
+              <label class="block text-base font-medium text-slate-700" for="labCollectionTime">
+                Collection time (IST)
+                <input id="labCollectionTime" name="collectionTime" type="time" required class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+              </label>
+
+              <label class="block text-base font-medium text-slate-700" for="labCollectionCollector">
+                Collected by
+                <span class="relative mt-2 block">
+                  <select id="labCollectionCollector" name="collector" required class="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                    <option value="">Select a collector</option>
+                  </select>
+                  <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
+                    <span class="material-symbols-outlined !text-[20px]">keyboard_arrow_down</span>
+                  </span>
+                </span>
+              </label>
+            </div>
+
+            <fieldset class="space-y-3">
+              <legend class="sr-only">Collection verification</legend>
+              <label class="flex items-center gap-3 text-base text-slate-800">
+                <input id="labCollectionIdentityChecked" name="identityChecked" type="checkbox" required class="h-5 w-5 shrink-0 accent-blue-600">
+                Patient and order identity checked
+              </label>
+              <label class="flex items-center gap-3 text-base text-slate-800">
+                <input id="labCollectionLabelsChecked" name="labelsChecked" type="checkbox" required class="h-5 w-5 shrink-0 accent-blue-600">
+                Sample labels match this order
+              </label>
+            </fieldset>
+
+            <label class="block text-base font-medium text-slate-700" for="labCollectionNote">
+              Operational note <span class="font-normal text-slate-400">(optional)</span>
+              <textarea id="labCollectionNote" name="note" rows="3" maxlength="500" placeholder="Add brief additional notes..." class="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-normal text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+            </label>
+
+            <p class="flex items-center gap-2 text-sm font-medium text-amber-600">
+              <span class="material-symbols-outlined !text-[20px]">schedule</span>
+              Collection time will be recorded in IST.
+            </p>
+          </div>
+
+          <footer class="flex shrink-0 justify-end border-t border-slate-100 bg-slate-50 px-5 py-4 sm:px-7">
+            <button type="submit" class="h-12 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Confirm Collection</button>
+          </footer>
+        </form>
+      </div>
+
+      <div id="labReceiptModal" class="fixed inset-0 z-[170] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labReceiptTitle">
+        <form id="labReceiptForm" class="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <header class="flex shrink-0 items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-10 sm:pt-8">
+            <div>
+              <h2 id="labReceiptTitle" class="text-2xl font-semibold text-slate-900">Record Lab Receipt</h2>
+              <p class="mt-2 text-base text-slate-500"><span id="labReceiptOrderId"></span> · <span id="labReceiptPatient"></span></p>
+            </div>
+            <button type="button" id="closeLabReceiptModal" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100" aria-label="Close receipt form">
+              <span class="material-symbols-outlined !text-[24px]">close</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4 sm:px-10">
+            <section class="rounded-2xl bg-slate-50 px-5 py-5 sm:px-6" aria-label="Received order summary">
+              <p id="labReceiptTests" class="text-base font-medium text-slate-700"></p>
+              <p id="labReceiptAppointment" class="mt-2 text-sm text-slate-600"></p>
+            </section>
+
+            <label class="block text-base font-medium text-slate-500" for="labReceiptReference">
+              Sample reference
+              <span class="relative mt-3 block">
+                <select id="labReceiptReference" name="sampleReference" required class="h-16 w-full rounded-xl border border-slate-200 bg-white px-5 text-base font-normal text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                  <option value="">Select a sample reference</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-600">
+                  <span class="material-symbols-outlined !text-[22px]">keyboard_arrow_down</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="block text-base font-medium text-slate-500" for="labReceiptStaff">
+              Receiving staff
+              <span class="relative mt-3 block">
+                <select id="labReceiptStaff" name="receivingStaff" required class="h-14 w-full rounded-xl border border-slate-200 bg-white px-5 text-base font-normal text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                  <option value="">Select receiving staff</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-600">
+                  <span class="material-symbols-outlined !text-[22px]">keyboard_arrow_down</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="block text-base font-medium text-slate-500" for="labReceiptNote">
+              Operational note <span class="font-normal text-slate-400">(optional)</span>
+              <textarea id="labReceiptNote" name="note" rows="3" maxlength="500" placeholder="Operational note..." class="mt-3 w-full resize-y rounded-xl border border-slate-200 bg-white px-5 py-4 text-base font-normal text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+            </label>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4 sm:px-10">
+            <button type="submit" class="h-14 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Confirm Receipt</button>
+          </footer>
+        </form>
+      </div>
+
+      <div id="labProcessingModal" class="fixed inset-0 z-[180] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labProcessingTitle">
+        <form id="labProcessingForm" class="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-5 sm:px-10">
+            <h2 id="labProcessingTitle" class="text-2xl font-semibold text-slate-900">Start processing</h2>
+            <button type="button" id="closeLabProcessingModal" class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-blue-200 text-slate-600 hover:bg-blue-50" aria-label="Close processing form">
+              <span class="material-symbols-outlined !text-[22px]">close</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-4 sm:px-10 sm:py-5">
+            <section class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 sm:p-6" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="labProcessingOrderId" class="text-lg font-semibold text-blue-600"></p>
+                  <p id="labProcessingPatient" class="mt-2 text-base text-slate-700"></p>
+                </div>
+                <span id="labProcessingStatus" class="shrink-0 rounded-lg bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-800">Sample Collected</span>
+              </div>
+              <p id="labProcessingAppointment" class="mt-1 text-sm text-slate-500"></p>
+              <p class="mt-1 text-sm text-slate-400">Sample reference: <span id="labProcessingReference" class="font-medium text-slate-500"></span></p>
+            </section>
+
+            <label class="block text-base font-semibold text-slate-800" for="labProcessingTeam">
+              Processing team
+              <span class="relative mt-2 block">
+                <select id="labProcessingTeam" name="processingTeam" required class="h-14 w-full rounded-2xl border border-slate-300 bg-white px-5 text-base font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                  <option value="Hematology">Hematology</option>
+                  <option value="Biochemistry">Biochemistry</option>
+                  <option value="Microbiology">Microbiology</option>
+                  <option value="Clinical Pathology">Clinical Pathology</option>
+                </select>
+                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
+                  <span class="material-symbols-outlined !text-[20px]">keyboard_arrow_down</span>
+                </span>
+              </span>
+            </label>
+
+            <label class="block text-base font-semibold text-slate-800" for="labProcessingNote">
+              Operational note
+              <textarea id="labProcessingNote" name="note" rows="4" maxlength="500" placeholder="Add a brief operational note..." class="mt-2 w-full resize-y rounded-2xl border border-slate-300 bg-white px-5 py-4 text-base font-normal text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+            </label>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4 sm:px-10">
+            <button type="submit" class="h-14 rounded-2xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Start processing</button>
+          </footer>
+        </form>
+      </div>
+
+      <div id="labUploadReportModal" class="fixed inset-0 z-[190] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labUploadReportTitle">
+        <form id="labUploadReportForm" class="flex max-h-[94vh] w-full max-w-[700px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-8">
+            <h2 id="labUploadReportTitle" class="text-2xl font-semibold text-slate-900">Upload draft report</h2>
+            <button type="button" id="closeLabUploadReportModal" class="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-blue-200 text-slate-600 hover:bg-blue-50" aria-label="Close upload report form">
+              <span class="material-symbols-outlined !text-[22px]">close</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-8">
+            <section class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p id="labUploadReportOrderId" class="text-lg font-semibold text-blue-600"></p>
+                  <p id="labUploadReportPatientTests" class="mt-1 text-base font-semibold text-slate-800"></p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-purple-100 px-3 py-1 text-sm font-medium text-purple-700">Processing</span>
+              </div>
+              <p id="labUploadReportAppointment" class="mt-1 text-sm text-slate-500"></p>
+              <p class="mt-8 text-sm text-slate-400">Sample reference: <span id="labUploadReportReference" class="font-medium text-slate-600"></span></p>
+            </section>
+
+            <label class="block text-base font-medium text-slate-800" for="labUploadReportTitleInput">
+              Report title
+              <input id="labUploadReportTitleInput" name="reportTitle" type="text" required maxlength="120" class="mt-2 h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+            </label>
+
+            <label class="block text-base font-medium text-slate-800" for="labUploadReportFile">
+              PDF report (up to 2 MB)
+              <input id="labUploadReportFile" name="reportFile" type="file" accept=".pdf,application/pdf" class="mt-2 block h-14 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-700">
+            </label>
+            <p id="labUploadReportFileStatus" class="text-sm text-slate-500" aria-live="polite">Select a PDF or use the sample document below.</p>
+
+            <button type="button" id="useLabSamplePdf" class="h-10 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50">Use sample PDF</button>
+
+            <fieldset>
+              <legend class="mb-2 text-base font-semibold text-slate-800">Tests covered</legend>
+              <div id="labUploadReportTests" class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-700"></div>
+              <p id="labUploadReportTestsError" class="mt-2 hidden text-sm text-red-600" role="alert">Select at least one test covered by this report.</p>
+            </fieldset>
+
+            <p class="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm leading-5 text-slate-600">
+              Sample PDFs use placeholders only. Files stay in this browser and are never uploaded to a server.
+            </p>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
+            <button type="submit" class="h-12 rounded-xl bg-blue-600 px-6 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Save draft</button>
+          </footer>
+        </form>
+      </div>
 
       <div id="labOrdersExportModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#00000055] p-4" role="dialog" aria-modal="true" aria-labelledby="labOrdersExportTitle">
         <div class="flex max-h-[92vh] w-full max-w-[575px] flex-col overflow-hidden rounded-2xl border border-[#e4e9f0] bg-white shadow-2xl">
@@ -435,8 +703,7 @@
             </fieldset>
           </div>
 
-          <footer class="grid grid-cols-[114px_1fr] gap-2 border-t border-[#edf0f4] bg-[#fbfcfe] px-6 py-3">
-            <button type="button" id="cancelLabOrdersExport" class="h-9 rounded-lg border border-[#aeb7c4] bg-white text-[11px] text-[#667085] hover:bg-[#f6f7f9]">Close</button>
+          <footer class="flex justify-end border-t border-[#edf0f4] bg-[#fbfcfe] px-6 py-3">
             <button type="button" id="generateLabOrdersExport" class="flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2868e8] text-[11px] font-semibold text-white hover:bg-[#1e58cc]">
               <span class="material-symbols-outlined !text-[15px]">download</span>Generate &amp; Download
             </button>

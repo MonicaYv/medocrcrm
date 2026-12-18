@@ -1509,7 +1509,7 @@
                 <span class="material-symbols-outlined text-[#007bff] text-[28px]">upload</span>
                 <span class="st-dz-title">Drag and drop or click to upload</span>
                 <span class="st-note">PNG or JPG · max 2 MB</span>
-                <input type="file" id="doc-logo-input" accept="image/png,image/jpeg" class="sr-only" />
+                <input type="file" id="doc-logo-input" accept="image/png,image/jpeg" class="sr-only" data-profile-upload-url="{% url 'upload_admin_profile_photo' %}" />
             </label>
             <p id="doc-logo-error" class="hidden text-[14px] font-semibold text-rose-600" role="alert"></p>
             <div class="flex items-center gap-4">

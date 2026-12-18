@@ -175,10 +175,10 @@ $(document).ready(function () {
           ctx.save();
           ctx.textAlign = "center";
           ctx.fillStyle = "#182230";
-          ctx.font = "600 11px Inter, Arial, sans-serif";
+          ctx.font = "600 11px Nunito";
           ctx.fillText("₹4,52,500", centerX, centerY - 1);
           ctx.fillStyle = "#98a1b1";
-          ctx.font = "9px Inter, Arial, sans-serif";
+          ctx.font = "9px Nunito";
           ctx.fillText("Total", centerX, centerY + 13);
           ctx.restore();
         },
@@ -240,7 +240,7 @@ $(document).ready(function () {
           const { ctx } = chart;
           ctx.save();
           ctx.fillStyle = "#344054";
-          ctx.font = "600 8px Inter, Arial, sans-serif";
+          ctx.font = "600 8px Nunito";
           ctx.textAlign = "center";
           meta.data.forEach((point, index) => {
             ctx.fillText(`₹${(dataset.data[index] / 100000).toFixed(1)}L`, point.x, point.y - 8);
@@ -277,10 +277,10 @@ $(document).ready(function () {
         ctx.save();
         ctx.textAlign = "center";
         ctx.fillStyle = "#182230";
-        ctx.font = "600 12px Inter, Arial, sans-serif";
+        ctx.font = "600 12px Nunito";
         ctx.fillText(value, centerX, centerY - 1);
         ctx.fillStyle = "#98a1b1";
-        ctx.font = "9px Inter, Arial, sans-serif";
+        ctx.font = "9px Nunito";
         ctx.fillText(subtitle, centerX, centerY + 13);
         ctx.restore();
       },

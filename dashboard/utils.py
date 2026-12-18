@@ -261,8 +261,11 @@ def get_common_context(request, user, include_points=True):
     profile_photo_path = UserProfile.objects.filter(user=user).values_list(
         "profile_photo_path", flat=True
     ).first()
-    if user_type == "hospital" and not profile_photo_path and user_profile:
-        profile_photo_path = user_profile.hospital_logo_path
+    if user_type == "hospital" and user_profile:
+        profile_photo_path = (
+            user_profile.hospital_logo_path
+            or profile_photo_path
+        )
     app_language = "English"
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(

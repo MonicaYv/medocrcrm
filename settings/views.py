@@ -80,6 +80,8 @@ from settings.models import SellerSubscription
 from hospital_settings.models import HospitalSettings
 
 from appointments.models import WalletTransaction
+from dashboard.notifications import create_notification, stable_notification_reference_id
+from dashboard.models import Notification
 
 from registration.models import (
 
@@ -640,20 +642,19 @@ def hospital_settings_api(request):
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
         documents = documents if isinstance(documents, dict) else {}
+        def document_payload(path_value):
+            normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
+            full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
+            exists = bool(normalized_path) and os.path.isfile(full_path)
+            return {
+                "path": normalized_path if exists else "",
+                "status": "uploaded" if exists else "missing",
+            }
         documents = {
             **documents,
-            "hospital_license": {
-                "path": hospital.registration_certificate_path or "",
-                "status": "uploaded",
-            },
-            "hospital_pan": {
-                "path": hospital.pan_doc_path or "",
-                "status": "uploaded",
-            },
-            "hospital_image": {
-                "path": hospital.hospital_photo_path or "",
-                "status": "uploaded",
-            },
+            "hospital_license": document_payload(hospital.registration_certificate_path),
+            "hospital_pan": document_payload(hospital.pan_doc_path),
+            "hospital_image": document_payload(hospital.hospital_photo_path),
         }
         timing = hospital.hospital_timing
         hospital_hours = ""
@@ -662,6 +663,15 @@ def hospital_settings_api(request):
                 f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
                 f"{timing.close_time.strftime('%I:%M %p')}"
             )
+        hospital_country = str(hospital.country or "").strip()
+        if hospital_country.isdigit():
+            country_record = CountryOption.objects.filter(
+                id=int(hospital_country),
+                is_active=True,
+            ).only("name").first()
+            hospital_country = country_record.name if country_record else "India"
+        elif not hospital_country or hospital_country.upper() == "NA":
+            hospital_country = "India"
         stored_notifications = stored.get("notifications", {})
         stored_notifications = stored_notifications if isinstance(stored_notifications, dict) else {}
         return JsonResponse({
@@ -681,14 +691,14 @@ def hospital_settings_api(request):
                 "address_city": hospital.city.name if hospital.city else "",
                 "address_state": hospital.state.name if hospital.state else "",
                 "address_pin": hospital.pincode or "",
-                "address_country": hospital.country or "India",
+                "address_country": hospital_country,
                 "owner_name": hospital.owner_name or "",
                 "hospital_description": profile_data.get("hospital_description", ""),
                 "hospital_short_desc": profile_data.get("hospital_short_desc", ""),
                 "hospital_year": profile_data.get("hospital_year", ""),
                 "is_verified": hospital.is_verified,
                 "verification_status": hospital.verification_status,
-                "hospital_logo_path": hospital.hospital_logo_path or "",
+                "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
                 "hospital_hours": hospital_hours,
             },
@@ -935,6 +945,39 @@ def hospital_settings_upload_api(request):
         setattr(hospital, field, clean_path)
         setattr(hospital, scanned_field, True)
         hospital.save(update_fields=[field, scanned_field])
+        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+        document_enabled = True
+        if record and isinstance(record.data, dict):
+            notification_settings = record.data.get("notifications", {})
+            if isinstance(notification_settings, dict):
+                document_enabled = notification_settings.get(
+                    "document_notifications",
+                    True,
+                )
+        if getattr(user, "inapp_notifications", True) and document_enabled:
+            document_labels = {
+                "hospital_logo": "Hospital Logo",
+                "hospital_license": "Hospital Registration Licence",
+                "hospital_pan": "Hospital PAN Document",
+                "hospital_image": "Hospital Photo",
+            }
+            document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
+            document_reference = stable_notification_reference_id(
+                "hospital",
+                doc_type,
+                hospital.pk,
+                clean_path,
+                timezone.now().isoformat(),
+            )
+            Notification.objects.create(
+                user=user,
+                title=f"Document updated: {document_label}",
+                message=f"{document_label} was uploaded successfully.",
+                reference_type="document",
+                reference_id=document_reference,
+                is_read=False,
+                is_active=True,
+            )
         return JsonResponse({"success": True, "message": "Hospital document uploaded.", "path": clean_path})
 
     if upload_type == "branch_logo":
@@ -967,23 +1010,31 @@ def hospital_settings_document(request, path):
         raise Http404
 
     requested_path = str(path).replace("\\", "/").lstrip("/")
+    requested_path = os.path.normpath(requested_path).replace("\\", "/")
     owned_paths = [
         hospital.hospital_logo_path,
         hospital.registration_certificate_path,
         hospital.pan_doc_path,
         hospital.hospital_photo_path,
     ]
+    owned_paths = [
+        str(owned_path).replace("\\", "/").lstrip("/")
+        for owned_path in owned_paths
+        if owned_path
+    ]
     record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
     stored = record.data if record and isinstance(record.data, dict) else {}
     for branch in stored.get("branches", []):
         if not isinstance(branch, dict):
             continue
-        owned_paths.append(branch.get("logo"))
+        if branch.get("logo"):
+            owned_paths.append(str(branch["logo"]).replace("\\", "/").lstrip("/"))
         documents = branch.get("docs")
         if isinstance(documents, dict):
             for document in documents.values():
                 if isinstance(document, dict):
-                    owned_paths.append(document.get("path"))
+                    if document.get("path"):
+                        owned_paths.append(str(document["path"]).replace("\\", "/").lstrip("/"))
     if not requested_path or requested_path not in owned_paths:
         raise Http404
 
@@ -1703,6 +1754,9 @@ def handle_hospital_profile(user):
             "rejection_reason": "",
             "verified_at": None,
             "referral_code": "",
+            "country_options": CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+            "state_options": [],
+            "city_options": [],
         }
 
     data = {
@@ -1752,6 +1806,15 @@ def handle_hospital_profile(user):
         'state': get_related_location_name(profile, 'state'),
 
         'pincode': profile.pincode or "",
+
+        'country_options': CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'state_options': State.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'city_options': (
+            City.objects.filter(state=profile.state, is_active=True).order_by("name").values("id", "name")
+            if profile.state_id else []
+        ),
 
         'hospital_timing': profile.hospital_timing,
 
@@ -2868,6 +2931,36 @@ def update_user_document(request):
     
 
     profile.save()
+    if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        document_label = doc_type.replace('_', ' ').title()
+        document_enabled = True
+        if user_type == "hospital":
+            hospital_record = HospitalSettings.objects.filter(
+                hospital_id=profile.pk
+            ).first()
+            if hospital_record and isinstance(hospital_record.data, dict):
+                notification_settings = hospital_record.data.get("notifications", {})
+                if isinstance(notification_settings, dict):
+                    document_enabled = notification_settings.get(
+                        "document_notifications",
+                        True,
+                    )
+        if getattr(user, "inapp_notifications", True) and document_enabled:
+            document_reference = stable_notification_reference_id(
+                user_type,
+                doc_type,
+                profile.pk,
+                timezone.now().isoformat(),
+            )
+            Notification.objects.create(
+                user=user,
+                title=f"Document updated: {document_label}",
+                message=f"{document_label} was uploaded successfully.",
+                reference_type="document",
+                reference_id=document_reference,
+                is_read=False,
+                is_active=True,
+            )
 
     print("[DEBUG SUCCESS] profile.save() executed smoothly without an exception crash.")
 

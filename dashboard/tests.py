@@ -3,8 +3,12 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.template.loader import render_to_string
+
+from registration.models import User
+from dashboard.models import Notification
+from dashboard.notifications import create_notification
 
 from .utils import POINTS_ACTION_ALIASES
 from .views import (
@@ -98,6 +102,70 @@ class HospitalVisitModeTests(SimpleTestCase):
 
     def test_handles_missing_visit_mode(self):
         self.assertEqual(format_hospital_visit_mode(None), "Not specified")
+
+
+class SellerNotificationIsolationTests(TestCase):
+    def test_each_seller_type_creates_only_for_its_user(self):
+        lab_user = User.objects.create(
+            email="lab-notification@example.com",
+            phone_number="9000000001",
+            user_type="lab",
+        )
+        doctor_user = User.objects.create(
+            email="doctor-notification@example.com",
+            phone_number="9000000002",
+            user_type="doctor",
+        )
+        pharmacy_user = User.objects.create(
+            email="pharmacy-notification@example.com",
+            phone_number="9000000003",
+            user_type="pharmacy",
+        )
+
+        create_notification(lab_user, "Lab bid", "Lab bid notification", "lab_bid", 101)
+        create_notification(doctor_user, "Doctor bid", "Doctor bid notification", "doctor_bid", 102)
+        create_notification(pharmacy_user, "Pharmacy bid", "Pharmacy bid notification", "pharmacy_bid", 103)
+
+        self.assertEqual(
+            Notification.objects.filter(user=lab_user).count(),
+            1,
+        )
+        self.assertEqual(
+            Notification.objects.filter(user=doctor_user).count(),
+            1,
+        )
+        self.assertEqual(
+            Notification.objects.filter(user=pharmacy_user).count(),
+            1,
+        )
+
+    def test_document_reupload_creates_new_notification(self):
+        user = User.objects.create(
+            email="document-notification@example.com",
+            phone_number="9000000004",
+            user_type="hospital",
+        )
+        first = create_notification(
+            user,
+            "Document updated",
+            "Document uploaded",
+            "document",
+            501,
+        )
+        second = create_notification(
+            user,
+            "Document updated",
+            "Document uploaded",
+            "document",
+            502,
+        )
+
+        self.assertIsNotNone(first)
+        self.assertIsNotNone(second)
+        self.assertEqual(
+            Notification.objects.filter(user=user, reference_type="document").count(),
+            2,
+        )
 
 
 class DashboardAppointmentDateRangeTests(SimpleTestCase):

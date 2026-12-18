@@ -1,14 +1,14 @@
 {% load static %}
 
 <aside
-  class="sidebar w-[200px] md:w-[280px] h-full max-h-screen transition-all transform duration-300 ease-in-out shadow-lg flex flex-col bg-white"
+  class="sidebar w-60 h-full transition-all transform duration-300 ease-in-out flex flex-col bg-white pb-2 border-r border-sidebar-border shadow-sidebar-2"
   id="sidebar"
   data-profile-user="{{ user.id }}"
 >
   <!-- Profile Section (fixed) -->
-  <div class="relative px-2 pt-6 pb-4 border-b border-gray-200 shrink-0">
+  <div class="relative px-2 pt-6 pb-4 border-b border-header-border shrink-0">
     <div
-      class="menu-toggle absolute right-2 top-3 h-7 w-7 bg-white border border-gray-200 shadow-sm flex items-center justify-center rounded-full cursor-pointer z-10"
+      class="menu-toggle absolute -right-3 top-12 h-7 w-7 bg-white border border-gray-200 shadow-sm flex items-center justify-center rounded-full cursor-pointer z-10"
     >
       <span
         class="material-symbols-outlined text-gray-600 text-[18px] leading-none"
@@ -58,17 +58,10 @@
           href="{{ menu.url }}"
           {% if menu.name == 'Support' %}target="_blank" rel="noopener noreferrer"{% endif %}
           class="flex items-center gap-3 px-6 py-4 w-full transition-colors
-                        {% if user.user_type == 'doctor' %}
-                            text-[#0785f9] hover:text-[#0785f9]
-                        {% endif %}
                         {% if request.path == menu.url or sidebar_active == menu.name|lower %}
-                            {% if user.user_type == 'doctor' %}
-                                !bg-[#0785f9] !text-white font-semibold active-menu pr-5 border-r-4 border-[#0785f9]
-                            {% else %}
-                                bg-{{ secondary_bg }} text-{{ text }} font-semibold active-menu pr-5 border-r-4 border-{{ border }}
-                            {% endif %}
+                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-4 border-sidebar-border-2 rounded-md
                         {% else %}
-                            hover:bg-gray-100
+                            {% if user.user_type == 'doctor' %}text-[#0785f9] hover:text-[#0785f9] {% endif %}hover:bg-gray-100
                         {% endif %}"
         >
           {% if menu.icon %}
@@ -83,7 +76,7 @@
       </li>
       {% endfor %}
     </ul>
-    <div class="mx-3 mt-4 w-auto bg-primary-blue1 rounded-3xl p-4 shadow-xl">
+    <div class="mx-3 mt-4 w-auto bg-blue-600 rounded-3xl p-4 shadow-xl">
       <!-- Icon -->
       <div class="text-white mb-2">
         <span class="material-symbols-outlined text-[32px]">redeem</span>
