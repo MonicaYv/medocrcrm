@@ -862,7 +862,7 @@
   if (typeof Chart === "undefined") {
     console.error("Doctor reports charts could not initialize because Chart.js is unavailable.");
   } else {
-    Chart.defaults.font.family = "Inter, Arial, sans-serif";
+    Chart.defaults.font.family = "Nunito";
     Chart.defaults.color = "#8391a7";
   }
 

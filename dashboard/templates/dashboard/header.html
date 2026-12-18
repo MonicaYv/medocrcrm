@@ -1,63 +1,108 @@
 {% load static %}
 <!-- Header -->
-<div class="h-[72px] w-full flex items-center justify-between p-2 md:p-6 md:shadow-lg">
+<div
+  class="h-[57px] w-full flex items-center justify-between p-2 md:p-6 bg-white border border-header-2"
+>
   <!-- Logo div -->
   <div class="w-16">
     <a href="{% url 'dashboard' %}">
-      <img src="{% static 'images/hospital-logo.svg' %}" alt="Logo" loading="lazy" class="w-10"/>
-    </a>  
+      <img
+        src="{% static 'images/hospital-logo.svg' %}"
+        alt="Logo"
+        loading="lazy"
+        class="w-8"
+      />
+    </a>
   </div>
 
   <!-- Desktop Navbar -->
   <div class="hidden sm:block">
-        <div class="flex items-center gap-2 md:gap-6">
-          <!-- Buttons -->
-          <div class="relative">
-            <button
-              class="flex items-center gap-2 border border-{{ border }} rounded-md text-{{ text }} p-[0.3rem] open-share-modal cursor-pointer">
-              <p>HEALTH2025</p>
-              <span class="material-symbols-outlined">
-                share
+    <div class="flex items-center gap-2 md:gap-6">
+      <!-- Buttons -->
+      <div class="relative">
+        <button
+          class="flex items-center gap-2 border border-header-blue rounded-[9px] text-sm font-normal text-header-blue px-3 py-2 open-share-modal cursor-pointer"
+        >
+          <p>HEALTH2025</p>
+          <span class="material-symbols-outlined balance-icon"> share </span>
+        </button>
+        <!--Share Popup-->
+        <div
+          id="shareModal"
+          class="hidden absolute right-0 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-{{ border }}"
+        >
+          <div class="bg-white w-130 rounded-lg shadow-lg p-6 relative">
+            <div class="flex justify-between items-center">
+              <p class="font-semibold text-xl">Share</p>
+              <span
+                class="material-symbols-outlined close-share-modal cursor-pointer"
+              >
+                close
               </span>
-            </button>
-            <!--Share Popup-->
-            <div id="shareModal"
-              class="hidden absolute right-0 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-{{ border }}">
-              <div class="bg-white w-130 rounded-lg shadow-lg p-6 relative">
-                <div class="flex justify-between items-center">
-                  <p class="font-semibold text-xl">Share</p>
-                  <span class="material-symbols-outlined close-share-modal cursor-pointer">
-                    close
-                  </span>
-                </div>
-                <hr class="text-{{ text }} mt-4" />
-                <div class="flex justify-between pt-4">
-                  <div class="flex flex-col items-center gap-2 w-20 text-center share-app" data-app="whatsapp">
-                    <img src="/static/images/whatsappicon.svg" alt="whatsapp logo" class="w-10 h-10 cursor-pointer" />
-                    <p class="font-normal text-base text-dark-gray">Whatsapp</p>
-                  </div>
+            </div>
+            <hr class="text-{{ text }} mt-4" />
+            <div class="flex justify-between pt-4">
+              <div
+                class="flex flex-col items-center gap-2 w-20 text-center share-app"
+                data-app="whatsapp"
+              >
+                <img
+                  src="/static/images/whatsappicon.svg"
+                  alt="whatsapp logo"
+                  class="w-10 h-10 cursor-pointer"
+                />
+                <p class="font-normal text-base text-dark-gray">Whatsapp</p>
+              </div>
 
-                  <div class="flex flex-col items-center gap-2 w-20 text-center share-app" data-app="telegram">
-                    <img src="/static/images/telegramicon.svg" alt="telegram logo" class="w-10 h-10 cursor-pointer" />
-                    <p class="font-normal text-base text-dark-gray">Telegram</p>
-                  </div>
+              <div
+                class="flex flex-col items-center gap-2 w-20 text-center share-app"
+                data-app="telegram"
+              >
+                <img
+                  src="/static/images/telegramicon.svg"
+                  alt="telegram logo"
+                  class="w-10 h-10 cursor-pointer"
+                />
+                <p class="font-normal text-base text-dark-gray">Telegram</p>
+              </div>
 
-                  <div class="flex flex-col items-center gap-2 w-20 text-center share-app" data-app="facebook">
-                    <img src="/static/images/facebookicon.svg" alt="facebook logo" class="w-10 h-10 cursor-pointer" />
-                    <p class="font-normal text-base text-dark-gray">Facebook</p>
-                  </div>
+              <div
+                class="flex flex-col items-center gap-2 w-20 text-center share-app"
+                data-app="facebook"
+              >
+                <img
+                  src="/static/images/facebookicon.svg"
+                  alt="facebook logo"
+                  class="w-10 h-10 cursor-pointer"
+                />
+                <p class="font-normal text-base text-dark-gray">Facebook</p>
+              </div>
 
-                  <div class="flex flex-col items-center gap-2 w-20 text-center share-app" data-app="sms">
-                    <img src="/static/images/smsicon.svg" alt="sms logo" class="w-10 h-10 cursor-pointer" />
-                    <p class="font-normal text-base text-dark-gray">Message</p>
-                  </div>
+              <div
+                class="flex flex-col items-center gap-2 w-20 text-center share-app"
+                data-app="sms"
+              >
+                <img
+                  src="/static/images/smsicon.svg"
+                  alt="sms logo"
+                  class="w-10 h-10 cursor-pointer"
+                />
+                <p class="font-normal text-base text-dark-gray">Message</p>
+              </div>
 
-                  <div class="flex flex-col items-center gap-2 w-20 text-center share-app" data-app="gmail">
-                    <img src="/static/images/gmailicon.svg" alt="gmail logo" class="w-10 h-10 cursor-pointer" />
-                    <p class="font-normal text-base text-dark-gray">E-mail</p>
-                  </div>
-                </div>
-                <!-- <div class="pt-4 relative mt-6">
+              <div
+                class="flex flex-col items-center gap-2 w-20 text-center share-app"
+                data-app="gmail"
+              >
+                <img
+                  src="/static/images/gmailicon.svg"
+                  alt="gmail logo"
+                  class="w-10 h-10 cursor-pointer"
+                />
+                <p class="font-normal text-base text-dark-gray">E-mail</p>
+              </div>
+            </div>
+            <!-- <div class="pt-4 relative mt-6">
                   <input type="text" id="share-link" value="{{ request.build_absolute_uri }}"
                     class="w-full rounded-md border border-gray-300 p-4 font-normal text-sm" disabled />
                   <button type="button"
@@ -66,102 +111,157 @@
                     Copy
                   </button>
                 </div> -->
-                <div class="pt-4 relative mt-6">
-                  <div class="flex items-center w-full border border-gray-300 rounded-md bg-white overflow-hidden">
+            <div class="pt-4 relative mt-6">
+              <div
+                class="flex items-center w-full border border-gray-300 rounded-md bg-white overflow-hidden"
+              >
+                <input
+                  type="text"
+                  id="share-link"
+                  value="https://medcrm.aibuzz.net{{ request.path }}"
+                  class="flex-1 min-w-0 p-3 font-normal text-sm border-0 outline-none bg-transparent"
+                  readonly
+                />
 
-                    <input
-                      type="text"
-                      id="share-link"
-                      
-                      value="https://medcrm.aibuzz.net{{ request.path }}"
-                      class="flex-1 min-w-0 p-3 font-normal text-sm border-0 outline-none bg-transparent"
-                      readonly
-                    />
-
-                  <button
-                    type="button"
-                    class="copy-btn shrink-0 bg-{{ border }} text-white rounded-md px-4 py-2 m-1 cursor-pointer"
-                    data-target="#share-link">
-                    Copy
-                  </button>
-
-                </div>
-              </div>
+                <button
+                  type="button"
+                  class="copy-btn shrink-0 bg-{{ border }} text-white rounded-md px-4 py-2 m-1 cursor-pointer"
+                  data-target="#share-link"
+                >
+                  Copy
+                </button>
               </div>
             </div>
           </div>
+        </div>
+      </div>
       <!-- Icons -->
       <!-- <a href="#"> -->
-      <a href="{% url 'advance' %}" class="relative" aria-label="Open wallet" title="Wallet">
+      <a
+        href="{% url 'advance' %}"
+        class="relative"
+        aria-label="Open wallet"
+        title="Wallet"
+      >
         <!-- <img src="{% static 'images/wallet-icon.webp' %}" alt="map" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
-        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
+        <span
+          class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+        >
           account_balance_wallet
         </span>
         <div
-          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
-         Wallet
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
+          Wallet
         </div>
       </a>
       {% if user.user_type == 'advertiser' or user.user_type == 'ngo' or user.user_type == 'client' %}
       <a href="{% url 'saved' %}" class="relative">
-        <img src="{% static 'images/star.svg' %}" alt="star" class="cursor-pointer has-tooltip" />
+        <img
+          src="{% static 'images/star.svg' %}"
+          alt="star"
+          class="cursor-pointer has-tooltip"
+        />
         <div
-          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
           Saved
         </div>
       </a>
-      {% endif %}
-      {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
+      {% endif %} {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
       <!-- <a href="#" class="relative"> -->
-      <a href="{% url 'support_view' %}" target="_blank" rel="noopener noreferrer" class="relative" aria-label="Open messages and support" title="Messages">
+      <a
+        href="{% url 'support_view' %}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="relative"
+        aria-label="Open messages and support"
+        title="Messages"
+      >
         <!-- <img src="{% static 'images/message-icon.webp' %}" alt="star" class="w-10 h-10 object-contain cursor-pointer has-tooltip" /> -->
-       <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"style="font-variation-settings: 'FILL' 1;">
+        <span
+          class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+        >
           chat_bubble
         </span>
-        <span id="unread-message-badge" class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center{% if not unread_message_count %} hidden{% endif %}">
+        <span
+          id="unread-message-badge"
+          class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center{% if not unread_message_count %} hidden{% endif %}"
+        >
           {% if unread_message_count > 99 %}99+{% else %}{{ unread_message_count }}{% endif %}
         </span>
         <div
           id="messages-tooltip"
-          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
           Messages{% if unread_message_count %} ({{ unread_message_count }}){% endif %}
         </div>
       </a>
-      {% endif %}
-      {% if user.user_type == 'ngo' %}
+      {% endif %} {% if user.user_type == 'ngo' %}
       <a href="{% url 'cart' %}" class="relative">
-        <img src="{% static 'images/cart.svg' %}" alt="star" title="Cart" class="cursor-pointer has-tooltip" />
-         <div
-          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
+        <img
+          src="{% static 'images/cart.svg' %}"
+          alt="star"
+          title="Cart"
+          class="cursor-pointer has-tooltip"
+        />
+        <div
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
           Cart
         </div>
       </a>
       {% endif %}
       <div class="relative">
         <!-- <img src="{% static 'images/notification-icon.webp' %}" alt="bell" class="w-10 h-10 object-contain cursor-pointer has-tooltip" id="bell-icon" /> -->
-        <span class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"
-              id="bell-icon"
-              style="font-variation-settings: 'FILL' 1;">
-            notifications
+        <span
+          class="material-symbols-outlined !text-[#F4B400] text-[24px] cursor-pointer has-tooltip"
+          id="bell-icon"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+        >
+          notifications
         </span>
-        <span id="notification-badge" class="absolute -top-1 -right-1 hidden min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center"></span>
+        <span
+          id="notification-badge"
+          class="absolute -top-1 -right-1 hidden min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center"
+        ></span>
         <div
-          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal">
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-7 right-1 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
           Notifications
         </div>
         <!-- Notification Dropdown -->
-        <div id="notificationDropdown" class="notificationDropdown hidden absolute right-1 top-8 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-violet-sky" data-notifications-url="{% url 'dashboard_notifications' %}">
-          <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl relative">
-            <button onclick="closeNotificationModal()" class="absolute top-2 right-2 text-gray-500 hover:text-black">&times;</button>
+        <div
+          id="notificationDropdown"
+          class="notificationDropdown hidden absolute right-1 top-8 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-violet-sky"
+          data-notifications-url="{% url 'dashboard_notifications' %}"
+        >
+          <div
+            class="bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl relative"
+          >
+            <button
+              onclick="closeNotificationModal()"
+              class="absolute top-2 right-2 text-gray-500 hover:text-black"
+            >
+              &times;
+            </button>
             <!-- <div id="postDetailContent">
               <h2 id="modalNgoName" class="text-2xl font-bold mb-2"></h2>
               <h3 id="modalHeader" class="text-xl font-semibold mb-2"></h3>
               <p id="modalDescription" class="mb-4">Notification </p>
               <a id="modalWebsite" href="#" target="_blank" class="text-blue-600 underline mb-4 block"></a>            
             </div> -->
-            <div id="postDetailContent" class="flex flex-col items-center justify-center text-center py-8 px-4" role="status" aria-live="polite">
-
-              <span class="material-symbols-outlined text-5xl text-gray-300 mb-4">
+            <div
+              id="postDetailContent"
+              class="flex flex-col items-center justify-center text-center py-8 px-4"
+              role="status"
+              aria-live="polite"
+            >
+              <span
+                class="material-symbols-outlined text-5xl text-gray-300 mb-4"
+              >
                 notifications_off
               </span>
 
@@ -170,9 +270,9 @@
               </h2>
 
               <p class="text-sm text-gray-500">
-                You're all caught up! We'll notify you when something new arrives.
+                You're all caught up! We'll notify you when something new
+                arrives.
               </p>
-
             </div>
           </div>
         </div>
@@ -180,29 +280,56 @@
       <!-- User Dropdown -->
       <div class="relative inline-block">
         <button class="profile-btn has-tooltip">
-          <img src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}" alt="User" loading="lazy" class="header-profile-photo w-8 h-8 rounded-full object-cover"/>
+          <img
+            src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}"
+            alt="User"
+            loading="lazy"
+            class="header-profile-photo w-8 h-8 rounded-full object-cover"
+          />
         </button>
-        <div class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-6 right-3 z-10 bg-white border rounded-md border-{{ border }} font-normal">
+        <div
+          class="absolute py-1 px-1.5 text-start text-xs tooltip -bottom-6 right-3 z-10 bg-white border rounded-md border-{{ border }} font-normal"
+        >
           Profile
         </div>
         <!-- Dropdown -->
         <div class="profile-dropdown border border-{{ border }}">
-          <a href="/settings/" class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-violet-sky-opacity">
-            <img src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}" alt="User" loading="lazy" class="header-profile-photo w-8 h-8 rounded-full object-cover" />
+          <a
+            href="/settings/"
+            class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-violet-sky-opacity"
+          >
+            <img
+              src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}"
+              alt="User"
+              loading="lazy"
+              class="header-profile-photo w-8 h-8 rounded-full object-cover"
+            />
             <div>
               <p class="text-sm font-normal header-profile-display-name">
                 {{ user_display_name|default:"User Name" }}
               </p>
             </div>
           </a>
-          <label for="header-profile-photo-input" class="block cursor-pointer px-4 py-2 text-sm hover:bg-violet-sky-opacity">Change profile photo</label>
-          <a href="{% url 'logout' %}" class="px-4 py-3 text-sm hover:bg-violet-sky-opacity flex items-center space-x-2">
+          <label
+            for="header-profile-photo-input"
+            class="block cursor-pointer px-4 py-2 text-sm hover:bg-violet-sky-opacity"
+            >Change profile photo</label
+          >
+          <a
+            href="{% url 'logout' %}"
+            class="px-4 py-3 text-sm hover:bg-violet-sky-opacity flex items-center space-x-2"
+          >
             <span class="material-symbols-outlined"> logout </span>
             <span>Sign out</span>
           </a>
         </div>
-        <input id="header-profile-photo-input" type="file" accept="image/jpeg,image/png" class="hidden"
-               data-upload-url="{% url 'upload_admin_profile_photo' %}">
+        <input
+          id="header-profile-photo-input"
+          type="file"
+          accept="image/jpeg,image/png"
+          class="hidden"
+          data-upload-url="{% url 'upload_admin_profile_photo' %}"
+        />
       </div>
     </div>
   </div>
@@ -210,16 +337,41 @@
   <!-- Mobile Navbar -->
   <div class="block sm:hidden">
     <div class="flex items-center gap-4">
-      <input type="search" placeholder="Search"
-        class="flex-1 min-w-0 max-w-[249px] h-[36px] rounded-[6px] bg-light-white border-none px-3 focus:!outline-none focus:ring-0" />
-      <a href="{% url 'advance' %}" class="relative shrink-0" aria-label="Open wallet" title="Wallet">
-        <span class="material-symbols-outlined text-[#F4B400] text-[24px]" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+      <input
+        type="search"
+        placeholder="Search"
+        class="flex-1 min-w-0 max-w-[249px] h-[36px] rounded-[6px] bg-light-white border-none px-3 focus:!outline-none focus:ring-0"
+      />
+      <a
+        href="{% url 'advance' %}"
+        class="relative shrink-0"
+        aria-label="Open wallet"
+        title="Wallet"
+      >
+        <span
+          class="material-symbols-outlined text-[#F4B400] text-[24px]"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+          >account_balance_wallet</span
+        >
       </a>
       {% if user.user_type == 'advertiser' or user.user_type == 'pharmacy' or user.user_type == 'lab' or user.user_type == 'doctor' or user.user_type == 'hospital' %}
-      <a href="{% url 'support_view' %}" target="_blank" rel="noopener noreferrer" class="relative shrink-0" aria-label="Open messages and support" title="Messages">
-        <span class="material-symbols-outlined text-[#F4B400] text-[24px]" style="font-variation-settings: 'FILL' 1;">chat_bubble</span>
+      <a
+        href="{% url 'support_view' %}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="relative shrink-0"
+        aria-label="Open messages and support"
+        title="Messages"
+      >
+        <span
+          class="material-symbols-outlined text-[#F4B400] text-[24px]"
+          style="font-variation-settings: &quot;FILL&quot; 1"
+          >chat_bubble</span
+        >
         {% if unread_message_count %}
-        <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center">
+        <span
+          class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] leading-4 text-center"
+        >
           {% if unread_message_count > 99 %}99+{% else %}{{ unread_message_count }}{% endif %}
         </span>
         {% endif %}
@@ -228,33 +380,60 @@
       <span class="material-symbols-outlined cursor-pointer text-golden-yellow">
         kid_star
       </span>
-      <span class="material-symbols-outlined cursor-pointer" id="bell-icon-mobile">
+      <span
+        class="material-symbols-outlined cursor-pointer"
+        id="bell-icon-mobile"
+      >
         notifications
       </span>
       <!-- User Dropdown -->
       <div class="relative inline-block">
         <button class="profile-btn">
-          <img src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}" alt="User" loading="lazy" class="header-profile-photo w-8 h-8 rounded-full object-cover" />
+          <img
+            src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}"
+            alt="User"
+            loading="lazy"
+            class="header-profile-photo w-8 h-8 rounded-full object-cover"
+          />
         </button>
         <!-- Dropdown -->
         <div class="profile-dropdown">
-          <a href="/settings/" class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-violet-sky-opacity">
-            <img src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}" alt="User" loading="lazy" class="header-profile-photo w-8 h-8 rounded-full object-cover" />
+          <a
+            href="/settings/"
+            class="px-4 py-3 flex items-center space-x-3 cursor-pointer hover:bg-violet-sky-opacity"
+          >
+            <img
+              src="{{ admin_profile_photo_url|default:'/static/images/user.svg' }}"
+              alt="User"
+              loading="lazy"
+              class="header-profile-photo w-8 h-8 rounded-full object-cover"
+            />
             <div>
               <p class="text-sm font-normal header-profile-display-name">
                 {{ user_display_name|default:"User Name" }}
-
               </p>
             </div>
           </a>
-          <label for="header-profile-photo-input-mobile" class="block cursor-pointer px-4 py-2 text-sm hover:bg-violet-sky-opacity">Change profile photo</label>
-          <a href="{% url 'logout' %}" class="px-4 py-3 text-sm hover:bg-violet-sky-opacity flex items-center space-x-2">
+          <label
+            for="header-profile-photo-input-mobile"
+            class="block cursor-pointer px-4 py-2 text-sm hover:bg-violet-sky-opacity"
+            >Change profile photo</label
+          >
+          <a
+            href="{% url 'logout' %}"
+            class="px-4 py-3 text-sm hover:bg-violet-sky-opacity flex items-center space-x-2"
+          >
             <span class="material-symbols-outlined"> logout </span>
             <span>Sign out</span>
           </a>
         </div>
-        <input id="header-profile-photo-input-mobile" type="file" accept="image/jpeg,image/png" class="hidden"
-               data-upload-url="{% url 'upload_admin_profile_photo' %}">
+        <input
+          id="header-profile-photo-input-mobile"
+          type="file"
+          accept="image/jpeg,image/png"
+          class="hidden"
+          data-upload-url="{% url 'upload_admin_profile_photo' %}"
+        />
       </div>
     </div>
   </div>

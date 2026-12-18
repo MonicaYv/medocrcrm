@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: "Nunito";
+  --font-serif: "Nunito";
+  --font-mono: "Nunito";
   --color-primary-color: #1e4d92;
   --color-primary-color-opacity: #1e4d9226;
   --color-light-sea-green: #3aafa9;
@@ -116,6 +119,7 @@
   --color-input-tag: #6b79f526;
   --color-silver-gray: #d6d6d6;
   --color-pale-cream: #fef1dd;
+  --color-sidebar-border-2:#012B58;
   --color-transparent-cornflower: #5182e359;
   --color-lavender: #f1eeff;
   --color-pale-lavender: #f1f1f9d9;
@@ -313,6 +317,10 @@
   --color-report-fff5ff: #fff5ff;
   --color-report-fff9f1: #fff9f1;
   --color-report-fffdf3: #fffdf3;
+  --color-header-2:#E8EEF2;
+  --color-header-blue:#1A73E8;
+  --color-header-border:#CACACA;
+  --color-sidebar-border:#E7EEF4;
   --box-shadow-1: 4px 4px 10px 4px #3aafa926;
   --box-shadow-2: 0px 4px 4px 0px #00000040;
   --box-shadow-3: 4px 4px 10px 4px #00000033;
@@ -331,6 +339,8 @@
 
     --shadow-blue-box: 0px 1px 2px 0px #0000000D;
     --shadow-popup-box: 0px 1px 3px 0px #00000005;
+    --shadow-sidebar: 0px 4px 6px 0px #00000040;
+    --shadow-sidebar-2: 2px 2px 4px 0px #00000033;
   --color-popup-label:#334155;
   --color-popup-blue:#DBEAFE;
   --color-popup-light-gray:#8898AA;
@@ -416,19 +426,51 @@
   --text-24-semibold--font-style: normal;
 }
 
-@font-face {
-  font-family: "MyFont";
-  src: url("../font/OpenSans-Regular.ttf") format("truetype");
-}
-
 html,
 body {
   height: 100% !important;
 }
 
 body {
-  font-family: "MyFont";
+  font-family: "Nunito" !important;
   overflow: hidden;
+}
+
+/* Font Sizes */
+
+.heading-24 {
+  font-size: 24px;
+  line-height: 36px;
+}
+
+.heading-20 {
+  font-size: 20px;
+  line-height: 25px;
+}
+
+.heading-18 {
+  font-size: 18px;
+  line-height: 18px;
+}
+
+.heading-16 {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.heading-14 {
+  font-size: 14px;
+  line-height: 20px;
+
+
+.heading-13 {
+    font-size: 13px;
+    line-height: 19.5px;
+  }}
+
+.heading-12 {
+  font-size: 12px;
+  line-height: 18px;
 }
 
 /* scroll */
@@ -468,6 +510,10 @@ body {
 
 .material-symbols-outlined.normal-icon {
   font-size: 14px;
+}
+
+.material-symbols-outlined.balance-icon {
+  font-size: 18px;
 }
 
 .material-symbols-outlined.mini-icon {
@@ -3139,7 +3185,7 @@ input[type="number"] {
     }
   }
 body {
-    font-family: 'Inter', sans-serif;
+    font-family: "Nunito" !important;
 }
 
 /* ============================================================
@@ -3256,7 +3302,7 @@ body {
 }
 .settings-scope,
 .settings-modal-overlay {
-  font-family: "Nunito", sans-serif;
+  font-family: "Nunito";
   color: var(--st-text);
 }
 .settings-scope {
@@ -3270,7 +3316,7 @@ body {
 .settings-modal-overlay input,
 .settings-modal-overlay select,
 .settings-modal-overlay textarea {
-  font-family: "Nunito", sans-serif;
+  font-family: "Nunito";
 }
 
 /* Make `.hidden` always win over component display rules inside this page and its modals. */
@@ -4495,7 +4541,7 @@ body {
 
 
 /* Hospital report */
- #hospitalReportsPage { font-family: Inter, Arial, sans-serif; color: #111c2e; }
+ #hospitalReportsPage { font-family: "Nunito" !important; color: #111c2e; }
   .hr-mute { color: #6b7a90; }
 
   /* ---- header ---- */
@@ -4649,7 +4695,7 @@ body {
         background: #f7f9fb;
         min-height: 100%;
         color: dark-black;
-        font-family: Inter, Arial, sans-serif;
+        font-family: "Nunito" !important;
     }
 
     .pharmacy-report-page .report-card {
@@ -4706,7 +4752,7 @@ body {
         }
     }
 
-    #pharmacyEarnings { color: #111c2e; font-family: Inter, Arial, sans-serif; }
+    #pharmacyEarnings { color: #111c2e; font-family: "Nunito" !important; }
   .pe-card { background: #fff; border: 1px solid #e8edf3; border-radius: 12px; }
   .pe-h { font-size: 18px; font-weight: 300; color: #111c2e; }
   .pe-mute { color: #6b7a90; }
@@ -4762,5 +4808,20 @@ body {
             height: 320px;
         }
     }
+
+/* Global Nunito font override across all elements (preserving icon fonts) */
+html,
+body,
+*:not(.material-symbols-outlined):not(.material-symbols-outlined *):not(.material-icons):not(.material-icons *),
+*:not(.material-symbols-outlined):not(.material-icons)::before,
+*:not(.material-symbols-outlined):not(.material-icons)::after {
+  font-family: "Nunito" !important;
+}
+
+.material-symbols-outlined,
+.material-symbols-outlined::before,
+.material-symbols-outlined::after {
+  font-family: "Material Symbols Outlined" !important;
+}
 
     

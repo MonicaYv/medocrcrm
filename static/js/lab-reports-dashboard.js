@@ -260,10 +260,10 @@
             ctx.save();
             ctx.textAlign = "center";
             ctx.fillStyle = "#263246";
-            ctx.font = "12px Inter, Arial, sans-serif";
+            ctx.font = "12px Nunito";
             ctx.fillText("1,460", centerX, centerY - 2);
             ctx.fillStyle = "#697386";
-            ctx.font = "12px Inter, Arial, sans-serif";
+            ctx.font = "12px Nunito";
             ctx.fillText("Total", centerX, centerY + 16);
             ctx.restore();
           },
@@ -330,7 +330,7 @@
             const meta = chart.getDatasetMeta(0);
             ctx.save();
             ctx.fillStyle = "#53627a";
-            ctx.font = "12px Inter, Arial, sans-serif";
+            ctx.font = "12px Nunito";
             ctx.textBaseline = "middle";
             meta.data.forEach((bar, index) => {
               ctx.fillText(String(testValues[index]), bar.x + 7, bar.y);
@@ -453,10 +453,10 @@
             ctx.save();
             ctx.textAlign = "center";
             ctx.fillStyle = "#263246";
-            ctx.font = "600 14px Inter, Arial, sans-serif";
+            ctx.font = "600 14px Nunito";
             ctx.fillText("72%", centerX, centerY - 2);
             ctx.fillStyle = "#697386";
-            ctx.font = "12px Inter, Arial, sans-serif";
+            ctx.font = "12px Nunito";
             ctx.fillText("Accepted", centerX, centerY + 16);
             ctx.restore();
           },
@@ -489,10 +489,10 @@
             ctx.save();
             ctx.textAlign = "center";
             ctx.fillStyle = "#263246";
-            ctx.font = "600 14px Inter, Arial, sans-serif";
+            ctx.font = "600 14px Nunito";
             ctx.fillText("320", centerX, centerY - 2);
             ctx.fillStyle = "#697386";
-            ctx.font = "12px Inter, Arial, sans-serif";
+            ctx.font = "12px Nunito";
             ctx.fillText("Total Bids", centerX, centerY + 16);
             ctx.restore();
           },
@@ -701,10 +701,10 @@
           ctx.save();
           ctx.textAlign = "center";
           ctx.fillStyle = "#263246";
-          ctx.font = "600 14px Inter, Arial, sans-serif";
+          ctx.font = "600 14px Nunito";
           ctx.fillText(formatCurrency(total), centerX, centerY - 2);
           ctx.fillStyle = "#697386";
-          ctx.font = "12px Inter, Arial, sans-serif";
+          ctx.font = "12px Nunito";
           ctx.fillText("Total", centerX, centerY + 17);
           ctx.restore();
         },
@@ -755,7 +755,7 @@
           const meta = chart.getDatasetMeta(0);
           ctx.save();
           ctx.fillStyle = "#53627a";
-          ctx.font = "12px Inter, Arial, sans-serif";
+          ctx.font = "12px Nunito";
           ctx.textBaseline = "middle";
           meta.data.forEach((bar, index) => {
             ctx.fillText(String(chart.data.datasets[0].data[index]), bar.x + 7, bar.y);

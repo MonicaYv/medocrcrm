@@ -9,8 +9,20 @@
     --muted:#7c8aa0;
     --line:#e6eaf0;
   }
+  html,
+  body,
+  *:not(.material-symbols-outlined):not(.material-symbols-outlined *):not(.material-icons):not(.material-icons *),
+  *:not(.material-symbols-outlined):not(.material-icons)::before,
+  *:not(.material-symbols-outlined):not(.material-icons)::after{
+    font-family:'Nunito' !important;
+  }
+  .material-symbols-outlined,
+  .material-symbols-outlined::before,
+  .material-symbols-outlined::after{
+    font-family:'Material Symbols Outlined' !important;
+  }
   body{
-    font-family:'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family:'Nunito' !important;
     background:#eef1f5;
   }
 
