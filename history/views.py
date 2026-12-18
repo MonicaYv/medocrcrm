@@ -955,6 +955,14 @@ def confirm_appointment(request):
             appointment.save(update_fields=[
                 "status", "accepted_lab", "accepted_bid", "accepted_total_amount", "updated_at"
             ])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your lab bid was accepted.",
+                "lab_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     elif user_type == "hospital":
         hospital = HospitalProfile.objects.filter(user=user).first()
@@ -990,6 +998,14 @@ def confirm_appointment(request):
             appointment.save(update_fields=[
                 "status", "accepted_hospital", "accepted_bid", "accepted_total_amount", "updated_at"
             ])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your hospital bid was accepted.",
+                "hospital_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     elif user_type == "doctor":
         doctor = DoctorProfile.objects.filter(user=user).first()
@@ -1018,6 +1034,14 @@ def confirm_appointment(request):
             appointment.status = AppointmentStatus.ACCEPTED
             appointment.doctor = doctor
             appointment.save(update_fields=["status", "doctor"])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your doctor bid was accepted.",
+                "doctor_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     else:
         return JsonResponse({"success": False, "message": "Invalid user type"})

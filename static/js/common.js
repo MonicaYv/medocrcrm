@@ -489,6 +489,7 @@ $(document).ready(function () {
     }
 
     loadNotificationUnreadCount();
+    window.setInterval(loadNotificationUnreadCount, 2000);
 
     $("#bell-icon, #bell-icon-mobile").on("click", function (e) {
       e.stopPropagation();

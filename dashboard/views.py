@@ -25,7 +25,7 @@ from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
 from django.apps import apps
 from services.models import LabRatePackage
-from .notifications import create_notification, stable_notification_reference_id
+from .notifications import create_notification
 from .models import SettingMenu, CouponPerformance, CalendarEvent, TrendingCoupon, Notification
 from django.db.models import (
     Avg,
@@ -88,262 +88,26 @@ def dashboard_notifications(request):
             return JsonResponse({"success": True})
         return JsonResponse({"success": False, "message": "Notification ID required."}, status=400)
 
-    user_type = request.user_obj.user_type
-    if user_type == "lab":
-        from appointments.models import LabAppointments
-        from registration.models import LabProfile
-        from services.models import LabBidding
-
-        profile = LabProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            for appointment in LabAppointments.objects.filter(
-                accepted_lab=profile
-            ).order_by("-updated_at", "-pk")[:20]:
-                status = str(appointment.status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Test booking {status}" if status else "Test booking update",
-                    f"Lab test booking #{appointment.pk} is now {status.lower()}.",
-                    "lab_booking",
-                    appointment.pk,
-                    preference_field="booking_updates",
-                )
-            for bid in LabBidding.objects.filter(lab=profile).order_by("-updated_at", "-pk")[:20]:
-                status = str(bid.bid_status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Bid {status}" if status else "Bid update",
-                    f"Lab bid #{bid.pk} is now {status.lower()}.",
-                    "lab_offer",
-                    bid.pk,
-                    preference_field="offer_notifications",
-                )
-
-    if user_type == "doctor":
-        from appointments.models import DoctorAppointment
-        from registration.models import DoctorProfile
-        from services.models import DoctorBidding
-
-        profile = DoctorProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            for appointment in DoctorAppointment.objects.filter(
-                doctor=profile
-            ).order_by("-created_at", "-pk")[:20]:
-                status = str(appointment.status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Appointment {status}" if status else "Appointment update",
-                    f"Doctor appointment #{appointment.pk} is now {status.lower()}.",
-                    "doctor_booking",
-                    appointment.pk,
-                    preference_field="booking_updates",
-                )
-            for bid in DoctorBidding.objects.filter(doctor=profile).order_by("-updated_at", "-pk")[:20]:
-                status = str(bid.bid_status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Bid {status}" if status else "Bid update",
-                    f"Doctor bid #{bid.pk} is now {status.lower()}.",
-                    "doctor_offer",
-                    bid.pk,
-                    preference_field="offer_notifications",
-                )
-
-    if user_type == "pharmacy":
-        from orders.models import UserPurchase
-        from registration.models import PharmacyProfile
-        from services.models import PharmacyBidding
-
-        profile = PharmacyProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            for order in UserPurchase.objects.filter(
-                assigned_pharmacy=profile
-            ).order_by("-updated_at", "-pk")[:20]:
-                status = str(order.order_status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Order {status}" if status else "Order update",
-                    f"Pharmacy order #{order.pk} is now {status.lower()}.",
-                    "pharmacy_order",
-                    order.pk,
-                    preference_field="order_notifications",
-                )
-            for bid in PharmacyBidding.objects.filter(pharmacy=profile).order_by("-updated_at", "-pk")[:20]:
-                status = str(bid.bid_status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Bid {status}" if status else "Bid update",
-                    f"Pharmacy bid #{bid.pk} is now {status.lower()}.",
-                    "pharmacy_offer",
-                    bid.pk,
-                    preference_field="offer_notifications",
-                )
-
-    if user_type == "lab":
-        from registration.models import LabProfile
-
-        profile = LabProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            document_fields = (
-                ("Lab Certificate", profile.lab_certificate_path),
-                ("Aadhar Document", profile.identity_proof_aadhar_path),
-                ("PAN Document", profile.identity_proof_pan_path),
-                ("Lab Photo", profile.lab_photo_path),
-            )
-            for document_name, document_path in document_fields:
-                if document_path:
-                    create_notification(
-                        request.user_obj,
-                        f"Document updated: {document_name}",
-                        f"{document_name} is uploaded.",
-                        "document",
-                        stable_notification_reference_id(document_name, document_path),
-                        preference_field="document_notifications",
-                    )
-
-    if user_type == "doctor":
-        from registration.models import DoctorProfile
-
-        profile = DoctorProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            document_fields = (
-                ("Clinic Registration", profile.registration_certificate_path),
-                ("Aadhar Document", profile.aadhar_doc_path),
-                ("PAN Document", profile.pan_doc_path),
-                ("Clinic Logo", profile.clinic_logo_path),
-                ("Clinic Photo", profile.clinic_photo_path),
-            )
-            for document_name, document_path in document_fields:
-                if document_path:
-                    create_notification(
-                        request.user_obj,
-                        f"Document updated: {document_name}",
-                        f"{document_name} is uploaded.",
-                        "document",
-                        stable_notification_reference_id(document_name, document_path),
-                        preference_field="document_notifications",
-                    )
-
-    if user_type == "pharmacy":
-        from registration.models import PharmacyProfile
-
-        profile = PharmacyProfile.objects.filter(user=request.user_obj).first()
-        if profile:
-            document_fields = (
-                ("Incorporation Document", profile.incorporation_doc_path),
-                ("PAN Document", profile.pan_doc_path),
-                ("GST Document", profile.gst_doc_path),
-                ("TAN Document", profile.tan_doc_path),
-                ("Medical License", profile.medical_license_doc_path),
-                ("Storefront Image", profile.storefront_image_path),
-            )
-            for document_name, document_path in document_fields:
-                if document_path:
-                    create_notification(
-                        request.user_obj,
-                        f"Document updated: {document_name}",
-                        f"{document_name} is uploaded.",
-                        "document",
-                        stable_notification_reference_id(document_name, document_path),
-                        preference_field="document_notifications",
-                    )
-
-    if request.user_obj.user_type == "hospital":
-        from appointments.models import WalletTransaction
-        from appointments.models import HospitalAppointments
-        from registration.models import HospitalProfile
-        from services.models import HospitalBidding
-
-        hospital_profile = HospitalProfile.objects.filter(
-            user=request.user_obj
-        ).first()
-        if hospital_profile:
-            for appointment in (
-                HospitalAppointments.objects
-                .filter(accepted_hospital=hospital_profile)
-                .order_by("-updated_at", "-pk")[:20]
-            ):
-                status = str(appointment.status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Booking {status}" if status else "Booking update",
-                    f"Hospital booking #{appointment.pk} is now {status.lower()}.",
-                    "booking",
-                    appointment.pk,
-                    preference_field="booking_updates",
-                )
-
-            for bid in (
-                HospitalBidding.objects
-                .filter(hospital=hospital_profile)
-                .order_by("-updated_at", "-pk")[:20]
-            ):
-                status = str(bid.bid_status or "").replace("_", " ").title()
-                create_notification(
-                    request.user_obj,
-                    f"Bid {status}" if status else "Bid update",
-                    f"Hospital bid #{bid.pk} is now {status.lower()}.",
-                    "offer",
-                    bid.pk,
-                    preference_field="offer_notifications",
-                )
-
-            document_fields = (
-                ("Hospital Registration Licence", hospital_profile.registration_certificate_path),
-                ("Hospital PAN Document", hospital_profile.pan_doc_path),
-                ("Hospital Photo", hospital_profile.hospital_photo_path),
-            )
-            for document_name, document_path in document_fields:
-                if document_path:
-                    create_notification(
-                        request.user_obj,
-                        f"Document updated: {document_name}",
-                        f"{document_name} is uploaded.",
-                        "document",
-                        stable_notification_reference_id(
-                            document_name,
-                            document_path,
-                        ),
-                        preference_field="document_notifications",
-                    )
-
-    if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
-        from appointments.models import WalletTransaction
-
-        for transaction in (
-            WalletTransaction.objects
-            .filter(
-                user=request.user_obj,
-                transaction_type__iexact="CREDIT",
-            )
-            .order_by("-created_at", "-pk")[:20]
-        ):
-            create_notification(
-                request.user_obj,
-                "Payment successful",
-                f"Credit transaction of Rs. {transaction.amount} recorded.",
-                "payment",
-                transaction.pk,
-                preference_field="payment_notifications",
-            )
-
-    notifications = (
+    newest = list(
         Notification.objects
         .filter(user=request.user_obj, is_active=True)
         .exclude(title__iexact="Welcome to MedOCR CRM")
-        .order_by("-created_at", "-pk")[:20]
+        .order_by("-created_at", "-pk")[:5]
     )
+    newest_ids = [notification.pk for notification in newest]
     unread_count = Notification.objects.filter(
+        pk__in=newest_ids,
         user=request.user_obj,
         is_active=True,
         is_read=False,
-    ).exclude(title__iexact="Welcome to MedOCR CRM").count()
+    ).count()
     if request.GET.get("mark_read") == "1":
         Notification.objects.filter(
+            pk__in=newest_ids,
             user=request.user_obj,
             is_active=True,
             is_read=False,
-        ).exclude(title__iexact="Welcome to MedOCR CRM").update(is_read=True)
+        ).update(is_read=True)
     return JsonResponse({
         "success": True,
         "unread_count": unread_count,
@@ -355,7 +119,7 @@ def dashboard_notifications(request):
                 "is_read": notification.is_read,
                 "created_at": timezone.localtime(notification.created_at).isoformat(),
             }
-            for notification in notifications
+            for notification in newest
         ],
     })
 
@@ -4236,6 +4000,14 @@ def pharmacy_submit_bid(request):
             bid_status=PharmacyBidStatus.PENDING,
             is_active=True,
         )
+    create_notification(
+        user,
+        "Bid submitted",
+        "Your pharmacy bid was submitted successfully.",
+        "pharmacy_bid",
+        bid.id,
+        preference_field="offer_notifications",
+    )
 
     active_bids_count = PharmacyBidding.objects.filter(
         pharmacy=pharmacy_profile,

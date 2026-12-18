@@ -524,6 +524,20 @@ saveBtns.forEach(saveBtn => {
                 } else {
                     toastr.success("Document updated. No number was detected, so the saved number was kept.");
                 }
+                fetch("/dashboard/api/notifications/", {
+                    headers: { Accept: "application/json" },
+                    credentials: "same-origin",
+                })
+                    .then(response => response.ok ? response.json() : null)
+                    .then(notificationData => {
+                        if (!notificationData) return;
+                        const badge = document.getElementById("notification-badge");
+                        if (!badge) return;
+                        const count = Number(notificationData.unread_count || 0);
+                        badge.textContent = count > 99 ? "99+" : String(count);
+                        badge.classList.toggle("hidden", count === 0);
+                    })
+                    .catch(() => {});
                 sessionStorage.setItem("settings.documentUploadReturnTab", "documents");
 
                 setTimeout(() => {

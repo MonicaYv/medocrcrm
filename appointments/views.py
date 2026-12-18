@@ -56,6 +56,7 @@ from services.models import (
 )
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
 from offers.models import DoctorBidProposal
+from dashboard.notifications import create_notification
 
 logger = logging.getLogger(__name__)
 
@@ -526,6 +527,16 @@ def hospital_bookings_api(request):
                 return JsonResponse({"success": False, "message": "Unsupported booking action."}, status=400)
 
             _save_hospital_booking_state(collection, hospital.id, appointment.id, state)
+            create_notification(
+                user,
+                f"Booking {action.replace('_', ' ').title()}",
+                "Hospital booking {} was updated successfully.".format(
+                    action.replace("_", " ").lower()
+                ),
+                "hospital_booking",
+                appointment.id,
+                preference_field="booking_updates",
+            )
             booking = _serialize_hospital_booking(
                 appointment, state, now
             )
@@ -1159,6 +1170,14 @@ def place_bid(request):
                 bid_status=LabBidStatus.PENDING,
                 is_active=True,
             )
+            create_notification(
+                user,
+                "Bid submitted",
+                "Your lab bid was submitted successfully.",
+                "lab_bid",
+                bid.id,
+                preference_field="offer_notifications",
+            )
         appointment.refresh_from_db()
         print(
             appointment.id,
@@ -1316,6 +1335,14 @@ def place_bid(request):
                 ),
                 bid_status=HospitalBidStatus.PENDING,
                 is_active=True,
+            )
+            create_notification(
+                user,
+                "Bid submitted",
+                "Your hospital bid was submitted successfully.",
+                "hospital_bid",
+                bid.id,
+                preference_field="offer_notifications",
             )
 
         return JsonResponse({
@@ -1613,6 +1640,14 @@ def place_bid(request):
                     "note_to_patient": note_to_patient,
                 },
             )
+        create_notification(
+            user,
+            "Bid submitted" if not existing_bid else "Bid updated",
+            "Your doctor bid was submitted or updated successfully.",
+            "doctor_bid",
+            bid.id,
+            preference_field="offer_notifications",
+        )
 
         return JsonResponse({
             "success": True,

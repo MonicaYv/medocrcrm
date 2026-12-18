@@ -41,6 +41,16 @@ def create_notification(
         return None
 
     if reference_type and reference_id:
+        if reference_type == "document":
+            return Notification.objects.create(
+                user=user,
+                title=title,
+                message=message,
+                reference_type=reference_type,
+                reference_id=reference_id,
+                is_read=False,
+                is_active=True,
+            )
         if Notification.objects.filter(
             user=user,
             title=title,
