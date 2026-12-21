@@ -5,6 +5,27 @@
 {% block content %}
 <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
 
+      <style>
+        .advance-scrollbar {
+          scrollbar-color: #d1d5db transparent;
+          scrollbar-width: thin;
+        }
+
+        .advance-scrollbar::-webkit-scrollbar {
+          width: 8px;
+          height: 8px;
+        }
+
+        .advance-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #d1d5db !important;
+          border-radius: 9999px;
+        }
+
+        .advance-scrollbar::-webkit-scrollbar-track {
+          background-color: transparent;
+        }
+      </style>
+
       <!--Success Popup-->
       <div
         class="viewModal fixed inset-0 bg-semi-transparent-black flex items-center justify-center z-50 hidden"
@@ -53,7 +74,7 @@
       </div>
       <!--Main Content-->
       <div
-        class="bg-white p-4 main-content rounded-md shadow-lg m-4 overflow-y-auto max-h-[calc(100vh-120px)] scroll"
+        class="bg-white p-4 main-content rounded-md shadow-lg m-4 overflow-y-auto max-h-[calc(100vh-120px)] scroll advance-scrollbar"
       >
       <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer">
           <span class="material-symbols-outlined bold-weight text-{{ text }}">
@@ -127,17 +148,17 @@
           </div>
           <div class="flex items-center justify-center gap-4">
             <button
-              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-white hover:shadow-lg hover:shadow-blush-petal"
+              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-black hover:shadow-lg hover:shadow-blush-petal"
             >
               &#8377;500
             </button>
             <button
-              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-white hover:shadow-lg hover:shadow-blush-petal"
+              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-black hover:shadow-lg hover:shadow-blush-petal"
             >
               &#8377;1000
             </button>
             <button
-              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-white hover:shadow-lg hover:shadow-blush-petal"
+              class="bg-blush-petal rounded-md px-6 py-2 cursor-pointer font-semibold text-lg text-jet-black amount-btn hover:bg-{{ primary_bg }} hover:text-black hover:shadow-lg hover:shadow-blush-petal"
             >
               &#8377;1500
             </button>
