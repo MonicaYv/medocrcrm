@@ -466,11 +466,15 @@ Completion Center{% endblock %} {% block header %}
               class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all"
               aria-label="Gender, required"
               aria-required="true"
+              
             >
-              <span class="selected-value-text">
-                {% if profile and profile.gender %} {{ profile.gender }} {% else
-                %} Select Gender * {% endif %}
-              </span>
+            <span class="selected-value-text">
+            {% if profile and profile.gender %}
+            {{ profile.gender }}
+            {% else %}
+            Gender *
+            {% endif %}
+            </span>
 
               <span
                 class="material-symbols-outlined text-slate-400 text-lg transition-transform duration-200"
@@ -706,12 +710,13 @@ Completion Center{% endblock %} {% block header %}
               aria-required="true"
             >
               <span class="selected-value-text">
-                {% if profile and profile.clinic_timing_from %} {{
-                profile.clinic_timing_from }}
-                <span class="text-red-600" aria-hidden="true">*</span> {% else
-                %} Clinic Timing From
-                <span class="text-red-600" aria-hidden="true">*</span>
-                {% endif %}
+              {% if profile and profile.clinic_timing_from %}
+              {{ profile.clinic_timing_from }}
+              <span class="text-black-600" aria-hidden="true">*</span>
+              {% else %}
+              Clinic Timing From
+              <span class="text-black-600" aria-hidden="true">*</span>
+              {% endif %}
               </span>
 
               <span
@@ -777,13 +782,15 @@ Completion Center{% endblock %} {% block header %}
               aria-required="true"
             >
               <span class="selected-value-text">
-                {% if profile and profile.clinic_timing_to %} {{
-                profile.clinic_timing_to }}
-                <span class="text-red-600" aria-hidden="true">*</span> {% else
-                %} Clinic Timing To
-                <span class="text-red-600" aria-hidden="true">*</span>
-                {% endif %}
+                {% if profile and profile.clinic_timing_from %}
+                {{ profile.clinic_timing_from }}
+              <span class="text-black-600" aria-hidden="true">*</span>
+              {% else %}
+              Clinic Timing To
+              <span class="text-black-600" aria-hidden="true">*</span>
+              {% endif %}
               </span>
+
 
               <span
                 class="material-symbols-outlined text-slate-400 text-lg transition-transform duration-200"
