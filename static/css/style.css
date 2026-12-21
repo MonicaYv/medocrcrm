@@ -105,6 +105,7 @@
   --color-scarlet-red: #ef333a;
   --color-shamrock-green: #20b038;
   --color-premium-light-blue: #d1e7ff;
+  --color-light-blue-2:#F0F7FF;
   --color-primary-blue: #007bff;
   --color-primary-blue1: #2563EB;
   --color-premium-yellow: #fdc700;
@@ -119,7 +120,7 @@
   --color-input-tag: #6b79f526;
   --color-silver-gray: #d6d6d6;
   --color-pale-cream: #fef1dd;
-  --color-sidebar-border-2:#012B58;
+  --color-sidebar-border-2:#7CBBFF;
   --color-transparent-cornflower: #5182e359;
   --color-lavender: #f1eeff;
   --color-pale-lavender: #f1f1f9d9;
@@ -341,9 +342,12 @@
     --shadow-popup-box: 0px 1px 3px 0px #00000005;
     --shadow-sidebar: 0px 4px 6px 0px #00000040;
     --shadow-sidebar-2: 2px 2px 4px 0px #00000033;
+    
   --color-popup-label:#334155;
   --color-popup-blue:#DBEAFE;
   --color-popup-light-gray:#8898AA;
+  --color-breadcrumbs:#697586;
+  --color-veri:#EDF9F4;
 
   /* Font Size */
   /* Font Semibold */
@@ -3330,7 +3334,7 @@ body {
   background: #fff;
   border: 1px solid var(--st-border);
   border-radius: 16px;
-  padding: 24px;
+  padding: 30px;
 }
 .st-card + .st-card {
   margin-top: 16px;

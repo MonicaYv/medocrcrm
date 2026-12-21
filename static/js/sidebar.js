@@ -180,8 +180,21 @@ $(document).ready(function () {
         },
     };
 
+    // Hospital settings dropdown toggle
+    $(document).on("click", "#hospital-settings-toggle", function () {
+        const $submenu = $("#hospital-settings-submenu");
+        const $chevron = $("#hospital-settings-chevron");
+        if (!$submenu.length) return;
+        const isHidden = $submenu.hasClass("hidden");
+        $submenu.toggleClass("hidden", !isHidden);
+        $(this).attr("aria-expanded", isHidden ? "true" : "false");
+        if ($chevron.length) {
+            $chevron.text(isHidden ? "keyboard_arrow_up" : "keyboard_arrow_down");
+        }
+    });
+
     // Loop through sidebar links
-    $(".sidebar nav a").each(function () {
+    $(".sidebar nav a").not(".sidebar-sublink").each(function () {
         const href = $(this).attr("href");
 
         // Match href with current path
@@ -194,7 +207,7 @@ $(document).ready(function () {
             // ✅ If Django already set active-menu, don't override it
             if (!$(this).hasClass("active-menu")) {
                 // Optional: apply fallback active classes if no active-menu
-                $(this).addClass("bg-primary-blue text-white font-semibold active-menu pr-5 border-r-4 border-sidebar-border-2 rounded-md");
+                $(this).addClass("bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md");
             }
         }
     });
@@ -209,7 +222,7 @@ $(document).ready(function () {
     // ----------------------------
     // Sidebar hover effects
     // ----------------------------
-    $(".sidebar nav a").hover(
+    $(".sidebar nav a").not(".sidebar-sublink").hover(
         function () {
             if (!$(this).hasClass("bg-blue-50") && !$(this).hasClass("active-menu")) {
                 $(this).css("background-color", "#f8f9fa");
