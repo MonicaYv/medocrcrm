@@ -3,8 +3,10 @@
 {% block title %}Home{% endblock %}
 {% block content %}
 
-<!-- No internal CSS: everything below is Tailwind utilities + the heading-* / hh-* classes already in style.css.
-     "!" suffix = !important, needed where an unlayered rule in style.css (e.g. .hh-pill) would otherwise win.
+<!-- No internal CSS and no inline style="" (except values that are dynamic / toggled by JS): everything below is
+     Tailwind utilities + the classes already defined in style.css (heading-*, balance-icon, hh-*, @theme colours).
+     "!" suffix = !important, needed where an unlayered rule in style.css (e.g. .hh-pill, .hh-sub,
+     .material-symbols-outlined) would otherwise win.
      Typography below follows Figma (Nunito): size / line-height / weight / colour read from the Figma inspect panel. -->
 
 <!-- ================= SKELETON (unchanged) ================= -->
@@ -45,26 +47,26 @@
     <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
   </div>
 
-  <div class="hh flex flex-col gap-4 w-full" style="max-width:1600px;margin:0 auto;padding:0">
+  <div class="hh flex flex-col gap-4 w-full max-w-[1600px] mx-auto p-0">
 
     <!-- 1. HEADER -->
     <div class="flex flex-col lg:flex-row justify-between items-start gap-4">
       <div>
         <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined" style="font-size:22px">home</span>
+          <span class="material-symbols-outlined text-[22px]!">home</span>
           <!-- Figma: 24px / 36px / 600 / #111827 -->
-          <h1 class="m-0 text-[24px]! leading-[36px]! font-semibold! text-[#111827]">Home</h1>
+          <h1 class="heading-24 m-0 font-semibold! text-[#111827]">Home</h1>
         </div>
         <!-- Figma: 14px / 19.5px / 500 / #6B7280 -->
-        <div id="date" class="text-[14px]! leading-[19.5px]! font-medium! text-[#6B7280]">{% now "l, d F Y" %}</div>
+        <div id="date" class="text-[14px]! leading-[19.5px]! font-medium! text-darkk-gray!">{% now "l, d F Y" %}</div>
         <!-- Figma: 12px / 18px / 400 / #9CA3AF -->
-        <div class="text-[12px]! leading-[18px]! font-normal! text-[#9CA3AF]">Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}</div>
+        <div class="heading-12 font-normal! text-[#9CA3AF]">Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}</div>
       </div>
       <div id="infoSection" class="flex items-center gap-5 flex-wrap lg:mt-3">
         <!-- Figma (location text): 13px / 19.5px / 400 / #6B7280 -->
-        <div id="location" class="flex items-center gap-1 text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]">
-          <span class="material-symbols-outlined" style="font-size:15px">location_on</span>
-          <span id="location-text" data-profile-location="true" class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]">
+        <div id="location" class="flex items-center gap-1 heading-13 font-normal! text-darkk-gray!">
+          <span class="material-symbols-outlined text-[15px]!">location_on</span>
+          <span id="location-text" data-profile-location="true">
             {% if hospital_profile.city %}{{ hospital_profile.city.name }}{% endif %}
             {% if hospital_profile.state %}{% if hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}
             {% if not hospital_profile.city and not hospital_profile.state %}
@@ -74,28 +76,28 @@
         </div>
         <div class="flex items-center gap-2">
           <!-- Figma: 13px / 19.5px / 400 / #374151 -->
-          <span class="text-[13px] leading-[19.5px] font-normal text-[#374151]">Auto Bid</span>
+          <span class="heading-13 font-normal text-cloud-burst">Auto Bid</span>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" id="autobid-toggle" class="sr-only peer" aria-label="Enable Auto Bid" />
-            <div class="w-9 h-5 rounded-full bg-gray-300 peer-checked:bg-[#1A73E8] peer-disabled:opacity-60 transition-colors"></div>
+            <div class="w-9 h-5 rounded-full bg-gray-300 peer-checked:bg-header-blue peer-disabled:opacity-60 transition-colors"></div>
             <div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div>
           </label>
           <!-- Figma: 13px / 19.5px / 500 / #1A73E8 -->
-          <a href="{% url 'settings_page' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline">Configure</a>
+          <a href="{% url 'settings_page' %}" class="heading-13 font-medium text-header-blue hover:underline">Configure</a>
         </div>
       </div>
     </div>
 
     <!-- 2. BANNER -->
-    <div class="relative w-full overflow-hidden text-white" style="border-radius:8px;height:275px;background:linear-gradient(135deg,#1A73E8 0%,#0B5FCC 100%)">
-      <img src="{% static 'images/hospital-dashboard.jpg' %}" alt="Hospital" class="absolute inset-0 w-full h-full" style="object-fit:cover">
-      <div class="absolute left-0 right-0 bottom-0 flex flex-col md:flex-row md:items-end justify-between gap-4" style="background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:16px;min-height:98px">
+    <div class="relative w-full overflow-hidden text-white rounded-[8px] h-[275px] bg-[linear-gradient(135deg,#1A73E8_0%,#0B5FCC_100%)]">
+      <img src="{% static 'images/hospital-dashboard.jpg' %}" alt="Hospital" class="absolute inset-0 w-full h-full object-cover">
+      <div class="absolute left-0 right-0 bottom-0 flex flex-col md:flex-row md:items-end justify-between gap-4 bg-[rgba(0,0,0,0.45)] backdrop-blur-[6px] p-[16px] min-h-[98px]">
         <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <span class="material-symbols-outlined" style="font-size:18px">home</span>
+            <span class="material-symbols-outlined balance-icon">home</span>
             <h2 class="heading-16 font-semibold m-0 text-white">{{ hospital_profile.hospital_name|default:user_display_name|default:"Hospital" }}</h2>
           </div>
-          <div class="heading-14 font-semibold text-white max-w-[420px]" style="margin-top:8px">
+          <div class="heading-14 font-semibold text-white max-w-[420px] mt-[8px]">
             {% firstof hospital_profile.address "" as addr_line %}
             {% firstof hospital_profile.city.name hospital_profile.city "" as city_val %}
             {% firstof hospital_profile.state.name hospital_profile.state "" as state_val %}
@@ -107,18 +109,18 @@
             {% endif %}
           </div>
         </div>
-        <a href="{% url 'settings_page' %}" class="heading-12 shrink-0 text-white hover:bg-white/20 transition-colors" style="border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);border-radius:8px;padding:8px 14px">View Hospital Profile</a>
+        <a href="{% url 'settings_page' %}" class="heading-12 shrink-0 text-white border border-[rgba(255,255,255,0.6)] bg-[rgba(255,255,255,0.1)] hover:bg-white/20 rounded-[8px] px-[14px] py-[8px] transition-colors">View Hospital Profile</a>
       </div>
     </div>
 
-    <div class="flex flex-col" style="gap:10px">
+    <div class="flex flex-col gap-[10px]">
     <!-- 3. OVERVIEW HEADER -->
     <div class="flex flex-row justify-between items-center gap-4">
       <p class="heading-16">Overview</p>
       <div class="flex items-center gap-1" id="hh-date-pills">
-        <button type="button" data-filter="today" aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-[#6B7280] shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-[#1A73E8]! aria-pressed:font-medium aria-pressed:shadow-none!">Today</button>
-        <button type="button" data-filter="week" aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-[#6B7280] shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-[#1A73E8]! aria-pressed:font-medium aria-pressed:shadow-none!">Last 7 Days</button>
-        <button type="button" data-filter="month" aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-[#6B7280] shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-[#1A73E8]! aria-pressed:font-medium aria-pressed:shadow-none!">This Month</button>
+        <button type="button" data-filter="today" aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-darkk-gray shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-header-blue! aria-pressed:font-medium aria-pressed:shadow-none!">Today</button>
+        <button type="button" data-filter="week" aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-darkk-gray shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-header-blue! aria-pressed:font-medium aria-pressed:shadow-none!">Last 7 Days</button>
+        <button type="button" data-filter="month" aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}" class="transition-all bg-transparent text-darkk-gray shadow-none text-[12px] px-3 py-1.5 rounded-lg aria-pressed:bg-[#E8F0FE]! aria-pressed:text-header-blue! aria-pressed:font-medium aria-pressed:shadow-none!">This Month</button>
       </div>
 
       <!-- Hidden dropdown for original JS logic (unchanged) -->
@@ -140,52 +142,52 @@
     <!-- 4. KPI CARDS
          Figma: label 13px / 19.5px / 400 / #6B7280; value 28px / 42px / 700 / #111827; sub-text 10.4px / 15.6px / 400 / #6B7280 -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex items-start gap-3" style="min-height:142.5px">
-        <div class="rounded-lg flex items-center justify-center shrink-0" style="width:36px;height:36px;background:#E8F1FD;color:#2563EB">
-          <span class="material-symbols-outlined" style="font-size:20px">event_available</span>
+      <div class="bg-white border border-header-2 rounded-xl p-4 flex items-start gap-3 min-h-[142.5px]">
+        <div class="rounded-lg flex items-center justify-center shrink-0 w-[36px] h-[36px] bg-[#E8F1FD] text-primary-blue1">
+          <span class="material-symbols-outlined text-[20px]!">event_available</span>
         </div>
         <div>
-          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px"><span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span></div>
+          <div class="heading-13 font-normal! text-darkk-gray! mb-[4px]"><span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span></div>
           <div id="overview-booking-count" class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ overview_appointment_count|default:0 }}</div>
-          <div id="overview-booking-breakdown" class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
+          <div id="overview-booking-breakdown" class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[8px]">
             {{ upcoming_count|default:0 }} Upcoming · {{ checked_in_count|default:past_count|default:0 }} Checked In · {{ progress_count|default:0 }} In Progress · {{ completed_count|default:0 }} Completed
           </div>
         </div>
       </div>
 
-      <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex items-start gap-3" style="min-height:142.5px">
-        <div class="rounded-lg flex items-center justify-center shrink-0" style="width:36px;height:36px;background:#E8F1FD;color:#2563EB">
-          <span class="material-symbols-outlined" style="font-size:20px">description</span>
+      <div class="bg-white border border-header-2 rounded-xl p-4 flex items-start gap-3 min-h-[142.5px]">
+        <div class="rounded-lg flex items-center justify-center shrink-0 w-[36px] h-[36px] bg-[#E8F1FD] text-primary-blue1">
+          <span class="material-symbols-outlined text-[20px]!">description</span>
         </div>
         <div>
-          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Open Service Requests</div>
+          <div class="heading-13 font-normal! text-darkk-gray! mb-[4px]">Open Service Requests</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ request_count|default:0 }}</div>
-          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[8px]">
             {{ new_requests|default:0 }} New · {{ draft_requests|default:0 }} Drafts · {{ submitted_requests|default:0 }} Bids Submitted
           </div>
         </div>
       </div>
 
-      <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex items-start gap-3" style="min-height:142.5px">
-        <div class="rounded-lg flex items-center justify-center shrink-0" style="width:36px;height:36px;background:#F3E8FF;color:#9333EA">
-          <span class="material-symbols-outlined" style="font-size:20px">bed</span>
+      <div class="bg-white border border-header-2 rounded-xl p-4 flex items-start gap-3 min-h-[142.5px]">
+        <div class="rounded-lg flex items-center justify-center shrink-0 w-[36px] h-[36px] bg-[#F3E8FF] text-[#9333EA]">
+          <span class="material-symbols-outlined text-[20px]!">bed</span>
         </div>
         <div>
-          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Bed Occupancy</div>
+          <div class="heading-13 font-normal! text-darkk-gray! mb-[4px]">Bed Occupancy</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ bed_occupancy_percent|default:0 }}%</div>
-          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">{{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds</div>
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[8px]">{{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds</div>
         </div>
       </div>
 
-      <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex items-start gap-3" style="min-height:142.5px">
-        <div class="rounded-lg flex items-center justify-center shrink-0" style="width:36px;height:36px;background:#FEF3C7;color:#D97706">
-          <span class="material-symbols-outlined" style="font-size:20px">task_alt</span>
+      <div class="bg-white border border-header-2 rounded-xl p-4 flex items-start gap-3 min-h-[142.5px]">
+        <div class="rounded-lg flex items-center justify-center shrink-0 w-[36px] h-[36px] bg-[#FEF3C7] text-[#D97706]">
+          <span class="material-symbols-outlined text-[20px]!">task_alt</span>
         </div>
         <div>
-          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Customer Rating</div>
+          <div class="heading-13 font-normal! text-darkk-gray! mb-[4px]">Customer Rating</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{% if customer_rating %}{{ customer_rating }}/5{% else %}—{% endif %}</div>
-          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
-            {% if review_count %}<span style="color:#9CA3AF;letter-spacing:1px">&#9733;&#9733;&#9733;&#9733;&#9734;</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[8px]">
+            {% if review_count %}<span class="text-[#9CA3AF] tracking-[1px]">&#9733;&#9733;&#9733;&#9733;&#9734;</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
           </div>
         </div>
       </div>
@@ -194,226 +196,226 @@
     </div><!-- /Overview section -->
 
     <!-- 5. ATTENTION STRIP -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-3" style="background:#FEF9E3;border:1px solid #FBE7A1;border-radius:10px;padding:12px 16px">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#FEF9E3] border border-[#FBE7A1] rounded-[10px] px-[16px] py-[12px]">
       <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
         <div class="flex items-center gap-2 heading-12 font-semibold">
-          <span class="material-symbols-outlined" style="font-size:18px">warning</span>
+          <span class="material-symbols-outlined balance-icon">warning</span>
           {{ attention_count }} items need attention
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <span class="hh-pill hh-red px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! text-[#B91C1C]!">{{ new_requests }} new service requests</span>
-          <span style="font-size:10px;color:#B45309">{{ submitted_requests }} bids awaiting response</span>
+          <span class="text-[10px] text-[#B45309]">{{ submitted_requests }} bids awaiting response</span>
         </div>
       </div>
-      <a href="{% url 'appointment' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline shrink-0">Review →</a>
+      <a href="{% url 'appointment' %}" class="heading-13 font-medium text-header-blue hover:underline shrink-0">Review →</a>
     </div>
 
     <!-- 6. SCHEDULE + PERFORMANCE (721.64 : 454.36 split, 16px gap) -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[721.64fr_454.36fr]">
 
       <!-- Today Schedule -->
-      <div class="bg-white border border-[#E8EEF2] rounded-xl flex flex-col p-0 lg:min-h-[359.5px]">
-        <div class="flex justify-between items-start" style="padding:16px 16px 0;margin-bottom:10px">
+      <div class="bg-white border border-header-2 rounded-xl flex flex-col p-0 lg:min-h-[359.5px]">
+        <div class="flex justify-between items-start px-[16px] pt-[16px] mb-[10px]">
           <div>
             <!-- Figma: 16px / 24px / 400 / #111827 -->
-            <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">Today Schedule</p>
+            <p class="heading-16 font-normal! text-[#111827]">Today Schedule</p>
             <!-- Figma: 10.4px / 15.6px / 400 / #6B7280 -->
-            <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]!" style="margin-top:4px">{% now "d F Y" %} · {{ total_appointments_today|default:0 }} bookings</div>
+            <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[4px]!">{% now "d F Y" %} · {{ total_appointments_today|default:0 }} bookings</div>
           </div>
-          <a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline" style="margin-top:4px">View All Bookings →</a>
+          <a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="heading-13 font-medium text-header-blue hover:underline mt-[4px]">View All Bookings →</a>
         </div>
 
         <!-- "Past" tab is labelled "Checked In"; data-tab="past" kept so existing JS still works -->
-        <div class="flex gap-6 px-4 border-b border-[#E8EEF2]" id="schedule-tabs">
-          <button type="button" data-tab="upcoming" class="group schedule-tab active text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-1.5 transition-colors">
-            Upcoming <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ schedule_tab_counts.upcoming }}</span>
+        <div class="flex gap-6 px-4 border-b border-header-2" id="schedule-tabs">
+          <button type="button" data-tab="upcoming" class="group schedule-tab active text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-1.5 transition-colors">
+            Upcoming <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ schedule_tab_counts.upcoming }}</span>
           </button>
-          <button type="button" data-tab="past" class="group schedule-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-            Checked In <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ schedule_tab_counts.past }}</span>
+          <button type="button" data-tab="past" class="group schedule-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+            Checked In <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ schedule_tab_counts.past }}</span>
           </button>
-          <button type="button" data-tab="progress" class="group schedule-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-            In Progress <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ schedule_tab_counts.progress }}</span>
+          <button type="button" data-tab="progress" class="group schedule-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+            In Progress <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ schedule_tab_counts.progress }}</span>
           </button>
-          <button type="button" data-tab="completed" class="group schedule-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-            Completed <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ schedule_tab_counts.completed }}</span>
+          <button type="button" data-tab="completed" class="group schedule-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+            Completed <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ schedule_tab_counts.completed }}</span>
           </button>
         </div>
 
-        <div class="flex-1 flex flex-col min-h-[200px]" style="padding:0 16px 16px">
+        <div class="flex-1 flex flex-col min-h-[200px] px-[16px] pb-[16px]">
           {% for appointment in scheduled_appointments %}
           <div class="schedule-row flex items-center gap-3 py-3 border-b border-gray-100 last:border-0" data-state="{{ appointment.schedule_state|default:'upcoming' }}">
             <!-- Figma: time 11px / 16.5px / 400 / #6B7280 -->
-            <span class="w-28 shrink-0 text-[11px]! leading-[16.5px]! font-normal! text-[#6B7280]">{{ appointment.schedule_time }}</span>
-            <span class="w-8 h-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %}" style="font-size:11px;font-weight:700">{{ appointment.patient_initials|default:"?" }}</span>
+            <span class="w-28 shrink-0 text-[11px]! leading-[16.5px]! font-normal! text-darkk-gray">{{ appointment.schedule_time }}</span>
+            <span class="w-8 h-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %} text-[11px] font-bold">{{ appointment.patient_initials|default:"?" }}</span>
             <div class="flex-1 min-w-0">
               <!-- Figma: patient name 13px / 19.5px / 700 / #111827 -->
-              <div class="text-[13px]! leading-[19.5px]! font-bold! text-[#111827] truncate">{{ appointment.patient_name }}</div>
+              <div class="heading-13 font-bold! text-[#111827] truncate">{{ appointment.patient_name }}</div>
               <!-- Figma: service line 10.4px / 15.6px / 400 / #6B7280 -->
-              <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280] truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div>
+              <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div>
             </div>
-            <span class="hh-pill px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! {% if appointment.schedule_state == 'completed' %}hh-blue bg-[#E8F0FE]! text-[#1A73E8]!{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %}">
+            <span class="hh-pill px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! {% if appointment.schedule_state == 'completed' %}hh-blue bg-[#E8F0FE]! text-header-blue!{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %}">
               {% if appointment.schedule_state == "past" %}Checked In{% elif appointment.schedule_state == "progress" %}In Progress{% elif appointment.schedule_state == "completed" %}Completed{% else %}Confirmed{% endif %}
             </span>
-            <button type="button" class="material-symbols-outlined hover:opacity-80 cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" style="color:#1A73E8;font-size:18px" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            <button type="button" class="material-symbols-outlined balance-icon text-header-blue hover:opacity-80 cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View appointment details">visibility</button>
           </div>
           {% empty %}
           {% endfor %}
-          <p id="schedule-filter-empty" class="text-center py-6" style="font-size:11px;color:#9CA3AF;{% if scheduled_appointments %}display:none;{% endif %}">No appointments in this schedule category</p>
+          <p id="schedule-filter-empty" class="text-center py-6 text-[11px] text-[#9CA3AF]"{% if scheduled_appointments %} style="display:none"{% endif %}>No appointments in this schedule category</p>
         </div>
       </div>
 
       <!-- This Week Performance -->
-      <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex flex-col lg:min-h-[359.5px]" style="gap:7px">
+      <div class="bg-white border border-header-2 rounded-xl p-4 flex flex-col lg:min-h-[359.5px] gap-[7px]">
         <div class="flex justify-between items-start">
           <div>
-            <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">This Week Performance</p>
-            <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]!" style="margin-top:4px">{{ week_range }}</div>
+            <p class="heading-16 font-normal! text-[#111827]">This Week Performance</p>
+            <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[4px]!">{{ week_range }}</div>
           </div>
-          <span class="material-symbols-outlined" style="font-size:18px;color:#374151">bar_chart</span>
+          <span class="material-symbols-outlined balance-icon text-cloud-burst">bar_chart</span>
         </div>
 
         <!-- Figma: stat numbers 20px / 30px / 700 (#15803D, #B91C1C, #111827); labels 10.4px / 15.6px / 400 / #6B7280 -->
         <div class="grid grid-cols-2 gap-3">
-          <div class="rounded-lg p-3" style="background:#F9FAFB">
-            <b class="block text-[20px]! leading-[30px]! font-bold! text-[#15803D]">{{ bids_won }}</b>
-            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Won</span>
+          <div class="rounded-lg p-3 bg-[#F9FAFB]">
+            <b class="block text-[20px]! leading-[30px]! font-bold! text-pharmaceutical-green">{{ bids_won }}</b>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray">Bids Won</span>
           </div>
-          <div class="rounded-lg p-3" style="background:#F9FAFB">
+          <div class="rounded-lg p-3 bg-[#F9FAFB]">
             <b class="block text-[20px]! leading-[30px]! font-bold! text-[#B91C1C]">{{ bids_lost }}</b>
-            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Lost</span>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray">Bids Lost</span>
           </div>
-          <div class="rounded-lg p-3" style="background:#F9FAFB">
+          <div class="rounded-lg p-3 bg-[#F9FAFB]">
             <b class="block text-[20px]! leading-[30px]! font-bold! text-[#111827]">{{ bids_answered }}</b>
-            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Answered</span>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray">Bids Answered</span>
           </div>
-          <div class="rounded-lg p-3" style="background:#F9FAFB">
+          <div class="rounded-lg p-3 bg-[#F9FAFB]">
             <b class="block text-[20px]! leading-[30px]! font-bold! text-[#111827]">{{ docs_shared|default:0 }}</b>
-            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Docs Shared</span>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray">Docs Shared</span>
           </div>
         </div>
 
         <div class="mt-auto">
-          <div class="flex justify-between mb-2" style="font-size:11px;font-weight:500">
+          <div class="flex justify-between mb-2 heading-13 font-medium">
             <span>Resolved Bid Win Rate</span>
-            <b style="font-weight:700">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
+            <b class="font-bold">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
           </div>
           <!-- Figma: progress bar 8px high, fully rounded, fill #15803D -->
-          <div class="w-full rounded-full overflow-hidden" style="height:8px;background:#E5E7EB">
-            <div class="h-full rounded-full" style="background:#15803D;width:{% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"></div>
+          <div class="w-full rounded-full overflow-hidden h-[8px] bg-[#E5E7EB]">
+            <div class="h-full rounded-full bg-pharmaceutical-green" style="width:{% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"></div>
           </div>
-          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
+          <div class="text-[13px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[8px]">
             {{ bids_won }} wins divided by {{ bids_answered }} answered bids · Average response
-            <b style="color:#111827">{% if avg_response_minutes != None %}{{ avg_response_minutes }} min{% else %}—{% endif %}</b>
+            <b class="text-[#111827]">{% if avg_response_minutes != None %}{{ avg_response_minutes }} min{% else %}—{% endif %}</b>
           </div>
         </div>
       </div>
     </div>
 
     <!-- 7. BEDS AND SERVICES -->
-    <div class="bg-white border border-[#E8EEF2] rounded-xl p-4">
+    <div class="bg-white border border-header-2 rounded-xl p-4">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">Beds and Services </p>
-          <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]!" style="margin-top:4px">Operational availability{% if bed_updated_at %} · Updated {{ bed_updated_at }}{% endif %}</div>
+          <p class="heading-16 font-normal! text-[#111827]">Beds and Services </p>
+          <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[4px]!">Operational availability{% if bed_updated_at %} · Updated {{ bed_updated_at }}{% endif %}</div>
         </div>
-        <a href="{% url 'services' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline">View Beds and Facilities →</a>
+        <a href="{% url 'services' %}" class="heading-13 font-medium text-header-blue hover:underline">View Beds and Facilities →</a>
       </div>
 
       <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4">
-        <div><div style="font-size:11px;color:#6B7280;margin-bottom:4px">Total</div><div class="heading-16 font-bold">{{ bed_capacity }}</div></div>
-        <div><div style="font-size:11px;color:#2563EB;margin-bottom:4px">Occupied</div><div class="heading-16 font-bold">{{ occupied_beds }}</div></div>
-        <div><div style="font-size:11px;color:#15803D;margin-bottom:4px">Available</div><div class="heading-16 font-bold">{{ available_beds }}</div></div>
-        <div><div style="font-size:11px;color:#B45309;margin-bottom:4px">Cleaning</div><div class="heading-16 font-bold">{{ cleaning_beds }}</div></div>
-        <div><div style="font-size:11px;color:#6B7280;margin-bottom:4px">Maintenance</div><div class="heading-16 font-bold">{{ maintenance_beds }}</div></div>
+        <div><div class="text-[11px] text-darkk-gray mb-[4px]">Total</div><div class="heading-16 font-bold">{{ bed_capacity }}</div></div>
+        <div><div class="text-[11px] text-primary-blue1 mb-[4px]">Occupied</div><div class="heading-16 font-bold">{{ occupied_beds }}</div></div>
+        <div><div class="text-[11px] text-pharmaceutical-green mb-[4px]">Available</div><div class="heading-16 font-bold">{{ available_beds }}</div></div>
+        <div><div class="text-[11px] text-[#B45309] mb-[4px]">Cleaning</div><div class="heading-16 font-bold">{{ cleaning_beds }}</div></div>
+        <div><div class="text-[11px] text-darkk-gray mb-[4px]">Maintenance</div><div class="heading-16 font-bold">{{ maintenance_beds }}</div></div>
       </div>
 
       <div class="overflow-x-auto rounded-lg">
-        <table class="w-full text-left border-collapse [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[10px] [&_thead_th]:font-medium [&_thead_th]:tracking-[.02em] [&_thead_th]:text-[#6B7280] [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[14px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
+        <table class="w-full text-left border-collapse [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[10px] [&_thead_th]:font-medium [&_thead_th]:tracking-[.02em] [&_thead_th]:text-darkk-gray [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[14px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
           <thead>
             <tr><th>Category</th><th>Total</th><th>Occupied</th><th>Available</th><th>Cleaning</th><th>Maintenance</th></tr>
           </thead>
           <tbody class="divide-y divide-gray-100">
             {% for room in bed_inventory_by_room %}
             <tr>
-              <td style="font-weight:700">{{ room.name }}</td>
+              <td class="font-bold!">{{ room.name }}</td>
               <td>{{ room.total }}</td>
               <td>{{ room.occupied }}</td>
-              <td style="color:#15803D">{{ room.available }}</td>
-              <td style="color:#B45309">{{ room.cleaning }}</td>
+              <td class="text-pharmaceutical-green!">{{ room.available }}</td>
+              <td class="text-[#B45309]!">{{ room.cleaning }}</td>
               <td>{{ room.maintenance }}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="6" class="text-center py-6" style="color:#9CA3AF">No bed inventory configured</td></tr>
+            <tr><td colspan="6" class="text-center py-6 text-[#9CA3AF]!">No bed inventory configured</td></tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
 
       <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mt-4">
-        <div style="font-size:10px;color:#6B7280">
+        <div class="text-[10px] text-darkk-gray">
           {% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Capacity is subject to staff confirmation.{% endif %}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {% for chip in facility_status_chips %}
             <span class="hh-pill px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! {% if chip.tone == 'warn' %}hh-yellow{% else %}hh-green{% endif %}">{{ chip.label }}</span>
           {% endfor %}
-          <a href="{% url 'services' %}" class="bg-white hover:bg-gray-50 heading-12" style="border:1px solid #D1D5DB;border-radius:8px;padding:6px 12px">Update Snapshot</a>
+          <a href="{% url 'services' %}" class="bg-white hover:bg-gray-50 heading-12 border border-[#D1D5DB] rounded-[8px] px-[12px] py-[6px]">Update Snapshot</a>
         </div>
       </div>
     </div>
 
     <!-- 8. SERVICE REQUESTS -->
-    <div class="bg-white border border-[#E8EEF2] rounded-xl p-4">
-      <div class="flex justify-between items-start" style="padding-bottom:10px">
+    <div class="bg-white border border-header-2 rounded-xl p-4">
+      <div class="flex justify-between items-start pb-[10px]">
         <div>
           <!-- Figma: 16px / 24px / 400 -->
-          <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">Service Requests</p>
-          <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]!" style="margin-top:4px">New opportunities from customers</div>
+          <p class="heading-16 font-normal! text-[#111827]">Service Requests</p>
+          <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-darkk-gray! mt-[4px]!">New opportunities from customers</div>
         </div>
-        <a href="{% url 'appointment' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline">View All Offers and Bids →</a>
+        <a href="{% url 'appointment' %}" class="heading-13 font-medium text-header-blue hover:underline">View All Offers and Bids →</a>
       </div>
 
-      <div class="flex border-b border-[#E8EEF2] mb-3 gap-6" id="request-tabs">
-        <button type="button" data-tab="all" class="group request-tab active text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-1.5 transition-colors">
-          All <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ request_tab_counts.all|default:0 }}</span>
+      <div class="flex border-b border-header-2 mb-3 gap-6" id="request-tabs">
+        <button type="button" data-tab="all" class="group request-tab active text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-1.5 transition-colors">
+          All <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ request_tab_counts.all|default:0 }}</span>
         </button>
-        <button type="button" data-tab="new" class="group request-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-          New <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ request_tab_counts.new|default:0 }}</span>
+        <button type="button" data-tab="new" class="group request-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+          New <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ request_tab_counts.new|default:0 }}</span>
         </button>
-        <button type="button" data-tab="draft" class="group request-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-          Draft <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ request_tab_counts.draft|default:0 }}</span>
+        <button type="button" data-tab="draft" class="group request-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+          Draft <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ request_tab_counts.draft|default:0 }}</span>
         </button>
-        <button type="button" data-tab="submitted" class="group request-tab text-[12px] text-[#6B7280] [&.active]:text-[#1A73E8]! [&.active]:border-b-[#1A73E8]! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
-          Bid Submitted <span class="bg-[#F3F4F6] text-[#6B7280] text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-[#1A73E8]!">{{ request_tab_counts.submitted|default:0 }}</span>
+        <button type="button" data-tab="submitted" class="group request-tab text-[12px] text-darkk-gray [&.active]:text-header-blue! [&.active]:border-b-header-blue! pb-2 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-1.5 transition-colors">
+          Bid Submitted <span class="bg-frost-white text-darkk-gray text-[9px] px-1.5 py-px rounded-full group-[.active]:bg-[#E8F0FE]! group-[.active]:text-header-blue!">{{ request_tab_counts.submitted|default:0 }}</span>
         </button>
       </div>
 
       <div class="flex flex-col md:flex-row gap-3 mb-3 md:items-center">
-        <div class="flex items-center bg-white border border-gray-200 rounded-lg px-3 flex-1 focus-within:border-[#1A73E8] transition-all" style="height:36px">
-          <span class="material-symbols-outlined text-gray-500" style="font-size:16px">search</span>
-          <input id="request-search" type="text" placeholder="Search request ID, customer or service" class="w-full border-none outline-none ml-2 bg-transparent" style="font-size:11px;color:#374151" />
+        <div class="flex items-center bg-white border border-gray-200 rounded-lg px-3 flex-1 focus-within:border-header-blue transition-all h-[36px]">
+          <span class="material-symbols-outlined text-gray-500">search</span>
+          <input id="request-search" type="text" placeholder="Search request ID, customer or service" class="w-full border-none outline-none ml-2 bg-transparent text-[11px] text-cloud-burst" />
         </div>
-        <select id="request-service-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-[#1A73E8] md:w-[120px]" style="height:36px;font-size:11px;color:#374151" aria-label="Filter by service">
+        <select id="request-service-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-header-blue md:w-[120px] h-[36px] text-[11px] text-cloud-burst" aria-label="Filter by service">
           <option value="">All</option>
           {% for service in request_service_options %}<option value="{{ service|lower }}">{{ service }}</option>{% endfor %}
         </select>
-        <select id="request-visit-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-[#1A73E8] md:w-[120px]" style="height:36px;font-size:11px;color:#374151" aria-label="Filter by visit type">
+        <select id="request-visit-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-header-blue md:w-[120px] h-[36px] text-[11px] text-cloud-burst" aria-label="Filter by visit type">
           <option value="">All</option>
           {% for visit_type in request_visit_options %}<option value="{{ visit_type|lower }}">{{ visit_type }}</option>{% endfor %}
         </select>
-        <select id="request-status-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-[#1A73E8] md:w-[120px]" style="height:36px;font-size:11px;color:#374151" aria-label="Filter by bid status">
+        <select id="request-status-filter" class="bg-white border border-gray-200 rounded-lg px-3 outline-none focus:border-header-blue md:w-[120px] h-[36px] text-[11px] text-cloud-burst" aria-label="Filter by bid status">
           <option value="">All</option>
           <option value="new">New</option>
           <option value="draft">Draft</option>
           <option value="submitted">Bid Submitted</option>
         </select>
-        <button type="button" id="request-reset" class="whitespace-nowrap transition-colors hover:underline" style="font-size:13px;line-height:19.5px;font-weight:500;color:#1A73E8">Reset Filters</button>
+        <button type="button" id="request-reset" class="heading-13 font-medium text-header-blue whitespace-nowrap transition-colors hover:underline">Reset Filters</button>
       </div>
 
       <div class="overflow-x-auto rounded-lg">
         <!-- Figma: header 11px / 16.5px / 700 / uppercase / 0% spacing / #6B7280; body cells 12px / 18px / 400 / #111827
              customer name 12px / 18px / 700 / #111827; budget 12px / 18px / 700 / #1A73E8; time left 12px / 18px / 400 / #B91C1C; actions = three-dots icon + popup -->
-        <table class="w-full text-left border-collapse min-w-[1080px] table-fixed [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[11px] [&_thead_th]:leading-[16.5px] [&_thead_th]:font-bold [&_thead_th]:tracking-normal [&_thead_th]:text-[#6B7280] [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
+        <table class="w-full text-left border-collapse min-w-[1080px] table-fixed [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[11px] [&_thead_th]:leading-[16.5px] [&_thead_th]:font-bold [&_thead_th]:tracking-normal [&_thead_th]:text-darkk-gray [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
           <thead>
             <tr>
               <th class="w-[15%]">Request / Customer</th>
@@ -431,20 +433,20 @@
             {% for appointment in appointment_requests %}
             <tr class="appointment-row request-row hover:bg-gray-50 transition-colors" data-status="{{ appointment.request_state|lower }}" data-service="{{ appointment.service_filter_value }}" data-visit="{{ appointment.visit_filter_value }}">
               <td>
-                <button type="button" class="appointment-detail-btn hover:underline cursor-pointer border-0 bg-transparent p-0" style="color:#1A73E8;font-size:10px" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request REQ-HS{{ appointment.id }} details">REQ-HS{{ appointment.id }}</button>
-                <div class="flex items-center gap-2" style="margin-top:4px">
-                  <span class="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-orange-600' 'bg-purple-600' 'bg-teal-700' 'bg-green-600' 'bg-pink-600' 'bg-slate-600' 'bg-cyan-600' %}" style="font-size:8px;font-weight:700">{{ appointment.patient_initials|default:"?" }}</span>
-                  <b class="text-[12px]! leading-[18px]! font-bold! text-[#111827]">{{ appointment.patient_name }}</b>
+                <button type="button" class="appointment-detail-btn hover:underline cursor-pointer border-0 bg-transparent p-0 text-header-blue text-[10px]" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request REQ-HS{{ appointment.id }} details">REQ-HS{{ appointment.id }}</button>
+                <div class="flex items-center gap-2 mt-[4px]">
+                  <span class="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-orange-600' 'bg-purple-600' 'bg-teal-700' 'bg-green-600' 'bg-pink-600' 'bg-slate-600' 'bg-cyan-600' %} text-[8px] font-bold">{{ appointment.patient_initials|default:"?" }}</span>
+                  <b class="heading-12 font-bold! text-[#111827]">{{ appointment.patient_name }}</b>
                 </div>
               </td>
               <td>
                 <!-- Figma: service name 13px / 19.5px / 700 / #111827 -->
                 <span class="text-[12px] leading-[19.5px] font-bold text-[#111827]">{{ appointment.service_name|truncatechars:30 }}</span>
-                {% if appointment.service_note %}<div style="font-size:8.5px;color:#B45309">{{ appointment.service_note }}</div>{% endif %}
+                {% if appointment.service_note %}<div class="text-[8.5px] text-[#B45309]">{{ appointment.service_note }}</div>{% endif %}
               </td>
               <td>
                 {% if appointment.preferred_date_from %}
-                  {{ appointment.preferred_date_from|date:"d M" }}<br><span style="font-size:9px;color:#6B7280">{{ appointment.preferred_date_from|date:"h:i A" }}</span>
+                  {{ appointment.preferred_date_from|date:"d M" }}<br><span class="text-[9px] text-darkk-gray">{{ appointment.preferred_date_from|date:"h:i A" }}</span>
                 {% else %}
                   Not scheduled
                 {% endif %}
@@ -457,76 +459,76 @@
                   <span class="hh-pill hh-gray px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal!">Standard</span>
                 {% endif %}
               </td>
-              <td class="text-[12px]! leading-[18px]! font-bold! text-[#1A73E8]!">
+              <td class="text-[12px]! leading-[18px]! font-bold! text-header-blue!">
                 {% if appointment.budget is not None %}&#8377;{{ appointment.budget|floatformat:0 }}{% else %}—{% endif %}
               </td>
-              <td class="text-[12px]! leading-[18px]! font-normal! {% if appointment.time_left_tone == 'ok' %}text-[#15803D]!{% else %}text-[#B91C1C]!{% endif %}">{{ appointment.time_left|default:"—" }}</td>
+              <td class="text-[12px]! leading-[18px]! font-normal! {% if appointment.time_left_tone == 'ok' %}text-pharmaceutical-green!{% else %}text-[#B91C1C]!{% endif %}">{{ appointment.time_left|default:"—" }}</td>
               <td>
                 {% if appointment.request_state|lower == 'submitted' or appointment.request_state|lower == 'bid_submitted' %}
                   <span class="hh-pill hh-purple px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal!">Bid Submitted</span>
                 {% elif appointment.request_state|lower == 'draft' %}
                   <span class="hh-pill hh-yellow px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal!">Draft</span>
                 {% else %}
-                  <span class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! bg-[#E8F0FE]! text-[#1A73E8]!">New</span>
+                  <span class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! bg-[#E8F0FE]! text-header-blue!">New</span>
                 {% endif %}
               </td>
               <td>
                 <!-- Figma: three-dots (horizontal) icon + small popup. The popup lives inside this cell and is anchored to the icon (absolute, right-aligned), so it only ever opens in the Actions column.
                      Behaviour (open / close / flip up near the bottom) is in static/js/autobid.js -->
                 <div class="relative inline-block">
-                  <button type="button" class="request-action-toggle material-symbols-outlined hover:opacity-70 cursor-pointer border-0 bg-transparent p-0" style="color:#111827;font-size:20px" aria-haspopup="menu" aria-expanded="false" aria-label="Open actions for request REQ-HS{{ appointment.id }}">more_horiz</button>
-                  <div role="menu" aria-label="Request actions" class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-[#E8EEF2] rounded-xl shadow-lg py-2">
-                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-[#F3F4F6] text-[13px]! leading-[19.5px]! font-normal! text-[#374151]!" data-id="{{ appointment.id }}" data-can-bid="false">View Bid</button>
-                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-[#F3F4F6] text-[13px]! leading-[19.5px]! font-normal! text-[#374151]! disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-id="{{ appointment.id }}" data-can-bid="true"{% if appointment.request_state != 'new' %} disabled{% endif %}>Submit Bid</button>
+                  <button type="button" class="request-action-toggle material-symbols-outlined hover:opacity-70 cursor-pointer border-0 bg-transparent p-0 text-[#111827] text-[20px]!" aria-haspopup="menu" aria-expanded="false" aria-label="Open actions for request REQ-HS{{ appointment.id }}">more_horiz</button>
+                  <div role="menu" aria-label="Request actions" class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-header-2 rounded-xl shadow-lg py-2">
+                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-frost-white text-[13px]! leading-[19.5px]! font-normal! text-cloud-burst!" data-id="{{ appointment.id }}" data-can-bid="false">View Bid</button>
+                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-frost-white text-[13px]! leading-[19.5px]! font-normal! text-cloud-burst! disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-id="{{ appointment.id }}" data-can-bid="true"{% if appointment.request_state != 'new' %} disabled{% endif %}>Submit Bid</button>
                   </div>
                 </div>
               </td>
             </tr>
             {% empty %}
-            <tr><td colspan="9" class="text-center py-8" style="color:#9CA3AF">No service requests are currently available</td></tr>
+            <tr><td colspan="9" class="text-center py-8 text-[#9CA3AF]!">No service requests are currently available</td></tr>
             {% endfor %}
             <tr id="request-filter-empty" style="display: none">
-              <td colspan="9" class="text-center py-8" style="color:#9CA3AF">No requests match these filters</td>
+              <td colspan="9" class="text-center py-8 text-[#9CA3AF]!">No requests match these filters</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Pagination: your JS must handle #request-page-size / #request-prev / #request-next -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-3" style="margin-top:16px">
-        <span id="request-showing" style="font-size:10.4px;color:#6B7280">Showing 1–{{ appointment_requests|length }} of {{ request_tab_counts.all|default:0 }}</span>
-        <div class="flex items-center gap-2" style="font-size:11px;color:#374151">
-          <select id="request-page-size" class="bg-white border border-gray-200 rounded-md px-2 outline-none" style="height:28px;font-size:11px" aria-label="Rows per page">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-[16px]">
+        <span id="request-showing" class="text-[10.4px] text-darkk-gray">Showing 1–{{ appointment_requests|length }} of {{ request_tab_counts.all|default:0 }}</span>
+        <div class="flex items-center gap-2 text-[11px] text-cloud-burst">
+          <select id="request-page-size" class="bg-white border border-gray-200 rounded-md px-2 outline-none h-[28px] text-[11px]" aria-label="Rows per page">
             <option value="8" selected>8</option><option value="12">12</option><option value="24">24</option>
           </select>
-          <button type="button" id="request-prev" class="bg-white border border-gray-200 rounded-md px-3" style="height:28px;color:#9CA3AF">Previous</button>
+          <button type="button" id="request-prev" class="bg-white border border-gray-200 rounded-md px-3 h-[28px] text-[#9CA3AF]">Previous</button>
           <span id="request-page-label">{{ request_page|default:1 }}/{{ request_pages|default:1 }}</span>
-          <button type="button" id="request-next" class="bg-white border border-gray-200 rounded-md px-3" style="height:28px">Next</button>
+          <button type="button" id="request-next" class="bg-white border border-gray-200 rounded-md px-3 h-[28px]">Next</button>
         </div>
       </div>
     </div>
 
     <!-- 9. MARKET TRENDS (Figma: insight lines 13px / 19.5px / 400 / #111827) -->
-    <div class="bg-white border border-[#E8EEF2] rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4" style="padding:16px 16px 25px 16px">
+    <div class="bg-white border border-header-2 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-[16px] px-[16px] pb-[25px]">
       <div>
         <p class="heading-16">Market Trends — Hospital Insights</p>
-        <div class="flex flex-col gap-2" style="margin-top:9px">
-          <div class="flex items-center gap-2 text-[13px] leading-[19.5px] font-normal text-[#111827]">
-            <span class="material-symbols-outlined" style="font-size:16px;color:#15803D">check_circle</span>
-            Most requested service this week: <b style="color:#111827">{{ top_service }}</b>
+        <div class="flex flex-col gap-2 mt-[9px]">
+          <div class="flex items-center gap-2 heading-13 font-normal text-[#111827]">
+            <span class="material-symbols-outlined text-pharmaceutical-green">check_circle</span>
+            Most requested service this week: <b class="text-[#111827]">{{ top_service }}</b>
           </div>
-          <div class="flex items-center gap-2 text-[13px] leading-[19.5px] font-normal text-[#111827]">
-            <span class="material-symbols-outlined" style="font-size:16px;color:#15803D">check_circle</span>
-            Preferred visit window: <b style="color:#111827">{{ preferred_visit_window }}</b>
+          <div class="flex items-center gap-2 heading-13 font-normal text-[#111827]">
+            <span class="material-symbols-outlined text-pharmaceutical-green">check_circle</span>
+            Preferred visit window: <b class="text-[#111827]">{{ preferred_visit_window }}</b>
           </div>
-          <div class="flex items-center gap-2 text-[13px] leading-[19.5px] font-normal text-[#111827]">
-            <span class="material-symbols-outlined" style="font-size:16px;color:#15803D">check_circle</span>
-            Resolved bid win rate: <b style="color:#111827">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
-            {% if market_insight_note %}<span style="font-size:9px;color:#6B7280">({{ market_insight_note }})</span>{% endif %}
+          <div class="flex items-center gap-2 heading-13 font-normal text-[#111827]">
+            <span class="material-symbols-outlined text-pharmaceutical-green">check_circle</span>
+            Resolved bid win rate: <b class="text-[#111827]">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
+            {% if market_insight_note %}<span class="text-[9px] text-darkk-gray">({{ market_insight_note }})</span>{% endif %}
           </div>
         </div>
       </div>
-      <a href="{% url 'reports' %}" class="bg-white hover:bg-gray-50 shrink-0 heading-12" style="border:1px solid #D1D5DB;border-radius:8px;padding:8px 16px">View Reports</a>
+      <a href="{% url 'reports' %}" class="bg-white hover:bg-gray-50 shrink-0 heading-12 border border-[#D1D5DB] rounded-[8px] px-[16px] py-[8px]">View Reports</a>
     </div>
 
   </div><!-- /.hh wrapper -->
