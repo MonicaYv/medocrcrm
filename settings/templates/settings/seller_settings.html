@@ -1093,8 +1093,16 @@
             <label for="doc-file-input" class="st-dropzone">
                 <span class="material-symbols-outlined text-[#007bff] text-[26px]">upload</span>
                 <span class="st-dz-title">Drag and drop or click to upload</span>
-                <span class="st-note">PNG or JPG · max 2 MB</span>
-                <input type="file" id="doc-file-input" accept="image/png,image/jpeg" class="sr-only" />
+                <!-- <span class="st-note">PNG or JPG · max 2 MB</span>
+                <input type="file" id="doc-file-input" accept="image/png,image/jpeg" class="sr-only" /> -->
+                <span class="st-note">PDF, PNG, JPG or JPEG · max 5 MB</span>
+
+                <input
+                   type="file"
+                   id="doc-file-input"
+                   accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                   class="sr-only"
+                />
             </label>
             <p id="doc-file-name" class="hidden text-[16px] font-semibold text-slate-600"></p>
             <p id="doc-error" class="hidden text-[16px] font-semibold text-rose-600"></p>

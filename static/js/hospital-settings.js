@@ -647,13 +647,42 @@
         el.classList.toggle('hidden', !message);
     }
 
+    // function validateFile(file) {
+    //     if (!file) { return 'Please choose a file.'; }
+    //     if (ALLOWED_TYPES.indexOf(file.type) === -1) { return 'Only PNG or JPG files are allowed.'; }
+    //     if (file.size > MAX_FILE_BYTES) { return 'File is larger than 2 MB.'; }
+    //     return '';
+    // }
     function validateFile(file) {
-        if (!file) { return 'Please choose a file.'; }
-        if (ALLOWED_TYPES.indexOf(file.type) === -1) { return 'Only PNG or JPG files are allowed.'; }
-        if (file.size > MAX_FILE_BYTES) { return 'File is larger than 2 MB.'; }
-        return '';
+    if (!file) { return 'Please choose a file.'; }
+    if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+        return 'Only PNG or JPG files are allowed.';
+    }
+    if (file.size > MAX_FILE_BYTES) {
+        return 'File is larger than 2 MB.';
+    }
+    return '';
+}
+
+// Separate validation for hospital verification documents
+function validateDocumentFile(file) {
+    if (!file) {
+        return 'Please choose a file.';
     }
 
+    var allowedExtensions = ['.pdf', '.png', '.jpg', '.jpeg'];
+    var extension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+
+    if (allowedExtensions.indexOf(extension) === -1) {
+        return 'Only PDF, PNG, JPG or JPEG files are allowed.';
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        return 'File size must not exceed 5 MB.';
+    }
+
+    return '';
+}
     function readAsDataUrl(file, cb) {
         var reader = new FileReader();
         reader.onload = function () { cb(reader.result); };
@@ -1859,7 +1888,8 @@
 
     var docZone = $('#doc-file-input') ? $('#doc-file-input').closest('label') : null;
     bindDropzone(docZone, $('#doc-file-input'), function (file) {
-        var err = validateFile(file);
+        // var err = validateFile(file);
+        var err = validateDocumentFile(file);
         showFileError('doc-error', err);
         var nameEl = $('#doc-file-name');
         if (err) { pendingDoc = null; if (nameEl) { nameEl.classList.add('hidden'); } return; }

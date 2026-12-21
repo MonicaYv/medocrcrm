@@ -2346,68 +2346,84 @@ $(document).ready(function () {
   });
 
 // Top-right Orders Three Dots Menu
-
 $(document).ready(function () {
 
     const $toggle = $("#labOrdersMoreToggle");
     const $menu = $("#labOrdersMoreMenu");
 
-    if (!$toggle.length || !$menu.length) return;
+    if (!$toggle.length || !$menu.length) {
+        return;
+    }
 
-    // Open and close menu
-    $toggle.on("click", function (e) {
+    // Open / Close dropdown
+    $toggle.off("click.labOrdersMore").on("click.labOrdersMore", function (e) {
         e.preventDefault();
         e.stopPropagation();
 
         $menu.toggleClass("hidden");
 
-        $toggle.attr(
-            "aria-expanded",
-            !$menu.hasClass("hidden")
-        );
+        const isOpen = !$menu.hasClass("hidden");
+        $toggle.attr("aria-expanded", isOpen);
     });
 
-    // Handle menu actions
-    $menu.on("click", "[data-lab-orders-more-action]", function () {
+    // Handle Refresh and Print actions
+    $menu.off("click.labOrdersMore").on(
+        "click.labOrdersMore",
+        "[data-lab-orders-more-action]",
+        function (e) {
 
-        const action = $(this).data("lab-orders-more-action");
+            e.preventDefault();
+            e.stopPropagation();
 
-        $menu.addClass("hidden");
-        $toggle.attr("aria-expanded", "false");
+            const action = $(this).attr("data-lab-orders-more-action");
 
-        if (action === "refresh") {
-            renderLabOrdersTable();
+            $menu.addClass("hidden");
+            $toggle.attr("aria-expanded", "false");
 
-            if (window.toastr) {
-                toastr.success("Orders refreshed successfully!");
+            if (action === "refresh") {
+
+                if (typeof renderLabOrdersTable === "function") {
+                    renderLabOrdersTable();
+
+                    if (window.toastr) {
+                        toastr.success("Orders refreshed successfully!");
+                    }
+                } else {
+                    console.error("renderLabOrdersTable() function not found.");
+                }
+
+            } else if (action === "print") {
+
+                window.print();
+
             }
         }
+    );
 
-        if (action === "print") {
-            window.print();
+    // Close dropdown when clicking outside
+    $(document).off("click.labOrdersMore").on(
+        "click.labOrdersMore",
+        function (e) {
+
+            if (!$(e.target).closest("#labOrdersMoreWrapper").length) {
+                $menu.addClass("hidden");
+                $toggle.attr("aria-expanded", "false");
+            }
         }
+    );
 
-    });
+    // Close dropdown using Escape key
+    $(document).off("keydown.labOrdersMore").on(
+        "keydown.labOrdersMore",
+        function (e) {
 
-    // Close menu on outside click
-    $(document).on("click.labOrdersMore", function (e) {
-
-        if (!$(e.target).closest("#labOrdersMoreWrapper").length) {
-            $menu.addClass("hidden");
-            $toggle.attr("aria-expanded", "false");
+            if (e.key === "Escape") {
+                $menu.addClass("hidden");
+                $toggle.attr("aria-expanded", "false");
+            }
         }
+    );
 
-    });
+}); // Close Three Dots ready
 
-    // Close menu with Escape
-    $(document).on("keydown.labOrdersMore", function (e) {
-
-        if (e.key === "Escape") {
-            $menu.addClass("hidden");
-            $toggle.attr("aria-expanded", "false");
-        }
-
-    });
-
-});
-});
+}); // Close Export Orders ready
