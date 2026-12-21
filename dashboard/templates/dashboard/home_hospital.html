@@ -61,9 +61,10 @@
         <div class="text-[12px]! leading-[18px]! font-normal! text-[#9CA3AF]">Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}</div>
       </div>
       <div id="infoSection" class="flex items-center gap-5 flex-wrap lg:mt-3">
-        <div id="location" class="flex items-center gap-1" style="font-size:11px;color:#6B7280">
+        <!-- Figma (location text): 13px / 19.5px / 400 / #6B7280 -->
+        <div id="location" class="flex items-center gap-1 text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]">
           <span class="material-symbols-outlined" style="font-size:15px">location_on</span>
-          <span id="location-text" data-profile-location="true">
+          <span id="location-text" data-profile-location="true" class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]">
             {% if hospital_profile.city %}{{ hospital_profile.city.name }}{% endif %}
             {% if hospital_profile.state %}{% if hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}
             {% if not hospital_profile.city and not hospital_profile.state %}
@@ -136,16 +137,17 @@
       </div>
     </div>
 
-    <!-- 4. KPI CARDS (Figma: value 28px / 42px / 700 / #111827; sub-text 10.4px / 15.6px / 400 / #6B7280) -->
+    <!-- 4. KPI CARDS
+         Figma: label 13px / 19.5px / 400 / #6B7280; value 28px / 42px / 700 / #111827; sub-text 10.4px / 15.6px / 400 / #6B7280 -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-white border border-[#E8EEF2] rounded-xl p-4 flex items-start gap-3" style="min-height:142.5px">
         <div class="rounded-lg flex items-center justify-center shrink-0" style="width:36px;height:36px;background:#E8F1FD;color:#2563EB">
           <span class="material-symbols-outlined" style="font-size:20px">event_available</span>
         </div>
         <div>
-          <div class="heading-13" style="color:#6B7280;margin-bottom:4px"><span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span></div>
+          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px"><span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span></div>
           <div id="overview-booking-count" class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ overview_appointment_count|default:0 }}</div>
-          <div id="overview-booking-breakdown" class="text-[10.4px] leading-[15.6px] font-normal text-[#6B7280]" style="margin-top:8px">
+          <div id="overview-booking-breakdown" class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
             {{ upcoming_count|default:0 }} Upcoming · {{ checked_in_count|default:past_count|default:0 }} Checked In · {{ progress_count|default:0 }} In Progress · {{ completed_count|default:0 }} Completed
           </div>
         </div>
@@ -156,9 +158,9 @@
           <span class="material-symbols-outlined" style="font-size:20px">description</span>
         </div>
         <div>
-          <div class="heading-13" style="color:#6B7280;margin-bottom:4px">Open Service Requests</div>
+          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Open Service Requests</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ request_count|default:0 }}</div>
-          <div class="text-[10.4px] leading-[15.6px] font-normal text-[#6B7280]" style="margin-top:8px">
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
             {{ new_requests|default:0 }} New · {{ draft_requests|default:0 }} Drafts · {{ submitted_requests|default:0 }} Bids Submitted
           </div>
         </div>
@@ -169,9 +171,9 @@
           <span class="material-symbols-outlined" style="font-size:20px">bed</span>
         </div>
         <div>
-          <div class="heading-13" style="color:#6B7280;margin-bottom:4px">Bed Occupancy</div>
+          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Bed Occupancy</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{{ bed_occupancy_percent|default:0 }}%</div>
-          <div class="text-[10.4px] leading-[15.6px] font-normal text-[#6B7280]" style="margin-top:8px">{{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds</div>
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">{{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds</div>
         </div>
       </div>
 
@@ -180,9 +182,9 @@
           <span class="material-symbols-outlined" style="font-size:20px">task_alt</span>
         </div>
         <div>
-          <div class="heading-13" style="color:#6B7280;margin-bottom:4px">Customer Rating</div>
+          <div class="text-[13px]! leading-[19.5px]! font-normal! text-[#6B7280]" style="margin-bottom:4px">Customer Rating</div>
           <div class="text-[28px]! leading-[42px]! font-bold! text-[#111827]">{% if customer_rating %}{{ customer_rating }}/5{% else %}—{% endif %}</div>
-          <div class="text-[10.4px] leading-[15.6px] font-normal text-[#6B7280]" style="margin-top:8px">
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
             {% if review_count %}<span style="color:#9CA3AF;letter-spacing:1px">&#9733;&#9733;&#9733;&#9733;&#9734;</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
           </div>
         </div>
@@ -240,11 +242,14 @@
         <div class="flex-1 flex flex-col min-h-[200px]" style="padding:0 16px 16px">
           {% for appointment in scheduled_appointments %}
           <div class="schedule-row flex items-center gap-3 py-3 border-b border-gray-100 last:border-0" data-state="{{ appointment.schedule_state|default:'upcoming' }}">
-            <span class="w-28 shrink-0" style="font-size:10px;color:#6B7280">{{ appointment.schedule_time }}</span>
+            <!-- Figma: time 11px / 16.5px / 400 / #6B7280 -->
+            <span class="w-28 shrink-0 text-[11px]! leading-[16.5px]! font-normal! text-[#6B7280]">{{ appointment.schedule_time }}</span>
             <span class="w-8 h-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %}" style="font-size:11px;font-weight:700">{{ appointment.patient_initials|default:"?" }}</span>
             <div class="flex-1 min-w-0">
-              <div class="heading-12 font-semibold truncate">{{ appointment.patient_name }}</div>
-              <div class="truncate" style="font-size:9.5px;color:#6B7280">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div>
+              <!-- Figma: patient name 13px / 19.5px / 700 / #111827 -->
+              <div class="text-[13px]! leading-[19.5px]! font-bold! text-[#111827] truncate">{{ appointment.patient_name }}</div>
+              <!-- Figma: service line 10.4px / 15.6px / 400 / #6B7280 -->
+              <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280] truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div>
             </div>
             <span class="hh-pill px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! {% if appointment.schedule_state == 'completed' %}hh-blue bg-[#E8F0FE]! text-[#1A73E8]!{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %}">
               {% if appointment.schedule_state == "past" %}Checked In{% elif appointment.schedule_state == "progress" %}In Progress{% elif appointment.schedule_state == "completed" %}Completed{% else %}Confirmed{% endif %}
@@ -267,23 +272,23 @@
           <span class="material-symbols-outlined" style="font-size:18px;color:#374151">bar_chart</span>
         </div>
 
-        <!-- Figma: stat numbers 20px / 30px / 700 -->
+        <!-- Figma: stat numbers 20px / 30px / 700 (#15803D, #B91C1C, #111827); labels 10.4px / 15.6px / 400 / #6B7280 -->
         <div class="grid grid-cols-2 gap-3">
           <div class="rounded-lg p-3" style="background:#F9FAFB">
-            <b class="block text-[20px]! leading-[30px]! font-bold!" style="color:#15803D">{{ bids_won }}</b>
-            <span style="font-size:10px;color:#6B7280">Bids Won</span>
+            <b class="block text-[20px]! leading-[30px]! font-bold! text-[#15803D]">{{ bids_won }}</b>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Won</span>
           </div>
           <div class="rounded-lg p-3" style="background:#F9FAFB">
-            <b class="block text-[20px]! leading-[30px]! font-bold!" style="color:#B91C1C">{{ bids_lost }}</b>
-            <span style="font-size:10px;color:#6B7280">Bids Lost</span>
+            <b class="block text-[20px]! leading-[30px]! font-bold! text-[#B91C1C]">{{ bids_lost }}</b>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Lost</span>
           </div>
           <div class="rounded-lg p-3" style="background:#F9FAFB">
             <b class="block text-[20px]! leading-[30px]! font-bold! text-[#111827]">{{ bids_answered }}</b>
-            <span style="font-size:10px;color:#6B7280">Bids Answered</span>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Bids Answered</span>
           </div>
           <div class="rounded-lg p-3" style="background:#F9FAFB">
             <b class="block text-[20px]! leading-[30px]! font-bold! text-[#111827]">{{ docs_shared|default:0 }}</b>
-            <span style="font-size:10px;color:#6B7280">Docs Shared</span>
+            <span class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]">Docs Shared</span>
           </div>
         </div>
 
@@ -292,10 +297,11 @@
             <span>Resolved Bid Win Rate</span>
             <b style="font-weight:700">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
           </div>
-          <div class="w-full rounded-full overflow-hidden" style="height:6px;background:#E5E7EB">
+          <!-- Figma: progress bar 8px high, fully rounded, fill #15803D -->
+          <div class="w-full rounded-full overflow-hidden" style="height:8px;background:#E5E7EB">
             <div class="h-full rounded-full" style="background:#15803D;width:{% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"></div>
           </div>
-          <div class="text-[10.4px] leading-[15.6px] font-normal text-[#6B7280]" style="margin-top:8px">
+          <div class="text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]" style="margin-top:8px">
             {{ bids_won }} wins divided by {{ bids_answered }} answered bids · Average response
             <b style="color:#111827">{% if avg_response_minutes != None %}{{ avg_response_minutes }} min{% else %}—{% endif %}</b>
           </div>
@@ -303,11 +309,11 @@
       </div>
     </div>
 
-    <!-- 7. BEDS AND FACILITIES -->
+    <!-- 7. BEDS AND SERVICES -->
     <div class="bg-white border border-[#E8EEF2] rounded-xl p-4">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">Beds and Facilities</p>
+          <p class="text-[16px]! leading-[24px]! font-normal! text-[#111827]">Beds and Services </p>
           <div class="hh-sub text-[10.4px]! leading-[15.6px]! font-normal! text-[#6B7280]!" style="margin-top:4px">Operational availability{% if bed_updated_at %} · Updated {{ bed_updated_at }}{% endif %}</div>
         </div>
         <a href="{% url 'services' %}" class="text-[#1A73E8] text-[13px] leading-[19.5px] font-medium hover:underline">View Beds and Facilities →</a>
@@ -322,7 +328,7 @@
       </div>
 
       <div class="overflow-x-auto rounded-lg">
-        <table class="w-full text-left border-collapse [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[10px] [&_thead_th]:font-medium [&_thead_th]:tracking-[.02em] [&_thead_th]:text-[#6B7280] [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
+        <table class="w-full text-left border-collapse [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[10px] [&_thead_th]:font-medium [&_thead_th]:tracking-[.02em] [&_thead_th]:text-[#6B7280] [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[14px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
           <thead>
             <tr><th>Category</th><th>Total</th><th>Occupied</th><th>Available</th><th>Cleaning</th><th>Maintenance</th></tr>
           </thead>
@@ -405,7 +411,8 @@
       </div>
 
       <div class="overflow-x-auto rounded-lg">
-        <!-- Figma: header 11px / 16.5px / 700 / uppercase / 0% spacing / #6B7280; body cells 12px / 18px / 400 / #111827 -->
+        <!-- Figma: header 11px / 16.5px / 700 / uppercase / 0% spacing / #6B7280; body cells 12px / 18px / 400 / #111827
+             customer name 12px / 18px / 700 / #111827; budget 12px / 18px / 700 / #1A73E8; time left 12px / 18px / 400 / #B91C1C; actions = three-dots icon + popup -->
         <table class="w-full text-left border-collapse min-w-[1080px] table-fixed [&_thead_th]:bg-[#F9FAFB] [&_thead_th]:text-[11px] [&_thead_th]:leading-[16.5px] [&_thead_th]:font-bold [&_thead_th]:tracking-normal [&_thead_th]:text-[#6B7280] [&_thead_th]:uppercase [&_thead_th]:px-4 [&_thead_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:font-normal [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
           <thead>
             <tr>
@@ -427,7 +434,7 @@
                 <button type="button" class="appointment-detail-btn hover:underline cursor-pointer border-0 bg-transparent p-0" style="color:#1A73E8;font-size:10px" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request REQ-HS{{ appointment.id }} details">REQ-HS{{ appointment.id }}</button>
                 <div class="flex items-center gap-2" style="margin-top:4px">
                   <span class="w-5 h-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-orange-600' 'bg-purple-600' 'bg-teal-700' 'bg-green-600' 'bg-pink-600' 'bg-slate-600' 'bg-cyan-600' %}" style="font-size:8px;font-weight:700">{{ appointment.patient_initials|default:"?" }}</span>
-                  <b style="font-size:11px;font-weight:700">{{ appointment.patient_name }}</b>
+                  <b class="text-[12px]! leading-[18px]! font-bold! text-[#111827]">{{ appointment.patient_name }}</b>
                 </div>
               </td>
               <td>
@@ -442,7 +449,7 @@
                   Not scheduled
                 {% endif %}
               </td>
-              <td>{{ appointment.visit_mode_display|default:"Not specified" }}</td>
+              <td class="text-[12px]! leading-[18px]! font-normal! text-[#111827]!">{{ appointment.visit_mode_display|default:"Not specified" }}</td>
               <td>
                 {% if appointment.service_mode|lower == "emergency" %}
                   <span class="hh-pill hh-red px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! text-[#B91C1C]!">Priority</span>
@@ -450,10 +457,10 @@
                   <span class="hh-pill hh-gray px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal!">Standard</span>
                 {% endif %}
               </td>
-              <td style="color:#1A73E8;font-weight:700;font-size:12px;line-height:18px">
+              <td class="text-[12px]! leading-[18px]! font-bold! text-[#1A73E8]!">
                 {% if appointment.budget is not None %}&#8377;{{ appointment.budget|floatformat:0 }}{% else %}—{% endif %}
               </td>
-              <td style="color:{% if appointment.time_left_tone == 'ok' %}#15803D{% else %}#B91C1C{% endif %}">{{ appointment.time_left|default:"—" }}</td>
+              <td class="text-[12px]! leading-[18px]! font-normal! {% if appointment.time_left_tone == 'ok' %}text-[#15803D]!{% else %}text-[#B91C1C]!{% endif %}">{{ appointment.time_left|default:"—" }}</td>
               <td>
                 {% if appointment.request_state|lower == 'submitted' or appointment.request_state|lower == 'bid_submitted' %}
                   <span class="hh-pill hh-purple px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal!">Bid Submitted</span>
@@ -464,7 +471,15 @@
                 {% endif %}
               </td>
               <td>
-                <button type="button" class="material-symbols-outlined hover:opacity-70 cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" style="color:#111827;font-size:18px" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request details">visibility</button>
+                <!-- Figma: three-dots (horizontal) icon + small popup. The popup lives inside this cell and is anchored to the icon (absolute, right-aligned), so it only ever opens in the Actions column.
+                     Behaviour (open / close / flip up near the bottom) is in static/js/autobid.js -->
+                <div class="relative inline-block">
+                  <button type="button" class="request-action-toggle material-symbols-outlined hover:opacity-70 cursor-pointer border-0 bg-transparent p-0" style="color:#111827;font-size:20px" aria-haspopup="menu" aria-expanded="false" aria-label="Open actions for request REQ-HS{{ appointment.id }}">more_horiz</button>
+                  <div role="menu" aria-label="Request actions" class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-[#E8EEF2] rounded-xl shadow-lg py-2">
+                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-[#F3F4F6] text-[13px]! leading-[19.5px]! font-normal! text-[#374151]!" data-id="{{ appointment.id }}" data-can-bid="false">View Bid</button>
+                    <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-[#F3F4F6] text-[13px]! leading-[19.5px]! font-normal! text-[#374151]! disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-id="{{ appointment.id }}" data-can-bid="true"{% if appointment.request_state != 'new' %} disabled{% endif %}>Submit Bid</button>
+                  </div>
+                </div>
               </td>
             </tr>
             {% empty %}
