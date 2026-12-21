@@ -80,6 +80,8 @@ from settings.models import SellerSubscription
 from hospital_settings.models import HospitalSettings
 
 from appointments.models import WalletTransaction
+from dashboard.notifications import create_notification, stable_notification_reference_id
+from dashboard.models import Notification
 
 from registration.models import (
 
@@ -943,6 +945,39 @@ def hospital_settings_upload_api(request):
         setattr(hospital, field, clean_path)
         setattr(hospital, scanned_field, True)
         hospital.save(update_fields=[field, scanned_field])
+        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+        document_enabled = True
+        if record and isinstance(record.data, dict):
+            notification_settings = record.data.get("notifications", {})
+            if isinstance(notification_settings, dict):
+                document_enabled = notification_settings.get(
+                    "document_notifications",
+                    True,
+                )
+        if getattr(user, "inapp_notifications", True) and document_enabled:
+            document_labels = {
+                "hospital_logo": "Hospital Logo",
+                "hospital_license": "Hospital Registration Licence",
+                "hospital_pan": "Hospital PAN Document",
+                "hospital_image": "Hospital Photo",
+            }
+            document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
+            document_reference = stable_notification_reference_id(
+                "hospital",
+                doc_type,
+                hospital.pk,
+                clean_path,
+                timezone.now().isoformat(),
+            )
+            Notification.objects.create(
+                user=user,
+                title=f"Document updated: {document_label}",
+                message=f"{document_label} was uploaded successfully.",
+                reference_type="document",
+                reference_id=document_reference,
+                is_read=False,
+                is_active=True,
+            )
         return JsonResponse({"success": True, "message": "Hospital document uploaded.", "path": clean_path})
 
     if upload_type == "branch_logo":
@@ -2896,6 +2931,36 @@ def update_user_document(request):
     
 
     profile.save()
+    if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
+        document_label = doc_type.replace('_', ' ').title()
+        document_enabled = True
+        if user_type == "hospital":
+            hospital_record = HospitalSettings.objects.filter(
+                hospital_id=profile.pk
+            ).first()
+            if hospital_record and isinstance(hospital_record.data, dict):
+                notification_settings = hospital_record.data.get("notifications", {})
+                if isinstance(notification_settings, dict):
+                    document_enabled = notification_settings.get(
+                        "document_notifications",
+                        True,
+                    )
+        if getattr(user, "inapp_notifications", True) and document_enabled:
+            document_reference = stable_notification_reference_id(
+                user_type,
+                doc_type,
+                profile.pk,
+                timezone.now().isoformat(),
+            )
+            Notification.objects.create(
+                user=user,
+                title=f"Document updated: {document_label}",
+                message=f"{document_label} was uploaded successfully.",
+                reference_type="document",
+                reference_id=document_reference,
+                is_read=False,
+                is_active=True,
+            )
 
     print("[DEBUG SUCCESS] profile.save() executed smoothly without an exception crash.")
 

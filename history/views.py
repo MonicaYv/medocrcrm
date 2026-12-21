@@ -33,6 +33,7 @@ from services.models import (
     LabBidStatus,
 )
 from pymongo.errors import PyMongoError
+from dashboard.notifications import create_notification
 from datetime import datetime, timedelta
 from django.utils import timezone
 
@@ -954,6 +955,14 @@ def confirm_appointment(request):
             appointment.save(update_fields=[
                 "status", "accepted_lab", "accepted_bid", "accepted_total_amount", "updated_at"
             ])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your lab bid was accepted.",
+                "lab_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     elif user_type == "hospital":
         hospital = HospitalProfile.objects.filter(user=user).first()
@@ -989,6 +998,14 @@ def confirm_appointment(request):
             appointment.save(update_fields=[
                 "status", "accepted_hospital", "accepted_bid", "accepted_total_amount", "updated_at"
             ])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your hospital bid was accepted.",
+                "hospital_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     elif user_type == "doctor":
         doctor = DoctorProfile.objects.filter(user=user).first()
@@ -1017,6 +1034,14 @@ def confirm_appointment(request):
             appointment.status = AppointmentStatus.ACCEPTED
             appointment.doctor = doctor
             appointment.save(update_fields=["status", "doctor"])
+            create_notification(
+                user,
+                "Bid Accepted",
+                "Your doctor bid was accepted.",
+                "doctor_bid_status",
+                bid.id,
+                preference_field="offer_notifications",
+            )
 
     else:
         return JsonResponse({"success": False, "message": "Invalid user type"})
@@ -1354,6 +1379,22 @@ def assign_bed_patient(request):
     }
     request.session["hospital_bed_assignments"] = session_assignments
     request.session.modified = True
+    create_notification(
+        user,
+        "Bed assigned",
+        f"{patient_name} was assigned to bed {bed_no or bed_id or 'N/A'}.",
+        "bed_assignment",
+        hospital.pk,
+        preference_field="bed_availability_alerts",
+    )
+    create_notification(
+        user,
+        "Admission update",
+        f"{patient_name} was admitted to the hospital.",
+        "admission",
+        hospital.pk,
+        preference_field="admission_updates",
+    )
 
     return JsonResponse({
         "success": True,
@@ -1395,5 +1436,13 @@ def unassign_bed_patient(request):
         session_assignments.pop(key, None)
         request.session["hospital_bed_assignments"] = session_assignments
         request.session.modified = True
+    create_notification(
+        user,
+        "Bed released",
+        f"Bed {bed_no or bed_id or 'N/A'} is available again.",
+        "bed_release",
+        hospital.pk,
+        preference_field="bed_availability_alerts",
+    )
 
     return JsonResponse({"success": True, "message": "Bed unassigned successfully"})

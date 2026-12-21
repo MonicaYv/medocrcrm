@@ -1855,11 +1855,64 @@ $(document).ready(function () {
   let labDateRangeToast = null;
 
   $("#hh-date-pills [data-filter]").on("click", function () {
+    const $button = $(this);
+    const filter = $button.data("filter");
+    if ($button.attr("aria-pressed") === "true") return;
+
+    const $pills = $("#hh-date-pills [data-filter]");
+    $pills.attr("aria-pressed", "false");
+    $button.attr("aria-pressed", "true");
+    $pills.removeClass("bg-white text-gray-800 shadow-sm").addClass("text-gray-500");
+    $button.removeClass("text-gray-500").addClass("bg-white text-gray-800 shadow-sm");
+
+    const labels = {
+      today: "Today Bookings",
+      week: "Bookings · Last 7 Days",
+      month: "Bookings · This Month",
+    };
+
     const url = new URL(window.location.href);
-    url.searchParams.set("date_filter", $(this).data("filter"));
+    url.searchParams.set("date_filter", filter);
+    url.searchParams.set("overview_ajax", "1");
     url.searchParams.delete("start_date");
     url.searchParams.delete("end_date");
-    window.location.href = url.toString();
+
+    $pills.prop("disabled", true).addClass("cursor-wait");
+    $("#overview-booking-count").addClass("opacity-50");
+    $("#overview-booking-breakdown").addClass("opacity-50");
+
+    fetch(url.toString(), {
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+      credentials: "same-origin",
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("Overview refresh failed");
+        return response.json();
+      })
+      .then(function (data) {
+        $("#overview-booking-label").text(labels[data.date_filter] || "Bookings · Selected");
+        $("#overview-booking-count").text(data.total);
+        $("#overview-booking-breakdown").text(
+          data.upcoming + " Upcoming · " + data.past + " Past · " + data.completed + " Completed"
+        );
+
+        const pageUrl = new URL(window.location.href);
+        pageUrl.searchParams.set("date_filter", filter);
+        pageUrl.searchParams.delete("overview_ajax");
+        pageUrl.searchParams.delete("start_date");
+        pageUrl.searchParams.delete("end_date");
+        window.history.replaceState({}, "", pageUrl.toString());
+      })
+      .catch(function () {
+        $pills.attr("aria-pressed", "false");
+        $button.attr("aria-pressed", "false");
+        window.location.reload();
+      })
+      .finally(function () {
+        $pills.prop("disabled", false).removeClass("cursor-wait");
+        $("#overview-booking-count").removeClass("opacity-50");
+        $("#overview-booking-breakdown").removeClass("opacity-50");
+      });
   });
 
   const $requestRows = $("#request-tabs").length

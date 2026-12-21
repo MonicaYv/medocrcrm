@@ -61,7 +61,7 @@
   }
 
 function renderBars(el, o) {
-  var FONT = 'font-family="Inter, Arial, sans-serif" font-size="12 font-weight="400"" font-weight="400"';
+  var FONT = 'font-family="Nunito" font-size="12" font-weight="400"';
 var W = Math.max(el.clientWidth || 0, 520), H = o.h || 250, pl = 50, pr = 16, pt = 12, pb = o.subs ? 58 : 38;
 
   var ticks = niceTicks(Math.max.apply(null, o.values)), top = ticks[ticks.length - 1];

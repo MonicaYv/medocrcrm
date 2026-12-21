@@ -7,30 +7,27 @@
   <!-- ============ HEADER ============ -->
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
-      <h1 class="flex items-center gap-2 text-[26px] font-bold text-dark-inky-blue">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
+      <h1 class="flex items-center gap-2 heading-24 font-bold text-dark-inky-blue">
+        <span class="material-symbols-outlined">calendar_today</span>
         Bookings
       </h1>
-      <p class="text-base text-ashy-blue mt-1">Manage today's appointments and upcoming hospital visits.</p>
-      <p id="bkTodayLabel" class="text-[15px] text-ashy-blue"></p>
+      <p class="heading-14 font-medium text-ashy-blue">Manage today's appointments and upcoming hospital visits.</p>
+      <p id="bkTodayLabel" class="heading-14 font-medium text-ashy-blue"></p>
     </div>
 
-    <div class="flex flex-col items-stretch gap-3 min-w-[240px]">
-      <p class="flex items-center justify-end gap-1.5 text-[14px] text-slate-600">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>
+    <div class="flex flex-col justify-center items-center gap-3 min-w-60">
+      <p class="flex items-center justify-end gap-1.5 heading-14 text-east-bay">
+        <span class="material-symbols-outlined mini-icon">location_on</span>
         <span id="bkHospitalLocation">Hospital bookings</span>
       </p>
-      <div class="flex gap-2">
-         
-        <div class="relative flex-1">
-          <button id="bkExportBtn" type="button" class="w-full text-[15px] font-semibold px-4 py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50 flex items-center justify-center gap-2">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>Export
-          </button>
-          <div id="bkExportMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 w-[170px] bg-white border border-slate-200 rounded-2xl shadow-[0_10px_30px_rgba(15,23,42,.12)] py-2">
-            <button type="button" data-export="csv" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Export as CSV</button>
-            <button type="button" data-export="pdf" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Export as PDF</button>
-            <button type="button" data-export="print" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Print View</button>
-          </div>
+      <div class="relative w-full">
+        <button id="bkExportBtn" type="button" class="w-full heading-12 font-semibold px-4 py-2.25 rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined mini-icon">download</span>Export
+        </button>
+        <div id="bkExportMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 w-[170px] bg-white border border-slate-200 rounded-2xl shadow-[0_10px_30px_rgba(15,23,42,.12)] py-2">
+          <button type="button" data-export="csv" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Export as CSV</button>
+          <button type="button" data-export="pdf" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Export as PDF</button>
+          <button type="button" data-export="print" class="block w-full text-left px-5 py-2.5 text-[16px] text-dark-inky-blue hover:bg-slate-50">Print View</button>
         </div>
       </div>
     </div>
@@ -47,37 +44,37 @@
 
   <!-- ============ STAT CARDS ============ -->
   <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mt-5">
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex justify-between items-start gap-2">
-        <svg class="text-facebook-blue" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
-        <span class="text-[13px] text-facebook-blue">Across all services</span>
+    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-5">
+      <div class="flex justify-between items-start gap-2 text-facebook-blue">
+        <span class="material-symbols-outlined">calendar_today</span>
+        <span class="heading-12 font-bold">Across all services</span>
       </div>
-      <p id="bkStatTotal" class="text-[38px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p id="bkStatTotalLabel" class="text-[14px] text-grayish-blue-slate mt-2">Today's Bookings</p>
+      <p id="bkStatTotal" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
+      <p id="bkStatTotalLabel" class="heading-12 font-medium text-grayish-blue-slate mt-2">Today's Bookings</p>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex justify-between items-start gap-2">
-        <svg class="text-instant-orange" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-        <span class="text-[13px] text-instant-orange">Needs staff review</span>
+    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
+      <div class="flex justify-between items-start gap-2 text-instant-orange">
+        <span class="material-symbols-outlined">schedule</span>
+        <span class="heading-12 font-bold">Needs staff review</span>
       </div>
-      <p id="bkStatAwait" class="text-[38px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p class="text-[14px] text-grayish-blue-slate mt-2">Awaiting Confirmation</p>
+      <p id="bkStatAwait" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
+      <p class="heading-12 text-grayish-blue-slate mt-2">Awaiting Confirmation</p>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex justify-between items-start gap-2">
-        <svg class="text-kyc-green" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7" /></svg>
-        <span class="text-[13px] text-kyc-green">Customers arrived</span>
+    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
+      <div class="flex justify-between items-start gap-2 text-kyc-green">
+        <span class="material-symbols-outlined">check</span>
+        <span class="heading-12 font-bold">Customers arrived</span>
       </div>
-      <p id="bkStatChecked" class="text-[38px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p class="text-[14px] text-grayish-blue-slate mt-2">Checked In</p>
+      <p id="bkStatChecked" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
+      <p class="heading-12 font-medium text-grayish-blue-slate mt-2">Checked In</p>
     </div>
-    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex justify-between items-start gap-2">
-        <svg class="text-fuchsia-pink" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4" /></svg>
-        <span class="text-[13px] text-fuchsia-pink">Service underway</span>
+    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
+      <div class="flex justify-between items-start gap-2 text-fuchsia-pink">
+        <span class="material-symbols-outlined">check</span>
+        <span class="heading-12 font-bold">Service underway</span>
       </div>
-      <p id="bkStatProg" class="text-[38px] font-bold mt-2 text-fuchsia-pink leading-none">0</p>
-      <p class="text-[14px] text-grayish-blue-slate mt-2">In Progress</p>
+      <p id="bkStatProg" class="text-[32px] font-bold mt-2 text-fuchsia-pink leading-none">0</p>
+      <p class="heading-12 font-medium text-grayish-blue-slate mt-2">In Progress</p>
     </div>
   </div>
 

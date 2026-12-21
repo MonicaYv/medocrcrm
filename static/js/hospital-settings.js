@@ -1693,6 +1693,19 @@
                 closeModal('modal-add-document');
                 resetDocModal();
                 toast(docMode === 'replace' ? 'Document replaced.' : 'Document uploaded.');
+                fetch('/dashboard/api/notifications/', {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                }).then(function (response) {
+                    return response.ok ? response.json() : null;
+                }).then(function (notificationData) {
+                    if (!notificationData) return;
+                    var badge = document.getElementById('notification-badge');
+                    if (!badge) return;
+                    var count = Number(notificationData.unread_count || 0);
+                    badge.textContent = count > 99 ? '99+' : String(count);
+                    badge.classList.toggle('hidden', count === 0);
+                }).catch(function () {});
             }).catch(function (error) { showFileError('doc-error', error.message); });
             return;
         }

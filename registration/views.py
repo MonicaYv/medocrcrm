@@ -70,6 +70,9 @@ def _send_login_notification_email(email, user_type, phone_number):
 
 VIRUS_SCAN_URL = "http://192.168.1.99:8090/scan"
 PAN_PATTERN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
+AADHAR_PATTERN = re.compile(r"^[0-9]{12}$")
+TAN_PATTERN = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
+GST_PATTERN = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][Z][0-9A-Z]$")
 HOSPITAL_LICENSE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/.-]{4,127}$")
 
 def validate_public_http_url(value):
@@ -4285,6 +4288,18 @@ def save_doctor_step_3_old(request):
     aadhar_card_no = request.POST.get("aadhar_card_no", "").strip()
     pan_card_no = request.POST.get("pan_card_no", "").strip()
 
+    if not re.match(r"^\d{12}$", aadhar_card_no):
+        return JsonResponse({
+            "success": False,
+            "message": "Aadhar number must be exactly 12 digits."
+        }, status=400)
+
+    if not re.match(r"^[A-Z]{5}\d{4}[A-Z]$", pan_card_no):
+        return JsonResponse({
+            "success": False,
+            "message": "Please enter a valid PAN number."
+        }, status=400)
+
     # Get uploaded files
     registration_file = request.FILES.get("registration_certificate")
     aadhar_file = request.FILES.get("aadhar_document")
@@ -5255,7 +5270,7 @@ def save_pharmacy_step_1(request):
     age = request.POST.get("pha_age")
     pharmacy_timing = request.POST.get("pha_timing")
     personal_phone_number = request.POST.get("pha_alt_phn")
-    personal_pan_number = request.POST.get("pha_alt_phn")
+    personal_pan_number = request.POST.get("pha_per_pan")
     address = request.POST.get("pha_address")
     country = request.POST.get("pha_country")
     state_id = request.POST.get("pha_state")
@@ -5516,12 +5531,12 @@ def save_pharmacy_step_3(request):
         }, status=400)
 
     # Get POST values
-    registration_no = request.POST.get("registration_no", "").strip()
-    med_lic_no = request.POST.get("med_lic_no", "").strip()
+    registration_no = request.POST.get("registration_no", "").strip().upper()
+    med_lic_no = request.POST.get("med_lic_no", "").strip().upper()
     aadhar_card_no = request.POST.get("aadhar_card_no", "").strip()
-    gst_number = request.POST.get("gst_no", "").strip()
-    tan_number = request.POST.get("tan_no", "").strip()
-    pan_card_no = request.POST.get("pan_card_no", "").strip()
+    gst_number = request.POST.get("gst_no", "").strip().upper()
+    tan_number = request.POST.get("tan_no", "").strip().upper()
+    pan_card_no = request.POST.get("pan_card_no", "").strip().upper()
 
     # Get uploaded files
     registration_file = request.FILES.get("registration_certificate")
@@ -5568,6 +5583,36 @@ def save_pharmacy_step_3(request):
         return JsonResponse({
             "success": False,
             "message": "TAN number is required."
+        }, status=400)
+    if not HOSPITAL_LICENSE_PATTERN.fullmatch(registration_no):
+        return JsonResponse({
+            "success": False,
+            "message": "Pharmacy registration number must be 5-128 characters using letters, numbers, hyphens, dots or slashes."
+        }, status=400)
+    if not HOSPITAL_LICENSE_PATTERN.fullmatch(med_lic_no):
+        return JsonResponse({
+            "success": False,
+            "message": "Medical license number must be 5-128 characters using letters, numbers, hyphens, dots or slashes."
+        }, status=400)
+    if not AADHAR_PATTERN.fullmatch(aadhar_card_no):
+        return JsonResponse({
+            "success": False,
+            "message": "Aadhaar number must contain exactly 12 digits."
+        }, status=400)
+    if not PAN_PATTERN.fullmatch(pan_card_no):
+        return JsonResponse({
+            "success": False,
+            "message": "PAN must be 10 characters: five letters, four digits, and one letter."
+        }, status=400)
+    if not TAN_PATTERN.fullmatch(tan_number):
+        return JsonResponse({
+            "success": False,
+            "message": "TAN must be 10 characters: four letters, five digits, and one letter."
+        }, status=400)
+    if not GST_PATTERN.fullmatch(gst_number):
+        return JsonResponse({
+            "success": False,
+            "message": "Enter a valid 15-character GST number."
         }, status=400)
 
     # Validate files
@@ -5711,9 +5756,6 @@ def save_pharmacy_step_3(request):
     
     pharmacy_profile.medical_license_number = med_lic_no
     pharmacy_profile.medical_license_doc_path = medLicense_file_path
-
-    pharmacy_profile.admin_identity_number = aadhar_card_no
-    pharmacy_profile.admin_identity_doc_path = aadhar_file_path
 
     pharmacy_profile.pan_number = pan_card_no
     pharmacy_profile.pan_doc_path = pan_file_path
