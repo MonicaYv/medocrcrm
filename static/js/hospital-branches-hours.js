@@ -289,6 +289,8 @@
      * Logo & Documents (Branch)
      * ------------------------------------------------------------------ */
     var pendingLogo = null;
+    var pendingLogoPreview = null;
+    var pendingBranchDocuments = {};
     var docTarget = null;
     var docMode = 'add';
     var pendingDoc = null;
@@ -349,6 +351,7 @@
 
     function resetLogoModal() {
         pendingLogo = null;
+        pendingLogoPreview = null;
         showFileError('logo-error', '');
         var input = $('#logo-file-input');
         if (input) { input.value = ''; }
@@ -575,6 +578,9 @@
         }
         formState.id = branch ? branch.id : null;
         formState.logo = branch ? branch.logo : null;
+        pendingLogo = null;
+        pendingLogoPreview = null;
+        pendingBranchDocuments = {};
         formState.hours = clone(branch ? branch.hours : defaultHours(false));
         formState.docs = clone(branch ? branch.docs : {});
 
@@ -640,7 +646,7 @@
         var next = clone(BRANCHES);
         var saved = Object.assign({}, data, {
             id: formState.id || ('branch-' + Date.now().toString(36)),
-            logo: formState.logo,
+            logo: pendingLogo ? null : formState.logo,
             hours: clone(formState.hours),
             docs: clone(formState.docs)
         });
@@ -652,6 +658,36 @@
         }
         saveSection('branches', next).then(function () {
             BRANCHES = next;
+            if (editing) {
+                renderBranchList();
+                showSubview('main');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                toast('Branch updated.');
+                return;
+            }
+            var uploadTasks = [];
+            if (pendingLogo) {
+                var logoForm = new FormData();
+                logoForm.append('file', pendingLogo);
+                logoForm.append('upload_type', 'branch_logo');
+                logoForm.append('branch_id', saved.id);
+                uploadTasks.push(requestJson(settingsUploadApi, { method: 'POST', body: logoForm }));
+            }
+            Object.keys(pendingBranchDocuments).forEach(function (docKey) {
+                var docForm = new FormData();
+                docForm.append('file', pendingBranchDocuments[docKey]);
+                docForm.append('upload_type', 'branch_document');
+                docForm.append('branch_id', saved.id);
+                docForm.append('doc_key', docKey);
+                uploadTasks.push(requestJson(settingsUploadApi, { method: 'POST', body: docForm }));
+            });
+            return Promise.all(uploadTasks).then(function () {
+                pendingLogo = null;
+                pendingLogoPreview = null;
+                pendingBranchDocuments = {};
+                return loadBranches();
+            });
+        }).then(function () {
             renderBranchList();
             showSubview('main');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -780,7 +816,13 @@
         // --- branch logo save / remove
         if (t.closest('#btn-save-logo')) {
             if (!pendingLogo) { showFileError('logo-error', 'Choose an image first.'); return; }
-            if (!formState.id) { showFileError('logo-error', 'Save the branch profile before uploading its logo.'); return; }
+            if (!formState.id) {
+                formState.logo = pendingLogoPreview || formState.logo;
+                paintAvatar($('#br-logo-avatar'), formState.logo, nameForBranch());
+                closeModal('modal-upload-logo');
+                toast('Branch logo ready. It will be saved with the branch.');
+                return;
+            }
             var logoForm = new FormData();
             logoForm.append('file', pendingLogo);
             logoForm.append('upload_type', 'branch_logo');
@@ -823,7 +865,13 @@
         }
         if (t.closest('#btn-send-document')) {
             if (!pendingDoc) { showFileError('doc-error', 'Choose a file to upload.'); return; }
-            if (!formState.id) { showFileError('doc-error', 'Save the branch profile before uploading its documents.'); return; }
+            if (!formState.id) {
+                pendingBranchDocuments[docTarget] = pendingDoc;
+                closeModal('modal-add-document');
+                resetDocModal();
+                toast('Document uploaded.');
+                return;
+            }
             var documentForm = new FormData();
             documentForm.append('file', pendingDoc);
             documentForm.append('upload_type', 'branch_document');
@@ -906,6 +954,7 @@
         readAsDataUrl(file, function (url) {
             if (!url) { showFileError('logo-error', 'Could not read the file.'); return; }
             pendingLogo = file;
+            pendingLogoPreview = url;
             paintAvatar($('#logo-crop-preview'), url, nameForBranch());
         });
     });

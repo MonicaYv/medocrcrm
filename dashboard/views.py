@@ -19,7 +19,11 @@ from django.db.models.functions import Coalesce, TruncDate
 from django.template.loader import render_to_string
 from subscription.models import SubscriptionHistory
 from django.views.decorators.http import require_GET, require_POST
-from .utils import dashboard_login_required, get_common_context
+from .utils import (
+    dashboard_login_required,
+    get_common_context,
+    resolve_admin_profile_photo_path,
+)
 from history.views import get_hospital_bed_inventory
 from services.views import _bed_facility_category_name
 from appointments.utils import filter_appointments_between_dates, parse_filter_date
@@ -717,25 +721,18 @@ def dashboard_home(request):
     admin_user_profile = UserProfile.objects.filter(user=user).first()
     if user_type == "hospital":
         hospital_identity_profile = HospitalProfile.objects.filter(user=user).first()
-        hospital_logo_path = (
-            hospital_identity_profile.hospital_logo_path
-            if hospital_identity_profile
-            else ""
-        )
-        context["admin_profile_photo_url"] = (
-            build_image_media_url(hospital_logo_path)
-            or (
-                build_image_media_url(admin_user_profile.profile_photo_path)
-                if admin_user_profile
-                else ""
-            )
+        profile_photo_path = resolve_admin_profile_photo_path(
+            user_type,
+            admin_user_profile.profile_photo_path if admin_user_profile else "",
+            hospital_identity_profile.hospital_logo_path if hospital_identity_profile else "",
         )
     else:
-        context["admin_profile_photo_url"] = (
-            build_image_media_url(admin_user_profile.profile_photo_path)
-            if admin_user_profile
-            else ""
+        profile_photo_path = (
+            admin_user_profile.profile_photo_path if admin_user_profile else ""
         )
+    context["admin_profile_photo_url"] = (
+        build_image_media_url(profile_photo_path) if profile_photo_path else ""
+    )
     
     # -------------------------------
     # Wallet Balance (All users)

@@ -3990,6 +3990,24 @@ body {
 .st-table tbody tr:last-child td {
   border-bottom: 0;
 }
+.verification-documents-table .st-table td {
+  text-align: center;
+}
+.verification-documents-table .st-table td:first-child,
+.verification-documents-table .st-mini-head td:first-child {
+  text-align: left;
+}
+.verification-documents-table .verification-document-name {
+  width: 34%;
+  color: #0f172a;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+.verification-documents-table .st-mini-head td:first-child {
+  padding-left: 12px;
+}
 .st-member {
   display: flex;
   align-items: center;

@@ -103,7 +103,9 @@
                   </div>
                   <div>
                       <label class="st-label" for="br_phone">Public phone <span class="text-rose-500">*</span></label>
-                      <input type="text" id="br_phone" class="st-input" data-validate="phone" placeholder="+91 90000 00000" />
+                      <input type="tel" id="br_phone" class="st-input" data-validate="phone" inputmode="tel" maxlength="15"
+                             oninput="this.value = this.value.replace(/[^0-9+\\s-]/g, '')"
+                             placeholder="+91 90000 00000" />
                   </div>
                   <div style="grid-column: 1 / -1;">
                       <label class="st-label" for="br_website">Website <span class="st-note">(optional)</span></label>
@@ -332,5 +334,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-branches-hours.js' %}"></script>
+<script src="{% static 'js/hospital-branches-hours.js' %}?v=20261221-branch-logo"></script>
 {% endblock %}
