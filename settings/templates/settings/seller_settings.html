@@ -42,7 +42,7 @@
     <!-- IDENTITY STRIP (first tab only) -->
     <div id="identity-strip" class="px-1 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-14 h-14 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#007bff] shrink-0">
+            <div id="identity-avatar" class="w-14 h-14 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#007bff] shrink-0 overflow-hidden">
                 <span class="material-symbols-outlined text-[30px]">domain</span>
             </div>
             <div class="min-w-0">
@@ -271,7 +271,7 @@
             <!-- Public profile preview -->
             <div class="st-card flex items-center justify-between gap-3 flex-wrap" style="padding:18px 24px;">
                 <div>
-                    <h3 class="text-[20px] font-bold">Public Profile Preview</h3>
+                    <h3 class="text-[20px] font-bold">Public Profil</h3>
                     <p class="st-sub">See how patients discover your hospital.</p>
                 </div>
                 <button type="button" data-nav-tab="profile" data-nav-subview="public_preview" class="st-btn">
@@ -328,8 +328,8 @@
                 </div>
                 <div>
                     <h4 class="text-[20px] font-bold mb-3">Services Available</h4>
-                    <div class="flex flex-wrap gap-2.5">
-                        <span id="preview-services" class="st-pill blue" style="padding:5px 16px;"></span>
+                    <div id="preview-services" class="flex flex-wrap gap-2.5" aria-live="polite">
+                        <span class="st-pill gray" style="padding:5px 16px;">No services available</span>
                     </div>
                 </div>
                 <div class="st-footer" style="border-top:1px solid #EDF1F5;padding-top:20px;">
@@ -424,7 +424,9 @@
                         </div>
                         <div>
                             <label class="st-label" for="br_phone">Public phone <span class="text-rose-500">*</span></label>
-                            <input type="text" id="br_phone" class="st-input" data-validate="phone" placeholder="+91 90000 00000" />
+                            <input type="tel" id="br_phone" class="st-input" data-validate="phone" inputmode="tel" maxlength="15"
+                                   oninput="this.value = this.value.replace(/[^0-9+\\s-]/g, '')"
+                                   placeholder="+91 90000 00000" />
                         </div>
                         <div style="grid-column: 1 / -1;">
                             <label class="st-label" for="br_website">Website <span class="st-note">(optional)</span></label>
@@ -1093,16 +1095,8 @@
             <label for="doc-file-input" class="st-dropzone">
                 <span class="material-symbols-outlined text-[#007bff] text-[26px]">upload</span>
                 <span class="st-dz-title">Drag and drop or click to upload</span>
-                <!-- <span class="st-note">PNG or JPG · max 2 MB</span>
-                <input type="file" id="doc-file-input" accept="image/png,image/jpeg" class="sr-only" /> -->
-                <span class="st-note">PDF, PNG, JPG or JPEG · max 5 MB</span>
-
-                <input
-                   type="file"
-                   id="doc-file-input"
-                   accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                   class="sr-only"
-                />
+                <span class="st-note">PNG or JPG · max 2 MB</span>
+                <input type="file" id="doc-file-input" accept="application/pdf,image/png,image/jpeg" class="sr-only" />
             </label>
             <p id="doc-file-name" class="hidden text-[16px] font-semibold text-slate-600"></p>
             <p id="doc-error" class="hidden text-[16px] font-semibold text-rose-600"></p>
@@ -1253,5 +1247,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-settings.js' %}?v=20261218-document-live-bell"></script>
+<script src="{% static 'js/hospital-settings.js' %}?v=20261221-branch-logo"></script>
 {% endblock %}

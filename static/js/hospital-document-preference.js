@@ -168,6 +168,25 @@
     /* ------------------------------------------------------------------ *
      * Custom Dropdowns (Preferences tab)
      * ------------------------------------------------------------------ */
+    function syncCustomSelectChecks(selectWrap) {
+        if (!selectWrap) { return; }
+        var hiddenInput = selectWrap.querySelector('[data-custom-select-input]');
+        var currentVal = hiddenInput ? hiddenInput.value : '';
+        selectWrap.querySelectorAll('[data-custom-option]').forEach(function (opt) {
+            var optVal = opt.getAttribute('data-value') || opt.textContent.trim();
+            var selected = optVal === currentVal;
+            opt.setAttribute('aria-selected', selected ? 'true' : 'false');
+            var check = opt.querySelector('[data-option-check]');
+            if (check) {
+                check.classList.toggle('!hidden', !selected);
+                check.classList.remove('hidden');
+                check.style.display = selected ? '' : 'none';
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-custom-select]').forEach(syncCustomSelectChecks);
+
     function closeAllCustomSelects(exceptWrap) {
         document.querySelectorAll('[data-custom-select]').forEach(function (wrap) {
             if (exceptWrap && wrap === exceptWrap) { return; }
@@ -178,7 +197,7 @@
             if (trigger) {
                 trigger.setAttribute('aria-expanded', 'false');
                 trigger.classList.remove('border-primary-blue');
-                trigger.classList.add('border-slate-200');
+                trigger.classList.add('border-kyc-medium-gray');
             }
             if (arrow) { arrow.classList.remove('rotate-180'); }
         });
@@ -205,7 +224,7 @@
             menu.classList.toggle('hidden', !willOpen);
             trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
             trigger.classList.toggle('border-primary-blue', willOpen);
-            trigger.classList.toggle('border-slate-200', !willOpen);
+            trigger.classList.toggle('border-kyc-medium-gray', !willOpen);
             if (arrow) { arrow.classList.toggle('rotate-180', willOpen); }
             return;
         }
@@ -219,12 +238,7 @@
                 var labelEl = selectWrap.querySelector('[data-custom-select-label]');
                 if (hiddenInput) { hiddenInput.value = val; }
                 if (labelEl) { labelEl.textContent = val; }
-                selectWrap.querySelectorAll('[data-custom-option]').forEach(function (opt) {
-                    var selected = opt === option;
-                    opt.setAttribute('aria-selected', selected ? 'true' : 'false');
-                    var check = opt.querySelector('[data-option-check]');
-                    if (check) { check.classList.toggle('hidden', !selected); }
-                });
+                syncCustomSelectChecks(selectWrap);
             }
             closeAllCustomSelects();
             return;

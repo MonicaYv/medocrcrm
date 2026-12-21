@@ -265,7 +265,13 @@ def services(request):
             "subscription": sub,
         })
 
-        return render(request, 'hospital/services.html', context)
+        return render(request, 'hospital/hospital_services.html', context)
+
+@dashboard_login_required
+def beds_facilities_view(request):
+    user = request.user_obj
+    context = get_common_context(request, user)
+    return render(request, 'hospital/bed_and_facilities.html', context)
 
 
 @dashboard_login_required

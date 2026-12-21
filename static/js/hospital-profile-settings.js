@@ -128,6 +128,17 @@
         });
     }
 
+    function formatDocumentFileName(fileName) {
+        var name = String(fileName || '').trim();
+        if (!name) { return ''; }
+        var dotIndex = name.lastIndexOf('.');
+        if (dotIndex > 0) {
+            name = name.slice(0, dotIndex);
+        }
+        name = name.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return name ? name.charAt(0).toUpperCase() + name.slice(1) : '';
+    }
+
     function logoInitials(name) {
         var words = String(name || '').trim().split(/\s+/).filter(Boolean);
         if (!words.length) { return 'H'; }
@@ -229,6 +240,40 @@
     /* ------------------------------------------------------------------ *
      * Profile hydration + documents
      * ------------------------------------------------------------------ */
+    function renderPreviewServices(profile) {
+        var container = $('#preview-services');
+        if (!container) { return; }
+
+        var services = [];
+        if (Array.isArray(profile.hospital_service_tags)) {
+            services = profile.hospital_service_tags;
+        } else if (profile.hospital_service) {
+            services = [profile.hospital_service];
+        }
+        services = services
+            .map(function (service) { return String(service || '').trim(); })
+            .filter(function (service, index, all) {
+                return service && all.indexOf(service) === index;
+            });
+
+        container.replaceChildren();
+        if (!services.length) {
+            var empty = document.createElement('span');
+            empty.className = 'st-pill gray';
+            empty.style.padding = '5px 16px';
+            empty.textContent = 'No services available';
+            container.appendChild(empty);
+            return;
+        }
+        services.forEach(function (service) {
+            var pill = document.createElement('span');
+            pill.className = 'st-pill blue';
+            pill.style.padding = '5px 16px';
+            pill.textContent = service;
+            container.appendChild(pill);
+        });
+    }
+
     function renderProfile(profile) {
         if (!profile) { return; }
         [
@@ -252,6 +297,7 @@
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
+        paintAvatar($('#identity-avatar'), currentLogo, profile.hospital_public_name);
         syncSidebarLogo(currentLogo, profile.hospital_public_name);
         applyNameToUi();
         var identityLocation = $('#identity-location');
@@ -267,6 +313,31 @@
             verification.classList.toggle('blue', verified);
             verification.classList.toggle('gray', !verified);
         }
+        var identityName = $('#identity-hospital-name');
+        var identityMeta = $('#identity-hospital-meta');
+        var identityBadge = $('#identity-verification-badge');
+        if (identityName) {
+            identityName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Hospital';
+        }
+        if (identityMeta) {
+            var identityLocation = [
+                profile.address_area,
+                profile.address_city,
+                profile.address_state
+            ].filter(Boolean).join(', ');
+            identityMeta.textContent = [
+                identityLocation,
+                profile.owner_name
+            ].filter(Boolean).join(' · ') || 'Hospital Admin';
+        }
+        if (identityBadge) {
+            identityBadge.textContent = verified ? 'Verified'
+                : (profile.verification_status ? profile.verification_status.replace(/(^|\s)\S/g, function (part) { return part.toUpperCase(); }) : 'Pending');
+            identityBadge.classList.toggle('bg-veri', verified);
+            identityBadge.classList.toggle('text-shazam-blue', verified);
+            identityBadge.classList.toggle('bg-slate-100', !verified);
+            identityBadge.classList.toggle('text-slate-500', !verified);
+        }
         var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
         var previewLocation = $('#preview-location');
         var previewPhone = $('#preview-phone');
@@ -280,7 +351,7 @@
         if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
         if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
-        if (previewServices) { previewServices.textContent = profile.hospital_service || ''; }
+        if (previewServices) { renderPreviewServices(profile); }
         if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
         var previewStatus = $('#preview-status');
         if (previewStatus) {
@@ -650,8 +721,21 @@
         // --- sub-view navigation (Public Profile Preview)
         var nav = t.closest('[data-nav-tab][data-nav-subview]');
         if (nav) {
-            showSubview(nav.getAttribute('data-nav-subview'));
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (nav.id === 'open-public-profile-preview') { return; }
+            var subview = nav.getAttribute('data-nav-subview');
+            if (subview === 'public_preview') {
+                loadSettings()
+                    .then(function () {
+                        showSubview(subview);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    })
+                    .catch(function (error) {
+                        toast(error.message || 'Could not load the public profile preview.', 'error');
+                    });
+            } else {
+                showSubview(subview);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
             return;
         }
 
@@ -849,8 +933,27 @@
         var nameEl = $('#doc-file-name');
         if (err) { pendingDoc = null; if (nameEl) { nameEl.classList.add('hidden'); } return; }
         pendingDoc = file;
-        if (nameEl) { nameEl.textContent = file.name; nameEl.classList.remove('hidden'); }
+        if (nameEl) {
+            nameEl.textContent = formatDocumentFileName(file.name);
+            nameEl.title = file.name;
+            nameEl.classList.add('max-w-full', 'break-words', 'text-left');
+            nameEl.classList.remove('hidden');
+        }
     });
+
+    var previewButton = $('#open-public-profile-preview');
+    if (previewButton) {
+        previewButton.addEventListener('click', function () {
+            loadSettings()
+                .then(function () {
+                    showSubview('public_preview');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                })
+                .catch(function (error) {
+                    toast(error.message || 'Could not load the public profile preview.', 'error');
+                });
+        });
+    }
 
     loadSettings().catch(function (error) {
         toast(error.message, 'error');

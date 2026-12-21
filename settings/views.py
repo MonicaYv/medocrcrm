@@ -641,7 +641,7 @@ def hospital_settings_api(request):
         return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
 
     hospital = HospitalProfile.objects.filter(user=user).select_related(
-        "state", "city", "hospital_timing", "hospital_service",
+        "state", "city", "hospital_timing", "hospital_type", "hospital_service",
     ).first()
     if not hospital:
         return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
@@ -696,6 +696,30 @@ def hospital_settings_api(request):
                 f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
                 f"{timing.close_time.strftime('%I:%M %p')}"
             )
+        from services.models import HospitalServiceRateCard
+
+        hospital_service_tags = []
+        configured_services = HospitalServiceRateCard.objects.filter(
+            hospital=hospital,
+            is_active=True,
+        ).exclude(
+            category__name__isnull=True,
+        ).exclude(
+            category__name="",
+        ).order_by(
+            "category__name",
+        ).values_list(
+            "category__name",
+            flat=True,
+        ).distinct()
+        for service_name in (
+            hospital.hospital_type.name if hospital.hospital_type else "",
+            hospital.hospital_service.name if hospital.hospital_service else "",
+            *configured_services,
+        ):
+            service_name = str(service_name or "").strip()
+            if service_name and service_name not in hospital_service_tags:
+                hospital_service_tags.append(service_name)
         hospital_country = str(hospital.country or "").strip()
         if hospital_country.isdigit():
             country_record = CountryOption.objects.filter(
@@ -733,6 +757,7 @@ def hospital_settings_api(request):
                 "verification_status": hospital.verification_status,
                 "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
+                "hospital_service_tags": hospital_service_tags,
                 "hospital_hours": hospital_hours,
             },
             "notifications": {
@@ -990,7 +1015,7 @@ def hospital_settings_upload_api(request):
         if getattr(user, "inapp_notifications", True) and document_enabled:
             document_labels = {
                 "hospital_logo": "Hospital Logo",
-                "hospital_license": "Hospital Registration Licence",
+                "hospital_license": "Hospital Registration License",
                 "hospital_pan": "Hospital PAN Document",
                 "hospital_image": "Hospital Photo",
             }

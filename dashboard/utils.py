@@ -119,6 +119,18 @@ def get_existing_login_redirect(request):
     # Redirect authenticated user to their existing dashboard
     return redirect("dashboard")
 
+def resolve_admin_profile_photo_path(
+    user_type,
+    profile_photo_path,
+    hospital_logo_path=None,
+):
+    if user_type == "hospital":
+        return hospital_logo_path or profile_photo_path or ""
+    if profile_photo_path:
+        return profile_photo_path
+    return ""
+
+
 def get_common_context(request, user, include_points=True):
     user = request.user_obj
     user_type = user.user_type
@@ -261,11 +273,14 @@ def get_common_context(request, user, include_points=True):
     profile_photo_path = UserProfile.objects.filter(user=user).values_list(
         "profile_photo_path", flat=True
     ).first()
+    hospital_logo_path = None
     if user_type == "hospital" and user_profile:
-        profile_photo_path = (
-            user_profile.hospital_logo_path
-            or profile_photo_path
-        )
+        hospital_logo_path = user_profile.hospital_logo_path
+    profile_photo_path = resolve_admin_profile_photo_path(
+        user_type,
+        profile_photo_path,
+        hospital_logo_path,
+    )
     app_language = "English"
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(

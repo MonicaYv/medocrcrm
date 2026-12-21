@@ -4,14 +4,192 @@
 {% block title %}Policies - Hospital Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 p-4 sm:p-6 bg-[#f8fafc] min-h-full">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Policies</h1>
-        <p class="text-sm text-slate-500 mt-1">Review hospital policies, terms, and compliance information.</p>
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Policies
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div id="branches-settings-header" class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+  </div>
+
+  <!-- Tabs: Terms of Usage | Privacy Policy | Disclaimer -->
+  <div class="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar" role="tablist" aria-label="Hospital policies">
+    <button
+      type="button"
+      role="tab"
+      aria-selected="true"
+      data-policy-tab="terms"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-semibold text-primary-blue border-b-2 border-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">description</span>
+      <span>Terms of Usage</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected="false"
+      data-policy-tab="privacy"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-east-bay border-b-2 border-transparent hover:text-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">settings</span>
+      <span>Privacy Policy</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected="false"
+      data-policy-tab="disclaimer"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-east-bay border-b-2 border-transparent hover:text-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">article</span>
+      <span>Disclaimer</span>
+    </button>
+  </div>
+
+  <!-- Panel 1: Terms of Usage -->
+  <div data-policy-panel="terms" role="tabpanel" class="bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 class="heading-16 font-bold text-dark-black">Terms of Usage</h2>
+        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 2.4 &bull; Last updated 15 Mar 2024</p>
+      </div>
+      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
+        Accepted
+      </span>
+    </div>
+
+    <div class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">1. Schedule &amp; Booking Accuracy</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Maintain real-time doctor availability and honor all confirmed patient appointments without unannounced cancellations.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">2. Cancellation &amp; Refund Compliance</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Process eligible patient refunds within 3–5 business days for cancellations made at least 24 hours prior to the scheduled visit.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">3. Fee Transparency</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Display exact consultation, home visit, and hospital visit charges with no hidden surcharges at patient check-in.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">4. Platform Conduct &amp; Licensing</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Keep hospital registration, medical licenses, and practicing doctor credentials current and verifiable at all times.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 2: Privacy Policy -->
+  <div data-policy-panel="privacy" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 class="heading-16 font-bold text-dark-black">Privacy Policy</h2>
+        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 3.1 &bull; Last updated 01 Feb 2024</p>
+      </div>
+      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
+        Protected
+      </span>
+    </div>
+
+    <div class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">1. Data Encryption &amp; Storage</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Patient health records, prescriptions, and diagnostic reports are encrypted using AES-256 at rest and TLS 1.3 in transit.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">2. Role-Based Access Control</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Only authorized treating doctors and verified hospital administrators may view patient-specific clinical history.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">3. Consent &amp; Partner Sharing</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Patient data is never shared with external diagnostic labs or third parties without explicit, logged patient consent.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">4. Audit Logs &amp; Retention</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          All record views, updates, and exports are logged for 365 days to ensure full regulatory traceability and compliance.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Panel 3: Disclaimer -->
+  <div data-policy-panel="disclaimer" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 class="heading-16 font-bold text-dark-black">Disclaimer</h2>
+        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 1.8 &bull; Last updated 10 Jan 2024</p>
+      </div>
+      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold self-start sm:self-center shrink-0">
+        Notice
+      </span>
+    </div>
+
+    <div class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">1. Platform Administrative Role</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          MedCare provides appointment scheduling, billing, and workflow software and does not practice medicine or offer clinical advice.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">2. Clinical Responsibility</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          All medical diagnoses, prescriptions, and patient outcomes remain the sole responsibility of the treating hospital and licensed doctors.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">3. Emergency Care Exclusion</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          This portal is not intended for life-threatening emergencies; patients requiring urgent care must be directed to emergency services immediately.
+        </p>
+      </div>
+
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
+        <h3 class="heading-14 font-bold text-dark-black">4. Information Accuracy</h3>
+        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
+          Hospitals are responsible for verifying that all listed doctor qualifications, specialties, and consultation fees are accurate.
+        </p>
       </div>
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-policies.js' %}"></script>
 {% endblock %}
