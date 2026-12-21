@@ -247,65 +247,74 @@ Completion Center{% endblock %} {% block header %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!--  Name -->
           <div>
+            <label for="doc_name" class="block text-sm mb-1">
+              Doctor Name <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
-              type="text"
-              id="doc_name"
-              name="doc_name"
-              value="{{ profile.full_name }}"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Doctor Name *"
-              required
+            type="text"
+            id="doc_name"
+            name="doc_name"
+            value="{{ profile.full_name }}"
+            class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal text-sm"
+            placeholder="Enter doctor name"
+            required
             />
           </div>
 
           <!-- Owner Name -->
           <div>
+            <label for="doc_owner_name" class="block text-sm mb-1">
+              Owner Name <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_owner_name"
               name="doc_owner_name"
               value="{{ profile.owner_name }}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Owner Name *"
+              placeholder="Enter owner name"
               required
             />
           </div>
 
           <!-- Clinic Name -->
           <div>
+            <label for="doc_clinic" class="block text-sm mb-1">
+              Clinic Name <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_clinic"
               name="doc_clinic"
               value="{{ profile.clinic_name }}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Clinic Name *"
+              placeholder="Enter clinic name"
               required
             />
           </div>
 
           <!-- Email Address -->
           <div>
+            <label for="doc_email" class="block text-sm mb-1">
+              Email Address <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="email"
               id="doc_email"
               name="doc_email"
               value="{{ user.email|default:'' }}"
-              {%
-              if
-              auth_method=""
-              ="google"
-              %}readonly{%
-              endif
-              %}
+              {% if auth_method == 'google' %}readonly{% endif %}
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm {% if auth_method == 'google' %}bg-slate-50 cursor-not-allowed{% endif %}"
-              placeholder="Email Address *"
+              placeholder="Enter email address"
               required
             />
           </div>
 
           <!-- Country Code & Phone Number -->
           <div>
+            <label for="doc_phn" class="block text-sm mb-1">
+              Phone Number <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <!-- Custom Dropdown -->
               <div class="relative shrink-0 w-24">
@@ -369,15 +378,9 @@ Completion Center{% endblock %} {% block header %}
                 id="doc_phn"
                 name="doc_phn"
                 value="{{ phone_number|default:'' }}"
-                {%
-                if
-                auth_method=""
-                ="phone"
-                %}readonly{%
-                endif
-                %}
+                {% if auth_method == 'phone' %}readonly{% endif %}
                 class="flex-1 h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm {% if auth_method == 'phone' %}bg-slate-50 cursor-not-allowed{% endif %}"
-                placeholder="Phone no. *"
+                placeholder="Enter phone number"
                 required
               />
             </div>
@@ -385,6 +388,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- OTP verification -->
           <div class="flex flex-col gap-1.5 justify-end">
+            <label for="doc_otp" class="block text-sm mb-1">
+              OTP <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <button
                 type="button"
@@ -410,7 +416,7 @@ Completion Center{% endblock %} {% block header %}
                   name="doc_otp"
                   value="{{ profile.otp }}"
                   class="w-full h-12 rounded-md border border-dark-gray pl-4 pr-24 focus:outline-none transition-all text-sm tracking-wide text-blue-charcoal placeholder:text-kyc-light-gray font-semibold"
-                  placeholder="Enter OTP *"
+                  placeholder="Enter OTP"
                   required
                 />
                 <div
@@ -446,6 +452,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- alternative no  -->
           <div>
+            <label for="doc_alt_phn" class="block text-sm mb-1">
+              Alternative Phone No.
+            </label>
             <div class="flex gap-3">
               <!-- Phone Input -->
               <input
@@ -454,15 +463,19 @@ Completion Center{% endblock %} {% block header %}
                 name="doc_alt_phn"
                 value="{{ profile.alt_contact_number }}"
                 class="flex-1 h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-                placeholder="Alternative Phone No."
+                placeholder="Enter alternative phone number"
               />
             </div>
           </div>
 
           <!-- Gender Custom Dropdown -->
           <div class="relative custom-dropdown-container">
+            <label for="doc_gender_btn" class="block text-sm mb-1">
+              Gender <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <button
               type="button"
+              id="doc_gender_btn"
               class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all"
               aria-label="Gender, required"
               aria-required="true"
@@ -472,7 +485,7 @@ Completion Center{% endblock %} {% block header %}
             {% if profile and profile.gender %}
             {{ profile.gender }}
             {% else %}
-            Gender *
+            Gender
             {% endif %}
             </span>
 
@@ -524,6 +537,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Age -->
           <div>
+            <label for="doc_age" class="block text-sm mb-1">
+              Age <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="number"
               id="doc_age"
@@ -533,111 +549,102 @@ Completion Center{% endblock %} {% block header %}
               max="99"
               oninput="this.value = this.value.slice(0, 2)"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Age *"
+              placeholder="Enter age"
               required
             />
           </div>
 
           <!-- Speciality -->
-          <div class="relative">
-            <select
-              id="doc_speciality_value"
-              name="doc_speciality_value"
-              required
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            >
-              <option value="">Select Speciality *</option>
-              {% for speciality in specialties %}
-              <option
-                value="{{ speciality.id }}"
-                {%
-                if
-                profile
-                and
-                profile.specialty_id=""
-                ="speciality.id"
-                %}
-                selected
-                {%
-                endif
-                %}
+          <div>
+            <label for="doc_speciality_value" class="block text-sm mb-1">
+              Speciality <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_speciality_value"
+                name="doc_speciality_value"
+                required
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
               >
-                {{ speciality.name }}
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+                <option value="">Select speciality</option>
+                {% for speciality in specialties %}
+                <option
+                  value="{{ speciality.id }}"
+                  {% if profile and profile.specialty_id == speciality.id %}
+                  selected
+                  {% endif %}
+                >
+                  {{ speciality.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- Education -->
-          <div class="relative">
-            <select
-              id="doc_education_value"
-              name="doc_education_value"
-              required
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            >
-              <option value="">Select Education *</option>
-              {% for education in educations %}
-              <option
-                value="{{ education.id }}"
-                {%
-                if
-                profile
-                and
-                profile.education_id=""
-                ="education.id"
-                %}
-                selected
-                {%
-                endif
-                %}
+          <div>
+            <label for="doc_education_value" class="block text-sm mb-1">
+              Education <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_education_value"
+                name="doc_education_value"
+                required
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
               >
-                {{ education.name }}
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+                <option value="">Select education</option>
+                {% for education in educations %}
+                <option
+                  value="{{ education.id }}"
+                  {% if profile and profile.education_id == education.id %}
+                  selected
+                  {% endif %}
+                >
+                  {{ education.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- Experience Custom Dropdown -->
-          <div class="relative">
-            <select
-              id="doc_experience_value"
-              name="doc_experience_value"
-              required
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            >
-              <option value="">Select Experience *</option>
-              {% for experience in experiences %}
-              <option
-                value="{{ experience.id }}"
-                {%
-                if
-                profile
-                and
-                profile.experience_id=""
-                ="experience.id"
-                %}
-                selected
-                {%
-                endif
-                %}
+          <div>
+            <label for="doc_experience_value" class="block text-sm mb-1">
+              Experience <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_experience_value"
+                name="doc_experience_value"
+                required
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
               >
-                {{ experience.years }} Years
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+                <option value="">Select experience</option>
+                {% for experience in experiences %}
+                <option
+                  value="{{ experience.id }}"
+                  {% if profile and profile.experience_id == experience.id %}
+                  selected
+                  {% endif %}
+                >
+                  {{ experience.years }} Years
+                </option>
+                {% endfor %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- Home Visit -->
@@ -703,8 +710,13 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Clinic Timing From Custom Dropdown -->
           <div class="relative custom-dropdown-container">
+            <label for="doc_clinic_timing_from_btn" class="block text-sm mb-1">
+              Clinic Timing From
+              <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <button
               type="button"
+              id="doc_clinic_timing_from_btn"
               class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all"
               aria-label="Clinic Timing From, required"
               aria-required="true"
@@ -712,10 +724,8 @@ Completion Center{% endblock %} {% block header %}
               <span class="selected-value-text">
               {% if profile and profile.clinic_timing_from %}
               {{ profile.clinic_timing_from }}
-              <span class="text-black-600" aria-hidden="true">*</span>
               {% else %}
               Clinic Timing From
-              <span class="text-black-600" aria-hidden="true">*</span>
               {% endif %}
               </span>
 
@@ -775,19 +785,22 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Clinic Timing To Custom Dropdown -->
           <div class="relative custom-dropdown-container">
+            <label for="doc_clinic_timing_to_btn" class="block text-sm mb-1">
+              Clinic Timing To
+              <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <button
               type="button"
+              id="doc_clinic_timing_to_btn"
               class="custom-dropdown-btn w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-4 text-kyc-light-gray text-sm focus:outline-none transition-all"
               aria-label="Clinic Timing To, required"
               aria-required="true"
             >
               <span class="selected-value-text">
-                {% if profile and profile.clinic_timing_from %}
-                {{ profile.clinic_timing_from }}
-              <span class="text-black-600" aria-hidden="true">*</span>
+                {% if profile and profile.clinic_timing_to %}
+                {{ profile.clinic_timing_to }}
               {% else %}
               Clinic Timing To
-              <span class="text-black-600" aria-hidden="true">*</span>
               {% endif %}
               </span>
 
@@ -848,99 +861,113 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Address (takes full width) -->
           <div class="md:col-span-2">
+            <label for="doc_address" class="block text-sm mb-1">
+              Address <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_address"
               name="doc_address"
               value="{{ profile.full_address }}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Address *"
+              placeholder="Enter address"
               required
             />
           </div>
 
           <!-- Country -->
-          <div class="relative">
-            <select
-              id="doc_country"
-              name="doc_country"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-              required
-            >
-              {% for country in countries %}
-              <option
-                value="{{ country.id }}"
-                {%
-                if
-                profile
-                and
-                profile.country=""
-                ="country.name"
-                %}
-                selected
-                {%
-                endif
-                %}
+          <div>
+            <label for="doc_country" class="block text-sm mb-1">
+              Country <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_country"
+                name="doc_country"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
+                required
               >
-                {{ country.name }}
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+                {% for country in countries %}
+                <option
+                  value="{{ country.id }}"
+                  {% if profile and profile.country == country.name %}
+                  selected
+                  {% endif %}
+                >
+                  {{ country.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- State -->
-          <div class="relative">
-            <select
-              id="doc_state"
-              name="doc_state"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-              required
-            >
-              {% if profile and profile.state %}
-              <option value="{{ profile.state.id }}" selected>
-                {{ profile.state.name }}
-              </option>
-              {% endif %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+          <div>
+            <label for="doc_state" class="block text-sm mb-1">
+              State <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_state"
+                name="doc_state"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
+                required
+              >
+                {% if profile and profile.state %}
+                <option value="{{ profile.state.id }}" selected>
+                  {{ profile.state.name }}
+                </option>
+                {% endif %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- City / Town / District -->
-          <div class="relative">
-            <select
-              id="doc_city"
-              name="doc_city"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-              required
-            >
-              {% if profile and profile.city %}
-              <option value="{{ profile.city.id }}" selected>
-                {{ profile.city.name }}
-              </option>
-              {% endif %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+          <div>
+            <label for="doc_city" class="block text-sm mb-1">
+              City / Town / District
+              <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
+            <div class="relative">
+              <select
+                id="doc_city"
+                name="doc_city"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
+                required
+              >
+                {% if profile and profile.city %}
+                <option value="{{ profile.city.id }}" selected>
+                  {{ profile.city.name }}
+                </option>
+                {% endif %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- Pincode -->
           <div>
+            <label for="doc_pincode" class="block text-sm mb-1">
+              Pincode <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_pincode"
               name="doc_pincode"
               value="{{ profile.pincode }}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
-              placeholder="Pincode *"
+              placeholder="Enter pincode"
               required
             />
           </div>
@@ -964,26 +991,31 @@ Completion Center{% endblock %} {% block header %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Admin Name -->
           <div>
+            <label for="doc_adm_name" class="block text-sm mb-1">
+              Admin Name <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_adm_name"
               name="doc_adm_name"
               value="{% if contact_person %}{{ contact_person.name }}{% endif %}"
-              placeholder="Admin Name"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
               placeholder="Enter admin name"
+              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
               required
             />
           </div>
 
           <!-- Email Address -->
           <div>
+            <label for="doc_adm_email" class="block text-sm mb-1">
+              Email Address <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="email"
               id="doc_adm_email"
               name="doc_adm_email"
               value="{% if contact_person %}{{ contact_person.email }}{% endif %}"
-              placeholder="Email Address"
+              placeholder="Enter email address"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
               required
             />
@@ -991,6 +1023,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Country Code & Phone Number -->
           <div>
+            <label for="doc_phone" class="block text-sm mb-1">
+              Phone Number <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <!-- Custom Dropdown -->
               <div class="relative shrink-0 w-24">
@@ -1061,7 +1096,7 @@ Completion Center{% endblock %} {% block header %}
                 name="doc_phone"
                 value="{% if contact_person %}{{ contact_person.phone_number }}{% endif %}"
                 class="flex-1 h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-slate-800 text-sm placeholder:text-kyc-light-gray"
-                placeholder="Phone no."
+                placeholder="Enter phone number"
                 required
               />
             </div>
@@ -1069,6 +1104,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- OTP verification -->
           <div class="flex flex-col gap-1.5 justify-end">
+            <label for="doc_personal_otp" class="block text-sm mb-1">
+              OTP <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <button
                 type="button"
@@ -1131,19 +1169,25 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Role -->
           <div>
+            <label for="doc_personal_role" class="block text-sm mb-1">
+              Role <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_personal_role"
               name="doc_personal_role"
               value="{% if contact_person %}{{ contact_person.role }}{% endif %}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 text-blue-charcoal font-medium focus:outline-none text-sm placeholder:text-kyc-light-gray"
-              placeholder="Role"
+              placeholder="Enter role"
               required
             />
           </div>
 
           <!-- Referral Code -->
           <div>
+            <label for="doc_personal_referral" class="block text-sm mb-1">
+              Referral Code
+            </label>
             <input
               type="text"
               id="doc_personal_referral"
@@ -1155,72 +1199,82 @@ Completion Center{% endblock %} {% block header %}
           </div>
 
           <!-- Country -->
-          <div class="relative">
-            <select
-              id="doc_personal_country"
-              name="doc_personal_country"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            >
-              {% for country in countries %}
-              <option
-                value="{{ country.id }}"
-                {%
-                if
-                profile
-                and
-                profile.country=""
-                ="country.name"
-                %}
-                selected
-                {%
-                endif
-                %}
+          <div>
+            <label for="doc_personal_country" class="block text-sm mb-1">
+              Country
+            </label>
+            <div class="relative">
+              <select
+                id="doc_personal_country"
+                name="doc_personal_country"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
               >
-                {{ country.name }}
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+                {% for country in countries %}
+                <option
+                  value="{{ country.id }}"
+                  {% if profile and profile.country == country.name %}
+                  selected
+                  {% endif %}
+                >
+                  {{ country.name }}
+                </option>
+                {% endfor %}
+              </select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- State -->
-          <div class="relative">
-            <select
-              id="doc_personal_state"
-              name="doc_personal_state"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            ></select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+          <div>
+            <label for="doc_personal_state" class="block text-sm mb-1">
+              State
+            </label>
+            <div class="relative">
+              <select
+                id="doc_personal_state"
+                name="doc_personal_state"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
+              ></select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- City, Town, District -->
-          <div class="relative">
-            <select
-              id="doc_personal_city"
-              name="doc_personal_city"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            ></select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+          <div>
+            <label for="doc_personal_city" class="block text-sm mb-1">
+              City / Town / District
+            </label>
+            <div class="relative">
+              <select
+                id="doc_personal_city"
+                name="doc_personal_city"
+                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
+              ></select>
+              <span
+                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+                >expand_more</span
+              >
+            </div>
           </div>
 
           <!-- Pincode -->
           <div>
+            <label for="doc_personal_pincode" class="block text-sm mb-1">
+              Pincode <span class="text-red-600" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="doc_personal_pincode"
               name="doc_personal_pincode"
               value="{% if contact_person %}{{ contact_person.pincode }}{% endif %}"
               class="w-full h-12 rounded-md border border-dark-gray px-4 text-blue-charcoal font-medium focus:outline-none text-sm placeholder:text-kyc-light-gray"
-              placeholder="Pincode"
+              placeholder="Enter pincode"
               required
             />
           </div>
