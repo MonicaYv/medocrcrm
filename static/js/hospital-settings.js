@@ -274,6 +274,37 @@
         });
     }
 
+    function renderPreviewServices(profile) {
+        var container = $('#preview-services');
+        if (!container) { return; }
+
+        var services = Array.isArray(profile.hospital_service_tags)
+            ? profile.hospital_service_tags
+            : (profile.hospital_service ? [profile.hospital_service] : []);
+        services = services
+            .map(function (service) { return String(service || '').trim(); })
+            .filter(function (service, index, all) {
+                return service && all.indexOf(service) === index;
+            });
+
+        container.replaceChildren();
+        if (!services.length) {
+            var empty = document.createElement('span');
+            empty.className = 'st-pill gray';
+            empty.style.padding = '5px 16px';
+            empty.textContent = 'No services available';
+            container.appendChild(empty);
+            return;
+        }
+        services.forEach(function (service) {
+            var pill = document.createElement('span');
+            pill.className = 'st-pill blue';
+            pill.style.padding = '5px 16px';
+            pill.textContent = service;
+            container.appendChild(pill);
+        });
+    }
+
     function renderProfile(profile) {
         if (!profile) { return; }
         [
@@ -297,6 +328,7 @@
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
+        paintAvatar($('#identity-avatar'), currentLogo, profile.hospital_public_name);
         syncSidebarLogo(currentLogo, profile.hospital_public_name);
         applyNameToUi();
         var identityLocation = $('#identity-location');
@@ -325,7 +357,7 @@
         if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
         if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
-        if (previewServices) { previewServices.textContent = profile.hospital_service || ''; }
+        if (previewServices) { renderPreviewServices(profile); }
         if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
         var previewStatus = $('#preview-status');
         if (previewStatus) {
@@ -597,6 +629,7 @@
      * logoTarget = 'profile' | 'branch'
      * ------------------------------------------------------------------ */
     var pendingLogo = null;
+    var pendingLogoPreview = null;
     var currentLogo = null;
     var logoTarget = 'profile';
 
@@ -647,13 +680,42 @@
         el.classList.toggle('hidden', !message);
     }
 
+    // function validateFile(file) {
+    //     if (!file) { return 'Please choose a file.'; }
+    //     if (ALLOWED_TYPES.indexOf(file.type) === -1) { return 'Only PNG or JPG files are allowed.'; }
+    //     if (file.size > MAX_FILE_BYTES) { return 'File is larger than 2 MB.'; }
+    //     return '';
+    // }
     function validateFile(file) {
-        if (!file) { return 'Please choose a file.'; }
-        if (ALLOWED_TYPES.indexOf(file.type) === -1) { return 'Only PNG or JPG files are allowed.'; }
-        if (file.size > MAX_FILE_BYTES) { return 'File is larger than 2 MB.'; }
-        return '';
+    if (!file) { return 'Please choose a file.'; }
+    if (ALLOWED_TYPES.indexOf(file.type) === -1) {
+        return 'Only PNG or JPG files are allowed.';
+    }
+    if (file.size > MAX_FILE_BYTES) {
+        return 'File is larger than 2 MB.';
+    }
+    return '';
+}
+
+// Separate validation for hospital verification documents
+function validateDocumentFile(file) {
+    if (!file) {
+        return 'Please choose a file.';
     }
 
+    var allowedExtensions = ['.pdf', '.png', '.jpg', '.jpeg'];
+    var extension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+
+    if (allowedExtensions.indexOf(extension) === -1) {
+        return 'Only PDF, PNG, JPG or JPEG files are allowed.';
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+        return 'File size must not exceed 5 MB.';
+    }
+
+    return '';
+}
     function readAsDataUrl(file, cb) {
         var reader = new FileReader();
         reader.onload = function () { cb(reader.result); };
@@ -678,6 +740,7 @@
 
     function resetLogoModal() {
         pendingLogo = null;
+        pendingLogoPreview = null;
         showFileError('logo-error', '');
         var input = $('#logo-file-input');
         if (input) { input.value = ''; }
@@ -870,6 +933,7 @@
     var defaultRolePermissions = null;
 
     var formState = { id: null, logo: null, hours: defaultHours(false), docs: {} };
+    var pendingBranchDocuments = {};
     var hoursDraft = defaultHours(false);
     var hoursBranchId = null;
 
@@ -930,6 +994,9 @@
         }
         formState.id = branch ? branch.id : null;
         formState.logo = branch ? branch.logo : null;
+        pendingLogo = null;
+        pendingLogoPreview = null;
+        pendingBranchDocuments = {};
         formState.hours = clone(branch ? branch.hours : defaultHours(false));
         formState.docs = clone(branch ? branch.docs : {});
 
@@ -993,7 +1060,7 @@
         var next = clone(BRANCHES);
         var saved = Object.assign({}, data, {
             id: formState.id || ('branch-' + Date.now().toString(36)),
-            logo: formState.logo,
+            logo: pendingLogo ? null : formState.logo,
             hours: clone(formState.hours),
             docs: clone(formState.docs)
         });
@@ -1005,6 +1072,32 @@
         }
         saveSection('branches', next).then(function () {
             BRANCHES = next;
+            if (!editing) {
+                var uploadTasks = [];
+                if (pendingLogo) {
+                    var logoForm = new FormData();
+                    logoForm.append('file', pendingLogo);
+                    logoForm.append('upload_type', 'branch_logo');
+                    logoForm.append('branch_id', saved.id);
+                    uploadTasks.push(requestJson(settingsUploadApi, { method: 'POST', body: logoForm }));
+                }
+                Object.keys(pendingBranchDocuments).forEach(function (docKey) {
+                    var docForm = new FormData();
+                    docForm.append('file', pendingBranchDocuments[docKey]);
+                    docForm.append('upload_type', 'branch_document');
+                    docForm.append('branch_id', saved.id);
+                    docForm.append('doc_key', docKey);
+                    uploadTasks.push(requestJson(settingsUploadApi, { method: 'POST', body: docForm }));
+                });
+                if (uploadTasks.length) {
+                    return Promise.all(uploadTasks).then(function () {
+                        pendingLogo = null;
+                        pendingLogoPreview = null;
+                        pendingBranchDocuments = {};
+                        return loadSettings();
+                    });
+                }
+            }
             renderBranchList();
             refreshBranchChoices();
             showTab('branches', 'main');
@@ -1597,7 +1690,13 @@
             if (!pendingLogo) { showFileError('logo-error', 'Choose an image first.'); return; }
             var logoForm = new FormData();
             if (logoTarget === 'branch') {
-                if (!formState.id) { showFileError('logo-error', 'Save the branch profile before uploading its logo.'); return; }
+                if (!formState.id) {
+                    formState.logo = pendingLogoPreview || formState.logo;
+                    paintAvatar(avatarElFor('branch'), formState.logo, nameForTarget('branch'));
+                    closeModal('modal-upload-logo');
+                    toast('Branch logo ready. It will be saved with the branch.');
+                    return;
+                }
                 logoForm.append('file', pendingLogo);
                 logoForm.append('upload_type', 'branch_logo');
                 logoForm.append('branch_id', formState.id);
@@ -1668,7 +1767,13 @@
             var documentForm = new FormData();
             var uploadUrl;
             if (docTarget && docTarget.indexOf('br_') === 0) {
-                if (!formState.id) { showFileError('doc-error', 'Save the branch profile before uploading its documents.'); return; }
+                if (!formState.id) {
+                    pendingBranchDocuments[docTarget] = pendingDoc;
+                    closeModal('modal-add-document');
+                    resetDocModal();
+                    toast('Document uploaded.');
+                    return;
+                }
                 documentForm.append('file', pendingDoc);
                 documentForm.append('upload_type', 'branch_document');
                 documentForm.append('branch_id', formState.id);
@@ -1853,13 +1958,15 @@
         readAsDataUrl(file, function (url) {
             if (!url) { showFileError('logo-error', 'Could not read the file.'); return; }
             pendingLogo = file;
+            pendingLogoPreview = url;
             paintAvatar($('#logo-crop-preview'), url, nameForTarget(logoTarget));
         });
     });
 
     var docZone = $('#doc-file-input') ? $('#doc-file-input').closest('label') : null;
     bindDropzone(docZone, $('#doc-file-input'), function (file) {
-        var err = validateFile(file);
+        // var err = validateFile(file);
+        var err = validateDocumentFile(file);
         showFileError('doc-error', err);
         var nameEl = $('#doc-file-name');
         if (err) { pendingDoc = null; if (nameEl) { nameEl.classList.add('hidden'); } return; }

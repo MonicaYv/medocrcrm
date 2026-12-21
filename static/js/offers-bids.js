@@ -15,6 +15,8 @@
       const on = t.dataset.tab === name;
       t.dataset.active.split(" ").forEach((c) => t.classList.toggle(c, on));
       t.classList.toggle("border-transparent", !on);
+      t.classList.toggle("font-semibold", !on);
+      t.classList.toggle("font-bold", on);
     });
     controls.classList.toggle("hidden", name === "auto-bid");
     // urgency filter only exists on New Requests
@@ -71,7 +73,7 @@
       if (F.max !== "" && +d.price > +F.max) ok = false;
       if (ok) matches.push(tr);
     });
-    const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 8 });
+    const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 5 });
     const pageCount = Math.max(1, Math.ceil(matches.length / pagination.size));
     pagination.page = Math.min(pagination.page, pageCount);
     const start = (pagination.page - 1) * pagination.size;
@@ -221,8 +223,48 @@
     m.classList.add("hidden");
     m.classList.remove("flex");
   }
+  const rowMenuParents = new WeakMap();
+  const rowMenuByTrigger = new WeakMap();
+  function closeRowMenu(menu) {
+    if (!menu) return;
+    menu.classList.add("hidden");
+    menu.removeAttribute("style");
+    const parent = rowMenuParents.get(menu);
+    if (parent && menu.parentElement === document.body) parent.appendChild(menu);
+  }
+  function openRowMenu(trigger) {
+    const menu = rowMenuByTrigger.get(trigger);
+    if (!menu) return;
+    $$("[data-row-menu]").forEach((otherMenu) => {
+      if (otherMenu !== menu) closeRowMenu(otherMenu);
+    });
+    if (!rowMenuParents.has(menu)) rowMenuParents.set(menu, menu.parentElement);
+    document.body.appendChild(menu);
+    menu.classList.remove("hidden");
+
+    const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const menuWidth = menu.getBoundingClientRect().width || 144;
+    const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
+    const left = Math.min(maxLeft, Math.max(12, rect.right - menuWidth));
+    const menuHeight = menu.getBoundingClientRect().height || 92;
+    let top = rect.bottom + gap;
+    if (top + menuHeight > window.innerHeight - 12) {
+      top = rect.top - menuHeight - gap;
+    }
+    top = Math.max(12, top);
+    menu.style.position = "fixed";
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.right = "auto";
+    menu.style.bottom = "auto";
+    menu.style.zIndex = "100";
+    trigger.setAttribute("aria-expanded", "true");
+  }
   function closeAll() {
     $$(".ob-modal").forEach(closeModal);
+    $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+    $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
   }
 
   /* ---------- Accepted appointment calendar ---------- */
@@ -329,6 +371,10 @@
 
   /* ---------- Open / close wiring ---------- */
   document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-row-menu-trigger]") && !e.target.closest("[data-row-menu]")) {
+      $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+      $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+    }
     const action = e.target.closest("[data-action]");
     if (action) {
       e.preventDefault();
@@ -395,6 +441,10 @@
     }
     if (e.target.classList.contains("ob-modal")) closeModal(e.target);
   });
+  document.addEventListener("scroll", () => {
+    $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+    $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+  }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeAll();
   });
@@ -548,7 +598,7 @@ async function loadNewRequests() {
                 class="hover:bg-gray-50">
 
             <td class="px-3 py-3">
-                <div class="flex items-center justify-center gap-3">
+                <div class="flex items-start justify-start gap-3">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">
                         ${initials}
                     </span>
@@ -1120,7 +1170,7 @@ loadMyBids();
 
   function customerCell(record) {
     const ageGender = [record.age ? `${record.age} yrs` : "", record.gender].filter(Boolean).join(" · ");
-    return `<td class="py-3 px-4"><div class="flex items-center justify-center gap-3">
+    return `<td class="py-4 px-5"><div class="flex items-start justify-start gap-3">
       <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">${escapeHtml(record.initials || "C")}</span>
       <div><p class="font-semibold text-shazam-blue text-xs">${escapeHtml(record.request_id)}</p><p class="font-semibold text-dark-black text-sm">${escapeHtml(record.customer)}</p><p class="text-xs font-medium text-grayish-blue-slate">${escapeHtml(ageGender || "Customer")}</p></div>
     </div></td>`;
@@ -1145,13 +1195,23 @@ loadMyBids();
   function newRequestRow(record) {
     const key = keyFor(record);
     return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
-      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
-      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
-      <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
-      <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td><td class="py-3 px-4 text-center text-popup-label text-sm">Open</td>
-      <td class="py-3 px-4 text-center">${statusPill("New")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="request-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
-      <button type="button" data-action="share-request" data-record-id="${escapeHtml(record.id)}" title="Share" class="text-golden-yellow cursor-pointer"><span class="material-symbols-outlined">share_windows</span></button></div></td></tr>`;
+      ${customerCell(record)}<td class="py-4 px-5 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-4 px-5 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-4 px-5 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-4 px-5 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
+      <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td><td class="py-4 px-5 text-center text-popup-label text-sm">${escapeHtml(record.time_left || "Open")}</td>
+      <td class="py-4 px-5 text-center">${statusPill("New")}</td>
+      <td class="relative py-4 px-5 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="request-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          <button type="button" role="menuitem" data-open="submit-bid" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">Submit Bid</button>
+        </div>
+      </td></tr>`;
   }
 
   function myBidRow(record) {
@@ -1163,7 +1223,8 @@ loadMyBids();
     const details = status === "Accepted" ? "my-bid-accepted-details"
       : status === "Awaiting" ? "my-bid-awaiting-details" : "my-bid-rejected";
     const withdraw = status === "Awaiting"
-      ? `<button type="button" data-open="withdraw-bid-confirmation" data-record-key="${escapeHtml(key)}" title="Withdraw" class="text-[#FF383C] cursor-pointer"><span class="material-symbols-outlined">block</span></button>`
+      ? `<button type="button" role="menuitem" data-open="withdraw-bid-confirmation" data-record-key="${escapeHtml(key)}"
+          class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">Withdraw Bid</button>`
       : "";
     return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-price="${escapeHtml(record.bid_amount || 0)}" data-date="${escapeHtml(record.date)}" data-status="${escapeHtml(status)}" class="hover:bg-gray-50">
       ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
@@ -1171,8 +1232,18 @@ loadMyBids();
       <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td>
       <td class="py-3 px-4 text-center text-popup-label text-sm">${escapeHtml(record.available_date ? formatDate(record.available_date) : "—")}</td>
-      <td class="py-3 px-4 text-center">${statusPill(status)}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="${details}" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>${withdraw}</div></td></tr>`;
+      <td class="py-3 px-4 text-center">${statusPill(status)}</td>
+      <td class="relative py-3 px-4 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="${details}" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          ${withdraw}
+        </div>
+      </td></tr>`;
   }
 
   function acceptedRow(record) {
@@ -1182,9 +1253,19 @@ loadMyBids();
       <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
       <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td><td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td>
-      <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
-      <button type="button" data-open="appointment-details" data-record-key="${escapeHtml(key)}" title="Appointment details" class="text-kyc-green cursor-pointer"><span class="material-symbols-outlined">calendar_today</span></button></div></td></tr>`;
+      <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td>
+      <td class="relative py-3 px-4 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-40 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          <button type="button" role="menuitem" data-open="appointment-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">Appointment</button>
+        </div>
+      </td></tr>`;
   }
 
   function completedRow(record) {
@@ -1209,8 +1290,22 @@ loadMyBids();
       recordsById.set(keyFor(record), record);
       tbody.insertBefore(wrapper.firstElementChild, empty || null);
     });
+    $$("[data-row-menu-trigger]", $(`#tab-${tab}`)).forEach((trigger) => {
+      const menu = trigger.parentElement.querySelector("[data-row-menu]");
+      if (menu) rowMenuByTrigger.set(trigger, menu);
+      trigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const menu = rowMenuByTrigger.get(trigger);
+        if (menu && !menu.classList.contains("hidden") && menu.parentElement === document.body) {
+          closeRowMenu(menu);
+          trigger.setAttribute("aria-expanded", "false");
+          return;
+        }
+        openRowMenu(trigger);
+      });
+    });
     if (empty) empty.classList.toggle("hidden", records.length > 0);
-    pageState[tab] = { page: 1, size: pageState[tab]?.size || 8 };
+    pageState[tab] = { page: 1, size: pageState[tab]?.size || 5 };
   }
 
   function setText(element, value) {
@@ -1643,8 +1738,8 @@ loadMyBids();
       const select = $("select", footer);
       const buttons = $$("button", footer);
       select?.addEventListener("change", () => {
-        pageState[tab] = pageState[tab] || { page: 1, size: 8 };
-        pageState[tab].size = Number(select.value) || 8;
+        pageState[tab] = pageState[tab] || { page: 1, size: 5 };
+        pageState[tab].size = Number(select.value) || 5;
         pageState[tab].page = 1;
         const previous = currentTab;
         currentTab = tab;
@@ -1682,7 +1777,7 @@ loadMyBids();
   }
 
   function changePage(tab, amount) {
-    pageState[tab] = pageState[tab] || { page: 1, size: 8 };
+    pageState[tab] = pageState[tab] || { page: 1, size: 5 };
     pageState[tab].page = Math.max(1, pageState[tab].page + amount);
     const previous = currentTab;
     currentTab = tab;

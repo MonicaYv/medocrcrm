@@ -1,0 +1,215 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Payments Method - Hospital Settings{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Payments Method
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div id="branches-settings-header" class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+  </div>
+
+  <!-- Payments Method List -->
+  <div id="payments-method-page" data-methods-url="{% url 'hospital_payout_methods' %}" class="flex flex-col gap-4">
+    <div id="pmList" class="flex flex-col gap-3"></div>
+
+    <div>
+      <button
+        type="button"
+        id="pmAdd"
+        class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-lg border border-[#E2E8F0] bg-white text-base  font-semibold text-ashy-blue cursor-pointer transition-colors"
+      >
+        <span>+ Add payment method</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Payout Method Modal -->
+<div
+  id="pmModal"
+  class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-3 sm:p-4"
+  aria-hidden="true"
+>
+  <form
+    id="pmForm"
+    novalidate
+    autocomplete="off"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pmTitle"
+    class="w-full max-w-135 max-h-[92vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-5 sm:p-6 flex flex-col no-scrollbar"
+  >
+    {% csrf_token %}
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <h2 id="pmTitle" class="text-[18px] sm:text-[20px] font-bold text-back-3">Edit payout method</h2>
+      <button
+        type="button"
+        id="pmX"
+        aria-label="Close"
+        class="w-7 h-7 rounded-full border border-slate-800 bg-white text-slate-800 flex items-center justify-center hover:bg-slate-100 cursor-pointer transition-colors shrink-0"
+      >
+        <span class="material-symbols-outlined text-[16px] leading-none">close</span>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="flex flex-col gap-3.5 pt-4">
+      <div data-f="holder" class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label" for="pmHolder">Account holder name</label>
+        <input
+          id="pmHolder"
+          type="text"
+          placeholder="Lifecare Multispeciality Hospital"
+          class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 focus:outline-none focus:border-primary-blue transition-colors"
+        />
+        <p class="pm-err hidden text-[12px] font-semibold text-rose-600"></p>
+      </div>
+
+      <div data-f="bank" class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label" for="pmBank">Bank name</label>
+        <input
+          id="pmBank"
+          type="text"
+          placeholder="HDFC Bank"
+          class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 focus:outline-none focus:border-primary-blue transition-colors"
+        />
+        <p class="pm-err hidden text-[12px] font-semibold text-rose-600"></p>
+      </div>
+
+      <div data-f="number" class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label" for="pmNumber">Account number</label>
+        <input
+          id="pmNumber"
+          type="password"
+          inputmode="numeric"
+          autocomplete="new-password"
+          placeholder="Enter account number"
+          class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 focus:outline-none focus:border-primary-blue transition-colors"
+        />
+        <p class="pm-err hidden text-[12px] font-semibold text-rose-600"></p>
+      </div>
+
+      <div data-f="confirm" class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label" for="pmConfirm">Confirm account number</label>
+        <input
+          id="pmConfirm"
+          type="password"
+          inputmode="numeric"
+          autocomplete="new-password"
+          placeholder="Re-enter account number"
+          class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 focus:outline-none focus:border-primary-blue transition-colors"
+        />
+        <p class="pm-err hidden text-[12px] font-semibold text-rose-600"></p>
+      </div>
+
+      <div data-f="ifsc" class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label" for="pmIfsc">IFSC code</label>
+        <input
+          id="pmIfsc"
+          type="text"
+          maxlength="11"
+          placeholder="HDFC0001234"
+          class="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 uppercase focus:outline-none focus:border-primary-blue transition-colors"
+        />
+        <p class="pm-err hidden text-[12px] font-semibold text-rose-600"></p>
+      </div>
+
+      <!-- Custom Dropdown: Account type -->
+      <div class="flex flex-col gap-1.5">
+        <label class="heading-14 font-medium text-popup-label">Account type</label>
+        <div class="relative w-full" id="pmType">
+          <button
+            type="button"
+            id="pmTypeBtn"
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-[14px] text-slate-800 hover:border-slate-300 focus:outline-none cursor-pointer transition-colors"
+          >
+            <span id="pmTypeLabel" class="truncate text-left">Savings</span>
+            <span id="pmTypeArrow" class="material-symbols-outlined text-[20px] text-slate-500 transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            id="pmTypeMenu"
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-2xl bg-white border border-slate-100 shadow-xl p-2 flex-col gap-0.5"
+          >
+            <button
+              type="button"
+              role="option"
+              data-v="Savings"
+              class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-left text-[14px] font-semibold text-primary-blue bg-blue-50/60 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span>Savings</span>
+              <span data-pm-check class="material-symbols-outlined text-[18px] text-primary-blue">check</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              data-v="Current"
+              class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-left text-[14px] font-medium text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span>Current</span>
+              <span data-pm-check class="material-symbols-outlined text-[18px] text-primary-blue !hidden">check</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              data-v="NRI"
+              class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-left text-[14px] font-medium text-slate-800 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span>NRI</span>
+              <span data-pm-check class="material-symbols-outlined text-[18px] text-primary-blue !hidden">check</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security Note -->
+      <div class="rounded-lg bg-slate-50 border border-slate-100 px-4 py-3 text-[12px] sm:text-[13px] text-slate-500 leading-relaxed">
+        Account details are encrypted and stored securely. Verification may take 1–2 business days.
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-5">
+      <button
+        type="button"
+        id="pmCancel"
+        class="w-full py-2.5 rounded-lg border border-slate-300 bg-white text-[13px] font-semibold text-slate-400 hover:bg-slate-50 cursor-pointer transition-colors"
+      >
+        Cancel
+      </button>
+      <button
+        type="submit"
+        id="pmSubmit"
+        class="w-full py-2.5 rounded-lg bg-primary-blue text-[13px] font-semibold text-white hover:opacity-95 cursor-pointer transition-opacity"
+      >
+        Save &amp; Verify
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-payments-method.js' %}"></script>
+{% endblock %}

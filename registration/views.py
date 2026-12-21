@@ -3765,7 +3765,24 @@ def save_doctor_step_1(request):
     gender = request.POST.get("doc_gender_value")
     age = request.POST.get("doc_age")
     specialty = request.POST.get("doc_speciality_value")
-    education = request.POST.get("doc_education_value")
+    # education = request.POST.get("doc_education_value") 
+    # education_ids = request.POST.getlist("doc_education_values")
+    # other_education = request.POST.get("other_education", "").strip()
+
+    # education_ids = [
+    #     value for value in education_ids
+    #     if value != "other"
+    # ]
+    selected_education_values = request.POST.getlist("doc_education_values")
+
+    other_selected = "other" in selected_education_values
+
+    education_ids = [
+       value for value in selected_education_values
+       if value != "other"
+    ]
+
+    other_education = request.POST.get("other_education", "").strip()
     experience = request.POST.get("doc_experience_value")
     clinic_name = request.POST.get("doc_clinic")
     owner_name = request.POST.get("doc_owner_name")
@@ -3791,7 +3808,8 @@ def save_doctor_step_1(request):
         "Gender": gender,
         "Age": age,
         "Speciality": specialty,
-        "Education": education,
+        # "Education": education,
+        # "education_id": education,
         "Experience": experience,
         "Address": full_address,
         "Country": country,
@@ -3802,6 +3820,17 @@ def save_doctor_step_1(request):
         "Clinic closing time": clinic_timing_to,
         "OTP": otp,
     }
+    if not education_ids and not other_selected:
+        return JsonResponse({
+           "success": False,
+           "message": "Please select your education qualification."
+        }, status=400)
+
+    if other_selected and not other_education:
+        return JsonResponse({
+           "success": False,
+            "message": "Please enter your other education qualification."
+        }, status=400)
     missing_fields = [label for label, value in required_fields.items() if not str(value or "").strip()]
     if missing_fields:
         return JsonResponse({
@@ -3857,6 +3886,16 @@ def save_doctor_step_1(request):
                 "success": False,
                 "message": "Selected city not found."
             }, status=400)
+    education_objects = DoctorEducation.objects.filter(
+       id__in=education_ids,
+       is_active=True
+    )
+
+    if education_objects.count() != len(set(education_ids)):
+        return JsonResponse({
+           "success": False,
+            "message": "Invalid education selected."
+        }, status=400)
                      
     try:
         doctor_profile, created = DoctorProfile.objects.update_or_create(
@@ -3867,7 +3906,9 @@ def save_doctor_step_1(request):
                 "gender": gender,
                 "age": age,
                 "specialty_id": specialty,
-                "education_id": education,
+                # "education_id": education,
+                "education_id": education_ids[0] if education_ids else None,
+                "other_education": other_education,
                 "experience_id": experience,
                 "clinic_name": clinic_name,
                 "owner_name": owner_name,
@@ -3888,6 +3929,8 @@ def save_doctor_step_1(request):
         )
     except IntegrityError as exc:
         return handle_duplicate_kyc_error(exc, "Something went wrong while saving doctor details.")
+
+    doctor_profile.educations.set(education_objects)   
     
     if created:
         message = "Doctor profile created successfully."

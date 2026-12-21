@@ -251,26 +251,110 @@
       });
     });
   }
+function validateLabProfile(panel) {
 
-  /* ─── Save / Discard ───────────────────────────────────────────────── */
+    const requiredFields = [
+        { id: 'lb_business_email', label: 'Business email' },
+        { id: 'lb_public_phone', label: 'Public phone number' },
+        { id: 'lb_city', label: 'City' },
+        { id: 'lb_state', label: 'State' },
+        { id: 'lb_pin', label: 'PIN code' }
+    ];
+
+    for (const field of requiredFields) {
+
+        const input = panel.querySelector(`#${field.id}`);
+
+        if (!input || !input.value.trim()) {
+            toast(field.label + ' is required.', 'warning');
+            input?.focus();
+            return false;
+        }
+    }
+
+    const email = panel.querySelector('#lb_business_email').value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast('Please enter a valid email address.', 'warning');
+        return false;
+    }
+
+    const phone = panel.querySelector('#lb_public_phone').value.replace(/\D/g, '');
+
+    if (phone.length !== 10) {
+        toast('Please enter a valid 10-digit phone number.', 'warning');
+        return false;
+    }
+
+    const pin = panel.querySelector('#lb_pin').value.trim();
+
+    if (!/^\d{6}$/.test(pin)) {
+        toast('Please enter a valid 6-digit PIN code.', 'warning');
+        return false;
+    }
+
+    return true;
+}
+  // /* ─── Save / Discard ───────────────────────────────────────────────── */
+  // function setupSaveDiscard() {
+  //   document.querySelectorAll('.action-save-settings').forEach(btn => {
+  //     btn.addEventListener('click', () => {
+  //       const panel = btn.closest('.settings-tab-panel') || document.querySelector('.settings-tab-panel:not(.hidden)');
+  //       persistPanel(panel);
+  //       toast('Settings saved successfully.', 'success');
+  //     });
+   
   function setupSaveDiscard() {
+
     document.querySelectorAll('.action-save-settings').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const panel = btn.closest('.settings-tab-panel') || document.querySelector('.settings-tab-panel:not(.hidden)');
-        persistPanel(panel);
-        toast('Settings saved successfully.', 'success');
-      });
+
+        btn.addEventListener('click', () => {
+
+            const panel = btn.closest('.settings-tab-panel');
+
+            if (!panel) return;
+
+            if (panel.dataset.tabPanel === 'lb_profile') {
+
+                if (!validateLabProfile(panel)) {
+                    return;
+                }
+
+            }
+
+            persistPanel(panel);
+
+            toast('Settings saved successfully.', 'success');
+
+        });
+
     });
 
     document.querySelectorAll('.action-discard-settings').forEach(btn => {
-      btn.addEventListener('click', () => {
-        restoreAll();
-        updateCounters();
-        updateWorkspacePreviews();
-        toast('Unsaved changes discarded.', 'info');
-      });
+
+        btn.addEventListener('click', () => {
+
+            restoreAll();
+            updateCounters();
+            updateWorkspacePreviews();
+
+            toast('Unsaved changes discarded.', 'info');
+
+        });
+
     });
-  }
+
+}
+
+  //   document.querySelectorAll('.action-discard-settings').forEach(btn => {
+  //     btn.addEventListener('click', () => {
+  //       restoreAll();
+  //       updateCounters();
+  //       updateWorkspacePreviews();
+  //       toast('Unsaved changes discarded.', 'info');
+  //     });
+  //   });
+  // }
 
   /* ─── Character Counters ───────────────────────────────────────────── */
   function updateCounters() {

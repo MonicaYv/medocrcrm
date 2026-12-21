@@ -4,9 +4,19 @@
 {% block content %}
 <div id="bookingsPage" data-api="{% url 'hospital-bookings-api' %}" class="px-4 py-5 md:px-6 text-slate-800">
 
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal py-4">
+    <span class="cursor-pointer">
+      Bookings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      All
+    </span>
+  </div>
+
   <!-- ============ HEADER ============ -->
   <div class="flex flex-wrap items-start justify-between gap-4">
-    <div>
+    <div class="space-y-1">
       <h1 class="flex items-center gap-2 heading-24 font-bold text-dark-inky-blue">
         <span class="material-symbols-outlined">calendar_today</span>
         Bookings
@@ -42,52 +52,17 @@
   </button>
   <input id="bkDateInput" type="date" class="sr-only" aria-label="Select booking date" />
 
-  <!-- ============ STAT CARDS ============ -->
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mt-5">
-    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-5">
-      <div class="flex justify-between items-start gap-2 text-facebook-blue">
-        <span class="material-symbols-outlined">calendar_today</span>
-        <span class="heading-12 font-bold">Across all services</span>
-      </div>
-      <p id="bkStatTotal" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p id="bkStatTotalLabel" class="heading-12 font-medium text-grayish-blue-slate mt-2">Today's Bookings</p>
-    </div>
-    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
-      <div class="flex justify-between items-start gap-2 text-instant-orange">
-        <span class="material-symbols-outlined">schedule</span>
-        <span class="heading-12 font-bold">Needs staff review</span>
-      </div>
-      <p id="bkStatAwait" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p class="heading-12 text-grayish-blue-slate mt-2">Awaiting Confirmation</p>
-    </div>
-    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
-      <div class="flex justify-between items-start gap-2 text-kyc-green">
-        <span class="material-symbols-outlined">check</span>
-        <span class="heading-12 font-bold">Customers arrived</span>
-      </div>
-      <p id="bkStatChecked" class="text-[32px] font-bold mt-2 text-dark-inky-blue leading-none">0</p>
-      <p class="heading-12 font-medium text-grayish-blue-slate mt-2">Checked In</p>
-    </div>
-    <div class="bg-white rounded-xl border border-report-e2e8f0e5 p-4">
-      <div class="flex justify-between items-start gap-2 text-fuchsia-pink">
-        <span class="material-symbols-outlined">check</span>
-        <span class="heading-12 font-bold">Service underway</span>
-      </div>
-      <p id="bkStatProg" class="text-[32px] font-bold mt-2 text-fuchsia-pink leading-none">0</p>
-      <p class="heading-12 font-medium text-grayish-blue-slate mt-2">In Progress</p>
-    </div>
-  </div>
 
   <!-- ============ TABS ============ -->
   <div id="bkTabs" class="flex gap-6 overflow-x-auto border-b border-slate-100 mt-6"></div>
 
   <!-- ============ SEARCH + FILTER ============ -->
-  <div class="flex flex-wrap items-center gap-3 mt-4">
-    <div class="relative flex-1 min-w-[240px]">
+  <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+    <div class="relative w-full max-w-162.75">
       <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-      <input id="bkSearch" type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-10 pr-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100" />
+      <input id="bkSearch" type="text" placeholder="Search patient, booking ID or Service..." class="w-full border border-slate-200 rounded-lg pl-10 pr-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none" />
     </div>
-    <button id="bkFilterBtn" type="button" class="flex items-center gap-2 text-[15px] text-slate-700 bg-white border border-slate-200 rounded-lg px-4 py-2.5 hover:bg-slate-50">
+    <button id="bkFilterBtn" type="button" class="flex items-center gap-2 text-[15px] text-slate-700 border border-kyc-medium-gray rounded-lg px-4 py-2.5 hover:bg-slate-50">
       Filter
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4-2v-4z" /></svg>
     </button>
@@ -180,7 +155,7 @@
         <!-- Requirement Note -->
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 mt-4">
           <p class="text-[15px] font-bold text-dark-inky-blue">Your Requirement</p>
-          <p class="text-[13px] text-slate-600 mt-1.5 leading-relaxed">Patients require consultation with a qualified general physician for diagnosis and treatment of common illnesses, infections, fever, and general health concerns.</p>
+          <p class="text-[13px] text-east-bay mt-1.5 leading-relaxed">Patients require consultation with a qualified general physician for diagnosis and treatment of common illnesses, infections, fever, and general health concerns.</p>
         </div>
 
         <!-- Earnings Badge -->
