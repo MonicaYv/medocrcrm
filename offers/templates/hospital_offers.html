@@ -1,11 +1,20 @@
 {% extends "dashboard/layout.html" %} {% load static %} {% block title %}Offers
 & Bids{% endblock %} {% block content %}
 
-<div class="p-4">
+<div class="px-4 pb-4">
   <div id="hospital-offers-app" data-api-url="{% url 'hospital-offers-api' %}"
     data-place-bid-url="{% url 'place_bid' %}" data-cancel-bid-url="{% url 'cancel_bid' %}"
     data-autobid-url="{% url 'autobid-toggle' %}" data-csrf-token="{{ csrf_token }}"
-    class="offers-bids bg-white relative text-dark-gray main-content h-full flex-1 flex flex-col gap-4 overflow-y-auto scroll p-2">
+    class="offers-bids bg-transparent relative text-dark-gray main-content h-full flex-1 flex flex-col gap-1 overflow-y-auto scroll p-2">
+    <nav class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal py-4" aria-label="Breadcrumb">
+      <a href="{% url 'dashboard' %}" class="cursor-pointer hover:text-shazam-blue">
+        Home
+      </a>
+      <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+      <a href="{% url 'offers' %}" class="cursor-pointer text-dark-gray hover:text-shazam-blue">
+        Offers &amp; Bids
+      </a>
+    </nav>
     <!-- Sidebar show toggle -->
     <div
       class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-transparent-living-coral items-center justify-center rounded-r-md cursor-pointer">
@@ -15,142 +24,68 @@
     <!-- Page header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div class="space-y-2">
-        <p class="flex items-center gap-2 text-2xl font-bold text-dark-black">
+        <p class="flex items-center gap-2 heading-24 font-bold text-dark-black">
           <span class="material-symbols-outlined">confirmation_number</span>
           Offers &amp; Bids
         </p>
-        <p class="text-sm text-ashy-blue font-medium">
+        <p class="heading-14 text-ashy-blue font-medium">
           Review service requests, submit bids, and manage your hospital offers.
         </p>
-        <p class="text-sm text-ashy-blue font-medium" data-page-date>
+        <p class="heading-14 text-ashy-blue font-medium" data-page-date>
           Loading date...
         </p>
-        <p class="text-sm font-bold text-black" data-hospital-name>
+        <p class="heading-14 font-bold text-black" data-hospital-name>
           Loading hospital...
         </p>
       </div>
       <button type="button" id="ob-export"
-        class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 text-sm text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
+        class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 heading-12 text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
         <span class="material-symbols-outlined">upload</span>
         Export
       </button>
     </div>
 
-    <!-- Win rate banner -->
-    <div
-      class="rounded-xl bg-shazam-blue border border-kyc-medium-gray text-white p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="space-y-1">
-        <p class="text-xs font-semibold">This Week</p>
-        <p class="text-2xl font-bold" data-stat="win-rate">0%</p>
-        <p class="text-[10px] opacity-70">
-          Historical performance · <span data-stat="wins">0</span> wins / <span data-stat="answered">0</span> answered
-        </p>
-      </div>
-      <div class="flex flex-col items-end gap-1 text-right">
-        <span class="material-symbols-outlined">trophy</span>
-        <p class="text-[10px] font-semibold"><span data-stat="answered">0</span> answered · <span
-            data-stat="wins">0</span> Won · <span data-stat="lost">0</span> Lost</p>
-      </div>
-    </div>
-
-    <!-- Stat cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-      <!-- New Requests -->
-      <div class="rounded-xl border border-report-e2e8f0e5 p-4 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <div class="h-10 w-10 flex items-center justify-center rounded-lg border border-shazam-blue">
-            <span class="material-symbols-outlined text-shazam-blue">docs</span>
-          </div>
-          <span class="text-xs rounded-full border border-shazam-blue text-shazam-blue px-2 py-0.5">New Requests</span>
-        </div>
-        <p class="text-[32px] font-bold text-dark-black" data-stat="new_requests">0</p>
-        <p class="text-xs text-grayish-blue-slate">
-          <span data-stat="unattended">0</span> unattended · <span data-stat="awaiting">0</span> awaiting response
-        </p>
-      </div>
-
-      <!-- My Bids -->
-      <div class="rounded-xl border border-report-e2e8f0e5 p-4 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <div class="h-10 w-10 flex items-center justify-center rounded-lg border border-instant-orange">
-            <span class="material-symbols-outlined text-instant-orange">send</span>
-          </div>
-          <span class="text-xs rounded-full border border-instant-orange text-instant-orange px-2 py-0.5">My Bids</span>
-        </div>
-        <p class="text-[32px] font-bold text-dark-black" data-stat="my_bids">0</p>
-        <p class="text-xs text-grayish-blue-slate"><span data-stat="submitted_today">0</span> submitted today</p>
-      </div>
-
-      <!-- Accepted -->
-      <div class="rounded-xl border border-report-e2e8f0e5 p-4 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <div class="h-10 w-10 flex items-center justify-center rounded-lg border border-kyc-green">
-            <span class="material-symbols-outlined text-kyc-green">check</span>
-          </div>
-          <span class="text-xs rounded-full border border-kyc-green text-kyc-green px-2 py-0.5">Accepted</span>
-        </div>
-        <p class="text-[32px] font-bold text-dark-black" data-stat="accepted">0</p>
-        <p class="text-xs text-grayish-blue-slate">Customer accepted</p>
-      </div>
-
-      <!-- Awaiting Response -->
-      <div class="rounded-xl border border-report-e2e8f0e5 p-4 space-y-1.5">
-        <div class="flex items-center justify-between">
-          <div class="h-10 w-10 flex items-center justify-center rounded-lg border border-golden-yellow">
-            <span class="material-symbols-outlined text-golden-yellow">schedule</span>
-          </div>
-          <span class="text-xs rounded-full border border-golden-yellow text-golden-yellow px-2 py-0.5">Awaiting
-            Response</span>
-        </div>
-        <p class="text-[32px] font-bold text-dark-black" data-stat="awaiting">0</p>
-        <p class="text-xs text-grayish-blue-slate">
-          <span data-stat="lost">0</span> lost · <span data-stat="expired">0</span> expired · <span
-            data-stat="withdrawn">0</span> withdrawn
-        </p>
-      </div>
-    </div>
-
     <!-- Main panel -->
     <div class="space-y-0 overflow-hidden">
       <!-- Tabs -->
-      <div class="flex gap-0 whitespace-nowrap overflow-x-auto no-scrollbar px-4 pt-2">
-        <button type="button" data-tab="new-requests" data-active="text-shazam-blue border-shazam-blue font-medium"
-          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
+      <div class="flex gap-0 whitespace-nowrap overflow-x-auto no-scrollbar px-4 pt-6">
+        <button type="button" data-tab="new-requests" data-active="text-shazam-blue border-shazam-blue font-bold"
+          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm font-semibold border-b-2 border-transparent text-east-bay cursor-pointer">
           New Request
           <span data-tab-count="new-requests"
             class="rounded-full bg-shazam-blue px-1.5 text-[10px] text-white min-w-4.5 text-center">0</span>
         </button>
-        <button type="button" data-tab="my-bids" data-active="text-shazam-blue border-shazam-blue font-medium"
-          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
+        <button type="button" data-tab="my-bids" data-active="text-shazam-blue border-shazam-blue font-bold"
+          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm font-semibold border-b-2 border-transparent text-east-bay cursor-pointer">
           My Bids
           <span data-tab-count="my-bids"
             class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
-        <button type="button" data-tab="accepted" data-active="text-shazam-blue border-shazam-blue font-medium"
-          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
+        <button type="button" data-tab="accepted" data-active="text-shazam-blue border-shazam-blue font-bold"
+          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm font-semibold border-b-2 border-transparent text-east-bay cursor-pointer">
           Accepted
           <span data-tab-count="accepted"
             class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
-        <button type="button" data-tab="completed" data-active="text-shazam-blue border-shazam-blue font-medium"
-          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
+        <button type="button" data-tab="completed" data-active="text-shazam-blue border-shazam-blue font-bold"
+          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm font-semibold border-b-2 border-transparent text-east-bay cursor-pointer">
           Completed
           <span data-tab-count="completed"
             class="rounded-full bg-gray-200 px-1.5 text-[10px] text-gray-700 min-w-4.5 text-center">0</span>
         </button>
-        <button type="button" data-tab="auto-bid" data-active="text-shazam-blue border-shazam-blue font-medium"
-          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm border-b-2 border-transparent text-gray-500 cursor-pointer">
+        <button type="button" data-tab="auto-bid" data-active="text-shazam-blue border-shazam-blue font-bold"
+          class="ob-tab flex items-center gap-2 px-3 py-2.5 text-sm font-semibold border-b-2 border-transparent text-east-bay cursor-pointer">
           Auto Bid Settings
         </button>
       </div>
 
       <!-- Search + Filter (hidden on Auto Bid tab) -->
-      <div id="list-controls" class="p-4 space-y-3">
+      <div id="list-controls" class="p-4 pt-10 space-y-3">
         <div id="list-toolbar" class="flex flex-wrap items-center justify-between gap-3">
           <div class="relative flex-1 max-w-162.75">
-            <span class="material-symbols-outlined absolute left-2 top-2">search</span>
+            <span class="material-symbols-outlined absolute left-2 top-2.5">search</span>
             <input id="ob-search" type="text" placeholder="Search request ID, customer or service..."
-              class="w-full rounded-lg border border-kyc-medium-gray bg-white py-2.5 pl-10 pr-3.5 text-[13px] text-dark-black focus:outline-none placeholder:text-grayish-blue-slate" />
+              class="w-full rounded-lg border border-kyc-medium-gray bg-white py-2.5 pl-10 pr-3.5 text-base font-normal text-dark-black focus:outline-none placeholder:text-grayish-blue-slate" />
           </div>
           <button id="filter-toggle" type="button"
             class="flex items-center gap-2 rounded-lg border border-kyc-medium-gray bg-white px-4.5 py-2.25 text-sm font-medium text-popup-label cursor-pointer transition-colors">
@@ -279,363 +214,52 @@
       </div>
 
       <!-- ============ NEW REQUESTS ============ -->
-      <div id="tab-new-requests" class="ob-panel">
-        <!-- Expiry warning -->
-        <!-- <div
-          class="mx-4 mb-6 flex items-center justify-between rounded-xl bg-soft-ivory border border-instant-orange px-4 py-2.5 text-sm">
-          <span class="flex items-center gap-2 text-instant-orange" data-expiry-warning>
-            <span class="material-symbols-outlined">info</span>
-            <span data-expiry-message>Requests waiting for your response.</span>
+      <div id="tab-new-requests" class="ob-panel pt-2">
+        <div class="mx-4 mb-4 flex items-center justify-between gap-3 rounded-xl border border-instant-orange bg-soft-ivory px-4 py-2.5">
+          <span class="flex items-center gap-2 text-sm font-semibold text-instant-orange" data-expiry-warning>
+            <span class="material-symbols-outlined text-lg">info</span>
+            <span data-expiry-message>Loading requests...</span>
           </span>
-          <button type="button" data-tab-jump="new-requests" class="text-instant-orange font-medium text-sm cursor-pointer hover:underline">
-            Review Now →
+          <button type="button" data-tab-jump="new-requests"
+            class="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-instant-orange cursor-pointer hover:underline">
+            Review Now
+            <span class="material-symbols-outlined text-sm">arrow_forward</span>
           </button>
-        </div> -->
-
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-225 text-xs">
+        </div>
+        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white mt-10">
+          <table class="w-full bg-white text-xs">
             <thead>
-              <tr class="bg-shazam-blue text-white text-sm">
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+              <tr class="bg-transparent-blue text-dark-gray1 text-sm">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Request /<br />Customer
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Service
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Date / Time
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Visit Type
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Priority
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Budget
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Time Left
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Status
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">
-              <tr data-row data-mode="Hospital Visit" data-urgency="Standard" data-price="700" data-date="2026-09-29"
-                class="hover:bg-gray-50">
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center gap-3">
-                    <span
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">DP</span>
-                    <div>
-                      <p class="font-semibold text-shazam-blue text-xs">
-                        REQ-H5501
-                      </p>
-                      <p class="font-semibold text-dark-black text-sm">
-                        Dolly Paris
-                      </p>
-                      <p class="text-xs font-medium text-grayish-blue-slate">
-                        34 yrs · F
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-dark-black text-sm text-center">
-                  General Medicine OPD
-                </td>
-                <td class="py-3 px-4 text-popup-label text-center text-sm">
-                  29 Sep 2026<br />11:00 AM
-                </td>
-                <td class="py-3 px-4 text-ashy-blue font-normal text-sm text-center">
-                  Hospital Visit
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">Standard</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">
-                  ₹700
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="flex items-center gap-1 text-popup-label text-sm">
-                      <span class="material-symbols-outlined mini-icon">schedule</span>
-                      18m
-                    </span>
-                  </div>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span
-                      class="rounded-full bg-[#EFF6FF] border border-[#DBEAFE99] px-2.5 py-0.5 text-xs text-shazam-blue">New</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-3">
-                    <button type="button" data-open="request-details" class="text-shazam-blue cursor-pointer"
-                      title="View">
-                      <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="text-golden-yellow cursor-pointer" title="Open">
-                      <span class="material-symbols-outlined">share_windows</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-row data-mode="Hospital Visit" data-urgency="Standard" data-price="1200" data-date="2026-09-29"
-                class="hover:bg-gray-50">
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center gap-3">
-                    <span
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">DP</span>
-                    <div>
-                      <p class="font-semibold text-shazam-blue text-xs">
-                        REQ-H5501
-                      </p>
-                      <p class="font-semibold text-dark-black text-sm">
-                        Dolly Paris
-                      </p>
-                      <p class="text-xs font-medium text-grayish-blue-slate">
-                        34 yrs · F
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-dark-black text-sm text-center">
-                  General Medicine OPD
-                </td>
-                <td class="py-3 px-4 text-popup-label text-center text-sm">
-                  29 Sep 2026<br />11:00 AM
-                </td>
-                <td class="py-3 px-4 text-ashy-blue font-normal text-sm text-center">
-                  Hospital Visit
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">Standard</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">
-                  ₹700
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="flex items-center gap-1 text-popup-label text-sm">
-                      <span class="material-symbols-outlined mini-icon">schedule</span>
-                      18m
-                    </span>
-                  </div>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span
-                      class="rounded-full bg-[#EFF6FF] border border-[#DBEAFE99] px-2.5 py-0.5 text-xs text-shazam-blue">New</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-3">
-                    <button type="button" data-open="request-details" class="text-shazam-blue cursor-pointer"
-                      title="View">
-                      <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="text-golden-yellow cursor-pointer" title="Open">
-                      <span class="material-symbols-outlined">share_windows</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-row data-mode="Hospital Visit" data-urgency="Urgent" data-price="900" data-date="2026-09-29"
-                class="hover:bg-gray-50">
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center gap-3">
-                    <span
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">DP</span>
-                    <div>
-                      <p class="font-semibold text-shazam-blue text-xs">
-                        REQ-H5501
-                      </p>
-                      <p class="font-semibold text-dark-black text-sm">
-                        Dolly Paris
-                      </p>
-                      <p class="text-xs font-medium text-grayish-blue-slate">
-                        34 yrs · F
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-dark-black text-sm text-center">
-                  General Medicine OPD
-                </td>
-                <td class="py-3 px-4 text-popup-label text-center text-sm">
-                  29 Sep 2026<br />11:00 AM
-                </td>
-                <td class="py-3 px-4 text-ashy-blue font-normal text-sm text-center">
-                  Hospital Visit
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-xs text-[#FF383C]">Urgent</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">
-                  ₹700
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="flex items-center gap-1 text-[#FF383C] text-sm">
-                      <span class="material-symbols-outlined mini-icon">schedule</span>
-                      18m
-                    </span>
-                  </div>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span
-                      class="rounded-full bg-[#EFF6FF] border border-[#DBEAFE99] px-2.5 py-0.5 text-xs text-shazam-blue">New</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-3">
-                    <button type="button" data-open="request-details" class="text-shazam-blue cursor-pointer"
-                      title="View">
-                      <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="text-golden-yellow cursor-pointer" title="Open">
-                      <span class="material-symbols-outlined">share_windows</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-row data-mode="Hospital Visit" data-urgency="Standard" data-price="3500" data-date="2026-09-29"
-                class="hover:bg-gray-50">
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center gap-3">
-                    <span
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">DP</span>
-                    <div>
-                      <p class="font-semibold text-shazam-blue text-xs">
-                        REQ-H5501
-                      </p>
-                      <p class="font-semibold text-dark-black text-sm">
-                        Dolly Paris
-                      </p>
-                      <p class="text-xs font-medium text-grayish-blue-slate">
-                        34 yrs · F
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-dark-black text-sm text-center">
-                  General Medicine OPD
-                </td>
-                <td class="py-3 px-4 text-popup-label text-center text-sm">
-                  29 Sep 2026<br />11:00 AM
-                </td>
-                <td class="py-3 px-4 text-ashy-blue font-normal text-sm text-center">
-                  Hospital Visit
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">Standard</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">
-                  ₹700
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="flex items-center gap-1 text-popup-label text-sm">
-                      <span class="material-symbols-outlined mini-icon">schedule</span>
-                      18m
-                    </span>
-                  </div>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span
-                      class="rounded-full bg-[#EFF6FF] border border-[#DBEAFE99] px-2.5 py-0.5 text-xs text-shazam-blue">New</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-3">
-                    <button type="button" data-open="request-details" class="text-shazam-blue cursor-pointer"
-                      title="View">
-                      <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="text-golden-yellow cursor-pointer" title="Open">
-                      <span class="material-symbols-outlined">share_windows</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
-              <tr data-row data-mode="Hospital Visit" data-urgency="Standard" data-price="1200" data-date="2026-09-29"
-                class="hover:bg-gray-50">
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center gap-3">
-                    <span
-                      class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">DP</span>
-                    <div>
-                      <p class="font-semibold text-shazam-blue text-xs">
-                        REQ-H5501
-                      </p>
-                      <p class="font-semibold text-dark-black text-sm">
-                        Dolly Paris
-                      </p>
-                      <p class="text-xs font-medium text-grayish-blue-slate">
-                        34 yrs · F
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-dark-black text-sm text-center">
-                  General Medicine OPD
-                </td>
-                <td class="py-3 px-4 text-popup-label text-center text-sm">
-                  29 Sep 2026<br />11:00 AM
-                </td>
-                <td class="py-3 px-4 text-ashy-blue font-normal text-sm text-center">
-                  Hospital Visit
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">Standard</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">
-                  ₹700
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span class="flex items-center gap-1 text-popup-label text-sm">
-                      <span class="material-symbols-outlined mini-icon">schedule</span>
-                      18m
-                    </span>
-                  </div>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="flex items-center justify-center">
-                    <span
-                      class="rounded-full bg-[#EFF6FF] border border-[#DBEAFE99] px-2.5 py-0.5 text-xs text-shazam-blue">New</span>
-                  </div>
-                </td>
-                <td class="py-3 px-4 text-center">
-                  <div class="flex items-center justify-center gap-3">
-                    <button type="button" data-open="request-details" class="text-shazam-blue cursor-pointer"
-                      title="View">
-                      <span class="material-symbols-outlined">visibility</span>
-                    </button>
-                    <button type="button" class="text-golden-yellow cursor-pointer" title="Open">
-                      <span class="material-symbols-outlined">share_windows</span>
-                    </button>
-                  </div>
-                </td>
-              </tr>
               <tr data-empty class="hidden">
                 <td colspan="9" class="py-10 text-center text-sm text-slate-500">
                   No results match. Change the search or filters.
@@ -645,16 +269,17 @@
           </table>
         </div>
         <div class="flex items-center justify-between p-4 text-xs text-gray-500 border-t border-gray-100">
-          <span class="ob-showing" data-default="Showing 1-5 of 8">Showing 1-5 of 8</span>
+          <span class="ob-showing" data-default="Loading records...">Loading records...</span>
           <div class="flex items-center gap-2">
             <select class="rounded-md border border-gray-200 px-2 py-1 text-xs">
-              <option>8</option>
-              <option>16</option>
+              <option>5</option>
+              <option>10</option>
+              <option>12</option>
             </select>
             <button type="button" class="rounded-md border border-gray-200 px-3 py-1 text-gray-400 cursor-pointer">
               Previous
             </button>
-            <span>1/2</span>
+            <span>1/1</span>
             <button type="button" class="rounded-md border border-gray-300 px-3 py-1 text-black cursor-pointer">
               Next
             </button>
@@ -663,36 +288,36 @@
       </div>
 
       <!-- ============ MY BIDS ============ -->
-      <div id="tab-my-bids" class="ob-panel hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-225 text-xs">
+      <div id="tab-my-bids" class="ob-panel hidden pt-2">
+        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+          <table class="w-full min-w-225 bg-white text-xs">
             <thead>
-              <tr class="bg-shazam-blue text-white text-sm">
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+              <tr class="bg-transparent-blue text-dark-gray1 text-sm">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Request /<br />Customer
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Service
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Date / Time
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Visit Type
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Priority
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Budget
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Time Left
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Status
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Actions
                 </th>
               </tr>
@@ -907,36 +532,36 @@
       </div>
 
       <!-- ============ ACCEPTED ============ -->
-      <div id="tab-accepted" class="ob-panel hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-200 text-xs">
+      <div id="tab-accepted" class="ob-panel hidden pt-2">
+        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+          <table class="w-full min-w-200 bg-white text-xs">
             <thead>
-              <tr class="bg-shazam-blue text-white text-sm">
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+              <tr class="bg-transparent-blue text-dark-gray1 text-sm">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Request /<br />Customer
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Service
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Date / Time
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Visit Type
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Priority
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Accepted Bid
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Appointment
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Status
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Actions
                 </th>
               </tr>
@@ -1080,36 +705,36 @@
       </div>
 
       <!-- ============ COMPLETED ============ -->
-      <div id="tab-completed" class="ob-panel hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-200 text-xs">
+      <div id="tab-completed" class="ob-panel hidden pt-2">
+        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+          <table class="w-full min-w-200 bg-white text-xs">
             <thead>
-              <tr class="bg-shazam-blue text-white text-sm">
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+              <tr class="bg-transparent-blue text-dark-gray1 text-sm">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Request /<br />Customer
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Service
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Date / Time
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Visit Type
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Bid Amount
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Final Amount
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Completed On
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Status
                 </th>
-                <th class="py-3 px-4 text-center font-medium uppercase tracking-wide">
+                <th class="py-3 px-4 text-center font-bold uppercase tracking-wide">
                   Actions
                 </th>
               </tr>
@@ -1251,7 +876,7 @@
       </div>
 
       <!-- ============ AUTO BID SETTINGS ============ -->
-      <div id="tab-auto-bid" class="ob-panel hidden">
+      <div id="tab-auto-bid" class="ob-panel hidden pt-2">
         <!-- Auto Bid Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-gray-100">
           <div>
@@ -1652,22 +1277,22 @@
   <div
     class="max-h-195.25 w-full max-w-135 overflow-y-auto rounded-xl border border-kyc-medium-gray bg-white p-5 shadow-lg sm:p-5.5">
     <header class="mb-5 flex items-center justify-between">
-      <h2 class="text-xl font-semibold text-dark-black">Submit a Bid</h2>
+      <h2 class="text-xl font-bold text-dark-black">Submit a Bid</h2>
       <button type="button" data-close aria-label="Close"
         class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black cursor-pointer">
         <span class="material-symbols-outlined">cancel</span>
       </button>
     </header>
-    <div class="mb-4 rounded-xl border border-blue-100 bg-sky-50 px-3 py-3">
-      <p class="text-base font-semibold text-shazam-blue">REQ-H5501</p>
-      <p class="mt-1 text-sm text-dark-gray">
+    <div class="mb-4 rounded-xl border border-pale-blue1 bg-alice-blue1 px-3 py-3">
+      <p class="text-base font-bold text-shazam-blue">REQ-H5501</p>
+      <p class="mt-1 text-sm font-semibold text-dark-gray">
         General Medicine OPD · 29 Sep · 11:00 AM
       </p>
-      <p class="mt-1 text-xs text-grayish-blue-slate">Customer budget ₹700</p>
+      <p class="mt-1 text-xs font-medium text-grayish-blue-slate">Customer budget ₹700</p>
     </div>
     <form id="offer-bid-form" class="space-y-3" onsubmit="return false;">
       <input id="bid-appointment-id" type="hidden" />
-      <label class="block text-sm font-medium text-dark-gray" for="bid-price">
+      <label class="block text-sm font-semibold text-dark-gray" for="bid-price">
         Calculated bid price (₹)
         <input id="bid-price" type="number" min="0" step="0.01" readonly placeholder="Calculating..."
           class="mt-1.5 block h-11 w-full rounded-xl border border-kyc-medium-gray px-3 text-sm outline-none focus:border-shazam-blue" />
@@ -1675,13 +1300,13 @@
           Checking the active rate card...
         </span>
       </label>
-      <label class="block text-sm font-medium text-dark-gray" for="bid-date">
+      <label class="block text-sm font-semibold text-dark-gray" for="bid-date">
         Available date
         <input id="bid-date" type="date" value="2026-09-29"
           class="mt-1.5 block h-11 w-full rounded-xl border border-kyc-medium-gray px-3 text-sm" />
       </label>
       <div class="relative" data-custom-dropdown>
-        <label class="block text-sm text-dark-gray" id="bid-time-label">Available time</label>
+        <label class="block text-sm font-semibold text-dark-gray" id="bid-time-label">Available time</label>
         <button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false"
           class="mt-1.5 flex h-11 w-full items-center justify-between rounded-xl border border-kyc-medium-gray bg-white px-3 text-sm text-dark-gray cursor-pointer">
           <span data-custom-value>9:00 AM</span>
@@ -1721,7 +1346,7 @@
         </div>
       </div>
       <div class="relative" data-custom-dropdown>
-        <label class="block text-sm text-dark-gray" id="bid-department-label">
+        <label class="block text-sm font-semibold text-dark-gray" id="bid-department-label">
           Department
         </label>
         <button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false"
@@ -1746,7 +1371,7 @@
           </button>
         </div>
       </div>
-      <label class="block text-sm text-dark-gray" for="bid-message">
+      <label class="block text-sm font-semibold text-dark-gray" for="bid-message">
         Message for customer
         <textarea id="bid-message" rows="3"
           class="mt-1.5 block min-h-18.5 w-full resize-y rounded-xl border border-kyc-medium-gray px-3 py-2.5 text-sm placeholder:text-grayish-blue-slate"
@@ -2622,5 +2247,5 @@
 
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/offers-bids.js' %}?v=20261215-bid-preview-submit"></script>
+<script src="{% static 'js/offers-bids.js' %}?v=20261221-row-anchored-menus"></script>
 {% endblock %}

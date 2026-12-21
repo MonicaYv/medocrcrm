@@ -33,6 +33,7 @@
   --color-soft-pink: #fbe7e8;
   --color-charcoal-black: #1c1b1f;
   --color-dark-gray: #484848;
+   --color-dark-gray1: #4B4B4B;
   --color-golden-yellow: #dac568;
   --color-green-dark:#059669;
   --color-transparent-light-sea-green: #3aafa926;
@@ -95,6 +96,7 @@
   --color-light-apricot: #fde2bb;
   --color-very-light-gray: #ececec;
   --color-pale-blue: #e9eef6;
+  --color-pale-blue1: #E4ECFB;
   --color-vivid-blue: #5182e34d;
   --color-living-coral: #ff6f61;
   --color-living-coral-border: #ff6f614d;
@@ -149,6 +151,7 @@
   --color-transparent-dark-blue1: #12345626;
   --color-dark-desaturated-blue: #1234560d;
   --color-alice-blue: #f7fbff;
+  --color-alice-blue1: #F2F6FE ;
   --color-emerald-green: #22c55f;
  --color-black-light :#17202A;
   --color-azure-blue: #3586fc;
@@ -218,6 +221,7 @@
   --color-azure-radiance: #2b7fff;
   --color-powder-teal: #b0d6d3;
   --color-blue-haze: #e9eaf0;
+  --color-transparent-blue: #0088FF33;
   --color-soft-pastel-mint: #dcfce780;
   --color-pastel-mint: #dcfce7;
   --color-light-green: #00c950;
