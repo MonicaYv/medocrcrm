@@ -1,0 +1,505 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Document &amp; Preference - Hospital Settings{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Document & Preference 
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+  </div>
+
+  <!-- Tabs: Documents | Preferences -->
+  <div class="flex items-center gap-6 overflow-x-auto no-scrollbar">
+    <button
+      type="button"
+      data-dp-tab="documents"
+      class="dp-tab-btn inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-semibold text-primary-blue border-b-2 border-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">description</span>
+      <span>Documents</span>
+    </button>
+    <button
+      type="button"
+      data-dp-tab="preferences"
+      class="dp-tab-btn inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-slate-600 border-b-2 border-transparent hover:text-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">settings</span>
+      <span>Preferences</span>
+    </button>
+  </div>
+
+  <!-- Tab Panel 1: Documents -->
+  <div data-dp-panel="documents" class="flex flex-col gap-5">
+    <div id="dp-documents-list-view" class="flex flex-col gap-5">
+    <div class="flex flex-col">
+      <!-- Row 1: Hospital License Number & Document -->
+      <div data-doc-row="hospital_license" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Hospital License Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">MH/C/2022/123456</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Hospital Registration Certificate"
+            aria-label="View Hospital License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Hospital License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 2: Admin Identify Proof -->
+      <div data-doc-row="admin_identity" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Admin Identify Proof</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">MUMA12345B</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Admin Identify Proof"
+            aria-label="View Admin Identify Proof"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Admin Identify Proof"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 3: GST Number & Document -->
+      <div data-doc-row="gst_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">GST Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">27AABCM1234F125</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-strong-red heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-strong-red">disabled_by_default</span>
+            <span>Blurry, Unclear</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="GST Number & Document"
+            aria-label="View GST Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload GST Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 4: PAN Number & Document -->
+      <div data-doc-row="pan_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">PAN Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">AABCM1234F</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>  
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="PAN Number & Document"
+            aria-label="View PAN Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload PAN Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 5: Hospital Image -->
+      <div data-doc-row="hospital_image" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Hospital Image</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Hospital Image"
+            aria-label="View Hospital Image"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Hospital Image"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Rejection explanation -->
+    <div class="rounded-lg bg-light-blue-2 p-5 flex flex-col gap-3">
+      <h4 class="heading-18 font-semibold text-primary-blue">Rejection explanation:</h4>
+      <p class="heading-16 font-normal text-black leading-relaxed">
+        Blurry, unclear - The uploaded file is not clear. Please ensure the text and details are fully visible.
+      </p>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
+      >
+        Save Changes
+      </button>
+    </div>
+    </div>
+
+    <!-- Inline Document Preview Section -->
+    <div
+      id="dp-preview-section"
+      class="hidden w-full rounded-xl bg-[#e5e7eb] p-4 sm:p-6 flex-col gap-5"
+      aria-labelledby="dp-preview-title"
+    >
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-slate-900 min-w-0">
+          <span class="material-symbols-outlined text-[20px] text-slate-700 shrink-0">document_scanner</span>
+          <span id="dp-preview-title" class="text-[16px] sm:text-[18px] font-semibold text-slate-900 truncate">Hospital Registration Certificate</span>
+        </div>
+        <button
+          type="button"
+          id="dp-preview-close-btn"
+          aria-label="Close document preview"
+          class="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-slate-300/60 cursor-pointer transition-colors shrink-0"
+        >
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Centered White Preview Card + Metadata -->
+      <div class="flex flex-col items-center justify-center w-full">
+        <div class="w-full max-w-[380px] flex flex-col">
+          <div class="bg-white rounded-xl shadow-sm w-full aspect-[3/4] flex items-center justify-center overflow-hidden p-3">
+            <img
+              id="dp-preview-img"
+              src=""
+              alt="Document Preview"
+              class="w-full h-full object-contain hidden"
+            />
+            <iframe
+              id="dp-preview-pdf"
+              src=""
+              title="PDF Preview"
+              class="w-full h-full border-0 hidden"
+            ></iframe>
+            <div id="dp-preview-placeholder" class="flex flex-col items-center gap-2 text-slate-400 text-center px-4">
+              <span class="material-symbols-outlined text-4xl">description</span>
+              <span class="text-xs font-medium">No file uploaded yet</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-2.5 flex-wrap">
+            <span class="text-[11px] text-slate-500">Image (JPG, PNG), Maximum file size: 1MB.</span>
+            <span id="dp-preview-scan-badge" class="inline-flex items-center gap-1.5 text-bright-green text-[12px] font-medium whitespace-nowrap">
+              <span>Virus scan</span>
+              <span class="material-symbols-outlined material-filled text-[18px] text-bright-green">check_box</span>
+            </span>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div class="flex items-center justify-between gap-3 mt-5">
+            <button
+              type="button"
+              id="dp-preview-replace-btn"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-md border border-primary-blue bg-white text-primary-blue text-[13px] font-semibold hover:bg-blue-50 cursor-pointer transition-colors"
+            >
+              <span class="material-symbols-outlined text-[18px]">upload</span>
+              <span>Replace</span>
+            </button>
+            <button
+              type="button"
+              id="dp-preview-save-btn"
+              class="inline-flex items-center justify-center px-7 py-2 rounded-md bg-primary-blue text-white text-[13px] font-semibold hover:opacity-95 cursor-pointer transition-opacity"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Panel 2: Preferences -->
+  <div data-dp-panel="preferences" class="hidden flex-col gap-5">
+    <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 flex flex-col gap-5">
+      <div>
+        <h3 class="text-[18px] sm:text-[20px] font-bold text-slate-900">Document Preferences</h3>
+        <p class="text-[13px] sm:text-[14px] text-slate-500 mt-1">Default formatting for hospital documents and reports</p>
+      </div>
+
+      <!-- Document template (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="text-[14px] font-semibold text-slate-800">Document template</label>
+        <div class="relative w-full" data-custom-select="doc_template">
+          <input type="hidden" id="doc_template" name="doc_template" value="Standard hospital template" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[14px] text-slate-500 hover:border-slate-300 focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">Standard hospital template</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-[20px] text-slate-600 transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="Standard hospital template"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>Standard hospital template</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              data-custom-option
+              data-value="Compact hospital template"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0 hidden">check</span>
+              <span>Compact hospital template</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggle 1: Include hospital letterhead -->
+      <div class="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+        <div class="min-w-0">
+          <p class="text-[14px] font-semibold text-slate-800">Include hospital letterhead</p>
+          <p class="text-[12px] text-slate-400 mt-0.5">Hospital name address and contact details</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="doc_letterhead" class="sr-only peer" checked aria-label="Include hospital letterhead" />
+          <div class="st-switch"></div>
+        </label>
+      </div>
+
+      <!-- Toggle 2: Show authorised signature field -->
+      <div class="flex items-center justify-between gap-4 py-3 border-b border-slate-100">
+        <div class="min-w-0">
+          <p class="text-[14px] font-semibold text-slate-800">Show authorised signature field</p>
+          <p class="text-[12px] text-slate-400 mt-0.5">Actual signatures require authorised approval.</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="doc_signature_field" class="sr-only peer" checked aria-label="Show authorised signature field" />
+          <div class="st-switch"></div>
+        </label>
+      </div>
+
+      <!-- Download format (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="text-[14px] font-semibold text-slate-800">Download format</label>
+        <div class="relative w-full" data-custom-select="doc_format">
+          <input type="hidden" id="doc_format" name="doc_format" value="PDF" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[14px] text-slate-500 hover:border-slate-300 focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">PDF</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-[20px] text-slate-600 transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="PDF"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patient document sharing (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="text-[14px] font-semibold text-slate-800">Patient document sharing</label>
+        <div class="relative w-full" data-custom-select="doc_sharing">
+          <input type="hidden" id="doc_sharing" name="doc_sharing" value="Ask before sharing" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-slate-200 bg-white text-[14px] text-slate-500 hover:border-slate-300 focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">Ask before sharing</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-[20px] text-slate-600 transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="Ask before sharing"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>Ask before sharing</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              data-custom-option
+              data-value="Authorised staff only"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0 hidden">check</span>
+              <span>Authorised staff only</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="text-[12px] sm:text-[13px] text-slate-500 px-1">Invitations in this preview are saved locally No email is sent</p>
+
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        data-dp-back-to-documents
+        class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-[168px] rounded-lg border border-slate-300 bg-white text-[13px] font-semibold text-slate-400 hover:bg-slate-50 cursor-pointer transition-colors"
+      >
+        Back
+      </button>
+      <button
+        type="button"
+        class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-[168px] rounded-lg bg-primary-blue text-[13px] font-semibold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
+      >
+        Save Changes
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-document-preference.js' %}"></script>
+{% endblock %}

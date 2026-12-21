@@ -4,6 +4,13 @@ from . import views
 urlpatterns = [
     ## settings
     path('', views.settings_page, name='settings_page'),
+    path('profile/', views.hospital_settings_section, {'section_key': 'profile'}, name='hospital_settings_profile'),
+    path('document-preference/', views.hospital_settings_section, {'section_key': 'document_preference'}, name='hospital_settings_document_preference'),
+    path('notification-settings/', views.hospital_settings_section, {'section_key': 'notifications'}, name='hospital_settings_notifications'),
+    path('subscription/', views.hospital_settings_section, {'section_key': 'subscription'}, name='hospital_settings_subscription'),
+    path('branches-hours/', views.hospital_settings_section, {'section_key': 'branches_hours'}, name='hospital_settings_branches_hours'),
+    path('payments-method/', views.hospital_settings_section, {'section_key': 'payments_method'}, name='hospital_settings_payments_method'),
+    path('policies/', views.hospital_settings_section, {'section_key': 'policies'}, name='hospital_settings_policies'),
     path('update-ngo-profile/', views.update_ngo_profile, name='update_ngo_profile'),
     path('update-advertiser-profile/', views.update_advertiser_profile, name='update_advertiser_profile'),
     path('update_client-profile/', views.update_client_profile, name='update_client_profile'),
