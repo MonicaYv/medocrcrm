@@ -88,6 +88,11 @@
         
         <!-- <div class="flex-1 overflow-y-auto overflow-x-hidden scroll px-4 py-2 pb-8 crm-main-area"> -->
         <div class="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden scroll px-2 py-2 pb-8 crm-main-area bg-slate-white">
+            {% if user.user_type == 'doctor' %}
+            <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-light-sky-blue-tint items-center justify-center rounded-r-md cursor-pointer">
+                <span class="material-symbols-outlined bold-weight text-shazam-blue">arrow_forward_ios</span>
+            </div>
+            {% endif %}
             {% block content %}
             {% endblock %}
         </div>
