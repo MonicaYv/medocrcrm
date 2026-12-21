@@ -4,14 +4,80 @@
 {% block title %}Notification Settings - Hospital Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 p-4 sm:p-6 bg-[#f8fafc] min-h-full">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Notification Settings</h1>
-        <p class="text-sm text-slate-500 mt-1">Configure hospital notification alerts and delivery preferences.</p>
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Notification & Settings 
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+  </div>
+
+  <div class="sub-view-screen">
+      <div class="st-card">
+          <h3 class="st-card-title" style="margin-bottom:22px;">Notification Settings</h3>
+          <p class="st-eyebrow py-4">Delivery channels</p>
+          <div class="st-list">
+              <div class="st-row"><div><h5>In-App Notifications</h5><p>Updates in your MedOCR notification centre.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="inapp_notifications" class="sr-only peer" checked aria-label="In-app notifications"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Push notifications</h5><p>Preference only; device permission is requested separately.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="push_notifications" class="sr-only peer" checked aria-label="Push notifications"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Email notifications</h5><p>Updates to your registered business email.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="email_notifications" class="sr-only peer" checked aria-label="Email notifications"><div class="st-switch"></div></label></div>
+          </div>
+
+          <p class="st-eyebrow py-4">Hospital activity</p>
+          <div class="st-list">
+              <div class="st-row"><div><h5>Booking updates</h5><p>New requests, changes and cancellations.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="booking_updates" class="sr-only peer" checked aria-label="Booking updates"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Admission updates</h5><p>Requests, transfers and discharge updates.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="admission_updates" class="sr-only peer" checked aria-label="Admission updates"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Bed availability alerts</h5><p>Capacity changes and blocked beds.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="bed_availability_alerts" class="sr-only peer" checked aria-label="Bed availability alerts"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Offers &amp; bids</h5><p>New opportunities and bid status.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="offer_notifications" class="sr-only peer" checked aria-label="Offers and bids"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Document updates</h5><p>Report and discharge document activity.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="document_notifications" class="sr-only peer" checked aria-label="Document updates"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Payment updates</h5><p>Successful, failed and refunded payments.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="payment_notifications" class="sr-only peer" checked aria-label="Payment updates"><div class="st-switch"></div></label></div>
+              <div class="st-row"><div><h5>Promotions &amp; offers</h5><p>Optional MedOCR announcements.</p></div><label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="promotions_and_offers" class="sr-only peer" checked aria-label="Promotions and offers"><div class="st-switch"></div></label></div>
+          </div>
+
+          <!-- Quiet hours -->
+          <div class="st-group" id="quiet-hours-group">
+              <div class="st-row">
+                  <div><h5>Quiet hours</h5><p>Silence native push alerts during this period.</p></div>
+                  <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="quite_mode" class="sr-only peer" checked aria-label="Quiet hours"><div class="st-switch"></div></label>
+              </div>
+              <p class="st-group-title">Quiet Mode</p>
+              <div class="st-grid-2" id="quiet-time-fields">
+                  <div>
+                      <label class="st-label" for="quiet_start">Start Time</label>
+                      <div class="st-time"><input type="time" id="quiet_start" class="st-input" value="22:00" /><span class="material-symbols-outlined">schedule</span></div>
+                  </div>
+                  <div>
+                      <label class="st-label" for="quiet_end">End Time</label>
+                      <div class="st-time"><input type="time" id="quiet_end" class="st-input" value="08:00" /><span class="material-symbols-outlined">schedule</span></div>
+                  </div>
+              </div>
+              <div class="st-strip" style="margin-top:16px;">Every day Asia/Kolkata (IST). Overnight ranges are supported. Quiet hours affect native push alerts only.</div>
+          </div>
       </div>
-    </div>
+
+      <p class="st-note" style="margin:12px 4px 0;">Notification preferences are stored for this hospital account. Email and push delivery depend on configured delivery services.</p>
+      <div class="st-footer">
+          <button type="button" class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box">
+            Save Changes
+          </button>
+      </div>
   </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-notification-settings.js' %}"></script>
 {% endblock %}
