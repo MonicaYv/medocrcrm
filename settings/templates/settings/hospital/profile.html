@@ -28,16 +28,20 @@
 
   <div class="w-full h-23 rounded-xl bg-info-blue border border-shazam-blue flex items-center justify-between px-3">
     <div class="flex items-center gap-4">
-      <div class="w-17 h-17 rounded-full bg-shazam-blue text-white flex items-center justify-center heading-18 font-medium">
+      <div id="identity-avatar" class="w-17 h-17 rounded-full bg-shazam-blue text-white flex items-center justify-center heading-18 font-medium overflow-hidden">
         AH
       </div>
       <div class="space-y-3 flex flex-col">
-        <span class="text-darkblack heading-20 font-bold">Apollo City Hospital</span>
-        <span class="text-ashy-blue font-normal heading-14">Andheri East Mumbai Hospital Admin</span>
+        <span id="identity-hospital-name" class="text-darkblack heading-20 font-bold">
+          {{ hospital_name|default:user_display_name|default:"Hospital" }}
+        </span>
+        <span id="identity-hospital-meta" class="text-ashy-blue font-normal heading-14">
+          {% if address or city or state %}{% if address %}{{ address }}{% elif city %}{{ city }}{% endif %}{% if city and address %}, {{ city }}{% endif %}{% if state %}{% if address or city %}, {% endif %}{{ state }}{% endif %}{% if owner_name %} · {{ owner_name }}{% endif %}{% else %}{% if owner_name %}{{ owner_name }}{% else %}Hospital Admin{% endif %}{% endif %}
+        </span>
       </div>
     </div>
-    <span class="w-13 h-6 rounded-md bg-veri text-[10px] font-bold flex items-center justify-center text-shazam-blue">
-      Verified
+    <span id="identity-verification-badge" class="{% if is_verified %}bg-veri text-shazam-blue{% else %}bg-slate-100 text-slate-500{% endif %} w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
+      {% if is_verified %}Verified{% elif verification_status %}{{ verification_status|title }}{% else %}Pending{% endif %}
     </span>
   </div>
 
@@ -427,5 +431,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261221-public-preview"></script>
+<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261221-dynamic-identity-strip"></script>
 {% endblock %}

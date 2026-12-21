@@ -328,6 +328,7 @@
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
+        paintAvatar($('#identity-avatar'), currentLogo, profile.hospital_public_name);
         syncSidebarLogo(currentLogo, profile.hospital_public_name);
         applyNameToUi();
         var identityLocation = $('#identity-location');

@@ -297,6 +297,7 @@
         syncDisplayName($('#hospital_public_name'));
         currentLogo = profile.hospital_logo_path || null;
         paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
+        paintAvatar($('#identity-avatar'), currentLogo, profile.hospital_public_name);
         syncSidebarLogo(currentLogo, profile.hospital_public_name);
         applyNameToUi();
         var identityLocation = $('#identity-location');
@@ -311,6 +312,31 @@
             verification.textContent = verified ? 'Verified' : (profile.verification_status || 'Verification pending');
             verification.classList.toggle('blue', verified);
             verification.classList.toggle('gray', !verified);
+        }
+        var identityName = $('#identity-hospital-name');
+        var identityMeta = $('#identity-hospital-meta');
+        var identityBadge = $('#identity-verification-badge');
+        if (identityName) {
+            identityName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Hospital';
+        }
+        if (identityMeta) {
+            var identityLocation = [
+                profile.address_area,
+                profile.address_city,
+                profile.address_state
+            ].filter(Boolean).join(', ');
+            identityMeta.textContent = [
+                identityLocation,
+                profile.owner_name
+            ].filter(Boolean).join(' · ') || 'Hospital Admin';
+        }
+        if (identityBadge) {
+            identityBadge.textContent = verified ? 'Verified'
+                : (profile.verification_status ? profile.verification_status.replace(/(^|\s)\S/g, function (part) { return part.toUpperCase(); }) : 'Pending');
+            identityBadge.classList.toggle('bg-veri', verified);
+            identityBadge.classList.toggle('text-shazam-blue', verified);
+            identityBadge.classList.toggle('bg-slate-100', !verified);
+            identityBadge.classList.toggle('text-slate-500', !verified);
         }
         var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
         var previewLocation = $('#preview-location');

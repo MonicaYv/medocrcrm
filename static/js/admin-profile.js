@@ -46,6 +46,15 @@ document.addEventListener("DOMContentLoaded", function () {
       document.querySelectorAll(".header-profile-photo").forEach((headerImage) => {
         headerImage.src = imageUrl;
       });
+      const identityAvatar = document.getElementById("identity-avatar");
+      if (identityAvatar) {
+        identityAvatar.innerHTML = "";
+        const identityImage = document.createElement("img");
+        identityImage.src = imageUrl;
+        identityImage.alt = "Hospital logo";
+        identityImage.className = "w-full h-full object-cover";
+        identityAvatar.appendChild(identityImage);
+      }
       if (window.toastr) {
         window.toastr.success("Admin profile picture updated.");
       }

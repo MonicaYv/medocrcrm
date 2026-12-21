@@ -699,6 +699,11 @@ def upload_admin_profile_photo(request):
     )
     user_profile.profile_photo_path = file_path
     user_profile.save(update_fields=["profile_photo_path"])
+    if user.user_type == "hospital":
+        hospital_profile = HospitalProfile.objects.filter(user=user).first()
+        if hospital_profile:
+            hospital_profile.hospital_logo_path = file_path
+            hospital_profile.save(update_fields=["hospital_logo_path"])
 
     return JsonResponse({
         "success": True,

@@ -124,10 +124,10 @@ def resolve_admin_profile_photo_path(
     profile_photo_path,
     hospital_logo_path=None,
 ):
+    if user_type == "hospital":
+        return hospital_logo_path or profile_photo_path or ""
     if profile_photo_path:
         return profile_photo_path
-    if user_type == "hospital":
-        return hospital_logo_path or ""
     return ""
 
 
