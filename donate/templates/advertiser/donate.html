@@ -1,86 +1,84 @@
 {% extends "dashboard/layout.html" %}
 {% load static %}
-{% block title %}Donate{% endblock %}
+{% block title %}Donation{% endblock %}
 {% block content %}
 <body>
   {% csrf_token %}
-  <!-- Main Content -->
   <div class="h-full flex-1 relative transition-all duration-300 main-content">
-    <div
-      class="show-sidebar-toggle hidden absolute top-10 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer">
-      <span
-        class="material-symbols-outlined text-{{ text }} font-bold text-2xl">
-        arrow_forward_ios
-      </span>
+    <div class="show-sidebar-toggle hidden absolute top-10 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer">
+      <span class="material-symbols-outlined text-{{ text }} font-bold text-2xl">arrow_forward_ios</span>
     </div>
 
-    <div class="shadow-lg p-4 rounded-lg m-4 max-w-full overflow-x-auto bg-white">
-      <div class="space-y-2">
-        <div class="flex items-center space-x-2">
-          <span class="material-symbols-outlined">volunteer_activism</span>
-          <p class="font-medium text-xl">Donate</p>
-        </div>
-        <div class="flex justify-between items-center">
-          <p class="text-18-nr">Help Us Help Others—Donate Today!</p>
-          <button class="close-expanded text-xl font-bold text-gray-500 hover:text-red-600 hidden">&times;</button>
-        </div>
+    <div class="max-w-full overflow-x-auto px-2 py-4 sm:px-4">
+
+      <!-- Breadcrumb -->
+      <div class="flex items-center gap-1 text-[12px] text-grayishh mb-3">
+        <span>Donation</span>
+        <span class="material-symbols-outlined text-sm">chevron_right</span>
+        <span id="breadcrumbCurrent">Organisations</span>
       </div>
 
-      <!-- Tabs + Search/Filter -->
-      <div class="flex flex-wrap justify-between gap-4 w-full">
-
-        <!-- Tabs Section -->
-        <div class="tabs-section flex gap-6 sm:gap-8 whitespace-nowrap mt-8 overflow-x-auto no-scrollbar">
-          <button 
-            class="{{ tab_class }} {% if active_tab == 'organization' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer border-{{ border }} text-{{ text }}"
-            data-tab="organization">
-            Organizations
-          </button>
-          <button 
-            class="{{ tab_class }} {% if active_tab == 'donation-history' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer text-{{ text }}"
-            data-tab="donation-history">
-            Donation History
-          </button>
-        </div>
+      <!-- Main Heading -->
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined font-bold text-dark-black">volunteer_activism</span>
+        <h1 class="font-bold text-[24px] text-dark-black">Donation</h1>
+      </div>
+      <div class="flex justify-between items-center mt-1">
+        <p class="text-[14px] text-ashy-blue font-medium">Help Us Help others - Donate today!</p>
+        <button class="close-expanded text-xl font-bold text-gray-500 hover:text-red-600 hidden">&times;</button>
       </div>
 
-      <!-- Organizations Section -->
-      <div  class="organization tab-content mt-4 hidden" data-start-date="" data-end-date="" data-range-label="">
-        <!-- Search + Filter Section (for Organizations tab only) -->
-        <div id="organizationFilters" class="search-filter-section flex flex-row items-center justify-end gap-3 sm:gap-4 w-auto pb-1">
-          <div class="w-[280px] sm:w-[300px] h-10 rounded-[6px] bg-light-white flex items-center px-2">
-            <span class="material-symbols-outlined text-dark-gray">search</span>
-            <input 
-              type="text" 
-              name="organization_query" 
-              placeholder="Search by name or categories"
-              class="w-full ml-1 border-none bg-transparent focus:outline-none focus:ring-0 placeholder:text-medium-gray" />
+      <!-- Tabs -->
+      <div class="tabs-section flex gap-8 whitespace-nowrap mt-5 border-b border-gray-100 overflow-x-auto no-scrollbar">
+        <button
+          type="button"
+          role="tab"
+          aria-selected="true"
+          class="donation-tab-btn px-1 pb-2 text-sm font-semibold cursor-pointer border-b-2 border-dodger-blue text-dodger-blue"
+          data-tab="organization">
+          Organisations
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected="false"
+          class="donation-tab-btn px-1 pb-2 text-sm font-semibold cursor-pointer border-b-2 border-transparent text-east-bay"
+          data-tab="donation-history">
+          Donation History
+        </button>
+      </div>
+
+      <!-- ================= ORGANISATIONS TAB ================= -->
+      <div id="organization" class="tab-content mt-4" data-tab="organization" data-start-date="" data-end-date="" data-range-label="">
+
+        <!-- Search + Filter row -->
+        <div id="organizationFilters" class="search-filter-section flex flex-row items-center justify-between gap-3 sm:gap-4 w-full pb-1">
+          <div class="w-full sm:w-[480px] h-10 rounded-[6px] border border-gray-200 bg-white flex items-center px-3">
+            <span class="material-symbols-outlined text-gray-400 text-lg">search</span>
+            <input
+              type="text"
+              name="organization_query"
+              placeholder="Search NGO, campaign, or location..."
+              class="w-full ml-2 border-none bg-transparent focus:outline-none focus:ring-0 text-sm placeholder:text-gray-400" />
           </div>
+
           <div class="relative dropdown">
-            <button
-              class="filterToggle flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-              <span class="material-symbols-outlined flex justify-center items-center">tune</span>
+          <button type="button" class="donation-filter-toggle flex items-center gap-1 border border-gray-300 rounded-md px-3 py-1.5 w-auto h-9 cursor-pointer text-sm text-popup-label" aria-expanded="false">
+              Filter <span class="material-symbols-outlined text-base">filter_alt</span>
             </button>
-            <div
-              class="filterDropdown absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-50">
+          <div class="filterDropdown donation-filter-menu absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-50">
               <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ hover_bg }} hover:text-white rounded organization-daterange" data-range="custom">
-                <span id="organizationCustomRangeLabel">Custom date</span><span class="material-symbols-outlined calendar-icon">calendar_today</span>
+                <span id="organizationCustomRangeLabel">Custom date</span>
+                <span class="material-symbols-outlined calendar-icon text-base">calendar_today</span>
               </div>
-              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 week">
-                1 Week
-              </div>
-              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 month">
-                1 Month
-              </div>
-              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 year">
-                1 Year
-              </div>
+              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 week">1 Week</div>
+              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 month">1 Month</div>
+              <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer organization-daterange" data-range="1 year">1 Year</div>
             </div>
-            <div
-              class="datepicker-container hidden px-4 pb-3 absolute top-full -left-[320px] z-50 bg-white shadow-md rounded">
+            <div class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
               <div class="flex items-center justify-between gap-4 border-b border-gray-200 py-2">
                 <p class="organization-date-status rounded bg-blue-50 px-2 py-1 text-xs font-medium text-dark-gray" aria-live="polite">Select start date</p>
-                <button type="button" class="organization-datepicker-back flex shrink-0 items-center gap-1 text-xs text-dark-gray hover:text-blue-600">
+                <button type="button" class="organization-datepicker-back flex shrink-0 items-center gap-1 text-xs text-dark-gray hover:text-dodger-blue">
                   <span class="material-symbols-outlined text-sm">arrow_back</span>Back
                 </button>
               </div>
@@ -88,59 +86,238 @@
             </div>
           </div>
         </div>
+
+        <!-- Cards (inline — no extra include file needed) -->
         <div id="organizationSectionId" class="postDiv">
-          {% include "advertiser/partials/organization-cards.html" with ngo_posts=ngo_posts %}
+          <div class="card-container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 justify-items-center mt-4">
+            {% for post in ngo_posts %}
+            <div class="donation-card w-full bg-white rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border border-gray-100 overflow-hidden p-3">
+              <div class="donation-card-image relative w-full h-44 rounded-lg overflow-hidden">
+                {% if post.creative1 %}
+                <img src="{{ post.creative1.url }}" alt="{{ post.header }}"
+                     onerror="this.onerror=null;this.src='{% static 'images/children.jpg' %}'"
+                     class="absolute inset-0 w-full h-full object-cover" />
+                {% else %}
+                <img src="{% static 'images/children.jpg' %}" alt="{{ post.header|default:'Donation campaign' }}"
+                     class="absolute inset-0 w-full h-full object-cover" />
+                {% endif %}
+              </div>
+
+              <div class="p-2 pt-3">
+                <div class="top-section flex items-center justify-between gap-2">
+                  <div class="donate-button-wrapper min-w-0 flex-1">
+                    <div class="default-heading">
+                      <p class="font-semibold text-sm text-gray-900 leading-tight">
+                        {{ post.ngo_name|default:"Bharat Seva Mandal" }}
+                      </p>
+                      <p class="text-sm text-gray-700 leading-tight card-address"
+                         data-address="{{ post.user.ngoprofile.address|default:'' }}">
+                        {% if post.user.ngoprofile.address %}
+                          {{ post.user.ngoprofile.address }}
+                        {% else %}
+                          {{ post.city }}{% if post.state %}, {{ post.state }}{% endif %}{% if post.country %}, {{ post.country }}{% endif %}
+                        {% endif %}
+                      </p>
+                      <p class="text-[16px] text-dark-gray mt-1 location-line">
+                        <span class="card-distance">{{ post.distance|default:"0.8" }}</span> Miles away •
+                        <span>{{ post.post_type|default:"Indian Poverty" }}</span>
+                      </p>
+                    </div>
+
+                    <div class="expanded-heading hidden">
+                      <div class="flex justify-between gap-4">
+                        <p class="font-semibold text-sm text-dodger-blue">{{ post.ngo_name|default:"Bharat Seva Mandal" }}</p>
+                        <p class="font-semibold text-sm text-gray-900 text-right">
+                          {% if post.user.ngoprofile.address %}
+                            {{ post.user.ngoprofile.address }}
+                          {% else %}
+                            {{ post.city }}{% if post.state %}, {{ post.state }}{% endif %}{% if post.country %}, {{ post.country }}{% endif %}
+                          {% endif %}
+                        </p>
+                      </div>
+                      <div class="flex justify-between gap-4 mt-1 text-xs text-gray-500">
+                        <p>{{ post.post_type|default:"Indian Poverty" }}</p>
+                        <p><span class="card-distance">{{ post.distance|default:"0.8" }}</span> Miles away</p>
+                      </div>
+                    </div>
+
+                    <p class="expanded-para hidden text-sm leading-relaxed text-gray-600 mt-3" hidden>{{ post.description }}</p>
+                  </div>
+
+                  <button type="button" class="read-more-btn shrink-0 self-center whitespace-nowrap text-[16px] font-regular text-dodger-blue underline" aria-expanded="false">Read More</button>
+                  <div class="donation-line md:block hidden border-l border-gray-200 mx-3 self-stretch"></div>
+
+                  <div class="donation-amount flex flex-col items-end ml-2 shrink-0">
+
+                    <p class="text-lg font-bold text-dodger-blue">₹500</p>
+                    <div class="donate-btn-container mt-2">
+                      <a href="{% url 'donate-pay' post.id %}"
+                         class="bg-dodger-blue hover:bg-dodger-blue text-white text-xs font-medium px-4 py-2 rounded-md whitespace-nowrap">
+                        Donate Now
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-2 flex justify-end">
+                  <div class="expanded-buttons hidden flex gap-2">
+                    {% if post.website_url %}
+                    <a href="#" data-website-url="{{ post.website_url }}" target="_blank" rel="noopener noreferrer"
+                       class="visit-website-btn inline-flex items-center gap-1.5 rounded-md border border-dodger-blue px-4 py-2 text-sm font-medium text-dodger-blue transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-200">
+                      Visit Website <span class="material-symbols-outlined text-base">open_in_new</span>
+                    </a>
+                    {% else %}
+                    <button type="button" disabled title="Organization website is unavailable"
+                            class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md border border-dodger-blue px-4 py-2 text-sm font-medium text-dodger-blue opacity-50">
+                      Visit Website <span class="material-symbols-outlined text-base">open_in_new</span>
+                    </button>
+                    {% endif %}
+                    <a href="{% url 'donate-pay' post.id %}"
+                       class="inline-flex w-28 items-center justify-center rounded-md bg-dodger-blue px-5 py-2 text-sm font-medium text-white hover:bg-dodger-blue">Pay</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
         </div>
-        <!-- Pagination Placeholder -->
-        <div id="organization-pagination-container" class="gap-2 mt-4 flex justify-center"></div>
+
+        <!-- Pagination -->
+        <div class="organization-pagination-section flex items-center justify-end mt-4 text-xs text-ashy-blue">
+          <div id="organization-pagination-container" class="flex items-center gap-2"></div>
+        </div>
       </div>
 
-      <!-- Donation History Section (hidden by default) -->
-      {% comment %} <div id="donationHistory" class="hidden mt-4"> {% endcomment %}
-        {% include 'advertiser/donate-history-table.html' %}
-      {% comment %} </div> {% endcomment %}
+      <!-- ================= DONATION HISTORY TAB ================= -->
+      <div id="donation-history" class="tab-content mt-4 hidden" data-tab="donation-history">
+        <div id="donationHistory" class="postDiv" data-start-date="" data-end-date="" data-range-label="">
 
+          <!-- Search + Filter/View row -->
+          <div class="donation-history search-filter-section flex flex-row items-center justify-between gap-3 sm:gap-4 w-full pb-1 mt-2">
+            <div class="w-full sm:w-[480px] h-10 rounded-[6px] border border-gray-200 bg-white flex items-center px-3">
+              <span class="material-symbols-outlined text-grayish-blue-slate text-lg">search</span>
+              <input
+                type="text"
+                name="donation_history_query"
+                placeholder="Search campaign, status, or post type..."
+                class="w-full ml-2 border-none bg-transparent focus:outline-none focus:ring-0 text-sm placeholder:text-grayish-blue-slate" />
+            </div>
 
-  <!-- Modal for post details -->
-  <div id="postDetailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
-    <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-3xl relative">
-      <button onclick="closePostDetail()" class="absolute top-2 right-2 text-gray-500 hover:text-black">&times;</button>
-      <div id="postDetailContent">
-        <h2 id="modalNgoName" class="text-2xl font-bold mb-2"></h2>
-        <h3 id="modalHeader" class="text-xl font-semibold mb-2"></h3>
-        <p id="modalDescription" class="mb-4"></p>
-        <a id="modalWebsite" href="#" target="_blank" class="text-blue-600 underline mb-4 block"></a>
-        {% if post.id %}
-        <a href="{% url 'donate-pay' post.id %}" class="pay-button bg-dark-blue-500 text-white px-12 py-2 rounded-md">
-          <span class="text-sm">Pay</span>
-        </a>
-        {% endif %}
+            <div class="flex items-center gap-2">
+              <div class="relative dropdown">
+                <button type="button" class="donation-filter-toggle flex items-center gap-1 border border-kyc-medium-gray rounded-md px-3 py-1.5 cursor-pointer text-sm text-popup-label" aria-expanded="false">
+                  Filter <span class="material-symbols-outlined text-base">filter_alt</span>
+                </button>
+                <div class="filterDropdown donation-filter-menu absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-50">
+                  <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ hover_bg }} hover:text-white rounded donationdaterange" data-range="custom">
+                    <span class="donationCustomRangeLabel">Custom date</span>
+                    <span class="material-symbols-outlined calendar-icon text-base">calendar_today</span>
+                  </div>
+                  <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer donationdaterange" data-range="1 week">1 Week</div>
+                  <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer donationdaterange" data-range="1 month">1 Month</div>
+                  <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer donationdaterange" data-range="1 year">1 Year</div>
+                </div>
+                <div class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 z-50 bg-white shadow-md rounded">
+                  <div class="flex items-center justify-between gap-4 border-b border-gray-200 py-2">
+                    <p class="donation-date-status rounded bg-blue-50 px-2 py-1 text-xs font-medium text-dark-gray" aria-live="polite">Select start date</p>
+                    <button type="button" class="donation-datepicker-back flex shrink-0 items-center gap-1 text-xs text-dark-gray hover:text-dodger-blue">
+                      <span class="material-symbols-outlined text-sm">arrow_back</span>Back
+                    </button>
+                  </div>
+                  <div class="datepicker-inline"></div>
+                </div>
+              </div>
+
+              <button class="view-donation-history-btn flex items-center gap-1 border border-gray-300 rounded-md px-3 py-1.5 cursor-pointer text-sm text-gray-600">
+                View <span class="material-symbols-outlined text-base">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Table -->
+          <div class="overflow-x-auto mt-3">
+            <table class="w-full table-fixed border-collapse text-sm">
+              <thead class="bg-[#d9e9fa] text-dark-gray text-sm">
+                <tr>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:15%;">Date &amp; Time <span class="material-symbols-outlined text-base align-middle">unfold_more</span></th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:15%;">Post Name</th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:17%;">NGO Name</th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:14%;">Post Type</th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:14%;">Paid Donation</th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:13%;">Status</th>
+                  <th class="px-2 py-3 text-center font-semibold align-middle" style="width:12%;">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="donate-history divide-y divide-gray-100 text-sm">
+                {% for d in donations %}
+                <tr>
+                  <td class="px-2 py-3 text-center align-middle">{{ d.datetime }}</td>
+                  <td class="px-2 py-3 text-center align-middle break-words">{{ d.post_name }}</td>
+                  <td class="px-2 py-3 text-center align-middle break-words">{{ d.ngo_name }}</td>
+                  <td class="px-2 py-3 text-center align-middle break-words">{{ d.post_type }}</td>
+                  <td class="px-2 py-3 text-center align-middle whitespace-nowrap">₹{{ d.paid_donation }}</td>
+                  <td class="px-2 py-3 text-center align-middle">
+                    {% if d.status == "Successful" %}
+                      <span class="inline-block bg-green-100 text-green-700 text-xs font-medium px-3 py-1 rounded-md">Successful</span>
+                    {% else %}
+                      <span class="inline-block bg-red-100 text-red-600 text-xs font-medium px-3 py-1 rounded-md">Failed</span>
+                    {% endif %}
+                  </td>
+                  <td class="px-2 py-3 text-center align-middle">
+                    <div class="flex items-center justify-center gap-2">
+                      <span class="material-symbols-outlined cursor-pointer donate-bookmark-toggle"
+                            data-donation-id="{{ d.id }}"
+                            data-saved="{{ d.is_saved|yesno:'true,false' }}"
+                            data-text-class="living-coral">bookmark</span>
+                      <button type="button" class="material-symbols-outlined cursor-pointer text-gray-700" title="Donation receipt"
+                              onclick="openDonatePopup('{{ d.id }}')">description</button>
+                      <button type="button" class="material-symbols-outlined cursor-pointer text-gray-700" title="Platform tax bill"
+                              onclick="openPlatformPopup('{{ d.id }}')">receipt_long</button>
+                    </div>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div class="flex items-center justify-end mt-4 text-xs text-gray-500">
+            <div id="pagination-container" class="flex items-center gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Post detail modal -->
+    <div id="postDetailModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+      <div class="bg-white rounded-lg shadow-lg p-6 w-full max-w-3xl relative">
+        <button onclick="closePostDetail()" class="absolute top-2 right-2 text-gray-500 hover:text-black">&times;</button>
+        <div id="postDetailContent">
+          <h2 id="modalNgoName" class="text-2xl font-bold mb-2"></h2>
+          <h3 id="modalHeader" class="text-xl font-semibold mb-2"></h3>
+          <p id="modalDescription" class="mb-4"></p>
+          <a id="modalWebsite" href="#" target="_blank" class="text-dodger-blue underline mb-4 block"></a>
+          {% if post.id %}
+          <a href="{% url 'donate-pay' post.id %}" class="pay-button bg-dark-dodger-blue text-white px-12 py-2 rounded-md">
+            <span class="text-sm">Pay</span>
+          </a>
+          {% endif %}
+        </div>
       </div>
     </div>
+
+    {% include 'advertiser/view-donate-history.html' %}
+    {% include 'advertiser/donation-receipt.html' %}
+    {% include 'advertiser/donation-platform-bill.html' %}
+    {% include 'advertiser/partials/share-popup.html' %}
   </div>
-
-
-  <!-- platform bill  -->
-        {% include 'advertiser/view-donate-history.html' %}
-
-      <!-- donate receipt  -->
-        {% include 'advertiser/donation-receipt.html' %}
-
-    <!-- platform bill  -->
-        {% include 'advertiser/donation-platform-bill.html' %}
-    
-    <!-- Share popup  -->
-        {% include 'advertiser/partials/share-popup.html' %}
-    
-    {% comment %} <!-- saved donations popup -->
-        {% include 'advertiser/saved-donations-popup.html' %} {% endcomment %}
 </body>
-{% endblock%}
+{% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/donate.js' %}?v=20261021-custom-range-guidance-2"></script>
+<script src="{% static 'js/donate.js' %}?v=20261222-donation-ui-3"></script>
 <script src="{% static 'js/tabs.js' %}"></script>
 <script src="{% static 'js/table-pagination.js' %}"></script>
 {% endblock %}
-
-

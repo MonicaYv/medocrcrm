@@ -4951,6 +4951,13 @@ body,
   -webkit-backdrop-filter: none !important;
 }
 
+
+ #platformReceiptContent hr{border:0;border-top:1px dashed #555;margin:6px 0}
+          #platformReceiptContent table{width:100%;border-collapse:collapse}
+          #platformReceiptContent td,#platformReceiptContent th{vertical-align:top;text-align:left;font-weight:normal;padding:0 3px}
+          #platformReceiptContent .k{width:120px;white-space:nowrap}
+          #platformReceiptContent .r{text-align:right}
+
 @layer components {
   .rw-page {
     @apply relative flex min-h-full flex-1 flex-col bg-slate-white px-5 py-4 text-jet-black;
