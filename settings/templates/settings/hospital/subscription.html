@@ -4,171 +4,375 @@
 {% block title %}Subscription - Hospital Settings{% endblock %}
 
 {% block content %}
-<div class="main-content mainTab-content scroll relative flex-1 flex flex-col gap-5 p-4 sm:p-6 bg-[#f8fafc] min-h-full" id="subscription">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Subscription</h1>
-        <p class="text-sm text-slate-500 mt-1">View and manage your hospital subscription plan.</p>
-      </div>
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4" id="subscription">
+
+    <!-- Breadcrumbs -->
+    <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+        <span class="cursor-pointer">
+        Settings
+        </span>
+        <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+        <span class="cursro-pointer">
+        Subscription
+        </span>
+    </div>
+
+    <!-- Header -->
+    <div class="min-w-0 space-y-1">
+        <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+            <span class="material-symbols-outlined">settings</span>
+            <span>Settings</span>
+        </h1>
+        <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+    </div>
+
     <!--Free Plan-->
     <div class="free-plan-section">
-        <div class="flex flex-col gap-2 lg:gap-0 lg:flex-row lg:items-center justify-between pt-5">
-            <p class="font-semibold text-lg text-{{text}}">You're on the free plan — unlock
-                the
-                full
-                experience with Premium</p>
-            <!-- <div class="flex items-center gap-2"> -->
-            <div class="flex items-center gap-1">
+        <div class="flex flex-col gap-2 lg:gap-0 lg:flex-row lg:items-start justify-between bg-white rounded-[10px] p-3">
+            <div class="flex flex-col gap-1">
+                <p class="font-semibold text-lg text-{{text}}">You're on the free plan — unlock the full experience with Premium</p>
+                <p class="font-normal text-base">Active Plan : Free</p>
+            </div>
+            <div class="flex items-center gap-2">
                 <div class="relative info-container cursor-pointer flex items-center">
-                    <span class="material-symbols-outlined text-{{text}} info-icon-subscription">info</span>
-                    <div class="absolute -top-15 -right-18 hidden bg-pale-azure rounded-xl p-2 w-[190px] info-section">
+                    <span class="material-symbols-outlined text-{{text}} balance-icon info-icon-subscription">info</span>
+                    <div class="absolute -top-15 -right-18 hidden bg-pale-azure rounded-xl p-2 w-47.5 info-section">
                         <p class="font-normal text-sm">Auto Bid</p>
                     </div>
                 </div>
-                <!-- <p class="font-semibold text-base">Auto Bid</p> -->
                 <p class="font-semibold text-sm leading-none mb-0">Auto Bid</p>
-                <!-- <label class="relative inline-block w-14 h-6 cursor-pointer"> -->
                 <label class="relative inline-flex w-12 h-6 shrink-0 cursor-pointer items-center">
-                    <input
-                        type="checkbox"
-                        class="sr-only peer autobid-toggle"
-                        aria-label="Enable Auto Bid"
-                    >
-                    <div class="w-12 h-6 rounded-full border border-gray-300
-                                                bg-arctic-gray
-                                                peer-checked:bg-{{text}}-opacity1
-                                                peer-checked:border-{{text}}
-                                                peer-checked:ring-1
-                                                peer-checked:ring-{{text}}
-                                                transition-colors">
-                    </div>
-                    <div
-                        class="absolute left-0.5 top-0.5 w-5 h-5 bg-blue-haze shadow-(--box-shadow-11) rounded-full transition-transform peer-checked:translate-x-6 peer-checked:bg-{{text}}">
-                    </div>
+                    <input type="checkbox" class="sr-only peer autobid-toggle" aria-label="Enable Auto Bid">
+                    <div class="w-12 h-6 rounded-full border border-gray-300 bg-arctic-gra peer-checked:bg-{{text}}-opacity1 peer-checked:border-{{text}} peer-checked:ring-1 peer-checked:ring-{{text}} transition-colors"></div>
+                    <div class="absolute left-0.5 top-0.5 w-5 h-5 bg-blue-haze shadow-(--box-shadow-11) rounded-full transition-transform peer-checked:translate-x-6 peer-checked:bg-{{text}}"></div>
                 </label>
             </div>
         </div>
-        <div class="flex items-center justify-between pt-5">
-            <p class="font-normal text-base">Active Plan : Free</p>
-        </div>
         <div
-            class="bg-{{secondary_bg}} mt-5 rounded-xl px-4 flex flex-col-reverse lg:flex-row lg:items-center justify-between">
-            <div class="flex flex-col gap-4 lg:w-[788px]">
+            class="bg-{{secondary_bg}} border border-[#E5E9F2] mt-5 rounded-xl px-4 flex flex-col-reverse lg:flex-row lg:items-center justify-between py-3">
+            <div class="flex flex-col gap-4 flex-1">
                 <div class="flex items-center justify-between">
-                    <p class="font-semibold text-base text-{{text}}">Subscription Details</p>
-                    <p class="font-bold text-base text-{{text}}">&#8377;{{ subscription_price|floatformat:0 }}</p>
+                    <p class="font-bold text-base text-[#0058BD]">Subscription Details</p>
+                    <p class="font-bold heading-24 text-[#0058BD]">&#8377;{{ subscription_price|floatformat:0 }}</p>
                 </div>
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
-                        <p class="font-normal text-sm">Total Validity</p>
-                        <p class="font-bold text-xl">30 <span class="font-normal text-xs text-foggy-silver">days</span>
+                        <p class="font-semibold heading-12 text-[#414754]">Total Validity</p>
+                        <p class="font-bold heading-18 text-dark-black">30 <span class="font-normal heading-12 text-[#414754]">days</span>
                         </p>
                     </div>
-                    <span class="material-symbols-outlined text-{{text}}">
-                        calendar_month
-                    </span>
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center bg-{{secondary_bg}}">
+                        <span class="material-symbols-outlined text-primary-blue balance-icon">
+                            calendar_today
+                        </span>
+                    </div>
                 </div>
                 <div class="flex flex-col gap-3 lg:gap-0 mb-3 lg:mb-0 lg:flex-row lg:items-center justify-between">
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
                         <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base">High-value leads</p>
+                        <p class="font-semibold heading-12">High-value leads</p>
                     </div>
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
                         <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base"> fewer but richer bids</p>
+                        <p class="font-semibold heading-12"> fewer but richer bids</p>
                     </div>
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
                         <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base">Labs gain in efficiency</p>
+                        <p class="font-semibold heading-12">Labs gain in efficiency</p>
                     </div>
                 </div>
+                <button class="bg-{{text}} rounded-lg flex items-center justify-center cursor-pointer popup-btn w-full h-12" data-popup="paymentDetailsPopup">
+                    <span class="font-semibold text-sm text-white">Subscribe Now</span>
+                </button>
             </div>
             <img src="/static/images/subscription-hero-img.svg" alt="Image">
-        </div>
-        <div class="flex items-center justify-center mt-5">
-            <button
-                class="bg-{{text}} rounded-lg  flex items-center justify-center cursor-pointer popup-btn w-[280px] h-12"
-                data-popup="paymentDetailsPopup">
-                <span class="font-normal text-sm text-white">Subscribe Now</span>
-            </button>
         </div>
     </div>
 
     <!--Premium Plan-->
     <div class="premium-plan-section hidden">
-        <div class="flex flex-col gap-3 lg:gap-0 lg:flex-row lg:items-center justify-between pt-5">
-            <p class="font-semibold text-lg text-{{text}}">Thank You for Being a Member!</p>
-            <div class="flex items-center gap-0.5">
-                <span class="material-symbols-outlined text-{{text}} info-icon-subscription">info</span>
-                <!-- <p class="font-semibold text-base">Auto Bid</p> -->
-                <p class="font-semibold text-base leading-none mb-0">Auto Bid</p>
-                <label class="relative inline-flex w-12 h-6 shrink-0 cursor-pointer items-center">
-                    <input
-                        type="checkbox"
-                        class="sr-only peer autobid-toggle"
-                        aria-label="Enable Auto Bid"
-                    >
-                    <div class="w-12 h-6 rounded-full border border-gray-300
-                                                bg-arctic-gray
-                                                peer-checked:bg-{{text}}-opacity1
-                                                peer-checked:border-{{text}}
-                                                peer-checked:ring-1
-                                                peer-checked:ring-{{text}}
-                                                transition-colors">
-                    </div>
-                    <div
-                        class="absolute left-0.5 top-0.5 w-5 h-5 bg-blue-haze shadow-(--box-shadow-11) rounded-full transition-transform peer-checked:translate-x-6 peer-checked:bg-{{text}}">
-                    </div>
-                </label>
+        <div class="flex flex-col gap-3 lg:gap-0 lg:flex-row lg:items-center justify-between bg-white rounded-[10px] p-3">
+            <div class="flex flex-col gap-1">
+                <p class="font-semibold text-lg text-{{text}}">Thank You for Being a Member!</p>
+                 <p class="font-normal text-base">Active Plan : Premium</p>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-{{text}} balance-icon info-icon-subscription">info</span>
+                    <!-- <p class="font-semibold text-base">Auto Bid</p> -->
+                    <p class="font-semibold text-base leading-none mb-0">Auto Bid</p>
+                    <label class="relative inline-flex w-12 h-6 shrink-0 cursor-pointer items-center">
+                        <input
+                            type="checkbox"
+                            class="sr-only peer autobid-toggle"
+                            aria-label="Enable Auto Bid"
+                        >
+                        <div class="w-12 h-6 rounded-full border border-gray-300
+                                                    bg-arctic-gray
+                                                    peer-checked:bg-{{text}}-opacity1
+                                                    peer-checked:border-{{text}}
+                                                    peer-checked:ring-1
+                                                    peer-checked:ring-{{text}}
+                                                    transition-colors">
+                        </div>
+                        <div
+                            class="absolute left-0.5 top-0.5 w-5 h-5 bg-blue-haze shadow-(--box-shadow-11) rounded-full transition-transform peer-checked:translate-x-6 peer-checked:bg-{{text}}">
+                        </div>
+                    </label>
+                </div>
+                <p class="font-normal text-base">Expiry Date : <span class="subscription-expiry-date">-</span>
+                    <span class="subscription-expiry-status ml-2"></span>
+                </p>
             </div>
         </div>
-        <div class="flex flex-col gap-2 lg:flex-row lg:gap-0 lg:items-center justify-between pt-5">
-            <p class="font-normal text-base">Active Plan : Premium</p>
-            <p class="font-normal text-base">Expiry Date : <span class="subscription-expiry-date">-</span>
-                <span class="subscription-expiry-status ml-2"></span>
-            </p>
-        </div>
-        <div
-            class="bg-{{secondary_bg}} border border-blue-haze mt-5 rounded-xl px-4 flex flex-col-reverse lg:flex-row lg:items-center justify-between">
-            <div class="flex flex-col gap-4 lg:w-[788px]">
+        <div class="bg-{{secondary_bg}} border border-[#E5E9F2] mt-5 rounded-xl px-4 flex flex-col-reverse lg:flex-row lg:items-center justify-between py-3">
+            <div class="flex flex-col gap-4 flex-1">
                 <div class="flex items-center justify-between">
-                    <p class="font-semibold text-base text-{{text}}">Subscription Details</p>
-                    <p class="font-bold text-base text-{{text}}">&#8377;{{ subscription_price|floatformat:0 }}</p>
+                    <span class="font-bold text-base text-[#0058BD]">Subscription Details</span>
+                    <p class="font-bold heading-24 text-[#0058BD]">&#8377;{{ subscription_price|floatformat:0 }}</p>
                 </div>
-                <div class="flex items-center justify-between border border-frost-white rounded-[10px] p-2.5">
+                <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
-                        <p class="font-normal text-sm">Total Validity</p>
-                        <p class="font-bold text-xl">30 <span class="font-normal text-xs text-foggy-silver">days</span>
+                        <p class="font-semibold heading-12 text-[#414754]">Total Validity</p>
+                        <p class="font-bold heading-18 text-dark-black">30 <span class="font-normal heading-12 text-[#414754]">days</span>
                         </p>
                     </div>
-                    <span class="material-symbols-outlined text-{{text}}">
-                        calendar_month
-                    </span>
-                </div>
-                <div class="flex flex-col gap-3 lg:gap-0 lg:flex-row lg:items-center justify-between mb-2 lg:mb-0">
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
-                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base">High-value leads</p>
-                    </div>
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
-                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base"> fewer but richer bids</p>
-                    </div>
-                    <div class="bg-white rounded-lg py-2 px-4 flex items-center gap-2.5">
-                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
-                        <p class="font-normal text-base">Labs gain in efficiency</p>
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center bg-{{secondary_bg}}">
+                        <span class="material-symbols-outlined text-primary-blue balance-icon">
+                            calendar_today
+                        </span>
                     </div>
                 </div>
+                <div class="flex flex-col gap-3 lg:gap-0 mb-3 lg:mb-0 lg:flex-row lg:items-center justify-between">
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
+                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
+                        <p class="font-semibold heading-12">High-value leads</p>
+                    </div>
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
+                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
+                        <p class="font-semibold heading-12"> fewer but richer bids</p>
+                    </div>
+                    <div class="bg-white rounded-full py-2 px-4 flex items-center gap-2.5">
+                        <div class="w-2 h-2 rounded-full bg-{{text}}"></div>
+                        <p class="font-semibold heading-12">Labs gain in efficiency</p>
+                    </div>
+                </div>
+                <button class="subscription-action-btn bg-{{text}} rounded-lg flex items-center justify-center cursor-pointer popup-btn w-full h-12" data-popup="cancelSubscriptionPopup">
+                    <span class="font-normal text-sm text-white">Cancel Subscription</span>
+                </button>
             </div>
             <img src="/static/images/subscription-hero-img.svg" alt="Image">
         </div>
-        <div class="flex items-center justify-center mt-5">
-            <button
-                class="subscription-action-btn bg-{{text}} rounded-lg flex items-center justify-center cursor-pointer popup-btn w-[280px] h-12"
-                data-popup="cancelSubscriptionPopup">
-                <span class="font-normal text-sm text-white">Cancel Subscription</span>
-            </button>
+    </div>
+
+    <!--Subscription Purchase History-->
+    <div id="subscriptionHistorySection" class="bg-white border border-kyc-medium-gray rounded-xl p-4 sm:p-8 mt-6 shadow-blue-box">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <div>
+                <h3 class="heading-18 font-bold text-dark-black">Subscription Purchase History</h3>
+                <p class="heading-13 text-ashy-blue mt-1">View details of your past subscription purchases.</p>
+            </div>
+
+            <!-- Date Range Filter Dropdown -->
+            <div class="relative inline-block self-start sm:self-auto" id="historyDateDropdownWrapper">
+                <button type="button" id="historyDateDropdownBtn"
+                    class="flex items-center justify-between gap-2.5 px-3.5 py-2 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                    <span class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-dark-black shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        <span id="historyDateSelectedLabel">Last 6 Months</span>
+                    </span>
+                    <svg class="w-4 h-4 text-dark-black shrink-0 transition-transform duration-200" id="historyDateChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+                <div id="historyDateDropdownMenu"
+                    class="hidden absolute right-0 mt-1.5 w-44 bg-white border border-kyc-medium-gray rounded-xl shadow-lg py-1 z-30">
+                    <button type="button" data-range="3"
+                        class="history-date-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Last 3 Months</span>
+                        <svg class="history-date-check w-4 h-4 text-primary-blue hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    <button type="button" data-range="6"
+                        class="history-date-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Last 6 Months</span>
+                        <svg class="history-date-check w-4 h-4 text-primary-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    <button type="button" data-range="12"
+                        class="history-date-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Last 12 Months</span>
+                        <svg class="history-date-check w-4 h-4 text-primary-blue hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                    <button type="button" data-range="all"
+                        class="history-date-option w-full flex items-center justify-between px-3.5 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>All Time</span>
+                        <svg class="history-date-check w-4 h-4 text-primary-blue hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Responsive Table -->
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-195 border-collapse text-center border border-[#E5E9F2]">
+                <thead>
+                    <tr class="bg-transparent-blue text-dark-gray1 text-sm font-semibold">
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Purchase ID</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Plan Name</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Amount</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Validity</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Purchase Date</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Status</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Invoice</th>
+                        <th class="py-3.5 px-4 font-semibold whitespace-nowrap">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="subscriptionHistoryTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                    <!-- Rows rendered by hospital-subscription-history.js -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="subscriptionHistoryEmpty" class="hidden py-10 text-center text-sm text-ashy-blue">
+            No subscription purchase records found for this period.
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-4 mt-1">
+            <p class="text-sm text-ashy-blue">
+                Showing <span id="subHistoryRange">1&ndash;5</span> of <span id="subHistoryTotal">0</span>
+            </p>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <!-- Rows Per Page Custom Dropdown -->
+                <div class="relative inline-block" id="subHistoryPerPageWrapper">
+                    <button type="button" id="subHistoryPerPageBtn"
+                        class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                        <span id="subHistoryPerPageLabel">5</span>
+                        <svg class="w-3.5 h-3.5 text-dark-black transition-transform duration-200" id="subHistoryPerPageChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                    <div id="subHistoryPerPageMenu"
+                        class="hidden absolute right-0 bottom-full mb-1.5 w-20 bg-white border border-kyc-medium-gray rounded-xl shadow-lg py-1 z-30">
+                        <button type="button" data-size="5"
+                            class="sub-history-size-option w-full flex items-center justify-between px-3 py-1.5 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+                            <span>5</span>
+                            <svg class="sub-size-check w-3.5 h-3.5 text-primary-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </button>
+                        <button type="button" data-size="8"
+                            class="sub-history-size-option w-full flex items-center justify-between px-3 py-1.5 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+                            <span>8</span>
+                            <svg class="sub-size-check w-3.5 h-3.5 text-primary-blue hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </button>
+                        <button type="button" data-size="10"
+                            class="sub-history-size-option w-full flex items-center justify-between px-3 py-1.5 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+                            <span>10</span>
+                            <svg class="sub-size-check w-3.5 h-3.5 text-primary-blue hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" id="subHistoryPrevBtn"
+                    class="px-3.5 py-1.5 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 disabled:text-ashy-blue disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+                    Previous
+                </button>
+                <span id="subHistoryPageIndicator" class="text-sm font-medium text-dark-black px-1">1/1</span>
+                <button type="button" id="subHistoryNextBtn"
+                    class="px-3.5 py-1.5 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 disabled:text-ashy-blue disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+                    Next
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Purchase Detail Modal -->
+    <div id="subHistoryDetailModal"
+        data-hospital-name="{{ request.user_obj.hospital_name|default:'Lifecare Hospital' }}"
+        class="fixed inset-0 bg-semi-transparent-black hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-140 border border-kyc-medium-gray shadow-xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-11 h-11 rounded-full bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2.5 flex-wrap">
+                            <h4 id="detailModalHeading" class="heading-18 font-bold text-dark-black">Active Plan Details</h4>
+                            <span id="detailStatusBadge"></span>
+                        </div>
+                        <p id="detailSubtitle" class="heading-13 text-ashy-blue mt-0.5 truncate"></p>
+                    </div>
+                </div>
+                <button type="button" id="closeSubHistoryDetailModal" aria-label="Close modal"
+                    class="text-dark-black hover:text-ashy-blue p-1 transition cursor-pointer shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="px-6 py-5 space-y-4">
+                <!-- Highlighted Plan Card -->
+                <div class="bg-light-blue-2 border border-light-sky-blue rounded-xl px-5 py-4 flex items-center justify-between gap-4">
+                    <div class="min-w-0">
+                        <p id="detailPlanName" class="text-lg font-bold text-primary-blue leading-snug"></p>
+                        <p id="detailPlanMeta" class="text-xs sm:text-sm text-ashy-blue mt-0.5"></p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <p id="detailAmount" class="text-xl font-bold text-primary-blue leading-snug"></p>
+                        <p id="detailPaymentStatus" class="text-xs sm:text-sm text-ashy-blue mt-0.5">Paid</p>
+                    </div>
+                </div>
+
+                <!-- 2x2 Metadata Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="bg-[#F2F5FA] border border-kyc-medium-gray rounded-xl px-4 py-3">
+                        <p class="text-xs font-semibold text-ashy-blue">Purchase Date</p>
+                        <p id="detailPurchaseDate" class="text-base font-semibold text-dark-black mt-1"></p>
+                    </div>
+                    <div class="bg-[#F2F5FA] border border-kyc-medium-gray rounded-xl px-4 py-3">
+                        <p class="text-xs font-semibold text-ashy-blue">Valid Until</p>
+                        <p id="detailValidUntil" class="text-base font-semibold text-dark-black mt-1"></p>
+                    </div>
+                    <div class="bg-[#F2F5FA] border border-kyc-medium-gray rounded-xl px-4 py-3">
+                        <p class="text-xs font-semibold text-ashy-blue">Auto Bid</p>
+                        <p id="detailAutoBid" class="text-base font-semibold text-dark-black mt-1"></p>
+                    </div>
+                    <div class="bg-[#F2F5FA] border border-kyc-medium-gray rounded-xl px-4 py-3">
+                        <p class="text-xs font-semibold text-ashy-blue">Seller Code</p>
+                        <p id="detailSellerCode" class="text-base font-semibold text-dark-black mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Included Benefits -->
+                <div class="pt-0.5">
+                    <p class="text-sm font-medium text-dark-black mb-2.5">Included Benefits</p>
+                    <div id="detailBenefitsList" class="flex flex-wrap items-center gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="detailDoneBtn"
+                    class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="detailDownloadBtn"
+                    class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">
+                    Download Invoice
+                </button>
+            </div>
         </div>
     </div>
 
@@ -257,7 +461,7 @@
     </div>
 
     <!--Payment failed popup-->
-    <div class="fixed inset-0 bg-semi-transparent-black flex items-center justify-center paymentFailedPopup hidden">
+    <div class="fixed inset-0 bg-semi-transparent-black flex items-center justify-center paymentFailedPopup">
         <div class="bg-white rounded-[10px] p-5 flex flex-col items-center gap-5 relative w-[616px]">
             <div class="absolute right-4 close-payment-failed-popup">
                 <span class="material-symbols-outlined cursor-pointer">close</span>
@@ -272,7 +476,10 @@
             </button>
         </div>
     </div>
-    </div>
-  </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/subscription.js' %}?v=20261221-dynamic-identity-strip"></script>
+<script src="{% static 'js/hospital-subscription-history.js' %}?v=20261222-1"></script>
 {% endblock %}

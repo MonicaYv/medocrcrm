@@ -1,0 +1,872 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Team &amp; Permission - Hospital{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4" id="hospitalTeamPermission">
+    <!-- Sidebar Reopen Toggle (collapsed / mobile) -->
+    <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-light-sky-blue items-center justify-center rounded-r-md cursor-pointer">
+        <span class="material-symbols-outlined bold-weight text-primary-blue">arrow_forward_ios</span>
+    </div>
+
+    <div id="tpMainView" class="flex flex-col gap-5">
+    <!-- Breadcrumbs -->
+    <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+        <span class="cursor-pointer">Team &amp; Permission</span>
+        <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+        <span id="tpBreadcrumbCurrent" class="cursor-pointer">Team</span>
+    </div>
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="min-w-0 space-y-1">
+            <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+                <span class="material-symbols-outlined">groups</span>
+                <span>Team &amp; Permission</span>
+            </h1>
+            <p class="heading-14 text-ashy-blue font-medium">Manage hospital team members, roles, and access permissions.</p>
+        </div>
+
+        <button type="button" id="tpInviteMemberBtn"
+            class="self-start sm:self-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer shrink-0">
+            <span class="material-symbols-outlined text-[18px]">add</span>
+            <span>Invite Member</span>
+        </button>
+    </div>
+
+    <!-- Tabs: Team | Roles -->
+    <div class="flex items-center gap-6 overflow-x-auto no-scrollbar" role="tablist" aria-label="Team and roles tabs">
+        <button type="button" role="tab" aria-selected="true" data-tp-tab="team"
+            class="tp-tab-btn inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-semibold text-primary-blue border-b-2 border-primary-blue whitespace-nowrap cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[20px]">group</span>
+            <span>Team</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tp-tab="roles"
+            class="tp-tab-btn inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-ashy-blue border-b-2 border-transparent hover:text-dark-black whitespace-nowrap cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[20px]">settings</span>
+            <span>Roles</span>
+        </button>
+    </div>
+
+    <!-- Search & Filter Section -->
+    <div class="flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <!-- Search Input -->
+            <div class="relative w-full sm:max-w-162.75">
+                <span class="material-symbols-outlined text-[20px] text-ashy-blue absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                <input type="text" id="tpSearchInput" placeholder="Search by name or mail"
+                    class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-kyc-medium-gray bg-white text-base text-dark-black placeholder:text-ashy-blue font-normal focus:outline-none transition">
+            </div>
+
+            <!-- Filter Toggle Button -->
+            <button type="button" id="tpFilterToggleBtn" aria-expanded="false" aria-controls="tpFilterPanel"
+                class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                <span>Filter</span>
+                <span class="material-symbols-outlined text-[18px] text-dark-black">filter_alt</span>
+            </button>
+        </div>
+
+        <!-- Expandable Filter Row (shown below search container on Filter click) -->
+        <div id="tpFilterPanel" class="hidden flex-wrap items-center gap-3">
+            <!-- Custom Role Dropdown -->
+            <div class="relative inline-block" id="tpRoleDropdownWrapper">
+                <button type="button" id="tpRoleFilterBtn"
+                    class="inline-flex items-center justify-between gap-3 min-w-35 px-4 py-2 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                    <span id="tpRoleFilterLabel">All Roles</span>
+                    <span id="tpRoleChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                </button>
+                <div id="tpRoleFilterMenu"
+                    class="hidden absolute left-0 mt-1.5 w-60 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-30">
+                    <button type="button" data-role-value=""
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>All Roles</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                    </button>
+                    <button type="button" data-role-value="Hospital Admin"
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Hospital Admin</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-role-value="Admission Manager"
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Admission Manager</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-role-value="Department Co-ordinator"
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Department Co-ordinator</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-role-value="Receptionist"
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Receptionist</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Status Dropdown -->
+            <div class="relative inline-block" id="tpStatusDropdownWrapper">
+                <button type="button" id="tpStatusFilterBtn"
+                    class="inline-flex items-center justify-between gap-3 min-w-32.5 px-4 py-2 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                    <span id="tpStatusFilterLabel">All Status</span>
+                    <span id="tpStatusChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                </button>
+                <div id="tpStatusFilterMenu"
+                    class="hidden absolute left-0 mt-1.5 w-44 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-30">
+                    <button type="button" data-status-value=""
+                        class="tp-status-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>All Status</span>
+                        <span class="tp-status-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                    </button>
+                    <button type="button" data-status-value="Active"
+                        class="tp-status-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Active</span>
+                        <span class="tp-status-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-status-value="Invited"
+                        class="tp-status-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Invited</span>
+                        <span class="tp-status-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" id="tpResetFiltersBtn"
+                class="px-2 py-1.5 text-sm font-medium text-ashy-blue hover:text-dark-black transition cursor-pointer">
+                Reset Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- Team Tab Panel -->
+    <div id="tpTeamPanel" class="bg-white border border-kyc-medium-gray overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-225 border-collapse text-center">
+                <thead>
+                    <tr class="bg-transparent-blue text-dark-gray1 text-sm font-semibold">
+                        <th class="py-4 px-5 font-semibold whitespace-nowrap">Member Name</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Email</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Assign Role</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Branch Access</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Status</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Last Active</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tpTeamTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Rohan Mehta" data-email="rohan@apollocityhospital.example" data-role="Hospital Admin" data-status="Active">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">RM</span>
+                                <span class="font-semibold text-dark-black">Dr. Rohan Mehta</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@apollocityhospital.example</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Hospital Admin</span>
+                        </td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All branches</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Active now</td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Neha Shah" data-email="neha@apollocityhospital.example" data-role="Admission Manager" data-status="Active">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-slate-100 text-ashy-blue text-xs font-bold inline-flex items-center justify-center shrink-0">NS</span>
+                                <span class="font-semibold text-dark-black">Dr. Neha Shah</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">neha@apollocityhospital.example</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="flex flex-col items-center gap-1.5">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Admission Manager</span>
+                                <button type="button" class="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green hover:opacity-90 transition cursor-pointer">
+                                    <span>Invite Member</span>
+                                    <span class="material-symbols-outlined text-[14px]">add</span>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Today 09:30 AM</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <button type="button" title="Revoke access" aria-label="Revoke access"
+                                class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">block</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Rahul Kumar" data-email="rahul@apollocityhospital.example" data-role="Department Co-ordinator" data-status="Active">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-light-mint-green text-pharmaceutical-green text-xs font-bold inline-flex items-center justify-center shrink-0">RK</span>
+                                <span class="font-semibold text-dark-black">Dr. Rahul Kumar</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rahul@apollocityhospital.example</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Department Co-ordinator</span>
+                        </td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Today 08:45 AM</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <button type="button" title="Revoke access" aria-label="Revoke access"
+                                class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">block</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Priya Shah" data-email="priya@apollocityhospital.example" data-role="Receptionist" data-status="Active">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 text-xs font-bold inline-flex items-center justify-center shrink-0">PS</span>
+                                <span class="font-semibold text-dark-black">Dr. Priya Shah</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">priya@apollocityhospital.example</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Receptionist</span>
+                        </td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Yesterday</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <button type="button" title="Revoke access" aria-label="Revoke access"
+                                class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">block</span>
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Ananya Rao" data-email="ananya@apollocityhospital.example" data-role="Admission Manager" data-status="Invited">
+                        <td class="py-4 px-5 text-center whitespace-nowrap">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">AR</span>
+                                <span class="font-semibold text-dark-black">Dr. Ananya Rao</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">ananya@apollocityhospital.example</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Admission Manager</span>
+                        </td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All branches</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-600">Invited</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Invited</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <button type="button" title="Revoke access" aria-label="Revoke access"
+                                class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                <span class="material-symbols-outlined text-[20px]">block</span>
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="tpTeamEmpty" class="hidden py-10 text-center text-sm text-ashy-blue">
+            No matching team members found.
+        </div>
+    </div>
+
+    <!-- Roles Tab Panel -->
+    <div id="tpRolesPanel" class="hidden bg-white border border-kyc-medium-gray overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-225 border-collapse text-center">
+                <thead>
+                    <tr class="bg-transparent-blue text-dark-gray1 text-sm font-semibold">
+                        <th class="py-4 px-5 font-semibold whitespace-nowrap">Role</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Assigned Member</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Email</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Branch Access</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Status</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Last Active</th>
+                        <th class="py-4 px-4 font-semibold whitespace-nowrap">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tpRolesTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Rohan Mehta" data-email="rohan@sunrisediagnostics.example" data-role="Hospital Admin" data-status="Active">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Hospital Admin</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">RM</span>
+                                <span class="font-semibold text-dark-black">Rohan Mehta</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@sunrisediagnostics.example</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All branches</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Active now</td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Admission Manager" data-email="neha@sunrisediagnostics.example" data-role="Admission Manager" data-status="Active">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Admission Manager</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <button type="button" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green hover:opacity-90 transition cursor-pointer">
+                                <span>Invite Member</span>
+                                <span class="material-symbols-outlined text-[14px]">add</span>
+                            </button>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">neha@sunrisediagnostics.example</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Today 09:30 AM</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-2.5">
+                                <button type="button" title="Edit role" aria-label="Edit role"
+                                    class="inline-flex items-center justify-center text-ashy-blue hover:text-dark-black transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                                </button>
+                                <button type="button" title="Revoke role" aria-label="Revoke role"
+                                    class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">block</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Rahul Kumar" data-email="rahul@sunrisediagnostics.example" data-role="Department Co-ordinator" data-status="Active">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Department Co-ordinator</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-light-mint-green text-pharmaceutical-green text-xs font-bold inline-flex items-center justify-center shrink-0">RK</span>
+                                <span class="font-semibold text-dark-black">Rahul Kumar</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rahul@sunrisediagnostics.example</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Today 08:45 AM</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-2.5">
+                                <button type="button" title="Edit role" aria-label="Edit role"
+                                    class="inline-flex items-center justify-center text-ashy-blue hover:text-dark-black transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                                </button>
+                                <button type="button" title="Revoke role" aria-label="Revoke role"
+                                    class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">block</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Priya Shah" data-email="priya@sunrisediagnostics.example" data-role="Receptionist" data-status="Active">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Receptionist</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-purple-100 text-purple-600 text-xs font-bold inline-flex items-center justify-center shrink-0">PS</span>
+                                <span class="font-semibold text-dark-black">Dr. Priya Shah</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">priya@sunrisediagnostics.example</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">Andheri East</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Yesterday</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-2.5">
+                                <button type="button" title="Edit role" aria-label="Edit role"
+                                    class="inline-flex items-center justify-center text-ashy-blue hover:text-dark-black transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                                </button>
+                                <button type="button" title="Revoke role" aria-label="Revoke role"
+                                    class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">block</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Ananya Rao" data-email="ananya@sunrisediagnostics.example" data-role="Receptionist" data-status="Invited">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Receptionist</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">AR</span>
+                                <span class="font-semibold text-dark-black">Ananya Rao</span>
+                            </div>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">ananya@sunrisediagnostics.example</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All branches</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-600">Invited</span>
+                        </td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Invited</td>
+                        <td class="py-4 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center justify-center gap-2.5">
+                                <button type="button" title="Edit role" aria-label="Edit role"
+                                    class="inline-flex items-center justify-center text-ashy-blue hover:text-dark-black transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                                </button>
+                                <button type="button" title="Revoke role" aria-label="Revoke role"
+                                    class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[20px]">block</span>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div id="tpRolesEmpty" class="hidden py-10 text-center text-sm text-ashy-blue">
+            No matching roles found.
+        </div>
+    </div>
+    </div>
+
+    <!-- Edit Role & Access Section (hidden by default, shown on edit_square click) -->
+    <div id="tpEditRoleSection" class="hidden flex-col gap-5">
+        <!-- Breadcrumbs -->
+        <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+            <span class="tp-back-to-roles cursor-pointer hover:text-dark-black">Team &amp; Permission</span>
+            <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+            <span class="tp-back-to-roles cursor-pointer hover:text-dark-black">Roles</span>
+            <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+            <span class="cursor-pointer">Edit Roles &amp; Access</span>
+        </div>
+
+        <!-- Header -->
+        <div class="min-w-0 space-y-1">
+            <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+                <span class="material-symbols-outlined">settings</span>
+                <span>Edit Role &amp; Access</span>
+            </h1>
+            <p class="heading-14 text-ashy-blue font-medium">Modify permissions and settings for this role. Changes affect all assigned Team immediately.</p>
+        </div>
+
+        <!-- Role Custom Dropdown -->
+        <div>
+            <label class="block text-[17px] font-medium text-dark-black mb-2">Role</label>
+            <div class="relative" id="editRoleSelectWrapper">
+                <button type="button" id="editRoleSelectBtn"
+                    class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                    <span id="editRoleSelectLabel">Admission Manager</span>
+                    <span id="editRoleSelectChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                </button>
+                <div id="editRoleSelectMenu"
+                    class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-30">
+                    <button type="button" data-edit-role="Hospital Admin"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Hospital Admin</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-edit-role="Admission Manager"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Admission Manager</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                    </button>
+                    <button type="button" data-edit-role="Department Co-ordinator"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Department Co-ordinator</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    <button type="button" data-edit-role="Receptionist"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Receptionist</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Branch Access -->
+        <div>
+            <span class="block text-[17px] font-medium text-dark-black mb-2.5">Branch Access</span>
+            <div class="flex flex-col gap-2.5 mt-2">
+                <label class="inline-flex items-center gap-2.5 text-[17px] text-dark-black cursor-pointer w-fit">
+                    <input type="radio" name="editRoleBranchAccess" value="Andheri East" checked
+                        class="w-4 h-4 accent-primary-blue cursor-pointer">
+                    <span>Andheri East</span>
+                </label>
+                <label class="inline-flex items-center gap-2.5 text-[17px] text-dark-black cursor-pointer w-fit">
+                    <input type="radio" name="editRoleBranchAccess" value="All branches"
+                        class="w-4 h-4 accent-primary-blue cursor-pointer">
+                    <span>All branches</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Permissions Matrix Table -->
+        <div class="border border-kyc-medium-gray rounded-xl overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-160 border-collapse text-center">
+                    <thead>
+                        <tr class="border-b border-kyc-medium-gray text-base font-bold text-ashy-blue">
+                            <th class="py-4 px-5 whitespace-nowrap">Module</th>
+                            <th class="py-4 px-4 whitespace-nowrap">Edit</th>
+                            <th class="py-4 px-4 whitespace-nowrap">View</th>
+                            <th class="py-4 px-4 whitespace-nowrap">Approve</th>
+                            <th class="py-4 px-4 whitespace-nowrap">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody id="editRoleModulesTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                        <tr data-module="Bookings" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Bookings</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Offers &amp; Bids" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Offers &amp; Bids</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Beds and Facilities" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Beds and Facilities</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Reports" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Reports</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Earnings" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Earnings</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Settings" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Settings</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                        <tr data-module="Team Management" class="hover:bg-slate-50/70 transition-colors">
+                            <td class="py-4 px-5 text-base font-bold text-dark-black whitespace-nowrap">Team Management</td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="edit" checked class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="view" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="approve" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                            <td class="py-4 px-4"><input type="checkbox" data-perm="delete" class="w-4 h-4 accent-primary-blue rounded cursor-pointer"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Section Footer Buttons -->
+        <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 pt-1">
+            <button type="button" id="editRoleCloseBtn"
+                class="sm:min-w-37.5 py-2.5 px-6 rounded-xl border border-kyc-medium-gray text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+                Close
+            </button>
+            <button type="button" id="editRoleSaveBtn"
+                class="sm:min-w-37.5 py-2.5 px-6 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">
+                Save Changes
+            </button>
+        </div>
+    </div>
+
+    <!-- Invite Member Modal -->
+    <div id="tpInviteMemberModal" class="fixed inset-0 bg-semi-transparent-black hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-130 border border-kyc-medium-gray shadow-xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-start justify-between gap-3 px-6 pt-6 pb-4 border-b border-kyc-medium-gray">
+                <div class="min-w-0">
+                    <h3 class="heading-20 font-bold text-dark-black">Invite Member</h3>
+                    <p class="heading-13 text-ashy-blue mt-1">Add a teammate to your hospital workspace.</p>
+                </div>
+                <button type="button" id="closeInviteMemberModal" aria-label="Close modal"
+                    class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <form id="tpInviteMemberForm" class="px-6 py-5 space-y-4 max-h-[72vh] overflow-y-auto no-scrollbar">
+                <div>
+                    <label for="inviteFullName" class="block text-sm font-medium text-dark-black mb-1.5">Full name</label>
+                    <input type="text" id="inviteFullName" placeholder="Enter full name"
+                        class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none transition">
+                </div>
+
+                <div>
+                    <label for="inviteEmail" class="block text-sm font-medium text-dark-black mb-1.5">Email</label>
+                    <input type="email" id="inviteEmail" placeholder="name@company.com"
+                        class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none transition">
+                </div>
+
+                <!-- Custom Role Dropdown -->
+                <div>
+                    <label class="block text-sm font-medium text-dark-black mb-1.5">Role</label>
+                    <div class="relative" id="inviteRoleDropdownWrapper">
+                        <button type="button" id="inviteRoleBtn"
+                            class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                            <span id="inviteRoleLabel">Admission Manager</span>
+                            <span id="inviteRoleChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                        </button>
+                        <div id="inviteRoleMenu"
+                            class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-40">
+                            <button type="button" data-invite-role="Hospital Admin"
+                                class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Hospital Admin</span>
+                                <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-invite-role="Admission Manager"
+                                class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Admission Manager</span>
+                                <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                            </button>
+                            <button type="button" data-invite-role="Department Co-ordinator"
+                                class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Department Co-ordinator</span>
+                                <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-invite-role="Receptionist"
+                                class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Receptionist</span>
+                                <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branch Access -->
+                <div>
+                    <span class="block text-sm font-medium text-dark-black mb-2">Branch Access</span>
+                    <div class="flex flex-wrap items-center gap-6">
+                        <label class="inline-flex items-center gap-2 text-sm text-dark-black cursor-pointer">
+                            <input type="radio" name="inviteBranchAccess" value="All branches" checked
+                                class="w-4 h-4 accent-primary-blue cursor-pointer">
+                            <span>All branches</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 text-sm text-dark-black cursor-pointer">
+                            <input type="radio" name="inviteBranchAccess" value="Specific branch"
+                                class="w-4 h-4 accent-primary-blue cursor-pointer">
+                            <span>Specific branch</span>
+                        </label>
+                    </div>
+
+                    <!-- Specific Branch Dropdown (visible only when Specific branch selected) -->
+                    <div id="inviteSpecificBranchWrapper" class="hidden mt-3 relative">
+                        <button type="button" id="inviteBranchBtn"
+                            class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                            <span id="inviteBranchLabel">Andheri East</span>
+                            <span id="inviteBranchChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                        </button>
+                        <div id="inviteBranchMenu"
+                            class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-40">
+                            <button type="button" data-invite-branch="Andheri East"
+                                class="invite-branch-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Andheri East</span>
+                                <span class="invite-branch-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                            </button>
+                            <button type="button" data-invite-branch="Bandra West"
+                                class="invite-branch-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Bandra West</span>
+                                <span class="invite-branch-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-invite-branch="Powai Main"
+                                class="invite-branch-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Powai Main</span>
+                                <span class="invite-branch-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Permission Summary -->
+                <div class="bg-slate-50 border border-kyc-medium-gray rounded-xl p-4">
+                    <p class="text-sm font-semibold text-dark-black mb-2">Permission Summary</p>
+                    <ul id="invitePermissionList" class="space-y-1.5 text-sm text-ashy-blue">
+                        <li class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ashy-blue shrink-0"></span>
+                            <span>View earnings and payment reports</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ashy-blue shrink-0"></span>
+                            <span>View analytics and workspace activity</span>
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-ashy-blue shrink-0"></span>
+                            <span>Cannot manage team access</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <p id="inviteFormError" class="hidden text-xs font-medium text-red-500"></p>
+            </form>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-kyc-medium-gray grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white">
+                <button type="button" id="inviteCancelBtn"
+                    class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="inviteSubmitBtn"
+                    class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">
+                    Send Invitation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deactivate Access Modal -->
+    <div id="tpDeactivateModal" class="fixed inset-0 bg-semi-transparent-black hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-120 border border-kyc-medium-gray shadow-xl overflow-hidden">
+            <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4 border-b border-kyc-medium-gray">
+                <h3 class="heading-20 font-bold text-dark-black">Deactivate Access?</h3>
+                <button type="button" id="closeDeactivateModal" aria-label="Close modal"
+                    class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <div class="px-6 py-5">
+                <p id="deactivateMemberMessage" class="text-sm sm:text-base text-ashy-blue leading-relaxed"></p>
+            </div>
+
+            <div class="px-6 pb-6 pt-1 flex items-center justify-end gap-3">
+                <button type="button" id="deactivateCancelBtn"
+                    class="min-w-32.5 py-2.5 px-5 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="deactivateConfirmBtn"
+                    class="min-w-32.5 py-2.5 px-5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 transition cursor-pointer">
+                    Deactivate
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Role Modal (standalone markup, not linked) -->
+    <div id="tpAddRoleModal" class="fixed inset-0 bg-semi-transparent-black hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl w-full max-w-135 border border-kyc-medium-gray shadow-xl overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between gap-3 px-6 pt-6 pb-4 border-b border-kyc-medium-gray">
+                <h3 class="heading-20 font-bold text-dark-black">Add Role</h3>
+                <button type="button" id="closeAddRoleModal" aria-label="Close modal"
+                    class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="px-6 py-5 space-y-5">
+                <!-- Role Custom Dropdown -->
+                <div>
+                    <label class="block text-sm font-medium text-dark-black mb-2">Role</label>
+                    <div class="relative" id="addRoleSelectWrapper">
+                        <button type="button" id="addRoleSelectBtn"
+                            class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-slate-50 transition cursor-pointer">
+                            <span id="addRoleSelectLabel">Lab Manager</span>
+                            <span id="addRoleSelectChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
+                        </button>
+                        <div id="addRoleSelectMenu"
+                            class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-40">
+                            <button type="button" data-add-role="Lab Manager"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Lab Manager</span>
+                                <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                            </button>
+                            <button type="button" data-add-role="Hospital Admin"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Hospital Admin</span>
+                                <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-add-role="Admission Manager"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Admission Manager</span>
+                                <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-add-role="Department Co-ordinator"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Department Co-ordinator</span>
+                                <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                            <button type="button" data-add-role="Receptionist"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Receptionist</span>
+                                <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Branch Access -->
+                <div>
+                    <span class="block text-sm font-medium text-dark-black mb-2.5">Branch Access</span>
+                    <div class="flex flex-col gap-2.5">
+                        <label class="inline-flex items-center gap-2.5 text-sm text-dark-black cursor-pointer w-fit">
+                            <input type="radio" name="addRoleBranchAccess" value="Andheri East" checked
+                                class="w-4 h-4 accent-primary-blue cursor-pointer">
+                            <span>Andheri East</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2.5 text-sm text-dark-black cursor-pointer w-fit">
+                            <input type="radio" name="addRoleBranchAccess" value="All branches"
+                                class="w-4 h-4 accent-primary-blue cursor-pointer">
+                            <span>All branches</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Permission Matrix Button -->
+                <button type="button" id="addRolePermissionMatrixBtn"
+                    class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-primary-blue bg-white text-sm font-semibold text-primary-blue hover:bg-light-blue-2 transition cursor-pointer">
+                    <span class="material-symbols-outlined text-[18px]">verified_user</span>
+                    <span>Permission Matrix</span>
+                </button>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-kyc-medium-gray flex items-center justify-end gap-3 bg-white">
+                <button type="button" id="addRoleCancelBtn"
+                    class="min-w-35 py-2.5 px-5 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="addRoleSubmitBtn"
+                    class="min-w-35 py-2.5 px-5 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">
+                    Add Role
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-team-permission.js' %}?v=20261222-1"></script>
+{% endblock %}

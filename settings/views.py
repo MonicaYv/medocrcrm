@@ -572,6 +572,20 @@ def hospital_settings_section(request, section_key="profile"):
     return render(request, template_name, context)
 
 
+@dashboard_login_required
+def hospital_team_permission(request):
+    """Render the Hospital Team & Permission page."""
+    user = request.user_obj
+    if user.user_type != "hospital":
+        return redirect("settings_page")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context.update(handle_hospital_profile(user))
+    context["sidebar_active"] = "team_permission"
+    return render(request, "settings/hospital/team_permission.html", context)
+
+
 
 
 
