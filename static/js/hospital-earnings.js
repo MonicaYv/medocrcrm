@@ -756,46 +756,52 @@
 
   function renderStats() {
     $("hospitalName").textContent =
-      data.hospitalName || "Lifecare Multispeciality Hospital";
+      data.hospitalName || "Hospital";
 
-    var label = data.range.label || "This Month";
-    var dateSub = data.range.dateLabel || "1–29 Sep 2026";
-    $("rangeLabel").textContent = label + " · " + dateSub;
+    var label = data.range.rangeLabel || data.range.label || "This Month";
+    var dateSub = data.range.dateLabel || "";
+    $("rangeLabel").textContent =
+      dateSub ? label + " · " + dateSub : label;
 
-    var grossVal = data.stats.gross > 0 ? data.stats.gross : 246800;
-    var awaitVal =
-      data.stats.awaitingPayment > 0 ? data.stats.awaitingPayment : 12600;
-    var netVal = data.stats.netRecorded > 0 ? data.stats.netRecorded : 182400;
-    var awaitCount =
-      data.stats.awaitingCount > 0
-        ? data.stats.awaitingCount
-        : data.stats.gross > 0
-          ? Math.max(1, Math.round(awaitVal / 1050))
-          : 12;
+    var grossVal = Number(data.stats.gross) || 0;
+    var awaitVal = data.stats.awaitingPayment;
+    var netVal = data.stats.netRecorded;
 
     $("earningsGross").textContent = inr(grossVal);
     $("earningsGrossSubtitle").textContent =
-      data.stats.grossSubtitle || "Before settlement · 23–29 Sep 2026";
+      data.stats.grossSubtitle || "Completed service earnings";
 
-    $("awaitingPayment").textContent = inr(awaitVal);
-    $("awaitingPaymentSubtitle").innerHTML =
-      awaitCount + " orders awaiting payment<br>Pending customer payments";
+    if (data.paymentTrackingAvailable && awaitVal != null) {
+      $("awaitingPayment").textContent = inr(awaitVal);
+      var awaitCount = Number(data.stats.awaitingCount) || 0;
+      $("awaitingPaymentSubtitle").innerHTML =
+        awaitCount +
+        " orders awaiting payment<br>Pending customer payments";
+    } else {
+      $("awaitingPayment").textContent = "Unavailable";
+      $("awaitingPaymentSubtitle").textContent =
+        "Payment tracking is not available";
+    }
 
-    $("netRecorded").textContent = inr(netVal);
+    $("netRecorded").textContent =
+      netVal == null ? "Unavailable" : inr(netVal);
     $("netRecordedSubtitle").textContent =
-      "After refunds, fees and adjustments";
+      data.settlementTrackingAvailable
+        ? "After refunds, fees and adjustments"
+        : "Settlement tracking is not available";
 
-    $("categoryTotal").textContent = "₹2.46L";
-    $("statusTotal").textContent = "₹2.46L";
+    $("categoryTotal").textContent = short(grossVal);
+    $("statusTotal").textContent =
+      (Number(data.stats.appointmentCount) || 0) + " bookings";
 
     var trendTotal =
       (data.trend && data.trend.total) ||
       ((data.trend && data.trend.values) || []).reduce(function (a, b) {
         return a + (Number(b) || 0);
       }, 0);
-    if (!trendTotal) trendTotal = grossVal;
+    var trendDate = data.range.dateLabel || "";
     $("trendSubtitle").textContent =
-      "23–29 Sep 2026 · Total " + inr(trendTotal);
+      (trendDate ? trendDate + " · " : "") + "Total " + inr(trendTotal);
   }
 
   /* ---------- Tabs ---------- */

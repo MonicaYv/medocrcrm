@@ -482,22 +482,24 @@ def _serialize_lab_earning(appointment):
 
 
 
-def _earnings_range_display(start_date, end_date, range_label):
+def _earnings_dates(start_date, end_date):
     if start_date == end_date:
-        dates = f"{end_date.day} {end_date:%b %Y}"
+        return f"{end_date.day} {end_date:%b %Y}"
     elif start_date.year == end_date.year and start_date.month == end_date.month:
-        dates = f"{start_date.day}–{end_date.day} {end_date:%b %Y}"
+        return f"{start_date.day}–{end_date.day} {end_date:%b %Y}"
     elif start_date.year == end_date.year:
-        dates = (
+        return (
             f"{start_date.day} {start_date:%b} – "
             f"{end_date.day} {end_date:%b %Y}"
         )
-    else:
-        dates = (
-            f"{start_date.day} {start_date:%b %Y} – "
-            f"{end_date.day} {end_date:%b %Y}"
-        )
-    return f"{range_label}: {dates}"
+    return (
+        f"{start_date.day} {start_date:%b %Y} – "
+        f"{end_date.day} {end_date:%b %Y}"
+    )
+
+
+def _earnings_range_display(start_date, end_date, range_label):
+    return f"{range_label}: {_earnings_dates(start_date, end_date)}"
 
 
 def _lab_earnings_data(lab, start_date, end_date, range_label):
@@ -763,6 +765,8 @@ def _hospital_earnings_data(hospital, start_date, end_date, range_label):
             "start": start_date.isoformat(),
             "end": end_date.isoformat(),
             "label": _earnings_range_display(start_date, end_date, range_label),
+            "rangeLabel": range_label,
+            "dateLabel": _earnings_dates(start_date, end_date),
         },
         "stats": {
             "gross": float(gross),

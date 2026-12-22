@@ -704,56 +704,38 @@ def send_otp(request):
     return JsonResponse({"success": True, "token": secret, "message": "OTP sent successfully"})
 
 def verify_otp_token(email, otp, bearer_token):
-    otp = str(otp).strip()   # <-- ADD THIS
+    email = (email or "").strip()
+    otp = str(otp or "").strip()
 
-    print("=" * 60)
-    print("EMAIL =", email)
-    print("OTP RECEIVED =", repr(otp))   # <-- CHANGE THIS
-    print("TOKEN =", bearer_token)
+    if not email:
+        return {"success": False, "message": "Enter a valid email address before verifying the OTP."}
+    try:
+        validate_email(email)
+    except ValidationError:
+        return {"success": False, "message": "Enter a valid email address before verifying the OTP."}
+    if not otp:
+        return {"success": False, "message": "Enter the email verification code."}
+    if not re.fullmatch(r"\d{6}", otp):
+        return {"success": False, "message": "Enter the 6-digit email verification code."}
+    if not bearer_token:
+        return {"success": False, "message": "Request a new email verification code and try again."}
 
     cache_key = f"otp:{bearer_token}"
     otp_data = cache.get(cache_key)
 
-    print("CACHE DATA =", otp_data)
-
-    if not bearer_token or not otp:
-        print("FAILED : Missing token or OTP")
-        return {"success": False, "message": "Missing token or OTP"}
-
     if not otp_data:
-        print("FAILED : OTP expired")
-        return {"success": False, "message": "OTP expired or invalid"}
+        return {"success": False, "message": "Email verification code expired. Request a new code."}
+    if (otp_data.get("email") or "").strip().casefold() != email.casefold():
+        return {"success": False, "message": "This verification code was sent to a different email address."}
 
-    print("CACHE EMAIL =", otp_data.get("email"))
-    print("CACHE SECRET =", otp_data.get("secret"))
-
-    # secret = otp_data["secret"]
-
-    # totp = pyotp.TOTP(secret, interval=300)
-
-    # print("VERIFY RESULT =", totp.verify(otp, valid_window=5))
-
-    # if not totp.verify(otp, valid_window=5):
-    otp = str(otp).strip()
-    secret = otp_data["secret"].strip()
+    secret = (otp_data.get("secret") or "").strip()
+    if not secret:
+        return {"success": False, "message": "Email verification code is invalid. Request a new code."}
 
     totp = pyotp.TOTP(secret, interval=600)
-
-    print("OTP GENERATED NOW =", totp.now())
-    print("OTP RECEIVED      =", otp)
-
     result = totp.verify(otp, valid_window=5)
-
-    print("VERIFY RESULT =", result)
-
     if not result:
-        print("FAILED : Invalid OTP")
-        return {"success": False, "message": "Invalid OTP"}
-        # print("FAILED : Invalid OTP")
-        # return {"success": False, "message": "Invalid OTP"}
-
-    print("SUCCESS")
-    print("=" * 60)
+        return {"success": False, "message": "Incorrect email verification code. Check the code and try again."}
 
     return {"success": True, "message": "OTP verified successfully"}
 
@@ -1477,6 +1459,33 @@ def save_hospital(request):
         if not data.get(field):
             errors[field] = f"{label} is required."
 
+    contact_role = data.get("contact_role", "").strip()
+    # Role names may contain ordinary words and common separators, but must
+    # start with a letter and cannot contain digits or other special symbols.
+    if contact_role and not re.fullmatch(r"[A-Za-z][A-Za-z .,'&()/\-]*", contact_role):
+        errors["contact_role"] = (
+            "Enter a valid role using letters, spaces, and common punctuation."
+        )
+
+    referral_code = data.get("referral_code", "").strip()
+    if referral_code:
+        referral_code_models = (
+            UserProfile,
+            AdvertiserProfile,
+            ClientProfile,
+            NGOProfile,
+            PharmacyProfile,
+            LabProfile,
+            HospitalProfile,
+            DoctorProfile,
+            ContactPerson,
+        )
+        if not any(
+            model.objects.filter(referral_code__iexact=referral_code).exists()
+            for model in referral_code_models
+        ):
+            errors["referral_code"] = "Enter a valid referral code or leave this field blank."
+
     if data.get("password") != data.get("confirm_password"):
         errors["confirm_password"] = "Passwords do not match."
 
@@ -1511,12 +1520,10 @@ def save_hospital(request):
     print("CACHE =", cache.get(f"otp:{otp_token}"))
     print("=" * 50)
 
-    otp_verification = verify_otp_token(email, email_otp, otp_token)
-
-
-    print("VERIFY RESULT =", otp_verification)
-    if not otp_verification["success"]:
-        errors["otp1"] = otp_verification["message"]
+    if "email" not in errors:
+        otp_verification = verify_otp_token(email, email_otp, otp_token)
+        if not otp_verification["success"]:
+            errors["otp1"] = otp_verification["message"]
     # contact_otp = data.get("otp2")
     # contact_otp_token = data.get("contact_otp_token")
 
@@ -1644,7 +1651,7 @@ def save_hospital(request):
         hospital_logo_virus_scanned=True,
         hospital_photo_path=photo_path,
         hospital_photo_virus_scanned=True,
-        referral_code=data.get("referral_code"),
+        referral_code=referral_code or None,
         phone_for_otp=data.get("phone"),
     )
 
@@ -1654,7 +1661,7 @@ def save_hospital(request):
         name=data.get("contact_name"),
         phone_country_code="+91",
         phone_number=data.get("contact_phone"),
-        role=data.get("contact_role"),
+        role=contact_role,
     )
 
     return JsonResponse({"success": True, "message": "Hospital registered successfully!"})

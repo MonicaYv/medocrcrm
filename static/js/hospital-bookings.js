@@ -139,15 +139,23 @@
     $('bkTodayLabel').textContent = formatDate(selectedDate);
     $('bkDateInput').value = selectedDate;
   }
-  function renderStats() {
-    var day = selectedDayBookings();
-    $('bkStatTotal').textContent = day.length;
-    $('bkStatTotalLabel').textContent = selectedDate === $('bookingsPage').dataset.today
-      ? "Today's Bookings" : "Bookings on " + formatDate(selectedDate);
-    $('bkStatAwait').textContent = day.filter(function (b) { return b.status === 'Awaiting confirmation'; }).length;
-    $('bkStatChecked').textContent = day.filter(function (b) { return b.status === 'Checked in'; }).length;
-    $('bkStatProg').textContent = day.filter(function (b) { return b.status === 'In progress'; }).length;
-  }
+function setText(id, value) {
+  var node = $(id);
+  if (node) node.textContent = value;
+}
+
+function renderStats() {
+  var day = selectedDayBookings();
+  var today = $('bookingsPage').dataset.today;
+  setText('bkStatTotal', day.length);
+  setText(
+    'bkStatTotalLabel',
+    selectedDate === today ? "Today's Bookings" : 'Bookings on ' + formatDate(selectedDate)
+  );
+  setText('bkStatAwait', day.filter(function (b) { return b.status === 'Awaiting confirmation'; }).length);
+  setText('bkStatChecked', day.filter(function (b) { return b.status === 'Checked in'; }).length);
+  setText('bkStatProg', day.filter(function (b) { return b.status === 'In progress'; }).length);
+}
   function renderTabs() {
     var day = selectedDayBookings();
     $('bkTabs').innerHTML = TABS.map(function (tab) {
