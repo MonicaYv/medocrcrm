@@ -46,7 +46,7 @@
                                                 <div class="flex flex-col gap-1">
                                                     <span class="text-sm sm:text-base font-bold text-black">High-value
                                                         leads</span>
-                                                    <p class="text-xs sm:text-sm font-normal text-foggy-silver">
+                                                    <p class="text-xs sm:text-sm font-normal text-medium-gray1">
                                                         Connect with premium prospects ready to engage</p>
                                                 </div>
                                             </div>
@@ -65,7 +65,7 @@
                                                 <div class="flex flex-col gap-1">
                                                     <span class="text-sm sm:text-base font-bold text-black">Fewer
                                                         but richer bids</span>
-                                                    <p class="text-xs sm:text-sm font-normal text-foggy-silver">
+                                                    <p class="text-xs sm:text-sm font-normal text-medium-gray1">
                                                         Quality over quantity with higher conversion rates</p>
                                                 </div>
                                             </div>
@@ -84,7 +84,7 @@
                                                 <div class="flex flex-col gap-1">
                                                     <span class="text-sm sm:text-base font-bold text-black">Hospitals
                                                         gain in efficiency</span>
-                                                    <p class="text-xs sm:text-sm font-normal text-foggy-silver">
+                                                    <p class="text-xs sm:text-sm font-normal text-medium-gray1">
                                                         Streamlined processes for healthcare institutions</p>
                                                 </div>
                                             </div>
@@ -96,11 +96,10 @@
                                 </ul>
                             </div>
                             <div class="px-4 py-2">
-                                <button
-                                    onclick="window.location.href='{% url 'settings_page' %}?tab=subscription'"
-                                    class="w-full bg-dodger-blue py-3 text-white text-xs sm:text-sm font-semibold rounded-lg cursor-pointer">
+                                <a href="{% url 'settings_page' %}?tab=subscription"
+                                    class="block w-full bg-dodger-blue py-3 text-center text-white text-xs sm:text-sm font-semibold rounded-lg cursor-pointer">
                                     Get Started Now
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
