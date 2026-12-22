@@ -116,9 +116,112 @@ def new_signup(request):
 
     return render(request, 'registration/new_signup.html')
 
+def _is_fixed_hospital_otp_enabled():
+    if getattr(settings, "HOSPITAL_GOOGLE_ALLOW_FIXED_OTP", False):
+        return True
+    env = (os.getenv("DJANGO_ENV") or "").strip().lower()
+    return bool(getattr(settings, "DEBUG", False) or env in {"local", "development", "dev"})
+
+
 @never_cache
+@csrf_protect
 def new_otp_verify(request):
-    return render(request, 'registration/new_otp_verify.html')
+    pending = request.session.get("pending_google_hospital_signup")
+
+    if not pending or pending.get("role") != "hospital" or not pending.get("email"):
+        if request.session.get("user_id") and request.session.get("hospital_google_email_verified"):
+            return redirect("hospital_kyc")
+        return redirect("new_signup")
+
+    if request.session.get("hospital_google_email_verified") and request.session.get("user_id"):
+        return redirect("hospital_kyc")
+
+    email = (pending.get("email") or "").strip().lower()
+    is_local_dev = _is_fixed_hospital_otp_enabled()
+
+    if request.method == "POST":
+        otp = (request.POST.get("otp") or "").strip()
+        if not otp:
+            otp = "".join((request.POST.get(f"otp_{i}") or "").strip() for i in range(1, 7))
+
+        if len(otp) != 6 or not otp.isdigit():
+            return render(
+                request,
+                "registration/new_otp_verify.html",
+                {
+                    "email": email,
+                    "error_message": "Please enter a valid 6-digit OTP.",
+                    "is_local_dev": is_local_dev,
+                },
+                status=400,
+            )
+
+        if is_local_dev:
+            if otp != "123456":
+                return render(
+                    request,
+                    "registration/new_otp_verify.html",
+                    {
+                        "email": email,
+                        "error_message": "Invalid OTP. Please enter the correct 6-digit OTP.",
+                        "is_local_dev": is_local_dev,
+                    },
+                    status=400,
+                )
+        else:
+            otp_token = request.session.get("hospital_google_otp_token")
+            result = verify_otp_token(email, otp, otp_token)
+            if not result.get("success"):
+                return render(
+                    request,
+                    "registration/new_otp_verify.html",
+                    {
+                        "email": email,
+                        "error_message": result.get("message", "Invalid OTP."),
+                        "is_local_dev": is_local_dev,
+                    },
+                    status=400,
+                )
+
+        if User.objects.filter(email__iexact=email).exists():
+            request.session.pop("pending_google_hospital_signup", None)
+            request.session.pop("hospital_google_otp_token", None)
+            query = urlencode({
+                "google_error": "This Google account is already registered. Please sign in instead."
+            })
+            return redirect(f"{reverse('login')}?{query}")
+
+        user = User.objects.create(
+            email=email,
+            user_type="hospital",
+            is_active=True,
+            kyc_completed=False,
+        )
+
+        request.session["user_id"] = user.id
+        request.session["auth_method"] = "google"
+        request.session["user_type"] = "hospital"
+        request.session["google_signup_email"] = email
+        request.session["google_signup_first_name"] = pending.get("first_name", "")
+        request.session["google_signup_last_name"] = pending.get("last_name", "")
+        request.session["google_signup_role"] = "hospital"
+        request.session["hospital_google_email_verified"] = True
+
+        otp_token = request.session.pop("hospital_google_otp_token", None)
+        if otp_token:
+            cache.delete(f"otp:{otp_token}")
+        request.session.pop("pending_google_hospital_signup", None)
+
+        return redirect("hospital_kyc")
+
+    return render(
+        request,
+        "registration/new_otp_verify.html",
+        {
+            "email": email,
+            "is_local_dev": is_local_dev,
+        },
+    )
 
 def doctor_verification(request):
     return render(request, 'registration/doctor_verification.html')
@@ -484,7 +587,43 @@ def google_callback(request):
         )
 
     # ============================================================
-    # 11. Create basic PostgreSQL User
+    # 11. Hospital Google Sign-Up requires Email OTP before User creation
+    # ============================================================
+
+    if role == "hospital":
+        request.session["pending_google_hospital_signup"] = {
+            "email": email,
+            "first_name": first_name,
+            "last_name": last_name,
+            "role": "hospital",
+        }
+        request.session["google_signup_email"] = email
+        request.session["google_signup_first_name"] = first_name
+        request.session["google_signup_last_name"] = last_name
+        request.session["google_signup_role"] = "hospital"
+        request.session["hospital_google_email_verified"] = False
+        request.session.pop("hospital_google_otp_token", None)
+        request.session.pop("google_oauth_state", None)
+        request.session.pop("google_auth_mode", None)
+
+        if not _is_fixed_hospital_otp_enabled():
+            token_data = async_to_sync(async_send_otp_email)(
+                type("obj", (object,), {"email": email, "first_name": first_name})
+            )
+            if not token_data.get("success"):
+                request.session.pop("pending_google_hospital_signup", None)
+                query = urlencode({
+                    "google_error": token_data.get("message", "Failed to send OTP email.")
+                })
+                return redirect(f"{reverse('login')}?{query}")
+            secret = token_data["otp_token"]
+            cache.set(f"otp:{secret}", {"email": email, "secret": secret}, timeout=600)
+            request.session["hospital_google_otp_token"] = secret
+
+        return redirect("new_otp_verify")
+
+    # ============================================================
+    # 12. Create basic PostgreSQL User (non-hospital roles)
     # ============================================================
 
     user = User.objects.create(
@@ -565,56 +704,38 @@ def send_otp(request):
     return JsonResponse({"success": True, "token": secret, "message": "OTP sent successfully"})
 
 def verify_otp_token(email, otp, bearer_token):
-    otp = str(otp).strip()   # <-- ADD THIS
+    email = (email or "").strip()
+    otp = str(otp or "").strip()
 
-    print("=" * 60)
-    print("EMAIL =", email)
-    print("OTP RECEIVED =", repr(otp))   # <-- CHANGE THIS
-    print("TOKEN =", bearer_token)
+    if not email:
+        return {"success": False, "message": "Enter a valid email address before verifying the OTP."}
+    try:
+        validate_email(email)
+    except ValidationError:
+        return {"success": False, "message": "Enter a valid email address before verifying the OTP."}
+    if not otp:
+        return {"success": False, "message": "Enter the email verification code."}
+    if not re.fullmatch(r"\d{6}", otp):
+        return {"success": False, "message": "Enter the 6-digit email verification code."}
+    if not bearer_token:
+        return {"success": False, "message": "Request a new email verification code and try again."}
 
     cache_key = f"otp:{bearer_token}"
     otp_data = cache.get(cache_key)
 
-    print("CACHE DATA =", otp_data)
-
-    if not bearer_token or not otp:
-        print("FAILED : Missing token or OTP")
-        return {"success": False, "message": "Missing token or OTP"}
-
     if not otp_data:
-        print("FAILED : OTP expired")
-        return {"success": False, "message": "OTP expired or invalid"}
+        return {"success": False, "message": "Email verification code expired. Request a new code."}
+    if (otp_data.get("email") or "").strip().casefold() != email.casefold():
+        return {"success": False, "message": "This verification code was sent to a different email address."}
 
-    print("CACHE EMAIL =", otp_data.get("email"))
-    print("CACHE SECRET =", otp_data.get("secret"))
-
-    # secret = otp_data["secret"]
-
-    # totp = pyotp.TOTP(secret, interval=300)
-
-    # print("VERIFY RESULT =", totp.verify(otp, valid_window=5))
-
-    # if not totp.verify(otp, valid_window=5):
-    otp = str(otp).strip()
-    secret = otp_data["secret"].strip()
+    secret = (otp_data.get("secret") or "").strip()
+    if not secret:
+        return {"success": False, "message": "Email verification code is invalid. Request a new code."}
 
     totp = pyotp.TOTP(secret, interval=600)
-
-    print("OTP GENERATED NOW =", totp.now())
-    print("OTP RECEIVED      =", otp)
-
     result = totp.verify(otp, valid_window=5)
-
-    print("VERIFY RESULT =", result)
-
     if not result:
-        print("FAILED : Invalid OTP")
-        return {"success": False, "message": "Invalid OTP"}
-        # print("FAILED : Invalid OTP")
-        # return {"success": False, "message": "Invalid OTP"}
-
-    print("SUCCESS")
-    print("=" * 60)
+        return {"success": False, "message": "Incorrect email verification code. Check the code and try again."}
 
     return {"success": True, "message": "OTP verified successfully"}
 
@@ -1338,6 +1459,33 @@ def save_hospital(request):
         if not data.get(field):
             errors[field] = f"{label} is required."
 
+    contact_role = data.get("contact_role", "").strip()
+    # Role names may contain ordinary words and common separators, but must
+    # start with a letter and cannot contain digits or other special symbols.
+    if contact_role and not re.fullmatch(r"[A-Za-z][A-Za-z .,'&()/\-]*", contact_role):
+        errors["contact_role"] = (
+            "Enter a valid role using letters, spaces, and common punctuation."
+        )
+
+    referral_code = data.get("referral_code", "").strip()
+    if referral_code:
+        referral_code_models = (
+            UserProfile,
+            AdvertiserProfile,
+            ClientProfile,
+            NGOProfile,
+            PharmacyProfile,
+            LabProfile,
+            HospitalProfile,
+            DoctorProfile,
+            ContactPerson,
+        )
+        if not any(
+            model.objects.filter(referral_code__iexact=referral_code).exists()
+            for model in referral_code_models
+        ):
+            errors["referral_code"] = "Enter a valid referral code or leave this field blank."
+
     if data.get("password") != data.get("confirm_password"):
         errors["confirm_password"] = "Passwords do not match."
 
@@ -1372,12 +1520,10 @@ def save_hospital(request):
     print("CACHE =", cache.get(f"otp:{otp_token}"))
     print("=" * 50)
 
-    otp_verification = verify_otp_token(email, email_otp, otp_token)
-
-
-    print("VERIFY RESULT =", otp_verification)
-    if not otp_verification["success"]:
-        errors["otp1"] = otp_verification["message"]
+    if "email" not in errors:
+        otp_verification = verify_otp_token(email, email_otp, otp_token)
+        if not otp_verification["success"]:
+            errors["otp1"] = otp_verification["message"]
     # contact_otp = data.get("otp2")
     # contact_otp_token = data.get("contact_otp_token")
 
@@ -1505,7 +1651,7 @@ def save_hospital(request):
         hospital_logo_virus_scanned=True,
         hospital_photo_path=photo_path,
         hospital_photo_virus_scanned=True,
-        referral_code=data.get("referral_code"),
+        referral_code=referral_code or None,
         phone_for_otp=data.get("phone"),
     )
 
@@ -1515,7 +1661,7 @@ def save_hospital(request):
         name=data.get("contact_name"),
         phone_country_code="+91",
         phone_number=data.get("contact_phone"),
-        role=data.get("contact_role"),
+        role=contact_role,
     )
 
     return JsonResponse({"success": True, "message": "Hospital registered successfully!"})
@@ -2828,9 +2974,15 @@ def get_cities(request):
  
 # hospital section    	
 def hospital_kyc(request):
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return redirect("new_otp_verify")
+    if not request.session.get("user_id"):
+        return redirect("login")
     return render(request, 'registration/kyc_hospital.html')
 
 def hospital_profile_verification(request):
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return redirect("new_otp_verify")
     user_id = request.session.get("user_id")
     if not user_id:
         return redirect("login")
@@ -2933,6 +3085,12 @@ def save_hospital_step_1(request):
             "success": False,
             "message": "User not found."
         }, status=404)
+
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return JsonResponse({
+            "success": False,
+            "message": "Email OTP verification is required before proceeding."
+        }, status=400)
 
     auth_method = request.session.get("auth_method")
     
@@ -3724,6 +3882,12 @@ def save_doctor_profile(request):
 def save_doctor_step_1(request):
 
     user_id = request.session.get("user_id")
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return JsonResponse({
+            "success": False,
+            "message": "Email OTP verification is required before proceeding."
+        }, status=400)
+
     auth_method = request.session.get("auth_method")
     
     if not user_id:
@@ -4621,6 +4785,12 @@ def save_lab_step_1(request):
     # BASIC DETAILS
     #======
 
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return JsonResponse({
+            "success": False,
+            "message": "Email OTP verification is required before proceeding."
+        }, status=400)
+
     auth_method = request.session.get("auth_method")
 
     lab_name = request.POST.get("lab_name", "").strip()
@@ -5283,6 +5453,12 @@ def save_pharmacy_step_1(request):
             "success": False,
             "message": "User not found."
         }, status=404)
+
+    if request.session.get("pending_google_hospital_signup") and not request.session.get("hospital_google_email_verified"):
+        return JsonResponse({
+            "success": False,
+            "message": "Email OTP verification is required before proceeding."
+        }, status=400)
 
     auth_method = request.session.get("auth_method")
 

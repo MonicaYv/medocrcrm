@@ -2336,7 +2336,7 @@ def dashboard_home(request):
                 if part
             )
             hospital_contact_name = (
-                (contact_person.name or "").strip()
+                ((contact_person.name or "").strip() if contact_person else "")
                 or (hospital_profile.owner_name or "").strip()
                 or admin_name
                 or "Administrator not provided"

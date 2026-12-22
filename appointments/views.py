@@ -1295,6 +1295,48 @@ def place_bid(request):
         room_charges = room_rate.price if room_rate else 0
         total_bid_amount = service_charges + room_charges
         match_score = 80 + (20 if room_rate else 0)
+        if request.POST.get("action") == "save_draft":
+            with transaction.atomic():
+                locked_appointment = HospitalAppointments.objects.select_for_update().filter(
+                   id=appointment.id,
+                   status=HospitalAppointmentStatus.PENDING,
+                ).first()
+
+                if not locked_appointment:
+                    return JsonResponse({
+                       "success": False,
+                        "message": "Appointment not found or already closed"
+                    }, status=409)
+
+                bid = HospitalBidding.objects.filter(
+                    appointment=locked_appointment,
+                    hospital=hospital,
+                    bid_status=HospitalBidStatus.DRAFT,
+                ).first()
+
+                if bid:
+                   bid.service_charges = service_charges
+                   bid.room_charges = room_charges
+                   bid.total_bid_amount = total_bid_amount
+                   bid.save()
+                else:
+                   bid = HospitalBidding.objects.create(
+                        appointment=locked_appointment,
+                        hospital=hospital,
+                        service_charges=service_charges,
+                        room_charges=room_charges,
+                        total_bid_amount=total_bid_amount,
+                        delivery_time=30,
+                        remarks="Hospital bid saved as draft",
+                        bid_status=HospitalBidStatus.DRAFT,
+                        is_active=True,
+                    )
+
+            return JsonResponse({
+               "success": True,
+               "message": "Draft saved successfully",
+               "bid_id": bid.id,
+            })
 
         if request.POST.get("preview") == "true":
             return JsonResponse({
