@@ -4,14 +4,322 @@
 {% block title %}Rewards - Hospital{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
-  <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-xs">
-    <div class="flex items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold text-slate-900">Rewards</h1>
-        <p class="text-sm text-slate-500 mt-1">Manage your hospital rewards, points, and perks.</p>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<svg class="hidden" aria-hidden="true">
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h9m4 0h3M15 4v4M9 10v4M15 16v4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4m8-4v4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M10 14l1-4 8-8 3 3-8 8z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div class="main-content scroll rw-page">
+  <nav aria-label="Breadcrumb" class="mb-4 flex gap-2 text-xs font-medium text-ashy-blue">
+    <button type="button" id="crumbHome" class="cursor-pointer hover:underline">Rewards</button><span aria-hidden="true">&rsaquo;</span><span id="crumb">Points</span>
+  </nav>
+
+  <header>
+    <div class="flex items-center gap-2 text-dark-black">
+      <svg class="size-6 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v4m-5 3c0-4 10-4 10 0H7z"/></svg>
+      <h1 class="text-24-semibold font-bold leading-8 tracking-figma-title">Rewards</h1>
+    </div>
+    <p class="mt-1 text-14-normal font-medium leading-5 text-ashy-blue">Manage your hospital profile, operations, team, and account preferences.</p>
+  </header>
+
+  <div role="tablist" class="mt-4 flex overflow-x-auto">
+    <button type="button" role="tab" data-tab="0" aria-selected="true" class="rw-tab">Points</button>
+    <button type="button" role="tab" data-tab="1" aria-selected="false" class="rw-tab">Points History</button>
+    <button type="button" role="tab" data-tab="2" aria-selected="false" class="rw-tab">All Rewards</button>
+    <button type="button" role="tab" data-tab="3" aria-selected="false" class="rw-tab">Rewards Claimed</button>
+    <button type="button" role="tab" data-tab="4" aria-selected="false" class="rw-tab">My Coupons</button>
+  </div>
+
+  <section data-panel="points" class="mt-5 flex flex-col gap-7.5">
+    <div>
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex flex-wrap gap-x-8 gap-y-2">
+          <label class="rw-legend"><input type="checkbox" checked data-series="0" class="rw-check"><span class="rw-dot"></span>Referral</label>
+          <label class="rw-legend"><input type="checkbox" checked data-series="1" class="rw-check"><span class="rw-dot"></span>Bookings</label>
+          <label class="rw-legend"><input type="checkbox" checked data-series="2" class="rw-check"><span class="rw-dot"></span>Donation</label>
+        </div>
+        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+      </div>
+      <div class="relative mt-2 h-75 w-full"><canvas id="pointsChart" role="img" aria-label="Referral, bookings and donation points"></canvas></div>
+    </div>
+
+    <div class="flex flex-col gap-2.5">
+      <div class="flex justify-end"><button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button></div>
+      <div class="rw-stat rw-total">
+        <p class="text-24-semibold font-bold leading-figma">Total Points</p>
+        <p class="rw-stat-value">{{ total_points|default:300 }}</p>
+        <svg class="rw-trophy" viewBox="0 0 24 24"><path d="M7 2h10v2h4v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 14.9V19h4v3H7v-3h4v-4.1A5 5 0 0 1 7.6 12 5 5 0 0 1 3 7V4h4V2zM5 6v1a3 3 0 0 0 2 2.8V6H5zm12 0v3.8A3 3 0 0 0 19 7V6h-2z"/></svg>
+      </div>
+      <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Refferal</p><p class="rw-stat-value">{{ referral_points|default:100 }}</p></div>
+        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Appointment</p><p class="rw-stat-value">{{ appointment_points|default:100 }}</p></div>
+        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Donations</p><p class="rw-stat-value">{{ donation_points|default:100 }}</p></div>
       </div>
     </div>
-  </div>
+
+    <div class="rw-tiers">
+      <h2 class="px-2.5 text-20-semibold leading-figma">Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
+      <article class="rw-tier">
+        <img src="{% static 'images/silver-band.png' %}" alt="Silver User badge">
+        <div class="flex-1"><h3>Silver User</h3><ul>
+          <li>- Free access to a highly beneficial system.</li>
+          <li>- Heavy discount on all the purchases by Providers.</li>
+          <li>- Fast and easy to use platform for navigation, purchases and sharing.</li>
+          <li>- Recognition as an active community member</li>
+        </ul></div>
+        <p class="rw-tier-points">up-to 999 points</p>
+      </article>
+      <article class="rw-tier">
+        <img src="{% static 'images/gold-band.png' %}" alt="Gold User badge">
+        <div class="flex-1"><h3>Gold User</h3><ul>
+          <li>- All Silver-level benefits.</li>
+          <li>- Priority placement in engagement-based features.</li>
+          <li>- Access to limited early feature previews.</li>
+          <li>- Special features and customized offers by Providers.</li>
+        </ul></div>
+        <p class="rw-tier-points">1000 to 2499 points</p>
+      </article>
+      <article class="rw-tier">
+        <img src="{% static 'images/diamond-band.png' %}" alt="Diamond User badge">
+        <div class="flex-1"><h3>Diamond User</h3><ul>
+          <li>- All Gold-level benefits</li>
+          <li>- Special mentions in community spaces (where applicable)</li>
+          <li>- Invitations to participate in feedback sessions (when available)</li>
+        </ul></div>
+        <p class="rw-tier-points">2499 and Above points</p>
+      </article>
+    </div>
+
+    <div class="text-20-normal leading-figma">
+      <p>&#9989; Important Note:</p>
+      <ul class="list-disc pl-8">
+        <li>Badges and User Types are for recognition and experience enhancement only, with no monetary value.</li>
+        <li>Points may expire due to inactivity and are non-transferable.</li>
+        <li>Above Point classification, features and access levels may change anytime at the discretion of the company.</li>
+        <li>The Badges or User types do not represent any type of securities, monetary value or contractual benefits.</li>
+        <li>The platform does not offer any financial or medical products, it is only a technology platform.</li>
+        <li>It is deemed to be accepted by users that ,Terms and Conditions may change at any time, and users must comply with applicable changes at the discretion of the company.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section data-panel="history" class="mt-5 hidden">
+    <div class="rw-bar">
+      <h2 class="rw-heading">Points History</h2>
+      <div class="flex w-full items-center gap-4 sm:w-auto">
+        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="historySearch" type="search" aria-label="Search points history" placeholder="Search by name or categories"></label>
+        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+      </div>
+    </div>
+    <div class="rw-table-wrap">
+      <table class="rw-table">
+        <thead><tr><th><button type="button" data-sort="0">Date &amp; Time &#8597;</button></th><th>Type</th><th>Points</th><th><button type="button" data-sort="3">Status &#8597;</button></th></tr></thead>
+        <tbody id="historyBody">
+          {% for item in points_history %}
+          <tr data-row><td>{{ item.created_at|date:"d/m/y,H:i" }}</td><td>{{ item.type }}</td><td>{{ item.points|floatformat:"2g" }}</td><td><span class="rw-status">{{ item.status }}</span></td></tr>
+          {% empty %}
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>1,250.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>150.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>100.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Donation</td><td>450.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p id="historyEmpty" class="rw-empty hidden">No matching records.</p>
+    </div>
+  </section>
+
+  <section data-panel="rewards" class="mt-5 hidden">
+    <div class="rw-bar">
+      <h2 class="rw-heading">New Coupons for you</h2>
+      <div class="flex w-full items-center gap-4 sm:w-auto">
+        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="rewardsSearch" type="search" aria-label="Search coupons" placeholder="Search by name or categories"></label>
+        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+      </div>
+    </div>
+    <div class="flex flex-col gap-6">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {% for item in new_coupons %}
+        <article data-coupon class="rw-coupon flex flex-col pb-3">
+          <img src="{% static 'images/medicine-img.jpg' %}" alt="" class="h-50 w-full object-cover">
+          <div class="flex-1 px-5 py-2"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3 class="text-dark-gray">{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
+          <div class="border-t border-gray-color px-5 pt-2">
+            <div class="max-w-43"><p class="rw-redeemed"><span>Redeemed</span><span>{{ item.redeemed }}/{{ item.limit }}</span></p><progress class="rw-progress" value="{{ item.redeemed }}" max="{{ item.limit }}"></progress></div>
+            <button type="button" data-copy="{{ item.code }}" class="rw-copy mt-4 w-full"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+          </div>
+        </article>
+        {% empty %}
+        {% for i in "123" %}
+        <article data-coupon class="rw-coupon flex flex-col pb-3">
+          <img src="{% static 'images/medicine-img.jpg' %}" alt="" class="h-50 w-full object-cover">
+          <div class="flex-1 px-5 py-2"><p class="rw-category">Category : Brand name</p><h3 class="text-dark-gray">25% Off Premium Supplements</h3><p class="rw-desc">Complete health assessment including blood work, cardiac evaluation, and nutritionist consultation</p></div>
+          <div class="border-t border-gray-color px-5 pt-2">
+            <div class="max-w-43"><p class="rw-redeemed"><span>Redeemed</span><span>50/100</span></p><progress class="rw-progress" value="50" max="100"></progress></div>
+            <button type="button" data-copy="#123GHJSAI" class="rw-copy mt-4 w-full"><span data-label>#123GHJSAI</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+          </div>
+        </article>
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <nav aria-label="Pagination" class="rw-pages"><button type="button" disabled>Previous</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></nav>
+
+      <h2 class="rw-heading mt-2">Popular Coupons</h2>
+      <div class="flex flex-col gap-2.5">
+        {% for item in popular_coupons %}
+        <article data-coupon class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
+          <div class="flex-1"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3>{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
+          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Redeemed</span><span>{{ item.redeemed }}/{{ item.limit }}</span></p><progress class="rw-progress" value="{{ item.redeemed }}" max="{{ item.limit }}"></progress></div>
+          <button type="button" data-copy="{{ item.code }}" class="rw-copy"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+        </article>
+        {% empty %}
+        {% for i in "1234" %}
+        <article data-coupon class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
+          <div class="flex-1"><p class="rw-category">Category : Brand name</p><h3>25% Off Premium Supplements</h3><p class="rw-desc">Complete health assessment including blood work, cardiac evaluation, and nutritionist consultation</p></div>
+          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Redeemed</span><span>50/100</span></p><progress class="rw-progress" value="50" max="100"></progress></div>
+          <button type="button" data-copy="#123GHJSAI" class="rw-copy"><span data-label>#123GHJSAI</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+        </article>
+        {% endfor %}
+        {% endfor %}
+      </div>
+      <p id="rewardsEmpty" class="rw-empty hidden">No matching coupons.</p>
+      <nav aria-label="Pagination" class="rw-pages"><button type="button" disabled>Previous</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></nav>
+    </div>
+  </section>
+
+  <section data-panel="claimed" class="mt-5 hidden">
+    <div class="rw-bar mb-5">
+      <h2 class="rw-heading">Recent Redemptions</h2>
+      <div class="flex w-full items-center gap-4 sm:w-auto">
+        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="claimedSearch" type="search" aria-label="Search redemptions" placeholder="Search by name or categories"></label>
+        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+      </div>
+    </div>
+    <div class="rw-table-wrap">
+      <table class="rw-table rw-claimed">
+        <thead><tr><th><button type="button" data-sort="0">Date Claimed &#8597;</button></th><th>Category</th><th>Brand Name</th><th><button type="button" data-sort="3">Expired On &#8597;</button></th></tr></thead>
+        <tbody id="claimedBody">
+          {% for item in redemptions %}
+          <tr data-row><td>{{ item.claimed_at|date:"d/m/y,H:i" }}</td><td>{{ item.category }}</td><td>{{ item.brand }}</td><td>{{ item.expires_at|date:"d/m/y,H:i" }}</td></tr>
+          {% empty %}
+          <tr data-row><td>20/03/25,14:30</td><td>Food &amp; Beverages</td><td>Zomato</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Clothing &amp; Fashion</td><td>Nike</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Transport &amp; Travel</td><td>Uber</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Pharmacy &amp; Medical</td><td>Apollo Pharmacy</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Clothing &amp; Fashion</td><td>Nike</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Food &amp; Beverages</td><td>Zomato</td><td>20/03/25,14:30</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p id="claimedEmpty" class="rw-empty hidden">No matching records.</p>
+    </div>
+  </section>
+
+  <section data-panel="coupons" class="mt-5 hidden">
+    <div class="rw-bar mb-7.5">
+      <h2 class="rw-heading">My Coupons</h2>
+      <div class="flex w-full flex-wrap items-center gap-3.5 sm:w-auto">
+        <label class="rw-search rw-search-sm"><svg class="rw-icon"><use href="#i-search"/></svg><input id="couponsSearch" type="search" aria-label="Search my coupons" placeholder="Search by coupon name or code"></label>
+        <button type="button" data-open="createModal" class="rw-create"><svg class="rw-icon"><use href="#i-plus"/></svg>Create Coupon</button>
+      </div>
+    </div>
+    <div class="rw-table-wrap">
+      <table class="rw-mine">
+        <thead><tr><th>Coupon Name</th><th>Coupon Code</th><th>Discount</th><th>Creation Date</th><th>Expiry Date</th><th>Number of Redeems</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="couponsBody">
+          {% for item in my_coupons %}
+          <tr data-row data-id="{{ item.id }}"><td>{{ item.name }}</td><td><span class="rw-code">{{ item.code }}</span></td><td>{{ item.discount }}</td><td>{{ item.created_at|date:"d M Y" }}</td><td>{{ item.expires_at|date:"d M Y" }}</td><td>{{ item.redeemed }} / {{ item.limit }}</td><td><span class="rw-pill" data-status="{{ item.status }}">{{ item.status }}</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          {% empty %}
+          <tr data-row data-id=""><td>Full Body Health Checkup</td><td><span class="rw-code">HEALTHCHECK20</span></td><td>20% OFF</td><td>12 Jun 2026</td><td>31 Dec 2026</td><td>148 / 250</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Monsoon Wellness Offer</td><td><span class="rw-code">MONSOON15</span></td><td>15% OFF</td><td>04 Jul 2026</td><td>30 Sep 2026</td><td>92 / 150</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>First OPD Consultation</td><td><span class="rw-code">FIRSTVISIT</span></td><td>₹300 OFF</td><td>19 Aug 2026</td><td>31 Dec 2026</td><td>310 / 500</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Senior Citizen Care</td><td><span class="rw-code">SENIORCARE25</span></td><td>25% OFF</td><td>02 Nov 2026</td><td>15 Jan 2027</td><td>0 / 100</td><td><span class="rw-pill" data-status="Scheduled">Scheduled</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Cardiac Screening Drive</td><td><span class="rw-code">CARDIAC10</span></td><td>10% OFF</td><td>14 Mar 2026</td><td>31 May 2026</td><td>200 / 200</td><td><span class="rw-pill" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Family Wellness Package</td><td><span class="rw-code">FAMILYWELL500</span></td><td>₹500 OFF</td><td>28 Jan 2026</td><td>30 Apr 2026</td><td>120 / 120</td><td><span class="rw-pill" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p id="couponsEmpty" class="rw-empty hidden">No matching coupons.</p>
+    </div>
+  </section>
+
+  <dialog id="createModal" class="rw-modal" aria-labelledby="createTitle">
+    <div class="rw-modal-head"><h2 id="createTitle">Create New Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="rw-icon"><use href="#i-close"/></svg></button></div>
+    <form id="couponForm" method="post">
+      <input type="hidden" name="action" value="create">
+      <div class="rw-modal-body">
+      {% csrf_token %}
+      <div>
+        <label for="couponTitle" class="rw-label">Coupon Title</label>
+        <input id="couponTitle" name="title" type="text" required maxlength="20" placeholder="Eg. Summer Mega Offer" class="rw-input">
+        <p class="mt-2 text-right text-xs text-ashy-blue">*Title exists limit of 20 character's</p>
+      </div>
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div><label for="couponCode" class="rw-label">Coupon Code</label><input id="couponCode" name="code" type="text" placeholder="Auto generate" class="rw-input"></div>
+        <div>
+          <label for="discountValue" class="rw-label">Discount Value</label>
+          <div class="relative"><input id="discountValue" name="discount_value" type="number" required min="1" max="100" placeholder="0" class="rw-input pr-10"><span id="discountUnit" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2">%</span></div>
+        </div>
+        <div class="flex justify-end gap-6 md:col-start-2">
+          <label class="rw-radio"><input type="checkbox" name="discount_type" value="percentage" data-type checked class="size-4 accent-dodger-blue">Percentage</label>
+          <label class="rw-radio"><input type="checkbox" name="discount_type" value="fixed" data-type class="size-4 accent-dodger-blue">Fixed Amount</label>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div><label for="usageLimit" class="rw-label">Usage Limit</label><input id="usageLimit" name="usage_limit" type="number" required min="1" placeholder="0" class="rw-input"></div>
+        <fieldset>
+          <legend class="rw-label">Period *</legend>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div class="relative">
+              <input type="text" name="start_date" data-date required inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" aria-label="Start date" class="rw-input pr-12">
+              <input type="date" data-picker tabindex="-1" aria-hidden="true" class="pointer-events-none absolute bottom-0 right-0 size-0 opacity-0">
+              <button type="button" data-open-picker aria-label="Choose start date" class="absolute right-3 top-1/2 -translate-y-1/2"><svg class="rw-icon"><use href="#i-calendar"/></svg></button>
+            </div>
+            <div class="relative">
+              <input type="text" name="end_date" data-date required inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" aria-label="End date" class="rw-input pr-12">
+              <input type="date" data-picker tabindex="-1" aria-hidden="true" class="pointer-events-none absolute bottom-0 right-0 size-0 opacity-0">
+              <button type="button" data-open-picker aria-label="Choose end date" class="absolute right-3 top-1/2 -translate-y-1/2"><svg class="rw-icon"><use href="#i-calendar"/></svg></button>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      </div>
+      <div class="rw-modal-foot"><button type="reset" data-close class="rw-btn rw-btn-ghost">Cancel</button><button type="submit" class="rw-btn rw-btn-primary">Create</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="editModal" class="rw-modal" aria-labelledby="editTitle">
+    <div class="rw-modal-head"><h2 id="editTitle">Edit Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="rw-icon"><use href="#i-close"/></svg></button></div>
+    <form id="editForm" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="edit">
+      <input type="hidden" name="coupon_id">
+      <div class="rw-modal-body">
+        <label class="rw-label">Coupon Name<input name="name" required class="rw-input rw-filled"></label>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label class="rw-label">Coupon Code<input name="code" readonly class="rw-input rw-filled rw-input-code"></label>
+          <label class="rw-label">Discount<input name="discount" required class="rw-input rw-filled"></label>
+          <label class="rw-label">Creation Date<input name="created" readonly class="rw-input rw-filled text-medium-gray"></label>
+          <label class="rw-label">Expiry Date<input name="expiry" required pattern="\d{2} [A-Z][a-z]{2} \d{4}" title="Use the format 31 Dec 2026" class="rw-input rw-filled"></label>
+          <label class="rw-label"><span>Redeem Limit (<span id="usedCount">0</span> Used)</span><input name="limit" type="number" required class="rw-input rw-filled"></label>
+          <label class="rw-label">Status<select name="status" class="rw-input rw-filled"><option>Active</option><option>Scheduled</option><option>Expired</option></select></label>
+        </div>
+      </div>
+      <div class="rw-modal-foot"><button type="button" data-close class="rw-btn rw-btn-ghost">Cancel</button><button type="submit" class="rw-btn rw-btn-primary">Save Changes</button></div>
+    </form>
+  </dialog>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{% static 'js/rewards.js' %}"></script>
 {% endblock %}
