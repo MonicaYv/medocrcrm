@@ -116,7 +116,9 @@ def new_signup(request):
 
     return render(request, 'registration/new_signup.html')
 
-def _is_local_dev_otp_enabled():
+def _is_fixed_hospital_otp_enabled():
+    if getattr(settings, "HOSPITAL_GOOGLE_ALLOW_FIXED_OTP", False):
+        return True
     env = (os.getenv("DJANGO_ENV") or "").strip().lower()
     return bool(getattr(settings, "DEBUG", False) or env in {"local", "development", "dev"})
 
@@ -135,7 +137,7 @@ def new_otp_verify(request):
         return redirect("hospital_kyc")
 
     email = (pending.get("email") or "").strip().lower()
-    is_local_dev = _is_local_dev_otp_enabled()
+    is_local_dev = _is_fixed_hospital_otp_enabled()
 
     if request.method == "POST":
         otp = (request.POST.get("otp") or "").strip()
@@ -604,7 +606,7 @@ def google_callback(request):
         request.session.pop("google_oauth_state", None)
         request.session.pop("google_auth_mode", None)
 
-        if not _is_local_dev_otp_enabled():
+        if not _is_fixed_hospital_otp_enabled():
             token_data = async_to_sync(async_send_otp_email)(
                 type("obj", (object,), {"email": email, "first_name": first_name})
             )
