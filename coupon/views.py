@@ -23,6 +23,7 @@ from orders.models import UserPurchase
 from registration.models import PharmacyProfile, LabProfile, HospitalProfile, DoctorProfile
 from coupon.models import SellerCoupon
 from settings.models import SellerSubscription, SellerType
+from dashboard.notifications import create_notification
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -496,6 +497,14 @@ def pharmacy_coupon_redeem(request):
         limit = coupon.max_redemptions
         redeemed = min(
             UserPurchase.objects.filter(coupon_code=coupon.code).count(), limit
+        )
+        create_notification(
+            coupon.advertiser,
+            "Coupon copied",
+            f"A user copied the coupon '{coupon.code}'.",
+            "coupon_copy",
+            None,
+            preference_field="offer_notifications",
         )
         return JsonResponse({
             "status": "success",

@@ -8,6 +8,7 @@ from appointments.models import (
     WalletTransaction,
 )
 from orders.models import UserPurchase
+from donate.models import Donation
 from services.models import (
     DoctorBidding,
     HospitalBidding,
@@ -21,7 +22,7 @@ from dashboard.notifications import create_notification
 def hospital_booking_notification(sender, instance, created, **kwargs):
     if created:
         hospital = instance.accepted_hospital
-        if hospital:
+        if hospital and hospital.is_verified:
             create_notification(
                 hospital.user,
                 "Booking request received",
@@ -30,7 +31,7 @@ def hospital_booking_notification(sender, instance, created, **kwargs):
                 instance.pk,
                 preference_field="booking_updates",
             )
-    elif instance.status and instance.accepted_hospital:
+    elif instance.status and instance.accepted_hospital and instance.accepted_hospital.is_verified:
         status = str(instance.status).replace("_", " ").title()
         create_notification(
             instance.accepted_hospital.user,
@@ -44,25 +45,11 @@ def hospital_booking_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=HospitalBidding)
 def hospital_bid_notification(sender, instance, created, **kwargs):
-    if created:
-        create_notification(
-            instance.hospital.user,
-            "Bid submitted",
-            "Your hospital bid was submitted successfully.",
-            "hospital_bid",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
-    elif getattr(instance, "_previous_bid_status", None) != instance.bid_status:
+    if created and instance.hospital.is_verified:
+        create_notification(instance.appointment.user, "New hospital bid", "A verified hospital submitted a bid for your appointment.", "hospital_bid", instance.pk, preference_field="offer_notifications")
+    elif instance.hospital.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
         status = str(instance.bid_status).replace("_", " ").title()
-        create_notification(
-            instance.hospital.user,
-            f"Bid {status}",
-            f"Your hospital bid is now {status.lower()}.",
-            "hospital_bid_status",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
+        create_notification(instance.appointment.user, f"Hospital bid {status}", f"A hospital bid for your appointment is now {status.lower()}.", "hospital_bid_status", instance.pk, preference_field="offer_notifications")
 
 
 @receiver(pre_save, sender=HospitalBidding)
@@ -93,7 +80,7 @@ def wallet_payment_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=LabAppointments)
 def lab_booking_notification(sender, instance, created, **kwargs):
-    if instance.accepted_lab:
+    if instance.accepted_lab and instance.accepted_lab.is_verified:
         status = str(instance.status or ("Pending" if created else "")).replace("_", " ").title()
         if created or status:
             create_notification(
@@ -110,25 +97,11 @@ def lab_booking_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=LabBidding)
 def lab_bid_notification(sender, instance, created, **kwargs):
-    if created:
-        create_notification(
-            instance.lab.user,
-            "Bid submitted",
-            "Your lab bid was submitted successfully.",
-            "lab_bid",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
-    elif getattr(instance, "_previous_bid_status", None) != instance.bid_status:
+    if created and instance.lab.is_verified:
+        create_notification(instance.appointment.user, "New lab bid", "A verified lab submitted a bid for your appointment.", "lab_bid", instance.pk, preference_field="offer_notifications")
+    elif instance.lab.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
         status = str(instance.bid_status).replace("_", " ").title()
-        create_notification(
-            instance.lab.user,
-            f"Bid {status}",
-            f"Your lab bid is now {status.lower()}.",
-            "lab_bid_status",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
+        create_notification(instance.appointment.user, f"Lab bid {status}", f"A lab bid for your appointment is now {status.lower()}.", "lab_bid_status", instance.pk, preference_field="offer_notifications")
 
 
 @receiver(pre_save, sender=LabBidding)
@@ -141,7 +114,7 @@ def lab_bid_previous_status(sender, instance, **kwargs):
 
 @receiver(post_save, sender=DoctorAppointment)
 def doctor_booking_notification(sender, instance, created, **kwargs):
-    if instance.doctor:
+    if instance.doctor and instance.doctor.is_verified:
         status = str(instance.status or ("Pending" if created else "")).replace("_", " ").title()
         if created or status:
             create_notification(
@@ -158,25 +131,11 @@ def doctor_booking_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=DoctorBidding)
 def doctor_bid_notification(sender, instance, created, **kwargs):
-    if created:
-        create_notification(
-            instance.doctor.user,
-            "Bid submitted",
-            "Your doctor bid was submitted successfully.",
-            "doctor_bid",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
-    elif getattr(instance, "_previous_bid_status", None) != instance.bid_status:
+    if created and instance.doctor.is_verified:
+        create_notification(instance.appointment.user, "New doctor bid", "A verified doctor submitted a bid for your appointment.", "doctor_bid", instance.pk, preference_field="offer_notifications")
+    elif instance.doctor.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
         status = str(instance.bid_status).replace("_", " ").title()
-        create_notification(
-            instance.doctor.user,
-            f"Bid {status}",
-            f"Your doctor bid is now {status.lower()}.",
-            "doctor_bid_status",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
+        create_notification(instance.appointment.user, f"Doctor bid {status}", f"A doctor's bid for your appointment is now {status.lower()}.", "doctor_bid_status", instance.pk, preference_field="offer_notifications")
 
 
 @receiver(pre_save, sender=DoctorBidding)
@@ -189,7 +148,7 @@ def doctor_bid_previous_status(sender, instance, **kwargs):
 
 @receiver(post_save, sender=UserPurchase)
 def pharmacy_order_notification(sender, instance, created, **kwargs):
-    if not instance.assigned_pharmacy:
+    if not instance.assigned_pharmacy or not instance.assigned_pharmacy.is_verified:
         return
     status = str(instance.order_status or "").replace("_", " ").title()
     create_notification(
@@ -206,25 +165,11 @@ def pharmacy_order_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=PharmacyBidding)
 def pharmacy_bid_notification(sender, instance, created, **kwargs):
-    if created:
-        create_notification(
-            instance.pharmacy.user,
-            "Bid submitted",
-            "Your pharmacy bid was submitted successfully.",
-            "pharmacy_bid",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
-    elif getattr(instance, "_previous_bid_status", None) != instance.bid_status:
+    if created and instance.pharmacy.is_verified:
+        create_notification(instance.order.user, "New pharmacy bid", "A verified pharmacy submitted a bid for your medicine order.", "pharmacy_bid", instance.pk, preference_field="offer_notifications")
+    elif instance.pharmacy.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
         status = str(instance.bid_status).replace("_", " ").title()
-        create_notification(
-            instance.pharmacy.user,
-            f"Bid {status}",
-            f"Your pharmacy bid is now {status.lower()}.",
-            "pharmacy_bid_status",
-            instance.pk,
-            preference_field="offer_notifications",
-        )
+        create_notification(instance.order.user, f"Pharmacy bid {status}", f"A pharmacy bid for your order is now {status.lower()}.", "pharmacy_bid_status", instance.pk, preference_field="offer_notifications")
 
 
 @receiver(pre_save, sender=PharmacyBidding)
@@ -232,4 +177,17 @@ def pharmacy_bid_previous_status(sender, instance, **kwargs):
     if instance.pk:
         instance._previous_bid_status = (
             sender.objects.filter(pk=instance.pk).values_list("bid_status", flat=True).first()
+        )
+
+
+@receiver(post_save, sender=Donation)
+def donation_notification(sender, instance, created, **kwargs):
+    if created and instance.payment_status == "Success":
+        create_notification(
+            instance.ngopost.user,
+            "New donation received",
+            f"A donation of Rs. {instance.amount} was made to '{instance.ngopost.header}'.",
+            "donation",
+            instance.pk,
+            preference_field="payment_notifications",
         )
