@@ -2702,9 +2702,21 @@ $(document).on("click", ".place-bid-btn", function () {
 
 // });
 
-$(document).on("click", "#request-details [data-close]", function () {
+// $(document).on("click", "#request-details [data-close]", function () {
+//   const $modal = $("#request-details");
+//   $modal.attr("aria-hidden", "true").addClass("hidden").removeClass("flex");
+// });
+$(document).on("click", "#request-details [data-close]", function (event) {
+  event.preventDefault();
+  event.stopPropagation();
+
   const $modal = $("#request-details");
-  $modal.attr("aria-hidden", "true").addClass("hidden").removeClass("flex");
+
+  $modal
+    .attr("aria-hidden", "true")
+    .removeClass("flex")
+    .addClass("hidden")
+    .css("display", "none");
 });
 
 $(document).on("click", "#request-details", function (event) {
@@ -2737,6 +2749,25 @@ $(document).on("click", ".appointment-detail-btn", function () {
       const a = response.appointment;
 
       const $sharedDetails = $("#request-details");
+
+      if (!$sharedDetails.length) {
+        toastr.error("Appointment details modal not found");
+        return;
+      }
+
+      const bidButton = $sharedDetails[0].querySelector(".place-bid-btn");
+
+      if (bidButton) {
+        bidButton.setAttribute("data-id", appointmentId);
+      }
+
+      const draftButton = $sharedDetails[0].querySelector(
+        '[data-action="save-request-draft"]'
+      );
+
+      if (draftButton) {
+        draftButton.setAttribute("data-id", appointmentId);
+      }
       if ($sharedDetails.length) {
         const requestRow = $detailButton.closest(".request-row");
         const requestState = String(requestRow.data("status") || "").toLowerCase();
@@ -2762,9 +2793,13 @@ $(document).on("click", ".appointment-detail-btn", function () {
           "[data-request-status]",
           statusLabels[requestState] || a.status || "New",
         );
+        // setDetail(
+        //   "[data-request-priority]",
+        //   String(a.priority || "").toLowerCase() === "emergency" ? "Emergency" : "Standard",
+        // );
         setDetail(
           "[data-request-priority]",
-          String(a.priority || "").toLowerCase() === "emergency" ? "Emergency" : "Standard",
+          String(a.priority || "").toLowerCase() === "emergency" ? "Emergency" : "Regular",
         );
         setDetail("[data-request-customer]", patientName);
         setDetail("[data-request-initials]", initials);
@@ -2819,10 +2854,37 @@ $(document).on("click", ".appointment-detail-btn", function () {
         activityItem.append(marker, activityDetails);
         activity.append(activityItem);
 
+
+        // Hospital viewed activity
+        const viewedItem = document.createElement("li");
+        viewedItem.className = "flex gap-2";
+
+        const viewedMarker = document.createElement("span");
+        viewedMarker.className = "mt-1 h-2 w-2 shrink-0 rounded-full bg-gray-300";
+
+        const viewedDetails = document.createElement("div");
+
+        const viewedTitle = document.createElement("p");
+        viewedTitle.className = "font-semibold text-dark-black";
+        viewedTitle.textContent = "Viewed by hospital";
+
+        const viewedTimestamp = document.createElement("p");
+        viewedTimestamp.className = "mt-0.5 text-grayish-blue-slate text-xs";
+        viewedTimestamp.textContent = "Just now";
+
+        viewedDetails.append(viewedTitle, viewedTimestamp);
+        viewedItem.append(viewedMarker, viewedDetails);
+        activity.append(viewedItem);
+
+        // $sharedDetails
+        //   .attr("aria-hidden", "false")
+        //   .removeClass("hidden")
+        //   .addClass("flex");
         $sharedDetails
-          .attr("aria-hidden", "false")
-          .removeClass("hidden")
-          .addClass("flex");
+        .attr("aria-hidden", "false")
+        .removeClass("hidden")
+        .addClass("flex")
+        .css("display", "flex");
         return;
       }
 
@@ -3196,10 +3258,50 @@ $(document).on("click", ".reject-bid-btn", function () {
       button.prop("disabled", false);
       console.error("Reject error:", xhr.status, xhr.responseText);
       toastr.error(
+
+        
         xhr.responseJSON?.message || "Unable to reject appointment"
       );
     },
   });
 });
 
+
+$(document).on("click", '[data-action="save-request-draft"]', function (e) {
+  e.preventDefault();
+
+  const button = $(this);
+  const appointmentId = button.attr("data-id");
+
+  if (!appointmentId) {
+    toastr.error("Appointment ID not found");
+    return;
+  }
+
+  button.prop("disabled", true);
+
+  $.ajax({
+    url: "/appointment/place-bid/",
+    type: "POST",
+    data: {
+      appointment_id: appointmentId,
+      action: "save_draft",
+      csrfmiddlewaretoken: $('meta[name="csrf-token"]').attr("content"),
+    },
+    success: function (response) {
+      if (response.success) {
+        toastr.success(response.message || "Draft saved successfully");
+      } else {
+        toastr.error(response.message || "Unable to save draft");
+      }
+      button.prop("disabled", false);
+    },
+    error: function (xhr) {
+      toastr.error(
+        xhr.responseJSON?.message || "Something went wrong"
+      );
+      button.prop("disabled", false);
+    },
+  });
+});
  

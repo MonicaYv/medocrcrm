@@ -472,17 +472,29 @@
                   <span class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! leading-[16.5px]! font-normal! bg-[#E8F0FE]! text-header-blue!">New</span>
                 {% endif %}
               </td>
-              <td>
+              <!-- <td> -->
                 <!-- Figma: three-dots (horizontal) icon + small popup. The popup lives inside this cell and is anchored to the icon (absolute, right-aligned), so it only ever opens in the Actions column.
                      Behaviour (open / close / flip up near the bottom) is in static/js/autobid.js -->
-                <div class="relative inline-block">
+                <!-- <div class="relative inline-block">
                   <button type="button" class="request-action-toggle material-symbols-outlined hover:opacity-70 cursor-pointer border-0 bg-transparent p-0 text-[#111827] text-[20px]!" aria-haspopup="menu" aria-expanded="false" aria-label="Open actions for request REQ-HS{{ appointment.id }}">more_horiz</button>
                   <div role="menu" aria-label="Request actions" class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-header-2 rounded-xl shadow-lg py-2">
                     <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-frost-white text-[13px]! leading-[19.5px]! font-normal! text-cloud-burst!" data-id="{{ appointment.id }}" data-can-bid="false">View Bid</button>
                     <button type="button" role="menuitem" class="appointment-detail-btn block w-full text-left whitespace-nowrap px-4 py-2 border-0 bg-transparent cursor-pointer hover:bg-frost-white text-[13px]! leading-[19.5px]! font-normal! text-cloud-burst! disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent" data-id="{{ appointment.id }}" data-can-bid="true"{% if appointment.request_state != 'new' %} disabled{% endif %}>Submit Bid</button>
                   </div>
-                </div>
-              </td>
+                </div> -->
+
+                <td class="text-center">
+                  <button
+                      type="button"
+                      class="appointment-detail-btn material-symbols-outlined text-header-blue cursor-pointer"
+                      data-id="{{ appointment.id }}"
+                      data-can-bid="false"
+                      aria-label="View request details"
+                      title="View Request Details">
+                      visibility
+                  </button>
+                </td>
+              
             </tr>
             {% empty %}
             <tr><td colspan="9" class="text-center py-8 text-[#9CA3AF]!">No service requests are currently available</td></tr>
@@ -536,9 +548,10 @@
 
 <!-- Wrapper hides the scrollbar inside the Request Details modal. If your modal JS moves the modal to <body>,
      add the same scrollbar utilities to the modal's root element in offers/partials/request_details_modal.html. -->
-<div class="[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden">
-  {% include "offers/partials/request_details_modal.html" with read_only=True %}
-</div>
+<!-- <div class="[scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden"> -->
+  <!-- {% include "offers/partials/request_details_modal.html" with read_only=True %} -->
+  {% include "offers/partials/request_details_modal.html" with read_only=False %}
+<!-- </div> -->
 
 {% endblock %}
 
