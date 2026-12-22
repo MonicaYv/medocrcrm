@@ -463,7 +463,6 @@ def _hospital_offers_payload(hospital):
             "answered": len(answered_bids),
             "wins": won_bids,
             "lost": lost_bids,
-            "expired": 0,
             "withdrawn": sum(
                 1
                 for bid in bid_rows
@@ -474,6 +473,12 @@ def _hospital_offers_payload(hospital):
             else 0,
         },
         "hospital_name": hospital.hospital_name or "Hospital",
+        "hospital_location": ", ".join(
+            part for part in (
+                hospital.city.name if hospital.city else "",
+                hospital.state.name if hospital.state else "",
+            ) if part
+        ),
         "today": today.isoformat(),
     }
 
