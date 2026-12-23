@@ -1,0 +1,246 @@
+<div class="mt-4 overflow-hidden rounded-lg border border-light-gray bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <h2 class="text-lg font-semibold text-dark-inky-blue">Bed Inventory</h2>
+        <button type="button" data-bed-inventory-action="add" class="inline-flex items-center gap-2 rounded-md bg-shazam-blue px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+            <span class="material-symbols-outlined !text-[18px]">add</span>Add Bed
+        </button>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-left">
+            <thead class="bg-light-dodger-blue text-xs font-medium uppercase tracking-wide text-dark-inky-blue">
+                <tr>
+                    <th class="px-4 py-3">Bed ID</th>
+                    <th class="px-4 py-3">Category</th>
+                    <th class="px-4 py-3">Price/Day</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3">Last Updated</th>
+                    <th class="px-4 py-3 text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody id="hospitalBedsInventoryRows" class="text-sm text-dark-inky-blue">
+                <tr><td colspan="6" class="px-4 py-8 text-center text-sm text-grayish-blue-slate">Loading beds…</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p id="hospitalBedsInventoryError" class="hidden px-4 py-5 text-center text-sm text-strong-red"></p>
+</div>
+<button type="button" class="add-bed-room-home hidden" aria-hidden="true" tabindex="-1">Open existing add bed form</button>
+<div id="hospitalBedInventoryModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="hospitalBedInventoryModalTitle">
+    <div class="max-h-[92vh] w-full max-w-[620px] overflow-y-auto rounded-xl border border-light-gray bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-light-gray px-5 py-4">
+            <h3 id="hospitalBedInventoryModalTitle" class="text-lg font-bold text-dark-inky-blue"></h3>
+            <button type="button" data-bed-modal-close aria-label="Close" class="flex h-8 w-8 items-center justify-center rounded-full text-dark-inky-blue hover:bg-frosted-cloud"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div id="hospitalBedInventoryModalBody" class="px-5 py-4"></div>
+        <div id="hospitalBedInventoryModalFooter" class="flex flex-wrap justify-end gap-2 border-t border-light-gray px-5 py-4"></div>
+    </div>
+</div>
+<script>
+(function () {
+    var rows = document.getElementById('hospitalBedsInventoryRows');
+    if (!rows || rows.dataset.initialized === 'true') return;
+    rows.dataset.initialized = 'true';
+    var api = "{% url 'hospital_bed_facilities_api' %}";
+    var beds = [];
+    var categories = [];
+    var activeBed = null;
+    var modal = document.getElementById('hospitalBedInventoryModal');
+    var title = document.getElementById('hospitalBedInventoryModalTitle');
+    var body = document.getElementById('hospitalBedInventoryModalBody');
+    var footer = document.getElementById('hospitalBedInventoryModalFooter');
+    var errorBox = document.getElementById('hospitalBedsInventoryError');
+    var pillClasses = {
+        Available: 'border-kyc-green bg-mint-cream text-kyc-green',
+        Occupied: 'border-shazam-blue bg-light-dodger-blue text-shazam-blue',
+        Cleaning: 'border-golden-orange bg-peach text-burnt-orange',
+        Maintenance: 'border-strong-red bg-soft-pink text-strong-red'
+    };
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+        });
+    }
+    function csrfToken() {
+        var match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+    function request(payload) {
+        return fetch(api, {
+            method: payload ? 'POST' : 'GET',
+            credentials: 'same-origin',
+            headers: payload ? {'Content-Type':'application/json','X-CSRFToken':csrfToken()} : {},
+            body: payload ? JSON.stringify(payload) : undefined
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok || data.success === false) throw new Error(data.error || data.message || 'Unable to load bed inventory.');
+                return data;
+            });
+        });
+    }
+    function render() {
+        var active = beds.filter(function (bed) { return !bed.archived; });
+        if (!active.length) {
+            rows.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-sm text-grayish-blue-slate">No beds have been added yet.</td></tr>';
+            return;
+        }
+        rows.innerHTML = active.map(function (bed) {
+            var pill = pillClasses[bed.status] || 'border-light-gray bg-frosted-cloud text-dark-gray';
+            return '<tr class="border-b border-light-gray last:border-0 hover:bg-frosted-cloud">' +
+                '<td class="px-4 py-4 font-semibold text-shazam-blue">' + escapeHtml(bed.id) + '</td>' +
+                '<td class="px-4 py-4">' + escapeHtml(bed.category) + '</td>' +
+                '<td class="px-4 py-4">₹' + Number(bed.tariff || 0).toLocaleString('en-IN') + '</td>' +
+                '<td class="px-4 py-4"><span class="inline-flex rounded-full border px-3 py-1 text-xs font-medium ' + pill + '">' + escapeHtml(bed.status) + '</span></td>' +
+                '<td class="px-4 py-4">' + escapeHtml(bed.updated) + '</td>' +
+                '<td class="px-4 py-3 text-center"><button type="button" class="edit-hospital-room hidden" data-rate-id="' + bed.rate_id + '" data-bed-room-id="' + bed.room_id + '" data-days="' + (bed.days || 1) + '" data-ac="' + (bed.ac ? 'true' : 'false') + '" data-price="' + bed.tariff + '" aria-hidden="true" tabindex="-1"></button><details class="relative inline-block text-left"><summary aria-label="Actions for ' + escapeHtml(bed.id) + '" class="list-none cursor-pointer rounded-full p-1 text-dark-inky-blue hover:bg-frosted-cloud"><span class="material-symbols-outlined">more_vert</span></summary>' +
+                '<div class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-light-gray bg-white py-1 shadow-lg">' +
+                '<button type="button" data-bed-inventory-action="view" data-rate-id="' + bed.rate_id + '" class="block w-full px-3 py-2 text-left text-sm hover:bg-frosted-cloud">View details</button>' +
+                '<button type="button" data-bed-inventory-action="edit" data-rate-id="' + bed.rate_id + '" class="block w-full px-3 py-2 text-left text-sm hover:bg-frosted-cloud">Edit bed</button>' +
+                '<button type="button" data-bed-inventory-action="status" data-rate-id="' + bed.rate_id + '" class="block w-full px-3 py-2 text-left text-sm hover:bg-frosted-cloud">Change Status</button>' +
+                '<button type="button" data-bed-inventory-action="delete" data-rate-id="' + bed.rate_id + '" class="block w-full px-3 py-2 text-left text-sm text-strong-red hover:bg-soft-pink">Delete bed</button></div></details></td></tr>';
+        }).join('');
+    }
+    function refresh() {
+        return request().then(function (data) {
+            beds = Array.isArray(data.beds) ? data.beds : [];
+            categories = Array.isArray(data.categories) ? data.categories : [];
+            errorBox.classList.add('hidden');
+            render();
+        }).catch(function (error) {
+            rows.innerHTML = '';
+            errorBox.textContent = error.message || 'Unable to load bed inventory.';
+            errorBox.classList.remove('hidden');
+        });
+    }
+    function showModal(heading, content, buttons) {
+        title.textContent = heading;
+        body.innerHTML = content;
+        footer.innerHTML = buttons || '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+    function closeModal() {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeBed = null;
+    }
+    function input(label, name, value, type) {
+        return '<label class="mb-3 block text-sm font-semibold text-dark-inky-blue">' + label +
+            '<input name="' + name + '" type="' + (type || 'text') + '" value="' + escapeHtml(value) + '" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-sm font-normal text-dark-gray outline-none focus:border-shazam-blue" /></label>';
+    }
+    function select(label, name, options, selected) {
+        return '<label class="mb-3 block text-sm font-semibold text-dark-inky-blue">' + label +
+            '<select name="' + name + '" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2.5 text-sm font-normal text-dark-gray outline-none focus:border-shazam-blue">' +
+            options.map(function (option) { return '<option value="' + escapeHtml(option.value) + '"' + (String(option.value) === String(selected) ? ' selected' : '') + '>' + escapeHtml(option.label) + '</option>'; }).join('') + '</select></label>';
+    }
+    function button(label, action, primary) {
+        return '<button type="button" data-bed-modal-action="' + action + '" class="rounded-md border px-4 py-2 text-sm font-semibold ' +
+            (primary ? 'border-shazam-blue bg-shazam-blue text-white' : 'border-light-gray bg-white text-dark-inky-blue') + '">' + label + '</button>';
+    }
+    function showDetails(bed) {
+        activeBed = bed;
+        var details = [['Bed ID', bed.id], ['Category', bed.category], ['Bed type', bed.type], ['Location', [bed.wing, bed.floor == null ? '' : 'Floor ' + bed.floor].filter(Boolean).join(' · ') || '—'], ['Room number', bed.room || '—'], ['Price/day', '₹' + Number(bed.tariff || 0).toLocaleString('en-IN')], ['Status', bed.status], ['Last updated', bed.updated]];
+        showModal('Bed details', '<dl class="divide-y divide-light-gray">' + details.map(function (pair) { return '<div class="flex justify-between gap-4 py-3 text-sm"><dt class="text-grayish-blue-slate">' + pair[0] + '</dt><dd class="text-right font-semibold text-dark-inky-blue">' + escapeHtml(pair[1]) + '</dd></div>'; }).join('') + '</dl>', button('Close', 'close', false) + button('Edit bed', 'edit', true));
+    }
+    function showForm(bed) {
+        activeBed = bed || null;
+        var category = categories.filter(function (item) { return bed ? String(item.id) === String(bed.room_id) : true; })[0] || categories[0];
+        if (!category) {
+            showModal('Bed unavailable', '<p class="text-sm text-grayish-blue-slate">No bed categories are configured yet.</p>', button('Close', 'close', false));
+            return;
+        }
+        var categoryOptions = categories.map(function (item) { return {value:item.id,label:item.name}; });
+        var typeOptions = (category.types || [category.name]).map(function (item) { return {value:item,label:item}; });
+        var content = '<form id="hospitalBedInventoryForm" class="grid grid-cols-1 gap-1 sm:grid-cols-2">' +
+            input('Bed ID', 'bed_id', bed ? bed.id : '', 'text') +
+            select('Category', 'category_id', categoryOptions, category.id) +
+            select('Bed type', 'type', typeOptions, bed ? bed.type : typeOptions[0].value) +
+            input('Building / wing', 'wing', bed ? bed.wing : category.wing || '') +
+            input('Floor', 'floor', bed && bed.floor != null ? bed.floor : category.floor || '', 'number') +
+            input('Room number', 'room', bed ? bed.room : '') +
+            input('Price per day', 'tariff', bed ? bed.tariff : category.tariff || '', 'number') +
+            input('Tax (%)', 'tax', bed ? bed.tax : 0, 'number') +
+            input('Additional charges (%)', 'extra', bed ? bed.extra : 0, 'number') +
+            input('Note', 'note', bed ? bed.note : '') + '</form>';
+        if (bed) {
+            body.innerHTML = content;
+            body.querySelector('[name="bed_id"]').readOnly = true;
+        }
+        var save = '<button type="button" data-bed-modal-action="save" class="rounded-md border border-shazam-blue bg-shazam-blue px-4 py-2 text-sm font-semibold text-white">' + (bed ? 'Save changes' : 'Add Bed') + '</button>';
+        showModal(bed ? 'Edit bed' : 'Add Bed', content, button('Cancel', 'close', false) + save);
+        if (bed) body.querySelector('[name="bed_id"]').readOnly = true;
+        body.querySelector('[name="category_id"]').addEventListener('change', function (event) {
+            var changed = categories.filter(function (item) { return String(item.id) === event.target.value; })[0];
+            var typeSelect = body.querySelector('[name="type"]');
+            typeSelect.innerHTML = (changed.types || [changed.name]).map(function (type) { return '<option>' + escapeHtml(type) + '</option>'; }).join('');
+        });
+    }
+    function showStatus(bed) {
+        activeBed = bed;
+        if (bed.status === 'Occupied') {
+            showModal('Change status', '<p class="rounded-lg border border-light-dodger-blue bg-light-dodger-blue px-4 py-3 text-sm text-dark-inky-blue"><b>' + escapeHtml(bed.id) + '</b> is occupied. Discharge the patient before changing its status.</p>', button('Cancel', 'close', false));
+            return;
+        }
+        var choices = ['Available', 'Cleaning', 'Maintenance'].map(function (status) { return {value:status,label:status}; });
+        var content = '<p class="mb-4 text-sm text-grayish-blue-slate">' + escapeHtml(bed.id) + ' · Current status: <b class="text-dark-inky-blue">' + escapeHtml(bed.status) + '</b></p>' + select('Update status', 'status', choices, bed.status) + '<label class="block text-sm font-semibold text-dark-inky-blue">Maintenance note (optional)<input name="maintenance_note" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-sm font-normal" /></label>';
+        showModal('Change Status', content, button('Cancel', 'close', false) + button('Confirm', 'status-save', true));
+    }
+    function saveForm() {
+        var form = document.getElementById('hospitalBedInventoryForm');
+        var values = Object.fromEntries(new FormData(form).entries());
+        values.action = activeBed ? 'update' : 'create';
+        values.category_id = Number(values.category_id);
+        values.floor = values.floor === '' ? null : Number(values.floor);
+        values.tariff = Number(values.tariff);
+        values.tax = Number(values.tax || 0);
+        values.extra = Number(values.extra || 0);
+        if (activeBed) values.rate_id = activeBed.rate_id;
+        else values.status = 'Available';
+        request(values).then(function () { closeModal(); return refresh(); }).catch(function (error) { window.alert(error.message); });
+    }
+    document.addEventListener('click', function (event) {
+        var trigger = event.target.closest('[data-bed-inventory-action]');
+        if (trigger) {
+            var action = trigger.getAttribute('data-bed-inventory-action');
+            var rateId = trigger.getAttribute('data-rate-id');
+            var bed = beds.filter(function (item) { return String(item.rate_id) === String(rateId); })[0];
+            if (trigger.closest('details')) trigger.closest('details').open = false;
+            if (action === 'add') {
+                var existingAddButton = document.querySelector('.add-bed-room-home');
+                if (existingAddButton) existingAddButton.click();
+                else showForm(null);
+            }
+            else if (!bed) return;
+            else if (action === 'view') showDetails(bed);
+            else if (action === 'edit') {
+                var editButton = trigger.closest('tr').querySelector('.edit-hospital-room');
+                if (editButton) editButton.click();
+                else showForm(bed);
+            }
+            else if (action === 'status') showStatus(bed);
+            else if (action === 'delete') {
+                activeBed = bed;
+                showModal('Delete bed', '<p class="text-sm text-grayish-blue-slate"><b class="text-dark-inky-blue">' + escapeHtml(bed.id) + '</b> will be removed from the active inventory.</p>', button('Cancel', 'close', false) + '<button type="button" data-bed-modal-action="delete-confirm" class="rounded-md border border-strong-red bg-strong-red px-4 py-2 text-sm font-semibold text-white">Delete bed</button>');
+            }
+            return;
+        }
+        if (event.target.closest('[data-bed-modal-close]') || event.target === modal) { closeModal(); return; }
+        var modalAction = event.target.closest('[data-bed-modal-action]');
+        if (!modalAction) return;
+        var action = modalAction.getAttribute('data-bed-modal-action');
+        if (action === 'close') closeModal();
+        else if (action === 'edit') showForm(activeBed);
+        else if (action === 'save') saveForm();
+        else if (action === 'status-save') {
+            var nextStatus = body.querySelector('[name="status"]').value;
+            request({action:'status', rate_id:activeBed.rate_id, status:nextStatus, maintenance_note:body.querySelector('[name="maintenance_note"]').value, available_confirmed:nextStatus === 'Available', maintenance_complete_confirmed:activeBed.status === 'Maintenance' && nextStatus === 'Available'}).then(function () { closeModal(); return refresh(); }).catch(function (error) { window.alert(error.message); });
+        } else if (action === 'delete-confirm') {
+            var rateId = activeBed.rate_id;
+            fetch('/services/hospital/rooms/' + encodeURIComponent(rateId) + '/delete/', {method:'POST', credentials:'same-origin', headers:{'X-CSRFToken':csrfToken()}})
+                .then(function (response) { return response.json().then(function (data) { if (!response.ok || !data.success) throw new Error(data.error || 'Unable to delete bed.'); return data; }); })
+                .then(function () { closeModal(); return refresh(); })
+                .catch(function (error) { window.alert(error.message); });
+        }
+    });
+    refresh();
+})();
+</script>
