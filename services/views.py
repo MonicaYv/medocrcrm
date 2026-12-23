@@ -1894,7 +1894,9 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         if any(bed["id"].lower() == bed_label.lower() for bed in existing_data["beds"]):
             raise BedFacilitiesError("A bed with this ID already exists.", status=409)
 
-        bed_no = _next_bed_number(hospital, bed_room, bed_label, room)
+        # Room numbering belongs to the room category and is allocated from
+        # existing room records, independently of the display bed ID.
+        bed_no = _next_bed_number(hospital, bed_room, "", room)
         timestamp = timezone.now()
         record = {
             "bed_id": bed_label,
@@ -2604,6 +2606,8 @@ def save_hospital_services(request):
                 continue
 
             rate_id = r.get("rate_id")
+            requested_bed_no = str(r.get("bed_no") or "").strip()
+            bed_no = _next_bed_number(hospital, bed_room, "", requested_bed_no)
 
             if rate_id:
                 existing = HospitalRoomRateCard.objects.filter(
@@ -2612,19 +2616,17 @@ def save_hospital_services(request):
                     is_active=True
                 ).first()
             else:
-                existing = HospitalRoomRateCard.objects.filter(
-                    hospital=hospital,
-                    bed_room=bed_room,
-                    ac=r.get("ac", False),
-                    days=r.get("days") or 1,
-                    is_active=True
-                ).first()
+                # Each new room card represents a distinct bed. Reusing a rate
+                # card by category would collapse multiple beds into one record.
+                existing = None
 
             if existing:
                 existing.bed_room = bed_room
                 existing.days = r.get("days") or 1
                 existing.ac = r.get("ac", False)
                 existing.price = r.get("price") or 0
+                if requested_bed_no:
+                    existing.bed_no = bed_no
                 existing.save()
                 obj = existing
             else:
@@ -2633,7 +2635,7 @@ def save_hospital_services(request):
                     bed_room=bed_room,
                     ac=r.get("ac", False),
                     days=r.get("days") or 1,
-                    bed_no=r.get("bed_no") or 1,
+                    bed_no=bed_no,
                     price=r.get("price") or 0,
                     is_active=True
                 )
@@ -2641,6 +2643,7 @@ def save_hospital_services(request):
             saved_rooms.append({
                 "id": obj.id,
                 "room": bed_room.name,
+                "room_number": obj.bed_no,
                 "ac": obj.ac,
                 "days": obj.days,
                 "price": str(obj.price)

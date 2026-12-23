@@ -179,6 +179,7 @@ function collectRooms() {
 
             rooms.push({
                 bed_room_id: bedRoomId,
+                bed_no: $card.find(".bed-number-input").val().trim(),
                 days: Number(days),
                 price: price,
                 ac: ac
