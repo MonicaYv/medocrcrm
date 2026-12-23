@@ -665,6 +665,26 @@ def hospital_settings_api(request):
 
     if request.method == "GET":
         settings_payload = dict(stored)
+
+        # Add real last login time for team members
+        team_members = settings_payload.get("team", [])
+
+        for member in team_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                   linked_user.last_login.isoformat()
+                   if linked_user and linked_user.last_login
+                   else None
+                )
         settings_payload.setdefault("branches", [])
         settings_payload.setdefault("team", [{
             "id": "owner",
@@ -685,6 +705,25 @@ def hospital_settings_api(request):
             "lastActive": "Owner",
             "owner": True,
         }])
+        # Add real last login time for role members
+        role_members = settings_payload.get("roles", [])
+
+        for member in role_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                    linked_user.last_login.isoformat()
+                    if linked_user and linked_user.last_login
+                    else None
+                )
         profile_data = stored.get("profile", {})
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
