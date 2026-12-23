@@ -654,9 +654,12 @@ def hospital_settings_api(request):
     if user.user_type != "hospital":
         return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
 
-    hospital = HospitalProfile.objects.filter(user=user).select_related(
-        "state", "city", "hospital_timing", "hospital_type", "hospital_service",
-    ).first()
+    if request.method == "GET":
+        hospital = HospitalProfile.objects.filter(user=user).select_related(
+            "state", "city", "hospital_timing", "hospital_type", "hospital_service",
+        ).first()
+    else:
+        hospital = HospitalProfile.objects.filter(user=user).first()
     if not hospital:
         return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
 
@@ -689,19 +692,61 @@ def hospital_settings_api(request):
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
         documents = documents if isinstance(documents, dict) else {}
-        def document_payload(path_value):
+        def document_payload(path_value, stored_doc=None, virus_scanned=False, number=""):
             normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
             full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
             exists = bool(normalized_path) and os.path.isfile(full_path)
+            meta = stored_doc if isinstance(stored_doc, dict) else {}
+            if not exists and meta.get("path"):
+                alt_path = str(meta.get("path") or "").replace("\\", "/").lstrip("/")
+                alt_full = os.path.abspath(os.path.join(settings.MEDIA_ROOT, alt_path.replace("/", os.sep)))
+                if alt_path and os.path.isfile(alt_full):
+                    normalized_path = alt_path
+                    exists = True
+            filename = meta.get("filename") or (os.path.basename(normalized_path) if exists else "")
+            status_val = meta.get("status") or ("uploaded" if exists else "missing")
             return {
                 "path": normalized_path if exists else "",
-                "status": "uploaded" if exists else "missing",
+                "filename": filename if exists else "",
+                "status": status_val if exists else "missing",
+                "virus_scanned": bool(virus_scanned or meta.get("virus_scanned")) if exists else False,
+                "number": str(number or meta.get("number") or ""),
             }
         documents = {
             **documents,
-            "hospital_license": document_payload(hospital.registration_certificate_path),
-            "hospital_pan": document_payload(hospital.pan_doc_path),
-            "hospital_image": document_payload(hospital.hospital_photo_path),
+            "hospital_license": document_payload(
+                hospital.registration_certificate_path,
+                documents.get("hospital_license"),
+                hospital.registration_doc_virus_scanned,
+                hospital.registration_no,
+            ),
+            "admin_identity": document_payload(
+                hospital.aadhar_doc_path,
+                documents.get("admin_identity"),
+                hospital.aadhar_doc_virus_scanned,
+                hospital.aadhar_card_no,
+            ),
+            "gst_document": document_payload(
+                (documents.get("gst_document") or {}).get("path", ""),
+                documents.get("gst_document"),
+            ),
+            "pan_document": document_payload(
+                hospital.pan_doc_path,
+                documents.get("pan_document") or documents.get("hospital_pan"),
+                hospital.pan_doc_virus_scanned,
+                hospital.pan_card_no,
+            ),
+            "hospital_pan": document_payload(
+                hospital.pan_doc_path,
+                documents.get("hospital_pan"),
+                hospital.pan_doc_virus_scanned,
+                hospital.pan_card_no,
+            ),
+            "hospital_image": document_payload(
+                hospital.hospital_photo_path,
+                documents.get("hospital_image"),
+                hospital.hospital_photo_virus_scanned,
+            ),
         }
         timing = hospital.hospital_timing
         hospital_hours = ""
@@ -786,6 +831,7 @@ def hospital_settings_api(request):
                 "quiet_end": user.quite_mode_end_time.strftime("%H:%M") if user.quite_mode_end_time else "",
             },
             "documents": documents,
+            "document_preferences": stored.get("document_preferences", {}) if isinstance(stored.get("document_preferences"), dict) else {},
         })
 
     try:
@@ -809,12 +855,24 @@ def hospital_settings_api(request):
     list_sections = {"branches", "team", "roles"}
     dict_sections = {
         "profile", "profile_hours", "booking", "admission", "notifications",
-        "documents", "security", "app_pref", "role_permissions",
+        "documents", "document_preferences", "security", "app_pref", "role_permissions",
     }
 
     if section in list_sections:
         if not isinstance(value, list) or len(value) > 200:
             return JsonResponse({"success": False, "message": "Invalid list data."}, status=400)
+        if section == "branches":
+            deduped = []
+            seen_ids = {}
+            for item in value:
+                item_id = item.get("id") if isinstance(item, dict) else None
+                if item_id and item_id in seen_ids:
+                    deduped[seen_ids[item_id]] = item
+                else:
+                    if item_id:
+                        seen_ids[item_id] = len(deduped)
+                    deduped.append(item)
+            value = deduped
         if section == "team" and not any(
             isinstance(member, dict) and member.get("owner") is True
             for member in value
@@ -825,12 +883,6 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Invalid section data."}, status=400)
     else:
         return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
-
-    if section == "profile" and not hospital.hospital_logo_path:
-        return JsonResponse(
-            {"success": False, "message": "Upload a hospital logo before saving the profile."},
-            status=400,
-        )
 
     encoded = json.dumps(value, ensure_ascii=False)
     if len(encoded) > 256_000:
@@ -870,6 +922,18 @@ def hospital_settings_api(request):
                            ("address_pin", 20), ("address_country", 128)):
             if len(str(value.get(key, ""))) > limit:
                 return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
+        for coord_key, min_v, max_v, label in (("latitude", -90.0, 90.0, "latitude"), ("longitude", -180.0, 180.0, "longitude")):
+            raw_coord = value.get(coord_key)
+            if raw_coord not in (None, ""):
+                try:
+                    coord_val = float(raw_coord)
+                except (TypeError, ValueError):
+                    return JsonResponse({"success": False, "message": f"Invalid {label} coordinate."}, status=400)
+                if not (min_v <= coord_val <= max_v):
+                    return JsonResponse({"success": False, "message": f"Invalid {label} coordinate."}, status=400)
+                value[coord_key] = round(coord_val, 6)
+            elif coord_key in value:
+                value[coord_key] = ""
 
         city_name = str(value.get("address_city", "")).strip()
         state_name = str(value.get("address_state", "")).strip()
@@ -938,6 +1002,12 @@ def hospital_settings_api(request):
             "quite_mode_start_time", "quite_mode_end_time",
         ]
 
+    if section == "documents" and stored.get("documents") == value:
+        return JsonResponse({"success": True, "message": "Settings saved.", "documents": value})
+    if section == "document_preferences" and stored.get("document_preferences") == value:
+        return JsonResponse({"success": True, "message": "Settings saved.", "document_preferences": value})
+
+    previous_documents = stored.get("documents", {}) if section == "documents" and isinstance(stored.get("documents"), dict) else {}
     stored[section] = value
     with transaction.atomic():
         if notification_update_fields:
@@ -945,7 +1015,42 @@ def hospital_settings_api(request):
         record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
         record.data = stored
         record.save(update_fields=["data", "updated_at"])
-    return JsonResponse({"success": True, "message": "Settings saved."})
+    if section == "documents":
+        for doc_key, doc_val in value.items():
+            if not isinstance(doc_val, dict):
+                continue
+            new_status = str(doc_val.get("status") or "").strip().lower()
+            prev_val = previous_documents.get(doc_key) if isinstance(previous_documents.get(doc_key), dict) else {}
+            old_status = str(prev_val.get("status") or "").strip().lower()
+            if new_status != old_status and new_status in {"verified", "approved", "rejected"}:
+                doc_label = doc_key.replace("_", " ").title()
+                doc_ref = stable_notification_reference_id("hospital", doc_key, hospital.pk, new_status, timezone.now().isoformat())
+                create_notification(
+                    user,
+                    f"Document {new_status}: {doc_label}",
+                    f"{doc_label} status is now {new_status}.",
+                    "document",
+                    doc_ref,
+                    preference_field="document_notifications",
+                )
+    resp_payload = {"success": True, "message": "Settings saved."}
+    if section == "documents":
+        resp_payload["documents"] = value
+    elif section == "document_preferences":
+        resp_payload["document_preferences"] = value
+    elif section == "notifications":
+        resp_payload["notifications"] = {
+            **value,
+            "inapp_notifications": user.inapp_notifications,
+            "email_notifications": user.email_notifications,
+            "push_notifications": user.push_notifications,
+            "payment_notifications": user.payment_notifications,
+            "promotions_and_offers": user.promotions_and_offers,
+            "quite_mode": user.quite_mode,
+            "quiet_start": user.quite_mode_start_time.strftime("%H:%M") if user.quite_mode_start_time else "",
+            "quiet_end": user.quite_mode_end_time.strftime("%H:%M") if user.quite_mode_end_time else "",
+        }
+    return JsonResponse(resp_payload)
 
 
 @dashboard_login_required
@@ -966,14 +1071,19 @@ def hospital_settings_upload_api(request):
     hospital_document_fields = {
         "hospital_logo": ("hospital_logo_path", "hospital_logo_virus_scanned", "hospital_logo"),
         "hospital_license": ("registration_certificate_path", "registration_doc_virus_scanned", "registration"),
+        "admin_identity": ("aadhar_doc_path", "aadhar_doc_virus_scanned", "aadhar"),
         "hospital_pan": ("pan_doc_path", "pan_doc_virus_scanned", "pan"),
+        "pan_document": ("pan_doc_path", "pan_doc_virus_scanned", "pan"),
         "hospital_image": ("hospital_photo_path", "hospital_photo_virus_scanned", "hospital_image"),
     }
     doc_type = request.POST.get("doc_type")
     if upload_type == "hospital_document":
-        if doc_type not in hospital_document_fields:
+        if doc_type == "gst_document":
+            subdir = "gst"
+        elif doc_type in hospital_document_fields:
+            subdir = hospital_document_fields[doc_type][2]
+        else:
             return JsonResponse({"success": False, "message": "Unsupported hospital document."}, status=400)
-        subdir = hospital_document_fields[doc_type][2]
     elif upload_type == "branch_logo":
         subdir = "hospital_branch_logo"
     elif upload_type == "branch_document":
@@ -985,21 +1095,25 @@ def hospital_settings_upload_api(request):
     stored = {}
     branch = None
     doc_key = request.POST.get("doc_key")
+    is_draft_branch_doc = False
     if upload_type.startswith("branch_"):
-        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-        stored = record.data if record and isinstance(record.data, dict) else {}
-        branches = stored.get("branches", [])
-        branch_id = request.POST.get("branch_id")
-        branch = next(
-            (item for item in branches if isinstance(item, dict) and str(item.get("id")) == branch_id),
-            None,
-        )
-        if not branch:
-            return JsonResponse({"success": False, "message": "Branch not found."}, status=404)
         if upload_type == "branch_document" and doc_key not in {
             "br_business_reg", "br_hospital_reg", "br_medical_cert",
         }:
             return JsonResponse({"success": False, "message": "Unsupported branch document."}, status=400)
+        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+        stored = record.data if record and isinstance(record.data, dict) else {}
+        branches = stored.get("branches", [])
+        branch_id = str(request.POST.get("branch_id") or "").strip()
+        if upload_type == "branch_document" and branch_id in {"", "draft"}:
+            is_draft_branch_doc = True
+        else:
+            branch = next(
+                (item for item in branches if isinstance(item, dict) and str(item.get("id")) == branch_id),
+                None,
+            )
+            if not branch:
+                return JsonResponse({"success": False, "message": "Branch not found."}, status=404)
 
     file_path, error = validate_and_save_file(
         upload,
@@ -1013,66 +1127,91 @@ def hospital_settings_upload_api(request):
 
     clean_path = str(file_path).replace("\\", "/").strip()
     if upload_type == "hospital_document":
-        field, scanned_field, _subdir = hospital_document_fields[doc_type]
-        setattr(hospital, field, clean_path)
-        setattr(hospital, scanned_field, True)
-        hospital.save(update_fields=[field, scanned_field])
-        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-        document_enabled = True
-        if record and isinstance(record.data, dict):
-            notification_settings = record.data.get("notifications", {})
-            if isinstance(notification_settings, dict):
-                document_enabled = notification_settings.get(
-                    "document_notifications",
-                    True,
-                )
-        if getattr(user, "inapp_notifications", True) and document_enabled:
-            document_labels = {
-                "hospital_logo": "Hospital Logo",
-                "hospital_license": "Hospital Registration License",
-                "hospital_pan": "Hospital PAN Document",
-                "hospital_image": "Hospital Photo",
+        with transaction.atomic():
+            if doc_type != "gst_document":
+                field, scanned_field, _subdir = hospital_document_fields[doc_type]
+                setattr(hospital, field, clean_path)
+                setattr(hospital, scanned_field, True)
+                hospital.save(update_fields=[field, scanned_field])
+            record, _ = HospitalSettings.objects.select_for_update().get_or_create(hospital_id=hospital.pk)
+            rec_data = record.data if isinstance(record.data, dict) else {}
+            docs_meta = rec_data.get("documents", {})
+            if not isinstance(docs_meta, dict):
+                docs_meta = {}
+            doc_entry = {
+                "path": clean_path,
+                "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
+                "status": "uploaded",
+                "virus_scanned": True,
             }
-            document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
-            document_reference = stable_notification_reference_id(
-                "hospital",
-                doc_type,
-                hospital.pk,
-                clean_path,
-                timezone.now().isoformat(),
-            )
-            Notification.objects.create(
-                user=user,
-                title=f"Document updated: {document_label}",
-                message=f"{document_label} was uploaded successfully.",
-                reference_type="document",
-                reference_id=document_reference,
-                is_read=False,
-                is_active=True,
-            )
-        return JsonResponse({"success": True, "message": "Hospital document uploaded.", "path": clean_path})
+            docs_meta[doc_type] = doc_entry
+            rec_data["documents"] = docs_meta
+            record.data = rec_data
+            record.save(update_fields=["data", "updated_at"])
+        document_labels = {
+            "hospital_logo": "Hospital Logo",
+            "hospital_license": "Hospital Registration License",
+            "hospital_pan": "Hospital PAN Document",
+            "hospital_image": "Hospital Photo",
+        }
+        document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
+        document_reference = stable_notification_reference_id(
+            "hospital",
+            doc_type,
+            hospital.pk,
+            clean_path,
+            timezone.now().isoformat(),
+        )
+        create_notification(
+            user,
+            f"Document updated: {document_label}",
+            f"{document_label} was uploaded successfully.",
+            "document",
+            document_reference,
+            preference_field="document_notifications",
+        )
+        return JsonResponse({"success": True, "message": "Hospital document uploaded.", "path": clean_path, "document": doc_entry})
 
     if upload_type == "branch_logo":
         branch["logo"] = clean_path
+        doc_entry = None
     else:
-        branch.setdefault("docs", {})[doc_key] = {
+        doc_entry = {
             "path": clean_path,
+            "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
             "date": timezone.localdate().strftime("%d %b %Y"),
             "status": "uploaded",
         }
+        if is_draft_branch_doc:
+            return JsonResponse({
+                "success": True,
+                "message": "Document uploaded successfully.",
+                "path": clean_path,
+                "document": doc_entry,
+            })
+        branch.setdefault("docs", {})[doc_key] = doc_entry
     record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
     record.data = stored
     record.save(update_fields=["data", "updated_at"])
-    return JsonResponse({
+    resp = {
         "success": True,
-        "message": "File uploaded and saved.",
+        "message": "Document uploaded successfully." if upload_type == "branch_document" else "File uploaded and saved.",
         "path": clean_path,
-    })
+    }
+    if doc_entry is not None:
+        resp["document"] = doc_entry
+    return JsonResponse(resp)
+
+
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 
 @dashboard_login_required
 @require_GET
+@xframe_options_sameorigin
 def hospital_settings_document(request, path):
+    import urllib.parse
+
     user = request.user_obj
     if user.user_type != "hospital":
         raise Http404
@@ -1081,32 +1220,43 @@ def hospital_settings_document(request, path):
     if not hospital:
         raise Http404
 
-    requested_path = str(path).replace("\\", "/").lstrip("/")
-    requested_path = os.path.normpath(requested_path).replace("\\", "/")
+    def normalize_rel_path(val):
+        raw = urllib.parse.unquote(str(val or "")).replace("\\", "/").lstrip("/")
+        if not raw:
+            return ""
+        return os.path.normpath(raw).replace("\\", "/")
+
+    requested_path = normalize_rel_path(path)
     owned_paths = [
         hospital.hospital_logo_path,
         hospital.registration_certificate_path,
+        hospital.aadhar_doc_path,
         hospital.pan_doc_path,
         hospital.hospital_photo_path,
     ]
     owned_paths = [
-        str(owned_path).replace("\\", "/").lstrip("/")
+        normalize_rel_path(owned_path)
         for owned_path in owned_paths
         if owned_path
     ]
     record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
     stored = record.data if record and isinstance(record.data, dict) else {}
+    stored_docs = stored.get("documents")
+    if isinstance(stored_docs, dict):
+        for document in stored_docs.values():
+            if isinstance(document, dict) and document.get("path"):
+                owned_paths.append(normalize_rel_path(document["path"]))
     for branch in stored.get("branches", []):
         if not isinstance(branch, dict):
             continue
         if branch.get("logo"):
-            owned_paths.append(str(branch["logo"]).replace("\\", "/").lstrip("/"))
+            owned_paths.append(normalize_rel_path(branch["logo"]))
         documents = branch.get("docs")
         if isinstance(documents, dict):
             for document in documents.values():
                 if isinstance(document, dict):
                     if document.get("path"):
-                        owned_paths.append(str(document["path"]).replace("\\", "/").lstrip("/"))
+                        owned_paths.append(normalize_rel_path(document["path"]))
     if not requested_path or requested_path not in owned_paths:
         raise Http404
 
@@ -1120,7 +1270,10 @@ def hospital_settings_document(request, path):
     if not os.path.isfile(full_path):
         raise Http404
 
-    content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
+    if full_path.lower().endswith(".pdf"):
+        content_type = "application/pdf"
+    else:
+        content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
     response = FileResponse(open(full_path, "rb"), content_type=content_type)
     response["Content-Disposition"] = f'inline; filename="{os.path.basename(full_path)}"'
     response["Cache-Control"] = "no-store, no-cache, must-revalidate"
@@ -3005,34 +3158,20 @@ def update_user_document(request):
     profile.save()
     if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
         document_label = doc_type.replace('_', ' ').title()
-        document_enabled = True
-        if user_type == "hospital":
-            hospital_record = HospitalSettings.objects.filter(
-                hospital_id=profile.pk
-            ).first()
-            if hospital_record and isinstance(hospital_record.data, dict):
-                notification_settings = hospital_record.data.get("notifications", {})
-                if isinstance(notification_settings, dict):
-                    document_enabled = notification_settings.get(
-                        "document_notifications",
-                        True,
-                    )
-        if getattr(user, "inapp_notifications", True) and document_enabled:
-            document_reference = stable_notification_reference_id(
-                user_type,
-                doc_type,
-                profile.pk,
-                timezone.now().isoformat(),
-            )
-            Notification.objects.create(
-                user=user,
-                title=f"Document updated: {document_label}",
-                message=f"{document_label} was uploaded successfully.",
-                reference_type="document",
-                reference_id=document_reference,
-                is_read=False,
-                is_active=True,
-            )
+        document_reference = stable_notification_reference_id(
+            user_type,
+            doc_type,
+            profile.pk,
+            timezone.now().isoformat(),
+        )
+        create_notification(
+            user,
+            f"Document updated: {document_label}",
+            f"{document_label} was uploaded successfully.",
+            "document",
+            document_reference,
+            preference_field="document_notifications",
+        )
 
     print("[DEBUG SUCCESS] profile.save() executed smoothly without an exception crash.")
 
@@ -5669,6 +5808,208 @@ def cancel_subscription(request):
 
 
     return JsonResponse({"success": True})
+
+
+def _ensure_aware(dt):
+    if dt is not None and timezone.is_naive(dt):
+        return timezone.make_aware(dt, timezone.get_current_timezone())
+    return dt
+
+
+def _match_seller_subscription_transactions(user, subs):
+    txns = list(
+        WalletTransaction.objects.filter(
+            user=user,
+            order_id__startswith="SUB-",
+        ).order_by("-created_at", "-pk")
+    )
+    used_txn_ids = set()
+    matched = {}
+    for sub in subs:
+        sub_created = _ensure_aware(sub.created_at)
+        best_txn = None
+        best_diff = None
+        for txn in txns:
+            if txn.pk in used_txn_ids:
+                continue
+            diff = (sub_created - _ensure_aware(txn.created_at)).total_seconds()
+            if -10 <= diff <= 120:
+                if best_diff is None or abs(diff) < best_diff:
+                    best_diff = abs(diff)
+                    best_txn = txn
+        if best_txn is not None:
+            used_txn_ids.add(best_txn.pk)
+        matched[sub.pk] = best_txn
+    return matched
+
+
+@dashboard_login_required
+def seller_subscription_history(request):
+    user = request.user_obj
+    seller_type = getattr(user, "user_type", None)
+    seller_profile_id = get_seller_profile_id(user)
+    if not seller_profile_id:
+        return JsonResponse({"success": True, "history": []})
+
+    subs = list(
+        SellerSubscription.objects.filter(
+            seller_type=seller_type,
+            seller_profile_id=seller_profile_id,
+            is_enabled=True,
+        ).order_by("-created_at", "-pk")
+    )
+    matched_txns = _match_seller_subscription_transactions(user, subs)
+
+    seller_code = getattr(user, "referral_code", None) or "HEALTH2025"
+    now = timezone.now()
+    history = []
+    for sub in subs:
+        txn = matched_txns.get(sub.pk)
+        txn_type = str(getattr(txn, "transaction_type", "") or "").strip().upper() if txn else ""
+        if txn and txn_type in {"FAILED", "PENDING", "CANCELLED"}:
+            continue
+
+        has_paid_txn = bool(txn and txn_type in {"DEBIT", "PAID", "SUCCESS"})
+        purchase_id = txn.order_id if (txn and txn.order_id) else f"SUB-{sub.pk}"
+        paid_amount = txn.amount if has_paid_txn else sub.price
+        created_local = timezone.localtime(_ensure_aware(sub.created_at))
+        expiry_aware = _ensure_aware(sub.expiry_date)
+        expiry_local = timezone.localtime(expiry_aware) if expiry_aware else None
+
+        if expiry_local:
+            days = max(1, (expiry_local.date() - created_local.date()).days)
+            validity = f"{days} Days"
+        else:
+            validity = f"{SUBSCRIPTION_VALIDITY_DAYS} Days"
+
+        if sub.is_active and expiry_aware and expiry_aware >= now:
+            status_label = "Active"
+        elif expiry_aware and expiry_aware < now:
+            status_label = "Expired"
+        else:
+            status_label = "Cancelled"
+
+        plan_label = sub.plan_name if "plan" in str(sub.plan_name).lower() else f"{sub.plan_name} Plan"
+        history.append({
+            "id": sub.pk,
+            "purchase_id": purchase_id,
+            "txn_id": txn.tranx_id if txn else "",
+            "plan_name": plan_label,
+            "amount": f"₹{paid_amount:,.2f}".rstrip("0").rstrip(".") if paid_amount is not None else "₹0",
+            "amount_value": float(paid_amount or 0),
+            "validity": validity,
+            "start_date": created_local.strftime("%d/%m/%Y"),
+            "end_date": expiry_local.strftime("%d/%m/%Y") if expiry_local else "",
+            "iso_date": created_local.strftime("%Y-%m-%d"),
+            "payment_date": created_local.strftime("%d/%m/%Y, %H:%M"),
+            "status": status_label,
+            "payment_status": "Paid" if has_paid_txn else "Recorded",
+            "billing_cycle": "Monthly (Prepaid Wallet)",
+            "auto_bid": "Enabled" if sub.autobid_enabled else "Disabled",
+            "seller_code": seller_code,
+            "has_invoice": has_paid_txn,
+            "invoice_url": f"/settings/subscription/invoice/{sub.pk}/" if has_paid_txn else None,
+        })
+
+    return JsonResponse({"success": True, "history": history})
+
+
+@dashboard_login_required
+def seller_subscription_invoice(request, sub_id):
+    user = request.user_obj
+    seller_profile_id = get_seller_profile_id(user)
+    if not seller_profile_id:
+        return JsonResponse({"success": False, "message": "Seller profile not found."}, status=404)
+
+    sub = SellerSubscription.objects.filter(
+        pk=sub_id,
+        seller_type=user.user_type,
+        seller_profile_id=seller_profile_id,
+        is_enabled=True,
+    ).first()
+    if not sub:
+        return JsonResponse({"success": False, "message": "Subscription record not found."}, status=404)
+
+    all_subs = list(
+        SellerSubscription.objects.filter(
+            seller_type=user.user_type,
+            seller_profile_id=seller_profile_id,
+            is_enabled=True,
+        ).order_by("-created_at", "-pk")
+    )
+    txn = _match_seller_subscription_transactions(user, all_subs).get(sub.pk)
+    txn_type = str(getattr(txn, "transaction_type", "") or "").strip().upper() if txn else ""
+    if not txn or txn_type not in {"DEBIT", "PAID", "SUCCESS"}:
+        return JsonResponse({"success": False, "message": "Invoice is not available for this subscription."}, status=404)
+
+    created_local = timezone.localtime(_ensure_aware(sub.created_at))
+    expiry_aware = _ensure_aware(sub.expiry_date)
+    expiry_local = timezone.localtime(expiry_aware) if expiry_aware else None
+    hospital = HospitalProfile.objects.filter(pk=seller_profile_id).only("hospital_name", "address").first() if user.user_type == "hospital" else None
+    buyer_name = (hospital.hospital_name if hospital and hospital.hospital_name else None) or getattr(user, "email", "") or "MedOCR Seller"
+    buyer_gst = getattr(hospital, "gst_number", None) or getattr(hospital, "gst_no", None) or "N/A"
+    buyer_addr = (hospital.address if hospital and hospital.address else None) or "N/A"
+    invoice_no = f"INV/{txn.order_id}"
+    base_price = sub.price or Decimal("0.00")
+    total_paid = txn.amount or base_price
+    gst_amount = max(Decimal("0.00"), total_paid - base_price)
+
+    if request.GET.get("format") == "json":
+        return JsonResponse({
+            "success": True,
+            "invoice_no": invoice_no,
+            "purchase_id": txn.order_id,
+            "txn_id": txn.tranx_id,
+            "plan_name": sub.plan_name,
+            "base_price": str(base_price),
+            "gst_amount": str(gst_amount),
+            "total_paid": str(total_paid),
+            "purchase_date": created_local.strftime("%d %b %Y, %I:%M %p"),
+            "valid_until": expiry_local.strftime("%d %b %Y") if expiry_local else "-",
+            "buyer_name": buyer_name,
+        })
+
+    from django.utils.html import escape
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{escape(invoice_no)} - Subscription Invoice</title>
+<style>
+  body {{ font-family: Arial, sans-serif; color: #0f172a; margin: 32px; }}
+  .box {{ max-width: 720px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 28px; }}
+  h1 {{ margin: 0 0 4px; font-size: 22px; color: #0058bd; }}
+  .muted {{ color: #64748b; font-size: 13px; }}
+  table {{ width: 100%; border-collapse: collapse; margin-top: 20px; }}
+  th, td {{ border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }}
+  th {{ background: #f8fafc; }}
+  .total {{ font-weight: bold; font-size: 16px; }}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>MedOCR Subscription Invoice</h1>
+    <p class="muted">Invoice No: {escape(invoice_no)} &bull; Purchase ID: {escape(txn.order_id or '')}</p>
+    <p class="muted">Transaction ID: {escape(txn.tranx_id)} &bull; Date: {escape(created_local.strftime('%d %b %Y, %I:%M %p'))}</p>
+    <hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;" />
+    <p><strong>Billed To:</strong> {escape(buyer_name)}<br/>
+    <span class="muted">GSTIN: {escape(buyer_gst)} &bull; Address: {escape(buyer_addr)}</span></p>
+    <table>
+      <thead><tr><th>Description</th><th>Validity</th><th>Amount</th></tr></thead>
+      <tbody>
+        <tr><td>{escape(sub.plan_name)} Subscription</td><td>{escape(created_local.strftime('%d %b %Y'))} – {escape(expiry_local.strftime('%d %b %Y') if expiry_local else '-')}</td><td>&#8377;{base_price:.2f}</td></tr>
+        <tr><td colspan="2">GST</td><td>&#8377;{gst_amount:.2f}</td></tr>
+        <tr class="total"><td colspan="2">Total Paid (Prepaid Wallet)</td><td>&#8377;{total_paid:.2f}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>"""
+    resp = HttpResponse(html, content_type="text/html; charset=utf-8")
+    if request.GET.get("download") == "1":
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(txn.order_id or sub.pk))
+        resp["Content-Disposition"] = f'attachment; filename="Invoice-{safe_id}.html"'
+    return resp
 
 
 

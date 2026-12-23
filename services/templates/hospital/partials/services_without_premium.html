@@ -120,14 +120,17 @@
                                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 hospital-home-services-grid">
                                         {% for card in hospital_service_cards %}
                                             <div class="service-card bg-white border border-frost-white rounded-md shadow-12 min-h-[85px] w-full flex flex-col items-start px-4 py-3 relative gap-2 hospital-service-card"
-                                                data-rate-id="{{ card.id }}">
+                                                data-rate-id="{{ card.id }}" data-status="{% if card.is_active %}active{% else %}inactive{% endif %}">
                                                 <div class="flex items-start justify-between w-full gap-3">
                                                     <div class="min-w-0">
-                                                        <h3 class="text-sm sm:text-base font-semibold text-black truncate">{{ card.description.description }}</h3>
+                                                        <div class="flex flex-wrap items-center gap-2">
+                                                            <h3 class="text-sm sm:text-base font-semibold text-black truncate">{{ card.description.description }}</h3>
+                                                            <span class="service-status-badge inline-flex items-center rounded-full border px-2.5 py-1 text-xs leading-3 font-semibold {% if card.is_active %}border-kyc-green bg-transparent-light-sea-green text-kyc-green{% else %}border-dark-gray bg-very-light-gray text-dark-gray{% endif %}">{% if card.is_active %}Active{% else %}Inactive{% endif %}</span>
+                                                        </div>
                                                         <p class="text-xs text-foggy-silver">{{ card.category.name }}</p>
                                                     </div>
                                                     <span class="material-symbols-outlined cursor-pointer more-btn">more_vert</span>
-                                                    <div class="more-dropdown hidden absolute right-4 top-10 bg-white rounded-2xl w-40 z-20 px-4 shadow-12">
+                                                    <div class="more-dropdown hidden absolute right-4 top-10 bg-white rounded-2xl w-40 z-20 px-4 border border-slate-200 shadow-lg ring-1 ring-black/5">
                                                         <button type="button"
                                                                 class="edit-hospital-service w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer"
                                                                 data-rate-id="{{ card.id }}"
@@ -136,6 +139,9 @@
                                                                 data-price="{{ card.price }}">
                                                             <span class="material-symbols-outlined">edit</span>
                                                             Edit
+                                                        </button>
+                                                        <button type="button" class="change-hospital-service-status w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold cursor-pointer" data-rate-id="{{ card.id }}" data-status="{% if card.is_active %}active{% else %}inactive{% endif %}">
+                                                            Change Status
                                                         </button>
                                                         <button class="delete-hospital-service w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer"
                                                                 data-rate-id="{{ card.id }}">
@@ -161,7 +167,7 @@
                                     <div class="flex flex-col items-center gap-6 w-3/4 sm:w-3/5">
                                         <img src="{% static 'images/services-bg.svg' %}" alt="services">
                                         <span class="text-sm sm:text-base text-center font-normal text-black">At the moment, there are no Services in queue. We'll keep you updated!</span>
-                                        <button type="button" class="add-services-home w-full max-w-[352px] h-[40px] rounded-lg border border-dodger-blue text-dodger-blue text-xs sm:text-sm font-semibold cursor-pointer">
+                                        <button type="button" class="add-services-home w-full max-w-[352px] h-[40px] rounded-lg border border-dodger-blue text-dodger-blue text-xs sm:text-sm font-semibold cursor-pointer" data-fullpage-entry="services">
                                             Add Services
                                         </button>
                                     </div>
@@ -170,58 +176,7 @@
                         </div>
 
                         <div id="bed-rooms-home" class="tabs-home-content hidden mt-5 tab-content" data-type="bed-rooms-home">
-                            <h2 class="text-lg font-bold text-desaturated-blue mb-4">Bed & Rooms</h2>
-                            {% if hospital_room_cards %}
-                                <div class="bg-[#F9FAFB] rounded-[10px] w-full p-3 space-y-3">
-                                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 hospital-home-rooms-grid">
-                                        {% for card in hospital_room_cards %}
-                                            <div class="service-card bg-white border border-frost-white rounded-md shadow-12 min-h-[81px] w-full flex flex-col items-start justify-center gap-2 px-4 py-2 relative hospital-room-card"
-                                                data-rate-id="{{ card.id }}">
-                                                <div class="flex items-center justify-between w-full gap-3">
-                                                    <h3 class="text-sm sm:text-base font-semibold text-black truncate">{{ card.bed_room.name }}</h3>
-                                                    <span class="material-symbols-outlined cursor-pointer more-btn">more_vert</span>
-                                                    <div class="more-dropdown hidden absolute right-4 top-10 bg-white rounded-2xl w-40 z-20 px-4 shadow-12">
-                                                         <button type="button"
-                                                                class="edit-hospital-room w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer"
-                                                                data-rate-id="{{ card.id }}"
-                                                                data-bed-room-id="{{ card.bed_room_id }}"
-                                                                data-days="{{ card.days }}"
-                                                                data-ac="{{ card.ac|yesno:'true,false' }}"
-                                                                data-price="{{ card.price }}">
-                                                            <span class="material-symbols-outlined">edit</span>
-                                                            Edit
-                                                        </button>
-                                                        <button class="delete-hospital-room w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer"
-                                                                data-rate-id="{{ card.id }}">
-                                                            <img src="{% static 'images/delete-icon.svg' %}" alt="delete">
-                                                            Delete
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <div class="flex items-center justify-between w-full">
-                                                    <p class="text-sm sm:text-base font-semibold text-black">{{ card.days }} Days{% if card.ac %} | AC{% endif %}</p>
-                                                    <span class="text-base sm:text-lg font-bold text-dodger-blue">&#8377;{{ card.price }}</span>
-                                                </div>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                    <div class="flex items-center justify-end">
-                                        <button type="button" class="add-bed-room-home w-14 h-14 bg-dodger-blue rounded-full flex items-center justify-center cursor-pointer">
-                                            <span class="material-symbols-outlined text-white">add_2</span>
-                                        </button>
-                                    </div>
-                                </div>
-                            {% else %}
-                                <div class="w-full flex items-center justify-center mt-5 min-h-[320px]">
-                                    <div class="flex flex-col items-center gap-6 w-3/4 sm:w-3/5">
-                                        <img src="{% static 'images/services-bg.svg' %}" alt="services">
-                                        <span class="text-sm sm:text-base text-center font-normal text-black">No Bed & Rooms have been added yet.</span>
-                                        <button type="button" class="add-bed-room-home w-full max-w-[352px] h-[40px] rounded-lg border border-dodger-blue text-dodger-blue text-xs sm:text-sm font-semibold cursor-pointer">
-                                            Add Bed & Rooms
-                                        </button>
-                                    </div>
-                                </div>
-                            {% endif %}
+                            {% include 'hospital/partials/hospital_beds_inventory_table.html' %}
                         </div>
                     </div>
                 </div>

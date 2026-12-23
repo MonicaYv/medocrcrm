@@ -27,7 +27,7 @@
   </div>
 
   <!-- Tabs: Documents | Preferences -->
-  <!-- <div class="flex items-center gap-6 overflow-x-auto no-scrollbar">
+  <div class="flex items-center gap-6 overflow-x-auto no-scrollbar">
     <button
       type="button"
       data-dp-tab="documents"
@@ -44,7 +44,7 @@
       <span class="material-symbols-outlined text-[19px]">settings</span>
       <span>Preferences</span>
     </button>
-  </div> -->
+  </div>
 
   <!-- Tab Panel 1: Documents -->
   <div data-dp-panel="documents" class="flex flex-col gap-5">
@@ -237,6 +237,7 @@
     <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
       <button
         type="button"
+        id="dp-save-documents-btn"
         class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
       >
         Save Changes
@@ -318,9 +319,181 @@
       </div>
     </div>
   </div>
+  <!-- Tab Panel 2: Preferences -->
+  <div data-dp-panel="preferences" class="hidden flex-col gap-5">
+    <div class="bg-white rounded-2xl border border-kyc-medium-gray p-5 sm:p-8 flex flex-col gap-5 shadow-blue-box">
+      <div>
+        <h3 class="heading-18 font-bold text-dark-black">Document Preferences</h3>
+        <p class="heading-14 text-ashy-blue font-normal mt-2">Default formatting for hospital documents and reports</p>
+      </div>
+
+      <!-- Document template (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="heading-14 font-semibold text-black-3">Document template</label>
+        <div class="relative w-full" data-custom-select="doc_template">
+          <input type="hidden" id="doc_template" name="doc_template" value="Standard hospital template" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white heading-14 text-grayish-blue-slate focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">Standard hospital template</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-grayish-blue-slate transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="Standard hospital template"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left heading-14 font-bold text-dark-black hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>Standard hospital template</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              data-custom-option
+              data-value="Compact hospital template"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left heading-14 font-bold text-dark-black hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0 !hidden">check</span>
+              <span>Compact hospital template</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggle 1: Include hospital letterhead -->
+      <div class="flex items-center justify-between gap-4 py-3 border-b border-kyc-medium-gray">
+        <div class="min-w-0">
+          <p class="heading-14 font-semibold text-black-3">Include hospital letterhead</p>
+          <p class="heading-12 text-ashy-blue mt-0.5">Hospital name address and contact details</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="doc_letterhead" class="sr-only peer" checked aria-label="Include hospital letterhead" />
+          <div class="st-switch"></div>
+        </label>
+      </div>
+
+      <!-- Toggle 2: Show authorised signature field -->
+      <div class="flex items-center justify-between gap-4 py-3 border-b border-kyc-medium-gray">
+        <div class="min-w-0">
+          <p class="heading-14 font-semibold text-black-3">Show authorised signature field</p>
+          <p class="heading-12 text-ashy-blue mt-0.5">Actual signatures require authorised approval.</p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="doc_signature_field" class="sr-only peer" checked aria-label="Show authorised signature field" />
+          <div class="st-switch"></div>
+        </label>
+      </div>
+
+      <!-- Download format (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="heading-14 font-semibold text-black-3">Download format</label>
+        <div class="relative w-full" data-custom-select="doc_format">
+          <input type="hidden" id="doc_format" name="doc_format" value="PDF" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white heading-14 text-grayish-blue-slate focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">PDF</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-grayish-blue-slate transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="PDF"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Patient document sharing (Custom Dropdown) -->
+      <div class="flex flex-col gap-2">
+        <label class="heading-14 font-semibold text-black-3">Patient document sharing</label>
+        <div class="relative w-full" data-custom-select="doc_sharing">
+          <input type="hidden" id="doc_sharing" name="doc_sharing" value="Ask before sharing" data-custom-select-input />
+          <button
+            type="button"
+            data-custom-select-trigger
+            aria-expanded="false"
+            aria-haspopup="listbox"
+            class="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white heading-14 text-grayish-blue-slate focus:outline-none cursor-pointer transition-colors"
+          >
+            <span data-custom-select-label class="truncate text-left">Ask before sharing</span>
+            <span data-custom-select-arrow class="material-symbols-outlined text-grayish-blue-slate transition-transform duration-200 shrink-0">keyboard_arrow_down</span>
+          </button>
+          <div
+            data-custom-select-menu
+            role="listbox"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl border border-primary-blue bg-white shadow-lg overflow-hidden divide-y divide-slate-100"
+          >
+            <button
+              type="button"
+              role="option"
+              aria-selected="true"
+              data-custom-option
+              data-value="Ask before sharing"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0">check</span>
+              <span>Ask before sharing</span>
+            </button>
+            <button
+              type="button"
+              role="option"
+              aria-selected="false"
+              data-custom-option
+              data-value="Authorised staff only"
+              class="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer transition-colors"
+            >
+              <span data-option-check class="material-symbols-outlined text-[19px] text-slate-800 shrink-0 !hidden">check</span>
+              <span>Authorised staff only</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="heading-14 font-normal text-ashy-blue px-1">Invitations in this preview are saved locally No email is sent</p>
+
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        id="dp-save-preferences-btn"
+        class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
+      >
+        Save Changes
+      </button>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-document-preference.js' %}"></script>
+<script src="{% static 'js/hospital-document-preference.js' %}?v=20261222-save-prefs"></script>
 {% endblock %}

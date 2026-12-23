@@ -4,6 +4,7 @@ let HOSPITAL_BED_ROOMS = [];
 let HOSPITAL_EDIT_ID = null;
 let HOSPITAL_EDIT_TYPE = null;
 let HOSPITAL_ADD_TYPE = null;
+let HOSPITAL_ENTRY_MODE = "popup";
 
 function getCookie(name) {
     const value = `; ${document.cookie}`;
@@ -38,6 +39,25 @@ function showStep(step) {
         if (Number($(this).data("step")) < Number(step)) {
             $(this).addClass("active-line");
         }
+    });
+}
+
+function showLegacyStep(step) {
+    $(".legacy-step-content").addClass("hidden");
+    $(`#legacy-step-${step}`).removeClass("hidden");
+
+    const $section = $(".legacy-services-section");
+    $section.find(".step-circle").removeClass("active-step");
+    $section.find(".step-label").removeClass("active-heading");
+    $section.find(".step-line").removeClass("active-line");
+
+    $section.find(".step-circle, .step-label").each(function () {
+        if (Number($(this).data("step")) <= Number(step)) {
+            $(this).addClass($(this).hasClass("step-circle") ? "active-step" : "active-heading");
+        }
+    });
+    $section.find(".step-line").each(function () {
+        if (Number($(this).data("step")) < Number(step)) $(this).addClass("active-line");
     });
 }
 
@@ -143,7 +163,10 @@ function collectRooms() {
 
     const rooms = [];
 
-    $(".popup-overlay .bed-services-list .bed-service-card").each(function () {
+    const listSelector = HOSPITAL_ENTRY_MODE === "fullpage"
+        ? ".legacy-services-section #legacy-step-2 .bed-services-list .bed-service-card"
+        : ".popup-overlay .bed-services-list .bed-service-card";
+    $(listSelector).each(function () {
 
         const $card = $(this);
 
@@ -156,6 +179,7 @@ function collectRooms() {
 
             rooms.push({
                 bed_room_id: bedRoomId,
+                bed_no: $card.find(".bed-number-input").val().trim(),
                 days: Number(days),
                 price: price,
                 ac: ac
@@ -170,7 +194,10 @@ function collectServices() {
 
     const services = [];
 
-    $(".popup-overlay .services-list .service-card").each(function () {
+    const listSelector = HOSPITAL_ENTRY_MODE === "fullpage"
+        ? ".legacy-services-section #legacy-step-1 .services-list > .service-card"
+        : ".popup-overlay .services-list .service-card";
+    $(listSelector).each(function () {
 
         const $card = $(this);
 
@@ -197,8 +224,11 @@ function renderSummary() {
     const rooms = collectRooms();
     
 
-    const $servicesGrid = $(".popup-overlay .hospital-summary-services");
-    const $roomsGrid = $(".popup-overlay .hospital-summary-rooms");
+    const $summaryRoot = HOSPITAL_ENTRY_MODE === "fullpage"
+        ? $(".legacy-services-section")
+        : $(".popup-overlay");
+    const $servicesGrid = $summaryRoot.find(".hospital-summary-services");
+    const $roomsGrid = $summaryRoot.find(".hospital-summary-rooms");
     $servicesGrid.empty();
     $roomsGrid.empty();
 
@@ -375,6 +405,27 @@ $(document).on("click", ".add-services-home, .home-add-service", function (e) {
     HOSPITAL_EDIT_ID = null;
     HOSPITAL_EDIT_TYPE = null;
 
+    if ($(this).is("[data-fullpage-entry]")) {
+        e.stopImmediatePropagation();
+        HOSPITAL_ENTRY_MODE = "fullpage";
+        HOSPITAL_ADD_TYPE = "service";
+
+        $(".services-section.popup-overlay").addClass("hidden").removeClass("flex");
+        $(".hospital-home-content").addClass("hidden");
+        $(".legacy-services-section").removeClass("hidden");
+
+        $(".legacy-services-section #legacy-step-1 .services-list > .service-card").each(function () {
+            resetServiceCard($(this));
+        });
+        $(".legacy-services-section #legacy-step-2 .bed-services-list > .bed-service-card").each(function () {
+            resetRoomCard($(this));
+        });
+        showLegacyStep(1);
+        $(".main-section").animate({ scrollTop: 0 }, 300);
+        return;
+    }
+
+    HOSPITAL_ENTRY_MODE = "popup";
     HOSPITAL_ADD_TYPE = "service";
 
     $(".home-section").addClass("hidden");
@@ -401,6 +452,7 @@ $(document).on("click", ".add-bed-room-home", function (e) {
     HOSPITAL_EDIT_ID = null;
     HOSPITAL_EDIT_TYPE = null;
 
+    HOSPITAL_ENTRY_MODE = "popup";
     HOSPITAL_ADD_TYPE = "room";
 
     $(".home-section").addClass("hidden");
@@ -426,13 +478,39 @@ $(document).on("click", "#popup-cancel-steps", function () {
     $(".services-section.popup-overlay")
         .addClass("hidden")
         .removeClass("flex");
-    $(".home-section").removeClass("hidden");
+    $(".hospital-home-content").removeClass("hidden");
 
     HOSPITAL_EDIT_ID = null;
     HOSPITAL_EDIT_TYPE = null;
+    HOSPITAL_ENTRY_MODE = "popup";
 });
 
 $(document).on("click", ".step-btn[data-target]", function (e) {
+    const $legacySection = $(this).closest(".legacy-services-section");
+    if ($legacySection.length) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        const target = Number($(this).data("target"));
+        const currentStep = $legacySection.find(".legacy-step-content:not(.hidden)").attr("id");
+
+        if (currentStep === "legacy-step-1" && target === 2) {
+            if (!collectServices().length) {
+                alert("Please add at least one complete service.");
+                return;
+            }
+        } else if (currentStep === "legacy-step-2" && target === 3) {
+            if (!collectServices().length && !collectRooms().length) {
+                alert("Please add at least one service or bed/room.");
+                return;
+            }
+            renderSummary();
+        }
+
+        showLegacyStep(target);
+        return;
+    }
+
     e.preventDefault();
 
     const target = Number($(this).data("target"));
@@ -514,15 +592,45 @@ $(document).on("click", ".step-btn[data-target]", function (e) {
     showStep(target);
 });
 
-$(document).on("click", ".add-service-bed", function () {
-    const template = document.getElementById("popup-bed-room-card-template");
+$(document).on("click", ".legacy-add-service", function () {
+    const template = document.getElementById("legacy-service-card-template");
     if (!template) {
-        console.error("popup-bed-room-card-template not found in DOM");
+        console.error("legacy-service-card-template not found in DOM");
+        return;
+    }
+    const $card = $(template.content.firstElementChild.cloneNode(true));
+    resetServiceCard($card);
+    $(".legacy-services-section #legacy-step-1 .services-list").append($card);
+});
+
+$(document).on("click", ".add-service-bed", function () {
+    const inLegacyFlow = $(this).closest(".legacy-services-section").length > 0;
+    const template = document.getElementById(
+        inLegacyFlow ? "legacy-bed-room-card-template" : "popup-bed-room-card-template"
+    );
+    if (!template) {
+        console.error(`${inLegacyFlow ? "legacy-bed-room-card-template" : "popup-bed-room-card-template"} not found in DOM`);
         return;
     }
     const $card = $(template.content.firstElementChild.cloneNode(true));
     resetRoomCard($card);
-    $(".popup-overlay .bed-services-list").append($card);
+    if (inLegacyFlow) {
+        $card.find(".bed-number-input").val("");
+        $(".legacy-services-section #legacy-step-2 .bed-services-list").append($card);
+    } else {
+        $(".popup-overlay .bed-services-list").append($card);
+    }
+});
+
+$(document).on("click", "#legacy-cancel-steps", function (e) {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    $(".legacy-services-section").addClass("hidden");
+    $(".hospital-home-content").removeClass("hidden");
+    HOSPITAL_EDIT_ID = null;
+    HOSPITAL_EDIT_TYPE = null;
+    HOSPITAL_ENTRY_MODE = "popup";
+    showLegacyStep(1);
 });
 
 $(document).on("click", ".remove-service", function () {
@@ -594,6 +702,77 @@ $(document).on("click", ".more-btn", function (e) {
     if(!isOpen){$dropdown.removeClass("hidden").css("display","block")}
 });
 
+let HOSPITAL_STATUS_RATE_ID = null;
+
+function closeHospitalServiceStatusModal() {
+    $("#hospital-service-status-modal").addClass("hidden").removeClass("flex");
+    HOSPITAL_STATUS_RATE_ID = null;
+}
+
+$(document).on("click", ".change-hospital-service-status", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const $action = $(this);
+    HOSPITAL_STATUS_RATE_ID = $action.data("rate-id");
+    $("#hospital-service-status-select").val($action.attr("data-status") || "active");
+    $(".more-dropdown").addClass("hidden").css("display", "none");
+    $("#hospital-service-status-modal").removeClass("hidden").addClass("flex");
+    $("#hospital-service-status-select").trigger("focus");
+});
+
+$(document).on("click", ".close-service-status-modal", closeHospitalServiceStatusModal);
+
+$(document).on("click", "#hospital-service-status-modal", function (e) {
+    if (e.target === this) closeHospitalServiceStatusModal();
+});
+
+$(document).on("keydown", function (e) {
+    if (e.key === "Escape" && !$("#hospital-service-status-modal").hasClass("hidden")) {
+        closeHospitalServiceStatusModal();
+    }
+});
+
+$(document).on("click", "#confirm-hospital-service-status", async function () {
+    if (!HOSPITAL_STATUS_RATE_ID) return;
+
+    const $confirm = $(this);
+    const status = $("#hospital-service-status-select").val();
+    $confirm.prop("disabled", true).text("Saving...");
+
+    try {
+        const response = await fetch(`/services/hospital/services/${HOSPITAL_STATUS_RATE_ID}/status/`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": getCookie("csrftoken")
+            },
+            body: JSON.stringify({ status })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            throw new Error(data.error || "Unable to update service status.");
+        }
+
+        const $card = $(`.hospital-service-card[data-rate-id="${HOSPITAL_STATUS_RATE_ID}"]`);
+        const isActive = data.status === "active";
+        $card.attr("data-status", data.status);
+        $card.find(".service-status-badge")
+            .text(isActive ? "Active" : "Inactive")
+            .toggleClass("border-green-400 bg-green-50 text-green-600", isActive)
+            .toggleClass("border-gray-300 bg-gray-100 text-gray-400", !isActive);
+        $card.find(".change-hospital-service-status").attr("data-status", data.status);
+
+        closeHospitalServiceStatusModal();
+        showToast(`Service status updated to ${isActive ? "Active" : "Inactive"}.`);
+    } catch (error) {
+        console.error(error);
+        alert(error.message || "Unable to update service status.");
+    } finally {
+        $confirm.prop("disabled", false).text("Confirm");
+    }
+});
+
 $(document).on("click", function (e) {
     if (
         !$(e.target).closest(".more-btn").length &&
@@ -615,6 +794,7 @@ $(document).on("click", ".edit-hospital-service", function (e) {
     HOSPITAL_EDIT_ID = $btn.data("rate-id");
     HOSPITAL_EDIT_TYPE = "service";
     HOSPITAL_ADD_TYPE = "service";
+    HOSPITAL_ENTRY_MODE = "popup";
 
     const categoryId = String($btn.attr("data-category-id"));
     const serviceId = String($btn.attr("data-service-id"));
@@ -677,6 +857,7 @@ $(document).on("click", ".edit-hospital-room", function (e) {
     HOSPITAL_EDIT_ID = $btn.data("rate-id");
     HOSPITAL_EDIT_TYPE = "room";
     HOSPITAL_ADD_TYPE = "room";
+    HOSPITAL_ENTRY_MODE = "popup";
 
     const roomId = String($btn.attr("data-bed-room-id"));
     const days = $btn.attr("data-days");
@@ -809,6 +990,7 @@ $(document).on("click", ".save-services-btn", function () {
 
         HOSPITAL_EDIT_ID = null;
         HOSPITAL_EDIT_TYPE = null;
+        HOSPITAL_ENTRY_MODE = "popup";
 
         setTimeout(() => {
             window.location.reload();
