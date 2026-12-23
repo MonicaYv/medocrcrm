@@ -229,7 +229,7 @@
             if (el.type === 'checkbox') {
                 data[key] = el.checked;
             } else if (el.tagName === 'SELECT' && el.selectedIndex >= 0) {
-                data[key] = el.options[el.selectedIndex].text || el.value;
+                data[key] = el.value ? (el.options[el.selectedIndex].text || el.value) : '';
             } else {
                 data[key] = el.value;
             }
@@ -285,9 +285,15 @@
             var el = document.getElementById(id);
             if (el && profile[id] != null) { el.value = profile[id]; }
         });
+        var latInput = document.getElementById('profile_latitude');
+        var lngInput = document.getElementById('profile_longitude');
+        if (latInput) { latInput.value = profile.latitude != null ? profile.latitude : ''; }
+        if (lngInput) { lngInput.value = profile.longitude != null ? profile.longitude : ''; }
+        syncPreviewMap(profile.latitude, profile.longitude);
         var primaryLocation = $('#hospital-primary-location');
+        var locationPromise = Promise.resolve();
         if (primaryLocation) {
-            applyLocationValues(
+            locationPromise = applyLocationValues(
                 primaryLocation,
                 profile.address_country || 'India',
                 profile.address_state || '',
@@ -361,6 +367,7 @@
             previewStatus.classList.toggle('gray', !hasHours);
         }
         updateCounter();
+        return locationPromise;
     }
 
     function renderDocuments(documents) {
@@ -394,19 +401,58 @@
         });
     }
 
-    function hydrateSettings(state) {
-        serverState = state;
-        renderProfile(state.profile || {});
-        renderDocuments(state.documents || {});
-        snapshotProfile();
-        lockAllCards();
+    function renderPreview(profile) {
+        if (!profile) { return; }
+        var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
+        var previewName = $('#preview-name');
+        var previewLocation = $('#preview-location');
+        var previewPhone = $('#preview-phone');
+        var previewEmail = $('#preview-email');
+        var previewWebsite = $('#preview-website');
+        var previewDesc = $('#preview-description');
+        var previewServices = $('#preview-services');
+        var previewHours = $('#preview-hours');
+        if (previewName) { previewName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Hospital'; }
+        if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
+        if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
+        if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
+        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
+        if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
+        if (previewServices) { renderPreviewServices(profile); }
+        if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
+        var previewStatus = $('#preview-status');
+        if (previewStatus) {
+            var hasHours = !!profile.hospital_hours;
+            previewStatus.textContent = hasHours ? 'Hours configured' : 'Hours not configured';
+            previewStatus.classList.toggle('blue', hasHours);
+            previewStatus.classList.toggle('gray', !hasHours);
+        }
     }
 
-    function loadSettings() {
-        return requestJson(settingsApi, { method: 'GET' }).then(function (state) {
-            hydrateSettings(state);
+    function hydrateSettings(state) {
+        serverState = state;
+        var rendered = renderProfile(state.profile || {});
+        renderDocuments(state.documents || {});
+        return Promise.resolve(rendered).then(function () {
+            snapshotProfile();
+            lockAllCards();
             return state;
         });
+    }
+
+    var inFlightLoadPromise = null;
+    function loadSettings() {
+        if (inFlightLoadPromise) {
+            return inFlightLoadPromise;
+        }
+        inFlightLoadPromise = requestJson(settingsApi, { method: 'GET' })
+            .then(function (state) {
+                return hydrateSettings(state);
+            })
+            .finally(function () {
+                inFlightLoadPromise = null;
+            });
+        return inFlightLoadPromise;
     }
 
     /* ------------------------------------------------------------------ *
@@ -485,6 +531,11 @@
             var rule = RULES[input.getAttribute('data-validate')];
             if (!rule) { return; }
             var value = input.value || '';
+            var isOptional = input.id === 'legal_business_name';
+            if (isOptional && value.trim() === '') {
+                setError(input, '');
+                return;
+            }
             var ok = value.trim() !== '' && rule.test(value);
             setError(input, ok ? '' : (value.trim() === '' ? 'This field is required.' : rule.msg));
             if (!ok && !firstBad) { firstBad = input; }
@@ -705,13 +756,7 @@
                 }
             }
             if (modalId === 'modal-pin-location') {
-                var locationLabel = $('#map-location-label');
-                var locationParts = [$('#address_area'), $('#address_city'), $('#address_state')];
-                if (locationLabel) {
-                    locationLabel.textContent = locationParts.map(function (field) {
-                        return field ? field.value.trim() : '';
-                    }).filter(Boolean).join(', ') || 'Hospital location';
-                }
+                openPinLocationMap();
             }
             if (modalId === 'modal-upload-logo') { resetLogoModal(); }
             openModal(modalId);
@@ -754,8 +799,22 @@
             if (isEditing) {
                 var bad = validateWithin(card);
                 if (bad) { bad.focus(); toast('Please fix the highlighted fields.', 'error'); return; }
+                setCardEditing(card, false);
+                var pageInvalid = validateWithin(profilePanel);
+                if (!pageInvalid) {
+                    var cardSaveData = readControls(profilePanel);
+                    saveSection('profile', cardSaveData).then(function () {
+                        return loadSettings();
+                    }).then(function () {
+                        applyNameToUi();
+                        toast('Settings saved successfully.');
+                    }).catch(function (error) {
+                        toast(error.message, 'error');
+                    });
+                }
+                return;
             }
-            setCardEditing(card, !isEditing);
+            setCardEditing(card, true);
             return;
         }
 
@@ -876,9 +935,8 @@
             }
             var sectionData = readControls(profilePanel);
             saveSection('profile', sectionData).then(function () {
-                if (serverState && serverState.settings) { serverState.settings.profile = sectionData; }
-                snapshotProfile();
-                lockAllCards();
+                return loadSettings();
+            }).then(function () {
                 applyNameToUi();
                 toast('Settings saved successfully.');
             }).catch(function (error) {
@@ -944,14 +1002,254 @@
     var previewButton = $('#open-public-profile-preview');
     if (previewButton) {
         previewButton.addEventListener('click', function () {
+            if (serverState && serverState.profile) {
+                renderPreview(serverState.profile);
+                showSubview('public_preview');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            if (previewButton.disabled) { return; }
+            previewButton.disabled = true;
+            var labelEl = previewButton.querySelector('span:last-child');
+            var origLabel = labelEl ? labelEl.textContent : '';
+            if (labelEl) { labelEl.textContent = 'Loading...'; }
             loadSettings()
                 .then(function () {
+                    if (serverState && serverState.profile) {
+                        renderPreview(serverState.profile);
+                    }
                     showSubview('public_preview');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                 })
                 .catch(function (error) {
                     toast(error.message || 'Could not load the public profile preview.', 'error');
+                })
+                .finally(function () {
+                    previewButton.disabled = false;
+                    if (labelEl && origLabel) { labelEl.textContent = origLabel; }
                 });
+        });
+    }
+
+    /* ------------------------------------------------------------------ *
+     * Live Map Preview & GPS Pin Location (Leaflet + Esri World Street)
+     * ------------------------------------------------------------------ */
+    var TILE_URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+    var TILE_ATTR = 'Tiles &copy; Esri';
+    var DEFAULT_MAP_CENTER = [20.5937, 78.9629];
+    var previewMap = null;
+    var previewMarker = null;
+    var modalMap = null;
+    var modalMarker = null;
+    var pendingPinCoords = null;
+
+    function parseCoordPair(latVal, lngVal) {
+        if (latVal === '' || latVal == null || lngVal === '' || lngVal == null) { return null; }
+        var lat = Number(latVal);
+        var lng = Number(lngVal);
+        if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) { return null; }
+        return [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
+    }
+
+    function attachTileHandlers(layer, loadingEl, errorEl) {
+        if (!layer) { return; }
+        var tileErrors = 0;
+        layer.on('loading', function () {
+            tileErrors = 0;
+            if (loadingEl) { loadingEl.classList.remove('hidden'); }
+            if (errorEl) { errorEl.classList.add('hidden'); errorEl.textContent = ''; }
+        });
+        layer.on('load', function () {
+            if (loadingEl) { loadingEl.classList.add('hidden'); }
+        });
+        layer.on('tileerror', function () {
+            tileErrors += 1;
+            if (loadingEl) { loadingEl.classList.add('hidden'); }
+            if (errorEl && tileErrors >= 2) {
+                errorEl.textContent = 'Unable to load map tiles right now. Check your internet connection.';
+                errorEl.classList.remove('hidden');
+            }
+        });
+    }
+
+    function syncPreviewMap(latVal, lngVal) {
+        var canvas = $('#profile-map-canvas');
+        var coordsBadge = $('#profile-map-coords');
+        var loadingEl = $('#profile-map-loading');
+        var errorEl = $('#profile-map-error');
+        if (!canvas || typeof window.L === 'undefined') { return; }
+
+        var pair = parseCoordPair(latVal, lngVal);
+        var center = pair || DEFAULT_MAP_CENTER;
+        var zoom = pair ? 15 : 4;
+
+        if (!previewMap) {
+            previewMap = window.L.map(canvas, { zoomControl: true }).setView(center, zoom);
+            var layer = window.L.tileLayer(TILE_URL, { maxNativeZoom: 16, maxZoom: 19, attribution: TILE_ATTR }).addTo(previewMap);
+            attachTileHandlers(layer, loadingEl, errorEl);
+        } else {
+            previewMap.setView(center, zoom);
+        }
+
+        if (pair) {
+            if (!previewMarker) {
+                previewMarker = window.L.marker(pair).addTo(previewMap);
+            } else {
+                previewMarker.setLatLng(pair);
+            }
+            if (coordsBadge) {
+                coordsBadge.textContent = 'Pinned: ' + pair[0].toFixed(6) + ', ' + pair[1].toFixed(6);
+            }
+        } else {
+            if (previewMarker) {
+                previewMap.removeLayer(previewMarker);
+                previewMarker = null;
+            }
+            if (coordsBadge) {
+                coordsBadge.textContent = 'Click Pin location to set GPS coordinates';
+            }
+        }
+        setTimeout(function () { if (previewMap) { previewMap.invalidateSize(); } }, 120);
+    }
+
+    function setModalStatus(message, isError) {
+        var el = $('#modal-pin-status');
+        if (!el) { return; }
+        if (!message) {
+            el.classList.add('hidden');
+            el.textContent = '';
+            return;
+        }
+        el.textContent = message;
+        el.className = 'mt-2 text-xs font-medium rounded-lg px-3 py-2 ' + (isError ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-blue-50 text-blue-700 border border-blue-200');
+        el.classList.remove('hidden');
+    }
+
+    function updateModalMarker(lat, lng, recenter) {
+        var roundedLat = Number(Number(lat).toFixed(6));
+        var roundedLng = Number(Number(lng).toFixed(6));
+        pendingPinCoords = [roundedLat, roundedLng];
+        var label = $('#modal-pin-coords');
+        if (label) {
+            label.textContent = 'Selected: ' + roundedLat.toFixed(6) + ', ' + roundedLng.toFixed(6);
+        }
+        if (!modalMap) { return; }
+        if (!modalMarker) {
+            modalMarker = window.L.marker(pendingPinCoords, { draggable: true }).addTo(modalMap);
+            modalMarker.on('dragend', function () {
+                var pos = modalMarker.getLatLng();
+                updateModalMarker(pos.lat, pos.lng, false);
+                setModalStatus('Marker moved. Click Save Location to persist.', false);
+            });
+        } else {
+            modalMarker.setLatLng(pendingPinCoords);
+        }
+        if (recenter) {
+            modalMap.setView(pendingPinCoords, 16);
+        }
+    }
+
+    function requestGpsForModal() {
+        var loadingEl = $('#modal-map-loading');
+        if (!navigator.geolocation) {
+            setModalStatus('Geolocation is not supported by this browser. Drag or click on the map to pin manually.', true);
+            return;
+        }
+        if (loadingEl) { loadingEl.classList.remove('hidden'); }
+        setModalStatus('Requesting browser GPS location...', false);
+        navigator.geolocation.getCurrentPosition(
+            function (pos) {
+                if (loadingEl) { loadingEl.classList.add('hidden'); }
+                updateModalMarker(pos.coords.latitude, pos.coords.longitude, true);
+                setModalStatus('GPS location detected. Adjust the pin if needed and click Save Location.', false);
+            },
+            function (err) {
+                if (loadingEl) { loadingEl.classList.add('hidden'); }
+                var msg = err && err.code === 1
+                    ? 'Location permission denied. You can drag or click on the map to select your hospital location manually.'
+                    : err && err.code === 3
+                        ? 'Location request timed out. Try again or place the pin manually.'
+                        : 'Current GPS location is unavailable. Place the pin manually on the map.';
+                setModalStatus(msg, true);
+            },
+            { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+    }
+
+    function openPinLocationMap() {
+        var canvas = $('#modal-pin-map-canvas');
+        var loadingEl = $('#modal-map-loading');
+        if (!canvas || typeof window.L === 'undefined') {
+            setModalStatus('Map library failed to load. Please refresh the page.', true);
+            return;
+        }
+        var latInput = $('#profile_latitude');
+        var lngInput = $('#profile_longitude');
+        var savedPair = parseCoordPair(latInput && latInput.value, lngInput && lngInput.value);
+        var center = savedPair || DEFAULT_MAP_CENTER;
+        var zoom = savedPair ? 15 : 4;
+
+        setTimeout(function () {
+            if (!modalMap) {
+                modalMap = window.L.map(canvas, { zoomControl: true }).setView(center, zoom);
+                var layer = window.L.tileLayer(TILE_URL, { maxNativeZoom: 16, maxZoom: 19, attribution: TILE_ATTR }).addTo(modalMap);
+                attachTileHandlers(layer, loadingEl, null);
+                modalMap.on('click', function (ev) {
+                    updateModalMarker(ev.latlng.lat, ev.latlng.lng, false);
+                    setModalStatus('Pin placed. Click Save Location to persist.', false);
+                });
+            } else {
+                modalMap.invalidateSize();
+                modalMap.setView(center, zoom);
+            }
+            if (savedPair) {
+                updateModalMarker(savedPair[0], savedPair[1], true);
+            } else {
+                pendingPinCoords = null;
+                var label = $('#modal-pin-coords');
+                if (label) { label.textContent = 'Coordinates: Not selected'; }
+            }
+            requestGpsForModal();
+        }, 120);
+    }
+
+    var gpsBtn = $('#btn-use-current-gps');
+    if (gpsBtn) {
+        gpsBtn.addEventListener('click', function () { requestGpsForModal(); });
+    }
+
+    var confirmPinBtn = $('#btn-confirm-pin-location');
+    if (confirmPinBtn) {
+        confirmPinBtn.addEventListener('click', function () {
+            if (!pendingPinCoords) {
+                setModalStatus('Please select a location on the map or allow GPS first.', true);
+                return;
+            }
+            if (confirmPinBtn.disabled) { return; }
+            var origText = confirmPinBtn.textContent;
+            confirmPinBtn.disabled = true;
+            confirmPinBtn.textContent = 'Saving...';
+
+            var latInput = $('#profile_latitude');
+            var lngInput = $('#profile_longitude');
+            if (latInput) { latInput.value = String(pendingPinCoords[0]); }
+            if (lngInput) { lngInput.value = String(pendingPinCoords[1]); }
+
+            var sectionData = readControls(profilePanel);
+            sectionData.latitude = pendingPinCoords[0];
+            sectionData.longitude = pendingPinCoords[1];
+
+            saveSection('profile', sectionData).then(function () {
+                return loadSettings();
+            }).then(function () {
+                closeModal('modal-pin-location');
+                toast('Hospital map location saved.');
+            }).catch(function (error) {
+                setModalStatus((error && error.message) ? error.message : 'Failed to save location.', true);
+            }).finally(function () {
+                confirmPinBtn.disabled = false;
+                confirmPinBtn.textContent = origText;
+            });
         });
     }
 

@@ -237,6 +237,7 @@
     <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
       <button
         type="button"
+        id="dp-save-documents-btn"
         class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
       >
         Save Changes
@@ -484,6 +485,7 @@
     <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
       <button
         type="button"
+        id="dp-save-preferences-btn"
         class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
       >
         Save Changes
@@ -494,5 +496,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-document-preference.js' %}"></script>
+<script src="{% static 'js/hospital-document-preference.js' %}?v=20261222-save-prefs"></script>
 {% endblock %}

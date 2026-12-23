@@ -1,5 +1,6 @@
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
+from django.utils import timezone
 
 from appointments.models import (
     DoctorAppointment,
@@ -9,13 +10,14 @@ from appointments.models import (
 )
 from orders.models import UserPurchase
 from donate.models import Donation
+from registration.models import HospitalProfile
 from services.models import (
     DoctorBidding,
     HospitalBidding,
     LabBidding,
     PharmacyBidding,
 )
-from dashboard.notifications import create_notification
+from dashboard.notifications import create_notification, stable_notification_reference_id
 
 
 @receiver(post_save, sender=HospitalAppointments)
@@ -191,3 +193,76 @@ def donation_notification(sender, instance, created, **kwargs):
             instance.pk,
             preference_field="payment_notifications",
         )
+
+
+@receiver(pre_save, sender=HospitalProfile)
+def hospital_document_previous_state(sender, instance, **kwargs):
+    if instance.pk:
+        previous = (
+            sender.objects.filter(pk=instance.pk)
+            .values(
+                "verification_status",
+                "registration_doc_virus_scanned",
+                "aadhar_doc_virus_scanned",
+                "pan_doc_virus_scanned",
+            )
+            .first()
+        )
+        instance._previous_doc_state = previous or {}
+
+
+@receiver(post_save, sender=HospitalProfile)
+def hospital_document_status_notification(sender, instance, created, **kwargs):
+    if created or not getattr(instance, "user_id", None):
+        return
+    prev = getattr(instance, "_previous_doc_state", None)
+    if not isinstance(prev, dict) or not prev:
+        return
+
+    old_status = str(prev.get("verification_status") or "").strip().lower()
+    new_status = str(instance.verification_status or "").strip().lower()
+    if new_status != old_status and new_status in {"approved", "rejected"}:
+        title = (
+            "Document verification approved"
+            if new_status == "approved"
+            else "Document verification rejected"
+        )
+        message = (
+            "Your hospital KYC documents have been approved."
+            if new_status == "approved"
+            else (
+                f"Your hospital KYC documents were rejected: {instance.rejection_reason}"
+                if getattr(instance, "rejection_reason", "")
+                else "Your hospital KYC documents were rejected. Please review and re-upload."
+            )
+        )
+        ref_id = stable_notification_reference_id(
+            "hospital_verification", instance.pk, new_status, timezone.now().isoformat()
+        )
+        create_notification(
+            instance.user,
+            title,
+            message,
+            "document",
+            ref_id,
+            preference_field="document_notifications",
+        )
+
+    doc_scan_labels = (
+        ("registration_doc_virus_scanned", "Hospital Registration License"),
+        ("aadhar_doc_virus_scanned", "Admin Identity Proof"),
+        ("pan_doc_virus_scanned", "Hospital PAN Document"),
+    )
+    for field_name, label in doc_scan_labels:
+        if not prev.get(field_name) and getattr(instance, field_name, False):
+            ref_id = stable_notification_reference_id(
+                "hospital_doc_verified", instance.pk, field_name, timezone.now().isoformat()
+            )
+            create_notification(
+                instance.user,
+                f"Document verified: {label}",
+                f"{label} passed verification checks.",
+                "document",
+                ref_id,
+                preference_field="document_notifications",
+            )

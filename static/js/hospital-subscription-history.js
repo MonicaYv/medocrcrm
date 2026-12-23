@@ -1,22 +1,6 @@
 (function () {
     "use strict";
 
-    // Sample fallback records matching the Subscription Purchase History UI (12 items -> 3 pages at 5 rows/page).
-    const SAMPLE_HISTORY = [
-        { id: null, purchaseId: "#SP-10025", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "16 Oct 2025", isoDate: "2025-10-16", status: "Active" },
-        { id: null, purchaseId: "#SP-10024", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "15 Sep 2025", isoDate: "2025-09-15", status: "Expired" },
-        { id: null, purchaseId: "#SP-10023", planName: "Basic Plan", amount: "₹499", validity: "30 Days", purchaseDate: "12 Aug 2025", isoDate: "2025-08-12", status: "Expired" },
-        { id: null, purchaseId: "#SP-10022", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "10 Jul 2025", isoDate: "2025-07-10", status: "Expired" },
-        { id: null, purchaseId: "#SP-10021", planName: "Basic Plan", amount: "₹499", validity: "30 Days", purchaseDate: "05 Jun 2025", isoDate: "2025-06-05", status: "Expired" },
-        { id: null, purchaseId: "#SP-10020", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "04 May 2025", isoDate: "2025-05-04", status: "Expired" },
-        { id: null, purchaseId: "#SP-10019", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "02 Apr 2025", isoDate: "2025-04-02", status: "Expired" },
-        { id: null, purchaseId: "#SP-10018", planName: "Basic Plan", amount: "₹499", validity: "30 Days", purchaseDate: "01 Mar 2025", isoDate: "2025-03-01", status: "Expired" },
-        { id: null, purchaseId: "#SP-10017", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "01 Feb 2025", isoDate: "2025-02-01", status: "Expired" },
-        { id: null, purchaseId: "#SP-10016", planName: "Basic Plan", amount: "₹499", validity: "30 Days", purchaseDate: "02 Jan 2025", isoDate: "2025-01-02", status: "Expired" },
-        { id: null, purchaseId: "#SP-10015", planName: "Premium Plan", amount: "₹999", validity: "30 Days", purchaseDate: "01 Dec 2024", isoDate: "2024-12-01", status: "Expired" },
-        { id: null, purchaseId: "#SP-10014", planName: "Basic Plan", amount: "₹499", validity: "30 Days", purchaseDate: "01 Nov 2024", isoDate: "2024-11-01", status: "Expired" }
-    ];
-
     const state = {
         allRows: [],
         filteredRows: [],
@@ -83,6 +67,7 @@
     }
 
     function parseIsoFromRow(item) {
+        if (item.iso_date) return item.iso_date;
         if (item.isoDate) return item.isoDate;
         const slashMatch = String(item.start_date || item.payment_date || "").match(/^(\d{2})\/(\d{2})\/(\d{2,4})/);
         if (slashMatch) {
@@ -138,13 +123,12 @@
     }
 
     function mapBackendRow(item) {
-        const idNum = item.id != null ? String(item.id) : "";
         const planName = item.plan_name || "Premium Plan";
         const validity = item.validity || computeValidityDays(item.start_date, item.end_date, item.package_type);
         const isoDate = parseIsoFromRow(item);
         return {
             id: item.id,
-            purchaseId: item.purchase_id || (idNum ? `#SP-${10000 + Number(item.id)}` : "#SP-10000"),
+            purchaseId: item.purchase_id || (item.id != null ? `SUB-${item.id}` : "-"),
             planName: planName,
             amount: item.amount || "₹0",
             validity: validity,
@@ -152,20 +136,25 @@
             validUntil: item.end_date ? formatDisplayDate(item.end_date) : "",
             isoDate: isoDate,
             status: item.status ? String(item.status) : computeStatusFromEnd(item.end_date),
-            billingCycle: item.billing_cycle || "One-time billing",
+            billingCycle: item.billing_cycle || "Monthly (Prepaid Wallet)",
             paymentStatus: item.payment_status || "Paid",
             autoBid: item.auto_bid || "Disabled",
             sellerCode: item.seller_code || "HEALTH2025",
+            hasInvoice: Boolean(item.has_invoice && item.invoice_url),
+            invoiceUrl: item.invoice_url || null,
             benefits: Array.isArray(item.benefits) && item.benefits.length ? item.benefits : getDefaultBenefits(planName)
         };
     }
 
     function getStatusBadgeHtml(status) {
-        const isActive = String(status).toLowerCase() === "active";
-        if (isActive) {
+        const normalized = String(status || "").toLowerCase();
+        if (normalized === "active") {
             return `<span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>`;
         }
-        return `<span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-medium bg-white2 text-ashy-blue">Expired</span>`;
+        if (normalized === "cancelled" || normalized === "failed") {
+            return `<span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-600">${escapeHtml(status)}</span>`;
+        }
+        return `<span class="inline-flex items-center justify-center px-3.5 py-1 rounded-full text-xs font-medium bg-white2 text-ashy-blue">${escapeHtml(status || "Expired")}</span>`;
     }
 
     function applyDateFilter() {
@@ -173,13 +162,11 @@
             state.filteredRows = state.allRows.slice();
         } else {
             const months = parseInt(state.dateRange, 10);
-            // Reference most recent item date or today so sample historical records stay meaningful in Last 6 Months too.
-            const latestIso = state.allRows.reduce((max, r) => (r.isoDate && r.isoDate > max ? r.isoDate : max), "");
-            const anchor = latestIso ? new Date(latestIso + "T00:00:00") : new Date();
+            const anchor = new Date();
             const cutoff = new Date(anchor.getFullYear(), anchor.getMonth() - months, anchor.getDate());
 
             state.filteredRows = state.allRows.filter((row) => {
-                if (!row.isoDate) return true;
+                if (!row.isoDate) return false;
                 const rowDate = new Date(row.isoDate + "T00:00:00");
                 return rowDate >= cutoff;
             });
@@ -199,7 +186,12 @@
 
         if (total === 0) {
             $tbody.innerHTML = "";
-            $emptyState.classList.remove("hidden");
+            if ($emptyState) {
+                $emptyState.textContent = state.allRows.length === 0
+                    ? "No subscription purchase history found."
+                    : "No subscription purchase records found for this period.";
+                $emptyState.classList.remove("hidden");
+            }
             $rangeText.textContent = "0";
             $totalText.textContent = "0";
             $pageIndicator.textContent = "0/0";
@@ -227,6 +219,7 @@
                     <td class="py-4 px-4 text-dark-black whitespace-nowrap">${escapeHtml(row.purchaseDate)}</td>
                     <td class="py-4 px-4 whitespace-nowrap">${getStatusBadgeHtml(row.status)}</td>
                     <td class="py-4 px-4 whitespace-nowrap">
+                        ${row.hasInvoice && row.invoiceUrl ? `
                         <button type="button" data-row-idx="${globalIdx}"
                             class="sub-history-download-btn inline-flex items-center justify-center gap-1.5 text-sm font-medium text-primary-blue hover:underline cursor-pointer">
                             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -235,7 +228,7 @@
                                 <line x1="12" y1="15" x2="12" y2="3"></line>
                             </svg>
                             <span>Download</span>
-                        </button>
+                        </button>` : `<span class="text-xs text-ashy-blue">Not Available</span>`}
                     </td>
                     <td class="py-4 px-4 whitespace-nowrap">
                         <button type="button" data-row-idx="${globalIdx}" title="View purchase details" aria-label="View purchase details"
@@ -252,32 +245,12 @@
     }
 
     function downloadInvoice(row) {
-        if (!row) return;
-        if (row.id != null) {
-            window.open(`/subscription/invoice/${encodeURIComponent(row.id)}/`, "_blank");
+        if (!row || !row.hasInvoice || !row.invoiceUrl) {
+            window.alert("Invoice is not available for this subscription purchase.");
             return;
         }
-        // Fallback downloadable receipt text for preview/sample rows without backend ID
-        const receipt = [
-            "SUBSCRIPTION PURCHASE INVOICE",
-            "------------------------------",
-            `Purchase ID   : ${row.purchaseId}`,
-            `Plan Name     : ${row.planName}`,
-            `Amount        : ${row.amount}`,
-            `Validity      : ${row.validity}`,
-            `Purchase Date : ${row.purchaseDate}`,
-            `Status        : ${row.status}`
-        ].join("\n");
-
-        const blob = new Blob([receipt], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `Invoice-${row.purchaseId.replace(/[^a-zA-Z0-9_-]/g, "")}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(url);
+        const sep = row.invoiceUrl.includes("?") ? "&" : "?";
+        window.open(`${row.invoiceUrl}${sep}download=1`, "_blank");
     }
 
     function openDetailModal(row) {
@@ -309,6 +282,11 @@
                 <span>${escapeHtml(label)}</span>
             </span>
         `).join("");
+
+        if ($detailDownloadBtn) {
+            $detailDownloadBtn.classList.toggle("hidden", !row.hasInvoice);
+            $detailDownloadBtn.disabled = !row.hasInvoice;
+        }
 
         $detailModal.classList.remove("hidden");
         $detailModal.classList.add("flex");
@@ -442,18 +420,18 @@
     }
 
     function loadHistory() {
-        fetch("/subscription/subscription-history/", {
+        fetch("/settings/subscription/history/", {
             credentials: "same-origin",
             headers: { "X-Requested-With": "XMLHttpRequest" }
         })
             .then((res) => (res.ok ? res.json() : Promise.reject(new Error("HTTP " + res.status))))
             .then((data) => {
                 const items = Array.isArray(data && data.history) ? data.history : [];
-                state.allRows = items.length > 0 ? items.map(mapBackendRow) : SAMPLE_HISTORY.slice();
+                state.allRows = items.map(mapBackendRow);
                 applyDateFilter();
             })
             .catch(() => {
-                state.allRows = SAMPLE_HISTORY.slice();
+                state.allRows = [];
                 applyDateFilter();
             });
     }
