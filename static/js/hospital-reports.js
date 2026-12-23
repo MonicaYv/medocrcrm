@@ -125,6 +125,21 @@
     if (a.getFullYear() === y) return a.getDate() + ' ' + MON[a.getMonth()] + ' – ' + b.getDate() + ' ' + MON[b.getMonth()] + ' ' + y;
     return a.getDate() + ' ' + MON[a.getMonth()] + ' ' + a.getFullYear() + ' – ' + b.getDate() + ' ' + MON[b.getMonth()] + ' ' + y;
   }
+  function periodLabels(r, count) {
+    var days = Math.max(1, r.days), labels = [];
+    for (var i = 0; i < count; i++) {
+      var firstOffset = Math.floor(i * days / count);
+      var lastOffset = Math.max(Math.floor((i + 1) * days / count) - 1, firstOffset);
+      var first = new Date(r.start), last = new Date(r.start);
+      first.setDate(first.getDate() + firstOffset);
+      last.setDate(last.getDate() + lastOffset);
+      var firstLabel = first.getDate() + ' ' + MON[first.getMonth()];
+      var lastLabel = last.getDate() + ' ' + MON[last.getMonth()];
+      labels.push(firstOffset === lastOffset ? firstLabel : firstLabel + '–' + lastLabel);
+    }
+    return labels;
+  }
+
   /* ================= numbers for the current filters ================= */
   function calc(data, dateRange) {
     var source = data || BASE;
@@ -146,6 +161,7 @@
       statusTotal: sum(B.status),
       services: source.services.map(function (item) { return [item[1], item[2]]; }),
       cats: O.cats,
+      offersActive: O.active,
       won: sum(O.cats.map(function (item) { return item[1]; })),
       lost: sum(O.cats.map(function (item) { return item[2]; })),
       tat: B.tat,
@@ -325,7 +341,7 @@
     return s + '</ul></div>';
   }
 
-    function hbars(rows, o) {
+  function hbars(rows, o) {
     if (!rows.length) return '<p class="hr-sub" style="margin-top:24px">No data for this selection.</p>';
     var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
     var nameStyle = o.service ? ' style="font-size:12px !important;font-weight:400 !important;line-height:18px !important;color:#334155 !important"' : '';
@@ -356,7 +372,7 @@
   function offersCard(M) {
     var kp = '<div class="hr-kpis"><div><b>' + M.answered + '</b><span>Answered</span></div><div><b class="up">' + M.won + '</b><span>Won</span></div><div><b class="down">' + M.lost + '</b><span>Lost</span></div><div><b>' + M.rate + '%</b><span>Win rate</span></div></div>';
     var body = kp + '<div style="margin-top:14px;border-top:1px solid #eef1f5;padding-top:12px">' + groupSvg(M.cats) + '</div>' +
-      '<p class="hr-note">' + BASE.offers.active + ' active bids awaiting customer response are excluded from answered bid totals.</p>';
+      '<p class="hr-note">' + M.offersActive + ' active bids are excluded from answered bid totals.</p>';
     return card('Offers &amp; Bids Performance', 'Answered bids · selected period', body, { right: '<a class="hr-link" data-go="bids">View Offers &amp; Bids →</a>' });
   }
   function servicesCard(title, sub, M, rows) {
@@ -388,7 +404,7 @@
       '<div class="hr-tat">' + T.buckets.map(function (v, i) {
         return '<div style="flex:' + Math.max(v / tot * 100, 12).toFixed(1) + ' 1 0;background:' + cols[i] + '"><b>' + names[i] + '</b>' + (i === 3 ? v : v + ' Bookings') + '</div>';
       }).join('') + '</div>' +
-      '<p class="hr-note" style="display:flex;align-items:center;gap:6px;margin-top:10px">' + ic('info', 12) + 'No hospital SLA target is configured.</p>',
+      '',
       { icon: '', right: '<span style="color:#9aa5b6">' + ic('info', 15) + '</span>' }).replace('hr-h">', 'hr-h">');
     return h;
   }
@@ -413,7 +429,7 @@
 
     h += '<section class="hr-grid hr-g2">' + servicesCard('Bids by Service', 'Bid volume by service', M, M.bidServices) + offersCard(M) + '</section>';
 
-    var wk = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    var wk = periodLabels(M.r, M.conv.cur.length);
     var tatMax = Math.max.apply(null, M.bidsTat.cur.concat(M.bidsTat.prev, [40]));
     var tatTicks = niceTicks(tatMax, [1, 2, 5, 10], 4);
     h += '<section class="hr-grid hr-g2">' +
@@ -421,7 +437,7 @@
         xl: wk, ticks: [0, 25, 50, 75, 100], fmtTick: function (v) { return v === 0 ? '0' : v + '%'; }, aria: 'Bid conversion rate', h: 260,
         series: [{ v: M.conv.prev, c: '#22c55e', r: 3, tip: function (v) { return v + '%'; } }, { v: M.conv.cur, c: '#1683ff', r: 3, tip: function (v) { return v + '%'; } }]
       }) + '</div>', { right: legendDots([['Current Period', '#1683ff'], ['Previous Period', '#22c55e']]) }) +
-      card('Turnaround Time', 'Average hours to complete reports, current vs previous period, by week', '<div style="margin-top:10px">' + lineSvg({
+      card('Turnaround Time', 'Average hours to complete bids across the selected date range', '<div style="margin-top:10px">' + lineSvg({
         xl: wk, ticks: tatTicks, fmtTick: function (v) { return v; }, smooth: true, aria: 'Turnaround time', h: 260,
         series: [{ v: M.bidsTat.prev, c: '#64748b', w: 1.5, dash: '3 3' }, { v: M.bidsTat.cur, c: '#1683ff', w: 2, big: true, tip: function (v) { return v + ' hrs'; } }]
       }) + '</div><div style="margin-top:6px">' + legendDots([['Current Period', '#1683ff'], ['Previous Period', '#64748b']]) + '</div>') + '</section>';
@@ -788,7 +804,6 @@
     });
   });
 
-  function note(title, message) { return { title: title, head: ['Note'], rows: [[message]] }; }
   function safeSpreadsheetValue(value) {
     var text = String(value === null || value === undefined ? '' : value);
     return /^[\u0000-\u0020\u00a0\ufeff]*[=+\-@]/.test(text) ? "'" + text : text;
@@ -890,10 +905,8 @@
     }
     if (sections.indexOf('earnings') >= 0) {
       out.push({ title: 'Revenue by Department', head: ['Department', 'Revenue'], rows: M.dept.map(function (d) { return [d[0], fmt(d[1])]; }) });
-      out.push(M.pay.length
-        ? { title: 'Payment Methods', head: ['Method', 'Share'], rows: M.pay.map(function (p) { return [p[0], p[1] + '%']; }) }
-        : note('Payment Methods', 'Payment method details are not recorded for hospital appointments.'));
-      out.push({ title: 'Revenue Transactions', head: ['Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date & Time'], rows: M.transactions.map(function (t) { return [t[0], t[1], t[2], fmt(t[3]), t[4], t[5]]; }) });
+      var transactionRows = data.transactions || M.transactions;
+      out.push({ title: 'Revenue Transactions', head: ['Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date & Time'], rows: transactionRows.map(function (t) { return [t[0], t[1], t[2], fmt(t[3]), t[4], t[5]]; }) });
     }
     if (sections.indexOf('appointments') >= 0) {
       out.push({ title: 'Bookings Trend', head: ['Period', 'Bookings'], rows: M.lab.map(function (l, i) { return [l, M.trend[i]]; }) });
@@ -911,12 +924,11 @@
     if (sections.indexOf('bids') >= 0) {
       out.push({ title: 'Bid Trend', head: ['Period', 'Bids'], rows: M.blab.map(function (l, i) { return [l, M.btrend[i]]; }) });
       out.push({ title: 'Bid Status', head: ['Status', 'Count'], rows: [['Accepted / Completed', M.bstatus[0]], ['Pending', M.bstatus[1]], ['Rejected', M.bstatus[2]], ['Cancelled / Withdrawn', M.bstatus[3]]] });
-      out.push({ title: 'Bid Conversion Rate', head: ['Period', 'Current Period', 'Previous Period'], rows: M.conv.cur.map(function (v, i) { return ['Period ' + (i + 1), v + '%', M.conv.prev[i] + '%']; }) });
+      out.push({ title: 'Bid Conversion Rate', head: ['Period', 'Current Period', 'Previous Period'], rows: M.conv.cur.map(function (v, i) { return [periodLabels(M.r, M.conv.cur.length)[i], v + '%', M.conv.prev[i] + '%']; }) });
       out.push({ title: 'Bid History', head: ['Bid ID', 'Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date'], rows: data.bids.map(function (item) {
         return [item.bid_id, item.request_id, item.service, item.department, fmt(item.amount), item.status, item.date];
       }) });
     }
-    if (sections.indexOf('orders') >= 0) out.push(note('Order History', 'Hospital reports currently track appointments and bids; no separate hospital order history is recorded.'));
     return out;
   }
 
@@ -949,7 +961,6 @@
       if (exType === 'Earnings Statement') selected = sections.filter(function (section) { return section === 'kpi' || section === 'earnings'; });
       else if (exType === 'Patient Analytics') selected = sections.filter(function (section) { return section === 'kpi' || section === 'appointments' || section === 'patients'; });
       var tables = exportTables(M, source.exportRows, selected);
-      if (exType === 'Review Summary') tables = [note('Review Summary', 'Review and rating data is not available for hospital appointments.')];
       if (!tables.length) {
         removePrintFrame();
         toast('Select a section included in this report type.');
@@ -1019,114 +1030,8 @@
     });
   });
 
-  /* ================= public hook for your backend ================= */
-  // Keep the manual data hook available for local UI testing.
-  window.HospitalReports = {
-    setData: function (patch) { Object.keys(patch || {}).forEach(function (k) { BASE[k] = patch[k]; }); render(); },
-    render: render,
-    getState: function () { return JSON.parse(JSON.stringify(S)); }
-  };
-
   /* ================= init ================= */
   var qs = new URLSearchParams(window.location.search);
   if (qs.get('view') && VIEW_OPTS.some(function (v) { return v[0] === qs.get('view'); })) setView(qs.get('view'));
   loadReport();
 })();
-
-function revenueHtml(M) {
-    var d = M.rdelta, BLUE = '#0b8bff', PURPLE = '#6254f5';
-    function icon(name, size) { return '<span style="color:' + BLUE + ';display:flex;margin-top:2px">' + ic(name, size) + '</span>'; }
-    function dot(c, s) { return '<i style="width:' + s + 'px;height:' + s + 'px;border-radius:50%;background:' + c + ';display:inline-block;flex:none"></i>'; }
-    function panel(flex, ico, title, sub, right, body) {
-      return '<article class="hr-card" style="flex:' + flex + ';min-width:0;min-height:358px">' +
-        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px">' +
-        '<div style="display:flex;gap:10px">' + ico + '<div><h2 class="hr-h">' + title + '</h2><p class="hr-sub">' + sub + '</p></div></div>' + right + '</div>' + body + '</article>';
-    }
-
-    /* ---------- trend chart ---------- */
-    function trendSvg() {
-      var W = 600, H = 190, left = 38, top = 20, bottom = 166, x0 = 52, x1 = 558;
-      var ticks = niceTicks(Math.max.apply(null, M.rtrend.concat(M.rprev, [1000])), [1, 2, 2.5, 5, 10], 5);
-      var max = ticks[ticks.length - 1], n = M.rlab.length, every = Math.max(1, Math.ceil(n / 8));
-      function x(i) { return n > 1 ? x0 + i * (x1 - x0) / (n - 1) : (x0 + x1) / 2; }
-      function y(v) { return bottom - (bottom - top) * v / max; }
-      function pts(a) { return a.slice(0, n).map(function (v, i) { return [x(i), y(v)]; }); }
-      function text(tx, ty, value, size, color, anchor, weight) {
-        return '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + anchor + '" font-size="' + size + '" font-weight="' + (weight || 400) + '" fill="' + color + '">' + esc(value) + '</text>';
-      }
-      var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto;display:block;margin-top:52px;overflow:visible" role="img" aria-label="Revenue trend">' +
-        '<defs><linearGradient id="hrRevFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + BLUE + '" stop-opacity=".14"/><stop offset="1" stop-color="' + BLUE + '" stop-opacity="0"/></linearGradient></defs>';
-      ticks.forEach(function (v) {
-        s += '<line x1="' + left + '" x2="590" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#eef0f4"/>' + text(26, y(v) + 3, axisMoney(v), 10, '#9ca3af', 'end');
-      });
-      var cur = pts(M.rtrend), prev = pts(M.rprev);
-      if (cur.length) {
-        s += '<path d="' + linePath(cur) + 'L' + cur[cur.length - 1][0] + ' ' + bottom + 'L' + cur[0][0] + ' ' + bottom + 'Z" fill="url(#hrRevFill)"/>';
-      }
-      if (prev.length) {
-        s += '<path d="' + linePath(prev) + '" fill="none" stroke="' + PURPLE + '" stroke-width="2" stroke-dasharray="4 4"/>';
-        prev.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3" fill="' + PURPLE + '"/>'; });
-      }
-      if (cur.length) s += '<path d="' + linePath(cur) + '" fill="none" stroke="' + BLUE + '" stroke-width="2" stroke-linejoin="round"/>';
-      cur.forEach(function (p, i) {
-        s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="' + BLUE + '"><title>' + esc(M.rlab[i]) + ': ' + fmt(M.rtrend[i]) + '</title></circle>';
-        if ((n - 1 - i) % every === 0) {
-          s += text(p[0] + (i === 0 || i === n - 1 ? 12 : 0), p[1] - 9, lakh(M.rtrend[i]), 10, '#374151', 'middle', 700);
-        }
-      });
-      M.rlab.forEach(function (label, i) {
-        if ((n - 1 - i) % every === 0) s += text(x(i) + (i === 0 ? 14 : i === n - 1 ? -7 : 0), 186, label, 10, '#6b7280', 'middle');
-      });
-      return s + '</svg>';
-    }
-
-    /* ---------- payment donut ---------- */
-    function paymentHtml() {
-      var colors = [BLUE, PURPLE, '#34c759', '#f59e0b', '#ef4444'];
-      var total = sum(M.pay.map(function (p) { return Number(p[1]); }));
-      var C = 2 * Math.PI * 60, offset = 0;
-      var rings = total ? M.pay.map(function (p, i) {
-        var len = C * Number(p[1]) / total;
-        var ring = '<circle cx="70" cy="70" r="60" fill="none" stroke="' + colors[i % 5] + '" stroke-width="20" stroke-dasharray="' + len + ' ' + (C - len) + '" stroke-dashoffset="' + (-offset) + '"/>';
-        offset += len;
-        return ring;
-      }).join('') : '<circle cx="70" cy="70" r="60" fill="none" stroke="#eef2f7" stroke-width="20"/>';
-      var legend = total ? M.pay.map(function (p, i) {
-        return '<div style="display:flex;align-items:center;gap:12px;font-size:14px;color:#4b5563">' + dot(colors[i % 5], 10) +
-          '<span style="min-width:96px">' + esc(p[0]) + '</span><b style="color:#111827">' + Number(p[1]).toFixed(1) + '%</b></div>';
-      }).join('') : '<span style="font-size:12px;color:#9ca3af">No payment method data for this period.</span>';
-      return '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:42px;min-height:270px">' +
-        '<div style="position:relative;width:140px;height:140px">' +
-        '<svg width="140" height="140" viewBox="0 0 140 140" style="transform:rotate(-90deg)">' + rings + '</svg>' +
-        '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">' +
-        '<b style="font-size:14px;color:#111827">' + fmtS(M.rev[0]) + '</b><span style="font-size:10px;color:#9ca3af">Total</span></div></div>' +
-        '<div style="display:flex;flex-direction:column;gap:14px">' + legend + '</div></div>';
-    }
-
-    /* ---------- page ---------- */
-    var h = '<section class="hr-grid hr-g4">' +
-      stat('rupee', '#e8f1ff', '#1683ff', 'Total Revenue', fmt(M.rev[0]), d[0]) +
-      stat('rupee', '#e6f8ee', '#16a34a', 'Avg Revenue per Booking', fmt(M.rev[1]), d[1]) +
-      stat('clock', '#fff6dc', '#f5b400', 'Revenue Growth', M.rev[2] + '%', d[2]) +
-      stat('ban', '#ffe8e8', '#ef4444', 'Cancelled Revenue', fmt(M.rev[3]), d[3]) + '</section>';
-
-    var legend = '<div style="display:flex;flex-wrap:wrap;gap:14px;font-size:11px;font-weight:600;color:#374151">' +
-      '<span style="display:flex;align-items:center;gap:6px">' + dot(BLUE, 10) + 'Revenue</span>' +
-      '<span style="display:flex;align-items:center;gap:6px">' + dot(PURPLE, 10) + 'Previous Period [ ' + esc(M.r.label) + ' ]</span></div>';
-
-    h += '<section style="display:flex;flex-wrap:wrap;gap:14px">' +
-      panel('7 1 480px', icon('bars', 20), 'Revenue Trend', 'Your revenue over the selected period', legend, trendSvg()) +
-      panel('6 1 380px', icon('rupee', 20), 'Payment Method Breakdown', 'Share of payments received', '', paymentHtml()) + '</section>';
-
-    h += card('Revenue by Department', 'Contribution by department', hbars(M.dept, { money: true }), { icon: icon('grid', 16) });
-
-    var rows = S.txAll ? M.transactions : M.transactions.slice(0, 3);
-    h += '<article class="hr-card" style="padding:0;overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:18px 20px 14px"><div><h2 class="hr-h">' + icon('clock', 18) + 'Recent Transactions</h2><p class="hr-sub">Latest revenue transactions</p></div>' +
-      (M.transactionCount > 3 ? '<a class="hr-link" id="hrTxToggle">' + (S.txLoading ? 'Loading…' : S.txAll ? 'Show less' : 'View All →') + '</a>' : '') + '</div>' +
-      '<div class="hr-scroll"><table class="hr-table"><thead><tr><th>Request ID</th><th>Service</th><th>Department</th><th>Amount</th><th>Status</th><th>Date &amp; Time</th></tr></thead><tbody>' +
-      rows.map(function (t) {
-        var statusClass = ['accepted', 'completed'].indexOf(String(t[4]).toLowerCase()) >= 0 ? 'paid' : 'pending';
-        return '<tr><td>' + esc(t[0]) + '</td><td><b>' + esc(t[1]) + '</b></td><td>' + esc(t[2]) + '</td><td><b>' + fmtS(t[3]) + '</b></td><td><span class="hr-pill ' + statusClass + '">' + esc(t[4]) + '</span></td><td>' + esc(t[5]) + '</td></tr>';
-      }).join('') + (rows.length ? '' : '<tr><td colspan="6" style="text-align:center;padding:24px">No revenue records for this period.</td></tr>') + '</tbody></table></div></article>';
-    return h;
-  }
