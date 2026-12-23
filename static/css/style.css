@@ -4951,6 +4951,25 @@ body,
   -webkit-backdrop-filter: none !important;
 }
 
+/* Doctor homepage */
+  /* Default: matches your other content's exact start & end width */
+  .hospital-banner {
+    width: 100%;
+    height: 275px;
+  }
+
+  /* ONLY at 1440px screen width: lock banner to 1192px and center it */
+  @media (width: 1440px) {
+    .hospital-banner {
+      width: 1192px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+
+
+  
+
 
  #platformReceiptContent hr{border:0;border-top:1px dashed #555;margin:6px 0}
           #platformReceiptContent table{width:100%;border-collapse:collapse}
