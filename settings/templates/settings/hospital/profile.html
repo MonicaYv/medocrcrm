@@ -234,6 +234,43 @@
           </button>
       </div>
 
+      <!-- Active Sessions & Account Verification -->
+      <div class="bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden mt-4 divide-y divide-kyc-medium-gray">
+          <button type="button" data-open-modal="modal-active-sessions"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Active Sessions</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Review signed-in devices</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap"><span id="session-count">2</span> devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
+          </button>
+
+          <button type="button" data-open-modal="modal-account-verification"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">verified_user</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Account Verification</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Verified mobile &amp; business email</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap">2 devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
+          </button>
+      </div>
+
       <!-- Account deletion -->
       <div class="st-card settings-card-item st-link-card" style="margin-top:16px;" data-open-modal="modal-delete-account">
           <div class="flex items-center gap-3">
@@ -419,6 +456,126 @@
         <div class="st-modal-foot">
             <button type="button" data-close-modal="modal-document-preview" class="st-btn">Close Preview</button>
             <a id="document-download-link" class="st-btn st-btn-primary hidden" download>Download Document</a>
+        </div>
+    </div>
+</div>
+
+<!-- Active sessions -->
+<div id="modal-active-sessions" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Active sessions</h3>
+            <button type="button" data-close-modal="modal-active-sessions" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 divide-y divide-kyc-medium-gray">
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="This Device"
+                data-session-meta="Mobile browser Mumbai"
+                data-session-last="14 Oct 2026 Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">This Device</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Mobile browser Mumbai Active Now</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs sm:text-sm font-semibold text-primary-blue">Current</span>
+                    <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+                </div>
+            </button>
+
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="Office Desktop"
+                data-session-meta="Chrome Mumbai"
+                data-session-last="Yesterday Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">Office Desktop</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Chrome Mumbai Last active yesterday</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-ashy-blue shrink-0">chevron_right</span>
+            </button>
+
+            <p class="pt-3 text-xs sm:text-sm text-ashy-blue">Illustrative devices for this preview.</p>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Current session -->
+<div id="modal-current-session" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 id="session-detail-title" class="heading-20 font-bold text-dark-black">Current session</h3>
+            <button type="button" data-close-modal="modal-current-session" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+            <p class="text-sm text-ashy-blue pb-3.5 border-b border-kyc-medium-gray">
+                Last active : <span id="session-detail-last">14 Oct 2026 Mumbai</span>
+            </p>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Real session revocation requires authenticated backend access. This demo does not change device access.
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-current-session" data-return-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Account verification -->
+<div id="modal-account-verification" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Account verification</h3>
+            <button type="button" data-close-modal="modal-account-verification" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 space-y-4">
+            <div class="divide-y divide-kyc-medium-gray">
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Mobile</span>
+                    <strong id="verification-mobile" class="text-sm font-semibold text-dark-black">+91 ........04821 Verified</strong>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Business email</span>
+                    <strong id="verification-email" class="text-sm font-semibold text-dark-black">Verified</strong>
+                </div>
+            </div>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Contact Changes require identity verification in the live application
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-account-verification"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
         </div>
     </div>
 </div>

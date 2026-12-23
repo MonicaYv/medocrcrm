@@ -713,6 +713,8 @@
             var closeId = closer.getAttribute('data-close-modal');
             closeModal(closeId);
             afterModalClosed(closeId);
+            var returnModal = closer.getAttribute('data-return-modal');
+            if (returnModal) { openModal(returnModal); }
             if (!closer.hasAttribute('data-nav-tab')) { return; }
         } else if (t.classList && t.classList.contains('settings-modal-overlay')) {
             closeModal(t.id);
@@ -759,6 +761,32 @@
                 openPinLocationMap();
             }
             if (modalId === 'modal-upload-logo') { resetLogoModal(); }
+            if (modalId === 'modal-current-session') {
+                closeModal('modal-active-sessions');
+                var sessionTitle = $('#session-detail-title');
+                var sessionLast = $('#session-detail-last');
+                var sessionName = opener.getAttribute('data-session-name') || 'Current session';
+                if (sessionTitle) {
+                    sessionTitle.textContent = sessionName === 'This Device' ? 'Current session' : sessionName;
+                }
+                if (sessionLast) {
+                    sessionLast.textContent = opener.getAttribute('data-session-last') || '14 Oct 2026 Mumbai';
+                }
+            }
+            if (modalId === 'modal-account-verification') {
+                var phoneField = $('#hospital_phone') || $('#contact_phone');
+                var emailField = $('#hospital_email') || $('#contact_email');
+                var verMobile = $('#verification-mobile');
+                var verEmail = $('#verification-email');
+                if (verMobile && phoneField && phoneField.value.trim()) {
+                    var digits = phoneField.value.trim().replace(/\s+/g, '');
+                    var tail = digits.slice(-5);
+                    verMobile.textContent = '+91 ........' + tail + ' Verified';
+                }
+                if (verEmail && emailField && emailField.value.trim()) {
+                    verEmail.textContent = 'Verified';
+                }
+            }
             openModal(modalId);
             return;
         }

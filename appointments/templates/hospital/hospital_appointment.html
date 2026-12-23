@@ -90,9 +90,26 @@
 
 <div id="bkToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-dark-inky-blue text-white text-[16px] px-[18px] py-2.5 rounded-[10px] z-[1100] hidden"></div>
 
+<!-- ============ ROW ACTIONS POPUP ============ -->
+<div id="bkRowActionMenu"
+  class="hidden fixed w-44 bg-white border border-kyc-medium-gray rounded-2xl shadow-[0_10px_30px_rgba(15,23,42,0.12)] py-2 z-[1050]">
+  <button type="button" data-bk-menu-action="view"
+    class="block w-full text-left px-5 py-2.5 text-[15px] font-medium text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+    View
+  </button>
+  <button type="button" data-bk-menu-action="checkin"
+    class="block w-full text-left px-5 py-2.5 text-[15px] font-medium text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+    Check - In
+  </button>
+  <button type="button" data-bk-menu-action="reschedule"
+    class="block w-full text-left px-5 py-2.5 text-[15px] font-medium text-dark-black hover:bg-light-blue-2 transition cursor-pointer">
+    Reschedule
+  </button>
+</div>
+
 <!-- ============ BOOKING DETAIL POPUP ============ -->
 <div id="m-detail" data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]">
-  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[520px]">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[520px]">
     
     <!-- Header -->
     <div class="flex justify-between items-center px-5 pt-5 pb-4 border-b border-slate-100">
@@ -314,5 +331,6 @@
 
 {% block extra_js %}
 <script src="/static/js/hospital-bookings.js?v=20261216-booking-tab-deeplink"></script>
+<script src="/static/js/hospital-appointment-actions.js?v=20261223-1"></script>
 
 {% endblock %}
