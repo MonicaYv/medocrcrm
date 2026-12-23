@@ -53,7 +53,7 @@
             <div class="flex flex-col gap-4 flex-1">
                 <div class="flex items-center justify-between">
                     <p class="font-bold text-base text-[#0058BD]">Subscription Details</p>
-                    <p class="font-bold heading-24 text-[#0058BD]">&#8377;{{ subscription_price|floatformat:0 }}</p>
+                    <p class="font-bold heading-24 text-[#0058BD] free-plan-price">{% if subscription_price != None %}&#8377;{{ subscription_price|floatformat:0 }}{% else %}Unavailable{% endif %}</p>
                 </div>
                 <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
@@ -129,7 +129,7 @@
             <div class="flex flex-col gap-4 flex-1">
                 <div class="flex items-center justify-between">
                     <span class="font-bold text-base text-[#0058BD]">Subscription Details</span>
-                    <p class="font-bold heading-24 text-[#0058BD]">&#8377;{{ subscription_price|floatformat:0 }}</p>
+                    <p class="font-bold heading-24 text-[#0058BD] free-plan-price">{% if subscription_price != None %}&#8377;{{ subscription_price|floatformat:0 }}{% else %}Unavailable{% endif %}</p>
                 </div>
                 <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
@@ -384,9 +384,9 @@
             </div>
             <img src="/static/images/payment-details.svg" alt="Card-and-machine" class="w-[220px] h-[147px]">
             <div class="flex flex-col gap-2 items-center">
-                <p class="font-normal text-base text-dark-gray">Subscription fee : &#8377;{{ subscription_price|floatformat:0 }}</p>
-                <p class="font-normal text-base text-dark-gray">GST : &#8377;{{ subscription_gst|floatformat:0 }}</p>
-                <p class="font-semibold text-base text-dark-gray">Total : &#8377;{{ subscription_total|floatformat:0 }}</p>
+                <p class="font-normal text-base text-dark-gray">Subscription fee : <span id="sub-plan-fee">{% if subscription_price != None %}&#8377;{{ subscription_price|floatformat:0 }}{% else %}Unavailable{% endif %}</span></p>
+                <p class="font-normal text-base text-dark-gray">GST : <span id="sub-plan-gst">{% if subscription_gst != None %}&#8377;{{ subscription_gst|floatformat:0 }}{% else %}Unavailable{% endif %}</span></p>
+                <p class="font-semibold text-base text-dark-gray">Total : <span id="sub-plan-total">{% if subscription_total != None %}&#8377;{{ subscription_total|floatformat:0 }}{% else %}Unavailable{% endif %}</span></p>
             </div>
             <button
                 class="bg-{{text}} flex items-center justify-center rounded-md w-[198px] h-12 cursor-pointer pay-now-btn">
@@ -480,6 +480,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/subscription.js' %}?v=20261221-dynamic-identity-strip"></script>
+<script src="{% static 'js/subscription.js' %}?v=20261223-payment-details-fix"></script>
 <script src="{% static 'js/hospital-subscription-history.js' %}?v=20261223-real-history"></script>
 {% endblock %}

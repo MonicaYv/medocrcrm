@@ -1,5 +1,5 @@
 {% load static %}
-<div class="services-section popup-overlay fixed inset-0 bg-popup-transparent bg-black/40 h-full items-center justify-center z-50 px-3 hidden">
+<div class="services-section popup-overlay fixed inset-0 bg-popup-transparent bg-black/40 h-full items-center justify-center z-[1000] px-3 hidden">
     <div class="popup-content no-scrollbar bg-white border border-dodger-blue rounded-[10px] max-w-[640px] max-h-[65vh] p-4 w-full relative flex flex-col gap-4 shadow-17 overflow-y-auto">
         <!-- HEADER -->
         <div class="flex items-center justify-between border-b border-dodger-blue pb-3">
@@ -73,7 +73,7 @@
                     <div class="hospital-summary-services grid grid-cols-1 lg:grid-cols-2 gap-4">
                     </div>
                 </div>
-                <div>
+                <div class="popup-summary-rooms-section">
                     <h4 class="font-semibold text-black mb-2">
                         Bed & Rooms
                     </h4>
@@ -142,9 +142,10 @@
                         <input type="number"
                                class="price-input h-[36px] w-full border border-slate-gray rounded-md pl-8 pr-3 py-1.5 text-sm text-dark-gray focus:outline-none focus:border-dodger-blue"
                                placeholder="0.00"
-                               min="0"
+                               min="0.01"
                                step="0.01">
                     </div>
+                    <p class="price-error hidden text-xs font-medium text-rose-600 mt-1"></p>
                 </div>
             </div>
         </div>

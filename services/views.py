@@ -11,6 +11,7 @@ from django.http import HttpResponse
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
 from django.db import transaction
+from django.urls import reverse
 from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -251,8 +252,16 @@ def services(request):
         service_count = len(service_cards)
         room_count = len(room_cards)
         has_services = service_count > 0 or room_count > 0
+        photo_path = str(hospital_profile.hospital_photo_path or "").replace("\\", "/").lstrip("/")
+        photo_full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, photo_path.replace("/", os.sep))) if photo_path else ""
+        hospital_image_url = (
+            reverse("hospital_settings_document", kwargs={"path": photo_path})
+            if photo_path and os.path.isfile(photo_full_path)
+            else ""
+        )
         context.update({
             "hospital_profile": hospital_profile,
+            "hospital_image_url": hospital_image_url,
             "hospital_categories": list(categories),
             "hospital_services": list(services),
             "hospital_bed_rooms": list(bed_rooms),
@@ -2553,8 +2562,36 @@ def save_hospital_services(request):
     saved_rooms = []
 
     try:
-        # Save services
+        validated_services = []
         for s in services:
+            if not isinstance(s, dict):
+                return JsonResponse(
+                    {"success": False, "error": "Invalid service item."},
+                    status=400,
+                )
+            raw_price = s.get("price")
+            price_str = "" if raw_price is None else str(raw_price).strip()
+            if not price_str:
+                return JsonResponse(
+                    {"success": False, "error": "Service price is required and must be greater than ₹0."},
+                    status=400,
+                )
+            try:
+                parsed_price = Decimal(price_str)
+            except (InvalidOperation, ValueError):
+                return JsonResponse(
+                    {"success": False, "error": "Enter a valid numeric service price."},
+                    status=400,
+                )
+            if not parsed_price.is_finite() or parsed_price <= Decimal("0"):
+                return JsonResponse(
+                    {"success": False, "error": "Service price must be greater than ₹0."},
+                    status=400,
+                )
+            validated_services.append((s, parsed_price))
+
+        # Save services
+        for s, parsed_price in validated_services:
             try:
                 category = HospitalCategory.objects.get(id=s["category_id"])
                 service = HospitalServiceDescription.objects.get(id=s["service_id"])
@@ -2578,7 +2615,7 @@ def save_hospital_services(request):
             if existing:
                 existing.category = category
                 existing.description = service
-                existing.price = s.get("price") or 0
+                existing.price = parsed_price
                 existing.is_active = True
                 existing.save()
                 obj = existing
@@ -2587,7 +2624,7 @@ def save_hospital_services(request):
                     hospital=hospital,
                     category=category,
                     description=service,
-                    price=s.get("price") or 0,
+                    price=parsed_price,
                     is_active=True
                 )
 

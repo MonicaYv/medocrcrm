@@ -2,13 +2,23 @@
                 <div class="premium-section space-y-4">
                     <div class="h-[136px] bg-dodger-blue relative flex flex-col gap-3 px-7 py-6 rounded-lg">
                         <span class="text-sm sm:text-base font-bold text-white">Subscription Details</span>
-                        <span class="text-[30px] sm:text-[35px] font-bold text-white">
-                            ₹999 <span class="text-sm sm:text-base font-bold text-white">/month</span>
-                        </span>
-                        <div
-                            class="absolute right-5 top-4 bg-premium-yellow px-5 py-0.5 text-xs sm:text-sm font-bold text-black rounded-full">
-                            PREMIUM
-                        </div>
+                        {% if subscription and subscription.is_active and not subscription.is_expired %}
+                            <span class="text-[30px] sm:text-[35px] font-bold text-white">
+                                &#8377;{{ subscription.price|default_if_none:0|floatformat:"-2" }}{% if subscription.price and subscription.price > 0 %} <span class="text-sm sm:text-base font-bold text-white">/month</span>{% endif %}
+                            </span>
+                            <div
+                                class="absolute right-5 top-4 bg-premium-yellow px-5 py-0.5 text-xs sm:text-sm font-bold text-black rounded-full">
+                                {{ subscription.plan_name|default:"Free"|upper }}
+                            </div>
+                        {% else %}
+                            <span class="text-[30px] sm:text-[35px] font-bold text-white">
+                                Free
+                            </span>
+                            <div
+                                class="absolute right-5 top-4 bg-premium-yellow px-5 py-0.5 text-xs sm:text-sm font-bold text-black rounded-full">
+                                FREE
+                            </div>
+                        {% endif %}
                     </div>
                     <div class="w-full shadow-17 rounded-lg px-5 py-5">
                         <div class="tabs tabs-home w-[200px] sm:w-[290px]">
@@ -38,7 +48,7 @@
                                                         <p class="text-xs text-foggy-silver">{{ card.category.name }}</p>
                                                     </div>
                                                     <span class="material-symbols-outlined cursor-pointer more-btn">more_vert</span>
-                                                    <div class="more-dropdown hidden absolute right-4 top-10 bg-white rounded-2xl w-40 z-[9999] px-4 border border-slate-200 shadow-lg ring-1 ring-black/5">
+                                                    <div class="more-dropdown hidden absolute right-4 top-10 bg-white rounded-2xl w-40 z-30 px-4 border border-slate-200 shadow-lg ring-1 ring-black/5">
                                                         <button type="button" class="edit-hospital-service w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer" data-rate-id="{{ card.id }}" data-category-id="{{ card.category_id }}" data-service-id="{{ card.description_id }}" data-price="{{ card.price }}">
                                                             <span class="material-symbols-outlined">edit</span>
                                                             Edit
