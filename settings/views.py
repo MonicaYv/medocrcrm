@@ -569,6 +569,13 @@ def hospital_settings_section(request, section_key="profile"):
     context.update(handle_hospital_profile(user))
     context["sidebar_active"] = "settings"
     context["hospital_settings_tab"] = section_key
+    if section_key == "subscription":
+        context.update({
+            "subscription_price": SUBSCRIPTION_PRICE,
+            "subscription_gst": SUBSCRIPTION_GST,
+            "subscription_total": SUBSCRIPTION_TOTAL,
+            "advance_balance": get_advance_balance(user),
+        })
     return render(request, template_name, context)
 
 
@@ -647,6 +654,115 @@ def get_base_context(user):
 
 
 
+from html.parser import HTMLParser
+
+
+class _PolicySectionParser(HTMLParser):
+    """Extract ordered clause headings, paragraphs, and list items from policy templates."""
+
+    def __init__(self):
+        super().__init__()
+        self.sections = []
+        self._current = None
+        self._tag = None
+        self._buf = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("h2", "p", "li"):
+            self._tag = tag
+            self._buf = []
+
+    def handle_endtag(self, tag):
+        if tag == self._tag:
+            text = " ".join("".join(self._buf).split())
+            if text:
+                if tag == "h2":
+                    self._current = {"title": text, "blocks": []}
+                    self.sections.append(self._current)
+                elif self._current is not None and tag in ("p", "li"):
+                    self._current["blocks"].append({"type": tag, "text": text})
+            self._tag = None
+            self._buf = []
+
+    def handle_data(self, data):
+        if self._tag:
+            self._buf.append(data)
+
+
+HOSPITAL_POLICIES_CONFIG = (
+    {
+        "key": "terms",
+        "title": "Terms of Usage",
+        "template": "settings/templates/settings/partials/terms-conditions.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+    {
+        "key": "privacy",
+        "title": "Privacy Policy",
+        "template": "settings/templates/settings/partials/privacy-policy.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+    {
+        "key": "disclaimer",
+        "title": "Disclaimer",
+        "template": "settings/templates/settings/partials/disclaimer.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+)
+
+
+def _load_policy_sections(template_rel_path):
+    full_path = os.path.join(settings.BASE_DIR, template_rel_path.replace("/", os.sep))
+    try:
+        with open(full_path, "r", encoding="utf-8") as fh:
+            raw_html = fh.read()
+    except OSError:
+        return []
+    parser = _PolicySectionParser()
+    parser.feed(raw_html)
+    parser.close()
+    return parser.sections
+
+
+def _get_hospital_policies_payload(hospital, stored):
+    acceptances = stored.get("policy_acceptances", {})
+    if not isinstance(acceptances, dict):
+        acceptances = {}
+    policies = {}
+    for cfg in HOSPITAL_POLICIES_CONFIG:
+        key = cfg["key"]
+        current_version = cfg["version"]
+        policy_record = acceptances.get(key, {})
+        if not isinstance(policy_record, dict):
+            policy_record = {}
+        history = policy_record.get("history", [])
+        if not isinstance(history, list):
+            history = []
+        hospital_history = [
+            item for item in history
+            if isinstance(item, dict) and int(item.get("hospital_id") or hospital.pk) == hospital.pk
+        ]
+        matched = next(
+            (item for item in reversed(hospital_history) if str(item.get("version") or "") == current_version),
+            None,
+        )
+        policies[key] = {
+            "key": key,
+            "title": cfg["title"],
+            "version": current_version,
+            "last_updated": cfg["last_updated"],
+            "sections": _load_policy_sections(cfg["template"]),
+            "accepted": bool(matched),
+            "accepted_version": matched.get("version") if matched else None,
+            "accepted_at": matched.get("accepted_at") if matched else None,
+            "history": hospital_history,
+        }
+    return policies
+
+
 @dashboard_login_required
 @require_http_methods(["GET", "POST"])
 def hospital_settings_api(request):
@@ -668,6 +784,26 @@ def hospital_settings_api(request):
 
     if request.method == "GET":
         settings_payload = dict(stored)
+
+        # Add real last login time for team members
+        team_members = settings_payload.get("team", [])
+
+        for member in team_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                   linked_user.last_login.isoformat()
+                   if linked_user and linked_user.last_login
+                   else None
+                )
         settings_payload.setdefault("branches", [])
         settings_payload.setdefault("team", [{
             "id": "owner",
@@ -688,6 +824,25 @@ def hospital_settings_api(request):
             "lastActive": "Owner",
             "owner": True,
         }])
+        # Add real last login time for role members
+        role_members = settings_payload.get("roles", [])
+
+        for member in role_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                    linked_user.last_login.isoformat()
+                    if linked_user and linked_user.last_login
+                    else None
+                )
         profile_data = stored.get("profile", {})
         profile_data = profile_data if isinstance(profile_data, dict) else {}
         documents = stored.get("documents", {})
@@ -832,6 +987,7 @@ def hospital_settings_api(request):
             },
             "documents": documents,
             "document_preferences": stored.get("document_preferences", {}) if isinstance(stored.get("document_preferences"), dict) else {},
+            "policies": _get_hospital_policies_payload(hospital, stored),
         })
 
     try:
@@ -851,6 +1007,65 @@ def hospital_settings_api(request):
         )
     if not isinstance(section, str):
         return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
+
+    if section == "accept_policy":
+        if not isinstance(value, dict):
+            return JsonResponse({"success": False, "message": "Invalid policy acceptance payload."}, status=400)
+        policy_type = str(value.get("policy_type") or "").strip().lower()
+        requested_version = str(value.get("version") or "").strip()
+        policy_cfg = next((cfg for cfg in HOSPITAL_POLICIES_CONFIG if cfg["key"] == policy_type), None)
+        if not policy_cfg:
+            return JsonResponse({"success": False, "message": "Invalid policy type."}, status=400)
+        current_version = policy_cfg["version"]
+        if requested_version != current_version:
+            return JsonResponse(
+                {"success": False, "message": "Policy version is outdated. Please refresh and review the latest version."},
+                status=400,
+            )
+        with transaction.atomic():
+            record, _ = HospitalSettings.objects.select_for_update().get_or_create(hospital_id=hospital.pk)
+            current_stored = record.data if isinstance(record.data, dict) else {}
+            acceptances = current_stored.get("policy_acceptances")
+            if not isinstance(acceptances, dict):
+                acceptances = {}
+            policy_entry = acceptances.get(policy_type)
+            if not isinstance(policy_entry, dict):
+                policy_entry = {}
+            history = policy_entry.get("history")
+            if not isinstance(history, list):
+                history = []
+            already_accepted = any(
+                isinstance(item, dict)
+                and int(item.get("hospital_id") or hospital.pk) == hospital.pk
+                and str(item.get("version") or "") == current_version
+                for item in history
+            )
+            if already_accepted:
+                return JsonResponse(
+                    {"success": False, "message": "This policy version has already been accepted."},
+                    status=409,
+                )
+            acceptance_entry = {
+                "hospital_id": hospital.pk,
+                "policy_type": policy_type,
+                "version": current_version,
+                "accepted_at": timezone.now().isoformat(),
+                "accepted_by_user_id": user.pk,
+            }
+            history.append(acceptance_entry)
+            acceptances[policy_type] = {
+                "current_version": current_version,
+                "accepted_at": acceptance_entry["accepted_at"],
+                "history": history,
+            }
+            current_stored["policy_acceptances"] = acceptances
+            record.data = current_stored
+            record.save(update_fields=["data", "updated_at"])
+        return JsonResponse({
+            "success": True,
+            "message": f"{policy_cfg['title']} (v{current_version}) accepted.",
+            "policies": _get_hospital_policies_payload(hospital, current_stored),
+        })
 
     list_sections = {"branches", "team", "roles"}
     dict_sections = {
@@ -5630,6 +5845,8 @@ def seller_subscription_status(request):
         "plan": sub.plan_name,
 
         "price": float(sub.price),
+
+        "gst": float(SUBSCRIPTION_GST),
 
         "expiry_date": sub.expiry_date.strftime("%d/%m/%Y") if sub.expiry_date else None,
 

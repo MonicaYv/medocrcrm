@@ -1197,7 +1197,7 @@ def _report_tat_trend(
     duration_start_field="created_at",
 ):
     day_count = (end_date - start_date).days + 1
-    count = bucket_count
+    count = min(bucket_count, day_count)
     totals = [0.0] * count
     samples = [0] * count
     for event_date, duration_start, updated in queryset.values_list(
@@ -1484,11 +1484,12 @@ def hospital_report_data(request):
     def conversion_series(queryset, first, last):
         answered = queryset.filter(bid_status__in=answered_bid_statuses)
         won_rows = queryset.filter(bid_status__in=accepted_bid_statuses)
+        bucket_count = min(4, (last - first).days + 1)
         _, answered_counts = _report_series(
-            answered, first, last, date_field="updated_at", bucket_count=4, fixed_count=True
+            answered, first, last, date_field="updated_at", bucket_count=bucket_count, fixed_count=True
         )
         _, won_counts = _report_series(
-            won_rows, first, last, date_field="updated_at", bucket_count=4, fixed_count=True
+            won_rows, first, last, date_field="updated_at", bucket_count=bucket_count, fixed_count=True
         )
         return [
             round(won_count / answered_count * 100, 1) if answered_count else 0
@@ -1702,7 +1703,23 @@ def hospital_report_data(request):
                 "status": bid.bid_status,
                 "date": local_datetime(bid.created_at).strftime("%d %b %Y, %I:%M %p"),
             })
-        export_rows = {"appointments": appointment_rows, "bids": bid_rows}
+        transaction_rows = []
+        for appointment in revenue_transactions.select_related(
+            "service_type", "description", "category"
+        ).order_by("-updated_at", "-id"):
+            transaction_rows.append([
+                f"APT-{appointment.id}",
+                service_name(appointment),
+                appointment.category.name if appointment.category else "—",
+                float(appointment.accepted_total_amount or 0),
+                appointment.status.title(),
+                local_datetime(appointment.updated_at).strftime("%d %b %Y, %I:%M %p"),
+            ])
+        export_rows = {
+            "appointments": appointment_rows,
+            "bids": bid_rows,
+            "transactions": transaction_rows,
+        }
 
     response_data = {
         "stats": {

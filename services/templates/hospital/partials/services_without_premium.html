@@ -2,8 +2,10 @@
                 <div class="services-without-subscription flex flex-col gap-5">
                     <!--Hospital Image and Admin Details-->
                     <div class="flex flex-col lg:flex-row gap-3 w-full lg:h-[494px]">
-                        <div class="relative flex-1">
-                            <img src="/static/images/lab-bg.png" alt="Lab"
+                        <div class="relative flex-1 min-h-[260px] lg:h-full overflow-hidden rounded-lg">
+                            <img src="{% if hospital_image_url %}{{ hospital_image_url }}{% else %}{% static 'images/lab-bg.png' %}{% endif %}"
+                                alt="{{ hospital_profile.hospital_name|default:'Hospital' }}"
+                                onerror="this.onerror=null;this.src='{% static 'images/lab-bg.png' %}';"
                                 class="w-full h-full object-cover rounded-lg">
                             <div class="absolute inset-0 flex items-end">
                                 <div
@@ -11,11 +13,11 @@
                                     <div class="flex flex-col gap-2">
                                         <div class="flex items-center gap-2">
                                             <span class="material-symbols-outlined">home</span>
-                                            <p class="text-base font-semibold">Lifecare Multispeciality Hospital</p>
+                                            <p class="text-base font-semibold">{{ hospital_profile.hospital_name|default:"Hospital" }}</p>
                                         </div>
                                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                                            <p class="font-semibold text-sm">221/A, 2nd Floor, Shanti Nagar Road,
-                                                Sector 10, Andheri East, <br> Mumbai, Maharashtra – 400093
+                                            <p class="font-semibold text-sm">
+                                                {% if hospital_profile.address %}{{ hospital_profile.address }}{% endif %}{% if hospital_profile.city %}{% if hospital_profile.address %}, {% endif %}{{ hospital_profile.city.name }}{% endif %}{% if hospital_profile.state %}, {{ hospital_profile.state.name }}{% endif %}{% if hospital_profile.pincode %} – {{ hospital_profile.pincode }}{% endif %}
                                             </p>
                                         </div>
                                     </div>
@@ -27,7 +29,7 @@
                             <div class="h-[120px] sm:h-[136px] bg-dodger-blue relative flex flex-col gap-3 px-7 py-6">
                                 <span class="text-sm sm:text-base font-bold text-white">Subscription Details</span>
                                 <span class="text-[30px] sm:text-[35px] font-bold text-white">
-                                    ₹999 <span class="text-sm sm:text-base font-bold text-white">/month</span>
+                                    &#8377;999 <span class="text-sm sm:text-base font-bold text-white">/month</span>
                                 </span>
                                 <div
                                     class="absolute right-5 top-4 bg-premium-yellow px-5 py-0.5 text-xs sm:text-sm font-bold text-black rounded-full">
@@ -96,7 +98,7 @@
                                 </ul>
                             </div>
                             <div class="px-4 py-2">
-                                <a href="{% url 'settings_page' %}?tab=subscription"
+                                <a href="{% url 'hospital_settings_subscription' %}"
                                     class="block w-full bg-dodger-blue py-3 text-center text-white text-xs sm:text-sm font-semibold rounded-lg cursor-pointer">
                                     Get Started Now
                                 </a>

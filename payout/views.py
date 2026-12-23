@@ -414,6 +414,13 @@ def _patient_name(appointment):
     return name or f"Patient #{appointment.user_id}"
 
 
+def _hospital_booking_payment_amount(appointment):
+    amount = appointment.accepted_total_amount
+    if amount is None and appointment.accepted_bid:
+        amount = appointment.accepted_bid.total_bid_amount
+    return amount
+
+
 def _serialize_earning(appointment):
     service = (
         appointment.service_type.name
@@ -429,14 +436,15 @@ def _serialize_earning(appointment):
         timezone.localtime(event_time) if timezone.is_aware(event_time) else event_time
     )
     booking = f"BK-HSP-{appointment.pk:06d}"
+    payment_amount = _hospital_booking_payment_amount(appointment)
     return {
         "id": f"APT-{appointment.pk:06d}",
         "ts": local_event_time.isoformat(),
         "desc": f"{service} service booking",
         "service": service,
         "patient": _patient_name(appointment),
-        "amount": float(appointment.accepted_total_amount or 0),
-        "status": STATUS_LABELS.get(appointment.status, appointment.status),
+        "amount": float(payment_amount or 0),
+        "status": "Cleared" if payment_amount and payment_amount > 0 else "Pending clearance",
         "type": "Hospital service booking",
         "booking": booking,
     }
@@ -754,8 +762,8 @@ def _hospital_earnings_data(hospital, start_date, end_date, range_label):
     }
     transactions = [
         _serialize_earning(appointment)
-        for appointment in revenue_bookings.filter(
-            accepted_total_amount__gt=0
+        for appointment in revenue_bookings.select_related(
+            "accepted_bid"
         ).order_by("-updated_at", "-pk")
     ]
 

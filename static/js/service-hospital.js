@@ -190,6 +190,44 @@ function collectRooms() {
     return rooms;
 }
 
+function validateServicePriceField($card, requireValue) {
+    const $input = $card.find(".price-input");
+    const $err = $card.find(".price-error");
+    const raw = ($input.val() || "").trim();
+    const num = Number(raw);
+    const hasSelection = Boolean($card.find(".category-id").val() || $card.find(".service-id").val());
+
+    if (!raw && !requireValue && !hasSelection) {
+        $input.removeClass("border-rose-500");
+        $err.text("").addClass("hidden");
+        return true;
+    }
+
+    if (!raw || !Number.isFinite(num) || num <= 0) {
+        $input.addClass("border-rose-500");
+        $err.text("Price must be greater than ₹0.").removeClass("hidden");
+        return false;
+    }
+
+    $input.removeClass("border-rose-500");
+    $err.text("").addClass("hidden");
+    return true;
+}
+
+function validateServicePrices() {
+    const listSelector = HOSPITAL_ENTRY_MODE === "fullpage"
+        ? ".legacy-services-section #legacy-step-1 .services-list > .service-card"
+        : ".popup-overlay .services-list .service-card";
+    const $cards = $(listSelector);
+    let allValid = true;
+    $cards.each(function () {
+        if (!validateServicePriceField($(this), $cards.length === 1 || Boolean(HOSPITAL_EDIT_ID))) {
+            allValid = false;
+        }
+    });
+    return allValid;
+}
+
 function collectServices() {
 
     const services = [];
@@ -204,9 +242,9 @@ function collectServices() {
         const categoryId = $card.find(".category-id").val();
         const serviceId = $card.find(".service-id").val();
         const price = $card.find(".price-input").val().trim();
+        const numPrice = Number(price);
 
-
-        if (categoryId && serviceId && price) {
+        if (categoryId && serviceId && price && Number.isFinite(numPrice) && numPrice > 0) {
 
             services.push({
                 category_id: categoryId,
@@ -250,23 +288,28 @@ function renderSummary() {
         $servicesGrid.append('<p class="text-gray-400 lg:col-span-2">No services selected.</p>');
     }
 
-    if (rooms.length) {
-        rooms.forEach((room) => {
-            const roomMeta = HOSPITAL_BED_ROOMS.find((row) => String(row.id) === String(room.bed_room_id));
-            $roomsGrid.append(`
-                <div class="service-card bg-white border border-frost-white rounded-md shadow-12 min-h-[81px] w-full flex flex-col items-start justify-center gap-2 px-4 py-2">
-                    <div class="flex items-center justify-between w-full">
-                        <h3 class="text-sm sm:text-base font-semibold text-black">${roomMeta ? roomMeta.name : "Bed & Room"}</h3>
-                    </div>
-                    <div class="flex items-center justify-between w-full">
-                        <p class="text-sm sm:text-base font-semibold text-black">${room.days} Days${room.ac ? " | AC" : ""}</p>
-                        <span class="text-base sm:text-lg font-bold text-dodger-blue">&#8377;${room.price}</span>
-                    </div>
-                </div>
-            `);
-        });
+    if (HOSPITAL_ENTRY_MODE !== "fullpage" && HOSPITAL_ADD_TYPE === "service") {
+        $summaryRoot.find(".popup-summary-rooms-section").addClass("hidden");
     } else {
-        $roomsGrid.append('<p class="text-gray-400 lg:col-span-2">No rooms selected.</p>');
+        $summaryRoot.find(".popup-summary-rooms-section").removeClass("hidden");
+        if (rooms.length) {
+            rooms.forEach((room) => {
+                const roomMeta = HOSPITAL_BED_ROOMS.find((row) => String(row.id) === String(room.bed_room_id));
+                $roomsGrid.append(`
+                    <div class="service-card bg-white border border-frost-white rounded-md shadow-12 min-h-[81px] w-full flex flex-col items-start justify-center gap-2 px-4 py-2">
+                        <div class="flex items-center justify-between w-full">
+                            <h3 class="text-sm sm:text-base font-semibold text-black">${roomMeta ? roomMeta.name : "Bed & Room"}</h3>
+                        </div>
+                        <div class="flex items-center justify-between w-full">
+                            <p class="text-sm sm:text-base font-semibold text-black">${room.days} Days${room.ac ? " | AC" : ""}</p>
+                            <span class="text-base sm:text-lg font-bold text-dodger-blue">&#8377;${room.price}</span>
+                        </div>
+                    </div>
+                `);
+            });
+        } else {
+            $roomsGrid.append('<p class="text-gray-400 lg:col-span-2">No rooms selected.</p>');
+        }
     }
 }
 
@@ -402,6 +445,7 @@ $(document).on("click", ".add-services-home, .home-add-service", function (e) {
     e.preventDefault();
     e.stopPropagation();
 
+    $(".more-dropdown").addClass("hidden").css("display", "none");
     HOSPITAL_EDIT_ID = null;
     HOSPITAL_EDIT_TYPE = null;
 
@@ -495,6 +539,9 @@ $(document).on("click", ".step-btn[data-target]", function (e) {
         const currentStep = $legacySection.find(".legacy-step-content:not(.hidden)").attr("id");
 
         if (currentStep === "legacy-step-1" && target === 2) {
+            if (!validateServicePrices()) {
+                return;
+            }
             if (!collectServices().length) {
                 alert("Please add at least one complete service.");
                 return;
@@ -518,12 +565,28 @@ $(document).on("click", ".step-btn[data-target]", function (e) {
 
     // ==========================================
     // SERVICE FLOW
+    // Summary Back -> Step 1 (Services)
+    // ==========================================
+    if (
+        HOSPITAL_ADD_TYPE === "service" &&
+        currentStep === "popup-step-3" &&
+        target === 2
+    ) {
+        showStep(1);
+        return;
+    }
+
+    // ==========================================
+    // SERVICE FLOW
     // Service Step -> Summary
     // ==========================================
     if (
         HOSPITAL_ADD_TYPE === "service" &&
         currentStep === "popup-step-1"
     ) {
+        if (!validateServicePrices()) {
+            return;
+        }
         const services = collectServices();
 
         if (!services.length) {
@@ -696,10 +759,18 @@ $(document).on("click", ".room-options .dropdown-item", function () {
 
 
 $(document).on("click", ".more-btn", function (e) {
+    e.stopPropagation();
+    if (
+        !$(".services-section.popup-overlay").hasClass("hidden") ||
+        !$("#hospital-service-status-modal").hasClass("hidden")
+    ) {
+        $(".more-dropdown").addClass("hidden").css("display", "none");
+        return;
+    }
     const $dropdown = $(this).closest(".hospital-service-card,.hospital-room-card").find(".more-dropdown").first();
-    const isOpen=!$dropdown.hasClass("hidden");
-    $(".more-dropdown").addClass("hidden").css("display","none");
-    if(!isOpen){$dropdown.removeClass("hidden").css("display","block")}
+    const isOpen = !$dropdown.hasClass("hidden");
+    $(".more-dropdown").addClass("hidden").css("display", "none");
+    if (!isOpen) { $dropdown.removeClass("hidden").css("display", "block"); }
 });
 
 let HOSPITAL_STATUS_RATE_ID = null;
@@ -778,7 +849,7 @@ $(document).on("click", function (e) {
         !$(e.target).closest(".more-btn").length &&
         !$(e.target).closest(".more-dropdown").length
     ) {
-        $(".more-dropdown").hide();
+        $(".more-dropdown").addClass("hidden").css("display", "none");
     }
 });
 
@@ -790,6 +861,7 @@ $(document).on("click", ".edit-hospital-service", function (e) {
     e.stopPropagation();
 
     const $btn = $(this);
+    $(".more-dropdown").addClass("hidden").css("display", "none");
 
     HOSPITAL_EDIT_ID = $btn.data("rate-id");
     HOSPITAL_EDIT_TYPE = "service";
@@ -853,6 +925,7 @@ $(document).on("click", ".edit-hospital-room", function (e) {
     e.stopPropagation();
 
     const $btn = $(this);
+    $(".more-dropdown").addClass("hidden").css("display", "none");
 
     HOSPITAL_EDIT_ID = $btn.data("rate-id");
     HOSPITAL_EDIT_TYPE = "room";
@@ -902,9 +975,20 @@ $(document).on("click", ".edit-hospital-room", function (e) {
     showStep(2);
 });
 
+$(document).on("input", ".price-input", function () {
+    const $card = $(this).closest(".service-card");
+    if ($card.length) {
+        validateServicePriceField($card, false);
+    }
+});
+
 $(document).on("click", ".save-services-btn", function () {
 
     const $btn = $(this);
+
+    if (HOSPITAL_EDIT_TYPE !== "room" && !validateServicePrices()) {
+        return;
+    }
 
     const services = collectServices();
     const rooms = collectRooms();

@@ -24,6 +24,12 @@
     <p id="hospitalBedsInventoryError" class="hidden px-4 py-5 text-center text-sm text-strong-red"></p>
 </section>
 <button type="button" class="add-bed-room-home hidden" aria-hidden="true" tabindex="-1">Open existing add bed form</button>
+<div id="hospitalBedRowActionMenu" class="fixed z-[900] hidden w-40 rounded-lg border border-light-gray bg-white py-1 shadow-lg" role="menu">
+    <button type="button" data-bed-inventory-action="view" class="block w-full px-3 py-2.5 text-left text-base font-medium hover:bg-frosted-cloud cursor-pointer">View details</button>
+    <button type="button" data-bed-inventory-action="edit" class="block w-full px-3 py-2.5 text-left text-base font-medium hover:bg-frosted-cloud cursor-pointer">Edit bed</button>
+    <button type="button" data-bed-inventory-action="status" class="block w-full px-3 py-2.5 text-left text-base font-medium hover:bg-frosted-cloud cursor-pointer">Change Status</button>
+    <button type="button" data-bed-inventory-action="delete" class="block w-full px-3 py-2.5 text-left text-base font-medium text-strong-red hover:bg-soft-pink cursor-pointer">Delete bed</button>
+</div>
 <div id="hospitalBedInventoryModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" aria-labelledby="hospitalBedInventoryModalTitle"><div class="flex max-h-[92vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl border border-light-gray bg-white shadow-2xl"><header class="flex items-center justify-between border-b border-light-gray px-6 py-4"><h3 id="hospitalBedInventoryModalTitle" class="flex items-center gap-3 text-xl font-bold text-dark-inky-blue"></h3><button type="button" data-bed-modal-close aria-label="Close" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-inky-blue"><span class="material-symbols-outlined !text-xl">close</span></button></header><div id="hospitalBedInventoryModalBody" class="no-scrollbar overflow-y-auto px-6 py-5"></div><footer id="hospitalBedInventoryModalFooter" class="flex flex-wrap justify-end gap-2 border-t border-light-gray px-6 py-4"></footer></div></div>
 {# Popup structures stay in HTML; JavaScript only fills data and binds actions. #}
 <template id="bed-popup-details"><div>
@@ -84,13 +90,55 @@
 <script>
 (function () {
     var rows=document.getElementById('hospitalBedsInventoryRows'); if(!rows||rows.dataset.initialized==='true')return; rows.dataset.initialized='true';
-    var api="{% url 'hospital_bed_facilities_api' %}", beds=[], categories=[], active=null, page=1, pageSize=8, modal=document.getElementById('hospitalBedInventoryModal'), title=document.getElementById('hospitalBedInventoryModalTitle'), body=document.getElementById('hospitalBedInventoryModalBody'), footer=document.getElementById('hospitalBedInventoryModalFooter'), errorBox=document.getElementById('hospitalBedsInventoryError');
+    var api="{% url 'hospital_bed_facilities_api' %}", beds=[], categories=[], active=null, page=1, pageSize=8, modal=document.getElementById('hospitalBedInventoryModal'), rowActionMenu=document.getElementById('hospitalBedRowActionMenu'), activeMenuTrigger=null, title=document.getElementById('hospitalBedInventoryModalTitle'), body=document.getElementById('hospitalBedInventoryModalBody'), footer=document.getElementById('hospitalBedInventoryModalFooter'), errorBox=document.getElementById('hospitalBedsInventoryError');
     var colors={Available:'border-kyc-green bg-mint-cream text-kyc-green',Occupied:'border-shazam-blue bg-light-dodger-blue text-shazam-blue',Cleaning:'border-golden-orange bg-peach text-burnt-orange',Maintenance:'border-strong-red bg-soft-pink text-strong-red'};
     function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})} function csrf(){var m=document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);return m?decodeURIComponent(m[1]):''}
     function req(payload){return fetch(api,{method:payload?'POST':'GET',credentials:'same-origin',headers:payload?{'Content-Type':'application/json','X-CSRFToken':csrf()}: {},body:payload?JSON.stringify(payload):undefined}).then(function(r){return r.json().then(function(d){if(!r.ok||d.success===false)throw Error(d.error||d.message||'Unable to update bed inventory.');return d})})}
     function filtered(){var q=(document.getElementById('bedInventorySearch').value||'').toLowerCase(),s=document.getElementById('bedInventoryFilter').value;return beds.filter(function(b){return !b.archived&&(!s||b.status===s)&&(!q||[b.id,b.category,b.status,b.patient&&b.patient.name,b.patient&&b.patient.id].join(' ').toLowerCase().includes(q))})}
-    function render(){var activeBeds=beds.filter(function(b){return !b.archived}), keys=['Occupied','Available','Cleaning','Maintenance'];document.getElementById('bedStatTotal').textContent=activeBeds.length;keys.forEach(function(k){document.getElementById('bedStat'+k).textContent=activeBeds.filter(function(b){return b.status===k}).length});var list=filtered(), max=Math.max(1,Math.ceil(list.length/pageSize));page=Math.min(page,max);var part=list.slice((page-1)*pageSize,page*pageSize);if(!list.length){rows.innerHTML='<tr><td colspan="6" class="px-4 py-8 text-center text-base font-medium text-grayish-blue-slate">No beds match this view.</td></tr>'}else rows.innerHTML=part.map(function(b){return '<tr class="border-b border-light-gray last:border-0 hover:bg-frosted-cloud"><td class="px-4 py-4 text-base font-semibold text-shazam-blue">'+esc(b.id)+'</td><td class="px-4 py-4 text-base">'+esc(b.category)+'</td><td class="px-4 py-4 text-base">₹'+Number(b.tariff||0).toLocaleString('en-IN')+'</td><td class="px-4 py-3"><span class="inline-flex rounded-full border px-3 py-1 text-sm font-semibold '+(colors[b.status]||'')+'">'+esc(b.status)+'</span></td><td class="px-4 py-4 text-base">'+esc(b.updated)+'</td><td class="px-4 py-2 text-center"><details class="relative inline-block text-left"><summary class="list-none cursor-pointer rounded-full p-1 text-shazam-blue"><span class="material-symbols-outlined !text-base">more_horiz</span></summary><div class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-light-gray bg-white py-1 shadow-lg">'+['view|View details','edit|Edit bed','status|Change Status','delete|Delete bed'].map(function(x){var a=x.split('|');return '<button type="button" data-bed-inventory-action="'+a[0]+'" data-rate-id="'+b.rate_id+'" class="block w-full px-3 py-2.5 text-left text-base font-medium hover:bg-frosted-cloud">'+a[1]+'</button>'}).join('')+'</div></details></td></tr>'}).join('');var foot=document.getElementById('bedInventoryPagination');if(foot)foot.innerHTML='<span>Showing '+(list.length?((page-1)*pageSize+1):0)+'–'+Math.min(page*pageSize,list.length)+' of '+list.length+'</span><span class="flex items-center gap-2"><button data-page="prev" class="rounded border border-light-gray px-2 py-1" '+(page===1?'disabled':'')+'>Previous</button>'+page+'/'+max+'<button data-page="next" class="rounded border border-light-gray px-2 py-1" '+(page===max?'disabled':'')+'>Next</button></span>'}
-    function refresh(){return req().then(function(d){beds=d.beds||[];categories=d.categories||[];errorBox.classList.add('hidden');render()}).catch(function(e){errorBox.textContent=e.message;errorBox.classList.remove('hidden')})}
+    function render(){var activeBeds=beds.filter(function(b){return !b.archived}), keys=['Occupied','Available','Cleaning','Maintenance'];document.getElementById('bedStatTotal').textContent=activeBeds.length;keys.forEach(function(k){document.getElementById('bedStat'+k).textContent=activeBeds.filter(function(b){return b.status===k}).length});var list=filtered(), max=Math.max(1,Math.ceil(list.length/pageSize));page=Math.min(page,max);var part=list.slice((page-1)*pageSize,page*pageSize);if(!list.length){rows.innerHTML='<tr><td colspan="6" class="px-4 py-8 text-center text-base font-medium text-grayish-blue-slate">No beds match this view.</td></tr>'}else rows.innerHTML=part.map(function(b){return '<tr class="border-b border-light-gray last:border-0 hover:bg-frosted-cloud"><td class="px-4 py-4 text-base font-semibold text-shazam-blue">'+esc(b.id)+'</td><td class="px-4 py-4 text-base">'+esc(b.category)+'</td><td class="px-4 py-4 text-base">₹'+Number(b.tariff||0).toLocaleString('en-IN')+'</td><td class="px-4 py-3"><span class="inline-flex rounded-full border px-3 py-1 text-sm font-semibold '+(colors[b.status]||'')+'">'+esc(b.status)+'</span></td><td class="px-4 py-4 text-base">'+esc(b.updated)+'</td><td class="px-4 py-2 text-center"><button type="button" data-bed-menu-trigger data-rate-id="'+b.rate_id+'" aria-label="Actions for '+esc(b.id)+'" aria-expanded="false" class="inline-flex cursor-pointer rounded-full p-1 text-shazam-blue hover:bg-light-dodger-blue"><span class="material-symbols-outlined !text-base">more_horiz</span></button></td></tr>'}).join('');var foot=document.getElementById('bedInventoryPagination');if(foot)foot.innerHTML='<span>Showing '+(list.length?((page-1)*pageSize+1):0)+'–'+Math.min(page*pageSize,list.length)+' of '+list.length+'</span><span class="flex items-center gap-2"><button data-page="prev" class="rounded border border-light-gray px-2 py-1" '+(page===1?'disabled':'')+'>Previous</button>'+page+'/'+max+'<button data-page="next" class="rounded border border-light-gray px-2 py-1" '+(page===max?'disabled':'')+'>Next</button></span>'}
+    function closeRowActionMenu() {
+        if (!rowActionMenu) return;
+        rowActionMenu.classList.add('hidden');
+        if (activeMenuTrigger) {
+            activeMenuTrigger.setAttribute('aria-expanded', 'false');
+            activeMenuTrigger = null;
+        }
+    }
+    function positionRowActionMenu() {
+        if (!rowActionMenu || !activeMenuTrigger || rowActionMenu.classList.contains('hidden')) return;
+        if (!document.body.contains(activeMenuTrigger)) { closeRowActionMenu(); return; }
+        var rect = activeMenuTrigger.getBoundingClientRect();
+        if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
+            closeRowActionMenu();
+            return;
+        }
+        var menuWidth = rowActionMenu.offsetWidth || 160;
+        var menuHeight = rowActionMenu.offsetHeight || 168;
+        var spaceBelow = window.innerHeight - rect.bottom - 8;
+        var spaceAbove = rect.top - 8;
+        var openUp = spaceBelow < menuHeight + 4 && spaceAbove > spaceBelow;
+        var top = openUp
+            ? Math.max(8, rect.top - menuHeight - 4)
+            : Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 4);
+        var left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8);
+        rowActionMenu.style.top = top + 'px';
+        rowActionMenu.style.left = left + 'px';
+    }
+    function openRowActionMenu(btn) {
+        if (!rowActionMenu) return;
+        var isSame = activeMenuTrigger === btn && !rowActionMenu.classList.contains('hidden');
+        closeRowActionMenu();
+        if (isSame) return;
+        activeMenuTrigger = btn;
+        activeMenuTrigger.setAttribute('aria-expanded', 'true');
+        var rateId = btn.dataset.rateId || '';
+        rowActionMenu.querySelectorAll('[data-bed-inventory-action]').forEach(function (item) {
+            item.dataset.rateId = rateId;
+        });
+        rowActionMenu.classList.remove('hidden');
+        positionRowActionMenu();
+    }
+    function refresh(){closeRowActionMenu();return req().then(function(d){beds=d.beds||[];categories=d.categories||[];errorBox.classList.add('hidden');render()}).catch(function(e){errorBox.textContent=e.message;errorBox.classList.remove('hidden')})}
     function close() { modal.classList.add('hidden'); modal.classList.remove('flex'); active = null; }
     function actionButton(label, action, tone) {
         var style = tone === 'danger' ? 'border-strong-red bg-strong-red text-white' : tone === 'primary' ? 'border-shazam-blue bg-shazam-blue text-white' : 'border-light-gray bg-white text-dark-inky-blue';
@@ -230,11 +278,17 @@
 
     // Delegated popup actions stay connected after any template is opened.
     document.addEventListener('click', function (event) {
+        var menuBtn = event.target.closest('[data-bed-menu-trigger]');
+        if (menuBtn) {
+            event.stopPropagation();
+            openRowActionMenu(menuBtn);
+            return;
+        }
         var trigger = event.target.closest('[data-bed-inventory-action]');
         if (trigger) {
             var action = trigger.dataset.bedInventoryAction;
             var bed = beds.find(function (item) { return String(item.rate_id) === String(trigger.dataset.rateId); });
-            if (trigger.closest('details')) trigger.closest('details').open = false;
+            closeRowActionMenu();
             if (action === 'add') { form(null); return; }
             if (!bed) return;
             if (action === 'view') details(bed);
@@ -285,6 +339,16 @@
         } else if (action === 'delete-save') payload = { action: 'delete', rate_id: bed.rate_id };
         if (payload) req(payload).then(function () { close(); return refresh(); }).catch(function (error) { alert(error.message); });
     });
-    document.getElementById('bedInventorySearch').addEventListener('input',function(){page=1;render()});document.getElementById('bedInventoryFilter').addEventListener('change',function(){page=1;render()});var pagination=document.createElement('div');pagination.id='bedInventoryPagination';pagination.className='flex items-center justify-between px-4 py-3 text-sm font-medium text-grayish-blue-slate';rows.closest('section').appendChild(pagination);refresh();
+    window.addEventListener('scroll', positionRowActionMenu, true);
+    window.addEventListener('resize', positionRowActionMenu);
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeRowActionMenu();
+    });
+    document.addEventListener('click', function (event) {
+        if (rowActionMenu && !rowActionMenu.classList.contains('hidden') && !event.target.closest('#hospitalBedRowActionMenu') && !event.target.closest('[data-bed-menu-trigger]')) {
+            closeRowActionMenu();
+        }
+    });
+    document.getElementById('bedInventorySearch').addEventListener('input',function(){closeRowActionMenu();page=1;render()});document.getElementById('bedInventoryFilter').addEventListener('change',function(){closeRowActionMenu();page=1;render()});var pagination=document.createElement('div');pagination.id='bedInventoryPagination';pagination.className='flex items-center justify-between px-4 py-3 text-sm font-medium text-grayish-blue-slate';rows.closest('section').appendChild(pagination);refresh();
 })();
 </script>

@@ -120,7 +120,6 @@
 <div class="text-[10px] text-darkk-gray">{% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Capacity is subject to staff confirmation.{% endif %}</div>
 <div class="flex flex-wrap items-center gap-2">
 {% for chip in facility_status_chips %}<span class="hh-pill px-2! py-1! rounded-full! text-[11px]! font-normal! {% if chip.tone == 'warn' %}hh-yellow{% else %}hh-green{% endif %}">{{ chip.label }}</span>{% endfor %}
-<a href="{% url 'services' %}" class="bg-white hover:bg-gray-50 heading-12 border border-[#D1D5DB] rounded-[8px] px-[12px] py-[6px]">Update Snapshot</a>
 </div></div></div>
 
 <!-- Service Requests -->
