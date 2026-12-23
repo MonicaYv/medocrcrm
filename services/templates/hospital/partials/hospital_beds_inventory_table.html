@@ -1,0 +1,290 @@
+<section class="mt-4 overflow-hidden rounded-lg border border-light-gray bg-white shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <h2 class="text-xl font-semibold text-dark-inky-blue">Bed Inventory</h2>
+        <button type="button" data-bed-inventory-action="add" class="inline-flex items-center gap-2 rounded-md bg-shazam-blue px-4 py-2 text-base font-bold text-white hover:opacity-90"><span class="material-symbols-outlined !text-[18px]">add</span>Add Bed</button>
+    </div>
+    <div class="grid grid-cols-2 gap-2 px-4 pb-3 md:grid-cols-5">
+        <div class="rounded-lg border border-light-gray bg-frosted-cloud px-3 py-3"><p class="text-sm font-semibold text-grayish-blue-slate">Total Capacity</p><b id="bedStatTotal" class="text-lg font-bold text-dark-inky-blue">0</b></div>
+        <div class="rounded-lg border border-light-gray bg-frosted-cloud px-3 py-3"><p class="text-sm font-semibold text-grayish-blue-slate">Occupied</p><b id="bedStatOccupied" class="text-lg font-bold text-dark-inky-blue">0</b></div>
+        <div class="rounded-lg border border-light-gray bg-frosted-cloud px-3 py-3"><p class="text-sm font-semibold text-grayish-blue-slate">Available</p><b id="bedStatAvailable" class="text-lg font-bold text-dark-inky-blue">0</b></div>
+        <div class="rounded-lg border border-light-gray bg-frosted-cloud px-3 py-3"><p class="text-sm font-semibold text-grayish-blue-slate">Cleaning</p><b id="bedStatCleaning" class="text-lg font-bold text-dark-inky-blue">0</b></div>
+        <div class="rounded-lg border border-light-gray bg-frosted-cloud px-3 py-3"><p class="text-sm font-semibold text-grayish-blue-slate">Maintenance</p><b id="bedStatMaintenance" class="text-lg font-bold text-dark-inky-blue">0</b></div>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 px-5 pb-4">
+        <input id="bedInventorySearch" type="search" placeholder="Search patient, booking ID or Service..." class="min-w-[220px] flex-1 rounded-md border border-light-gray px-3 py-2.5 text-base font-medium text-dark-inky-blue outline-none focus:border-shazam-blue">
+        <select id="bedInventoryFilter" class="rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-medium text-dark-inky-blue"><option value="">All statuses</option><option>Available</option><option>Occupied</option><option>Cleaning</option><option>Maintenance</option></select>
+    </div>
+    <div class="flex gap-2 px-4 pb-3 text-sm font-semibold"><span class="rounded-full border border-kyc-green bg-mint-cream px-3 py-1 text-sm font-semibold text-kyc-green">Available</span><span class="rounded-full border border-shazam-blue bg-light-dodger-blue px-3 py-1 text-sm font-semibold text-shazam-blue">Occupied</span><span class="rounded-full border border-golden-orange bg-peach px-3 py-1 text-sm font-semibold text-burnt-orange">Cleaning</span><span class="rounded-full border border-strong-red bg-soft-pink px-3 py-1 text-sm font-semibold text-strong-red">Maintenance</span></div>
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] text-left">
+            <thead class="bg-light-dodger-blue text-sm font-bold uppercase tracking-wide text-dark-inky-blue"><tr><th class="px-4 py-3">Bed ID</th><th class="px-4 py-3">Category</th><th class="px-4 py-3">Price/Day</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Last Updated</th><th class="px-4 py-3 text-center">Action</th></tr></thead>
+            <tbody id="hospitalBedsInventoryRows" class="text-base font-medium text-dark-inky-blue"><tr><td colspan="6" class="px-4 py-8 text-center text-base font-medium text-grayish-blue-slate">Loading beds…</td></tr></tbody>
+        </table>
+    </div>
+    <p id="hospitalBedsInventoryError" class="hidden px-4 py-5 text-center text-sm text-strong-red"></p>
+</section>
+<button type="button" class="add-bed-room-home hidden" aria-hidden="true" tabindex="-1">Open existing add bed form</button>
+<div id="hospitalBedInventoryModal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/40 p-3" role="dialog" aria-modal="true" aria-labelledby="hospitalBedInventoryModalTitle"><div class="flex max-h-[92vh] w-full max-w-[620px] flex-col overflow-hidden rounded-xl border border-light-gray bg-white shadow-2xl"><header class="flex items-center justify-between border-b border-light-gray px-6 py-4"><h3 id="hospitalBedInventoryModalTitle" class="flex items-center gap-3 text-xl font-bold text-dark-inky-blue"></h3><button type="button" data-bed-modal-close aria-label="Close" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-inky-blue"><span class="material-symbols-outlined !text-xl">close</span></button></header><div id="hospitalBedInventoryModalBody" class="no-scrollbar overflow-y-auto px-6 py-5"></div><footer id="hospitalBedInventoryModalFooter" class="flex flex-wrap justify-end gap-2 border-t border-light-gray px-6 py-4"></footer></div></div>
+{# Popup structures stay in HTML; JavaScript only fills data and binds actions. #}
+<template id="bed-popup-details"><div>
+    <section data-dialog-body>
+        <div data-bed-rows class="divide-y divide-light-gray"></div>
+        <h4 class="mb-3 mt-5 text-lg font-bold text-dark-inky-blue">Pricing information</h4>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Bed tariff</p><b data-price="tariff" class="mt-1 block text-base font-semibold"></b></div>
+            <div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Additional Charges</p><b data-price="extra" class="mt-1 block text-base font-semibold"></b></div>
+            <div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Tax Configuration</p><b data-price="tax" class="mt-1 block text-base font-semibold"></b></div>
+            <div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Estimated daily total</p><b data-price="total" class="mt-1 block text-base font-semibold"></b></div>
+        </div>
+        <!-- Current Admission was intentionally hidden per the Beds & Rooms popup review. -->
+        <h4 class="mb-3 mt-5 text-lg font-bold text-dark-inky-blue">Bed activity timeline</h4><ol data-bed-timeline class="ml-2 space-y-3 border-l border-light-gray pl-4"></ol>
+    </section>
+    <footer data-dialog-footer class="flex flex-wrap justify-end gap-2"></footer>
+</div></template>
+<template id="bed-popup-edit"><div>
+    <form data-dialog-body data-bed-edit-form>
+        <div class="mb-2 inline-flex rounded-full border px-3 py-1 text-sm font-semibold" data-edit-status></div>
+        <div class="flex items-center justify-between gap-3 py-3 text-base"><span class="text-grayish-blue-slate">Bed ID</span><b data-edit-id></b><label data-new-bed-id class="hidden text-sm font-semibold">Bed ID<input name="bed_id" class="mt-1 block w-48 rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-normal" placeholder="Enter bed ID" required></label></div>
+        <div>
+            <div class="py-2"><label class="block text-sm font-semibold">Category<span class="relative mt-1 block"><select name="category_id" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></div>
+            <div class="py-2"><label class="block text-sm font-semibold">Bed type<span class="relative mt-1 block"><select name="type" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></div>
+            <div class="grid grid-cols-2 gap-3 py-2"><label class="block text-sm font-semibold">Building / wing<input name="wing" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label><label class="block text-sm font-semibold">Floor<input name="floor" type="number" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label></div>
+            <div class="py-2"><label class="block text-sm font-semibold">Room number<input name="room" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal" placeholder="Generated automatically"></label></div>
+        </div>
+        <h4 class="mb-3 mt-5 text-lg font-bold">Pricing information</h4>
+        <div class="grid grid-cols-2 gap-3"><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Bed tariff / per day<input name="tariff" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Additional Charges (%)<input name="extra" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Tax Configuration (%)<input name="tax" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Last update</p><b data-edit-updated class="mt-1 block text-base"></b></div></div>
+    </form>
+    <footer data-dialog-footer class="flex justify-end gap-2"></footer>
+</div></template>
+<template id="bed-popup-assign"><div><form data-dialog-body>
+    <p class="mb-3 text-sm text-grayish-blue-slate">Review the patient and admission information before confirming.</p><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div>
+    <h4 class="mb-2 text-lg font-bold">Patient Information</h4>
+    <label class="mb-3 block text-sm font-semibold">Select Patient*<input name="patient_name" placeholder="Search patient name" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label>
+    <div class="grid grid-cols-2 gap-3"><label class="mb-3 block text-sm font-semibold">Patient ID*<input name="patient_id" placeholder="PAT-0000" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label><label class="mb-3 block text-sm font-semibold">Age<input name="age" type="number" placeholder="Years" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label></div>
+    <label class="mb-3 block text-sm font-semibold">Admission type<span class="relative mt-1 block"><select name="admission_type" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"><option>Planned Admission</option><option>Emergency</option></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label>
+    <label class="mb-3 block text-sm font-semibold">Billing mode<span class="relative mt-1 block"><select name="billing_mode" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"><option>Self Pay</option><option>Insurance</option><option>Corporate</option></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label>
+    <h4 class="mb-2 mt-4 border-t border-light-gray pt-4 text-lg font-bold">Admission Schedule</h4>
+    <label class="mb-3 block text-sm font-semibold">Admission date*<input name="admitted_at" type="datetime-local" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label>
+    <label class="mb-3 block text-sm font-semibold">Exp. length of stay (days)*<input name="days" type="number" min="1" value="3" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label>
+    <label class="block text-sm font-semibold">Clinical &amp; nursing instruction (optional)<textarea name="note" rows="3" maxlength="120" placeholder="Add monitoring schedule or nursing notes..." class="mt-1 block w-full resize-none rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></textarea></label><p class="mb-3 text-right text-sm text-grayish-blue-slate"><span data-note-count>0</span>/120</p>
+    <div class="rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"><p class="text-sm text-grayish-blue-slate">Estimated bed charges</p><b data-assignment-estimate class="mt-1 block text-base"></b><p class="mt-1 text-sm text-grayish-blue-slate">Estimate only · taxes and other hospital services may be additional</p></div>
+    </form><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-discharge"><div><form data-dialog-body>
+    <div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div>
+    <label class="mb-3 block text-sm font-semibold">Discharge date &amp; time*<input name="discharged_at" type="datetime-local" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label>
+    <label class="block text-sm font-semibold">Note (optional)<textarea name="note" rows="3" maxlength="120" placeholder="Add facility details or internal notes..." class="mt-1 block w-full resize-none rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></textarea></label><p class="mb-3 text-right text-sm text-grayish-blue-slate"><span data-note-count>0</span>/120</p>
+    <label class="flex cursor-pointer items-start gap-2 text-sm text-grayish-blue-slate"><input class="mt-1 accent-shazam-blue" type="checkbox" name="confirmed">I confirm the patient has been discharged and the bed must now be cleaned before reuse.</label>
+    </form><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-available"><div><section data-dialog-body><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div><label class="flex cursor-pointer items-center gap-2 text-sm text-grayish-blue-slate"><input class="accent-shazam-blue" type="checkbox" name="confirmed">I confirm this bed is ready for use</label></section><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-maintenance"><div><form data-dialog-body><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div><label class="mb-3 block text-sm font-semibold">Maintenance type<span class="relative mt-1 block"><select name="maintenance_type" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"><option>General repairs</option><option>Electrical</option><option>Plumbing</option><option>Other</option></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label><label class="block text-sm font-semibold">Describe the maintenance needed<textarea name="maintenance_note" rows="3" maxlength="120" placeholder="Add maintenance details..." class="mt-1 block w-full resize-none rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></textarea></label></form><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-complete"><div><section data-dialog-body><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div><label class="mb-3 flex cursor-pointer items-start gap-2 text-sm text-grayish-blue-slate"><input class="mt-1 accent-shazam-blue" type="checkbox" name="work">I confirm the bed maintenance work is completed.</label><label class="flex cursor-pointer items-start gap-2 text-sm text-grayish-blue-slate"><input class="mt-1 accent-shazam-blue" type="checkbox" name="clean">Bed has been inspected and cleaned.</label></section><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-occupied-maintenance"><div><section data-dialog-body><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div><p class="text-base text-grayish-blue-slate">Discharge the patient first. The bed will move to Cleaning, where you can then report maintenance.</p></section><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-status"><div><section data-dialog-body><div data-bed-summary class="mb-4 rounded-lg border border-blue-tint bg-light-sky-blue-tint px-3 py-3"></div><label class="block text-sm font-semibold">Update status<span class="relative mt-1 block"><select name="status" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"><option>Available</option><option>Cleaning</option><option>Maintenance</option></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></section><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<template id="bed-popup-delete"><div><section data-dialog-body><p class="text-base text-grayish-blue-slate"><b data-delete-bed class="text-dark-inky-blue"></b> will be removed from active inventory.</p></section><footer data-dialog-footer class="flex justify-end gap-2"></footer></div></template>
+<script>
+(function () {
+    var rows=document.getElementById('hospitalBedsInventoryRows'); if(!rows||rows.dataset.initialized==='true')return; rows.dataset.initialized='true';
+    var api="{% url 'hospital_bed_facilities_api' %}", beds=[], categories=[], active=null, page=1, pageSize=8, modal=document.getElementById('hospitalBedInventoryModal'), title=document.getElementById('hospitalBedInventoryModalTitle'), body=document.getElementById('hospitalBedInventoryModalBody'), footer=document.getElementById('hospitalBedInventoryModalFooter'), errorBox=document.getElementById('hospitalBedsInventoryError');
+    var colors={Available:'border-kyc-green bg-mint-cream text-kyc-green',Occupied:'border-shazam-blue bg-light-dodger-blue text-shazam-blue',Cleaning:'border-golden-orange bg-peach text-burnt-orange',Maintenance:'border-strong-red bg-soft-pink text-strong-red'};
+    function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})} function csrf(){var m=document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);return m?decodeURIComponent(m[1]):''}
+    function req(payload){return fetch(api,{method:payload?'POST':'GET',credentials:'same-origin',headers:payload?{'Content-Type':'application/json','X-CSRFToken':csrf()}: {},body:payload?JSON.stringify(payload):undefined}).then(function(r){return r.json().then(function(d){if(!r.ok||d.success===false)throw Error(d.error||d.message||'Unable to update bed inventory.');return d})})}
+    function filtered(){var q=(document.getElementById('bedInventorySearch').value||'').toLowerCase(),s=document.getElementById('bedInventoryFilter').value;return beds.filter(function(b){return !b.archived&&(!s||b.status===s)&&(!q||[b.id,b.category,b.status,b.patient&&b.patient.name,b.patient&&b.patient.id].join(' ').toLowerCase().includes(q))})}
+    function render(){var activeBeds=beds.filter(function(b){return !b.archived}), keys=['Occupied','Available','Cleaning','Maintenance'];document.getElementById('bedStatTotal').textContent=activeBeds.length;keys.forEach(function(k){document.getElementById('bedStat'+k).textContent=activeBeds.filter(function(b){return b.status===k}).length});var list=filtered(), max=Math.max(1,Math.ceil(list.length/pageSize));page=Math.min(page,max);var part=list.slice((page-1)*pageSize,page*pageSize);if(!list.length){rows.innerHTML='<tr><td colspan="6" class="px-4 py-8 text-center text-base font-medium text-grayish-blue-slate">No beds match this view.</td></tr>'}else rows.innerHTML=part.map(function(b){return '<tr class="border-b border-light-gray last:border-0 hover:bg-frosted-cloud"><td class="px-4 py-4 text-base font-semibold text-shazam-blue">'+esc(b.id)+'</td><td class="px-4 py-4 text-base">'+esc(b.category)+'</td><td class="px-4 py-4 text-base">₹'+Number(b.tariff||0).toLocaleString('en-IN')+'</td><td class="px-4 py-3"><span class="inline-flex rounded-full border px-3 py-1 text-sm font-semibold '+(colors[b.status]||'')+'">'+esc(b.status)+'</span></td><td class="px-4 py-4 text-base">'+esc(b.updated)+'</td><td class="px-4 py-2 text-center"><details class="relative inline-block text-left"><summary class="list-none cursor-pointer rounded-full p-1 text-shazam-blue"><span class="material-symbols-outlined !text-base">more_horiz</span></summary><div class="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border border-light-gray bg-white py-1 shadow-lg">'+['view|View details','edit|Edit bed','status|Change Status','delete|Delete bed'].map(function(x){var a=x.split('|');return '<button type="button" data-bed-inventory-action="'+a[0]+'" data-rate-id="'+b.rate_id+'" class="block w-full px-3 py-2.5 text-left text-base font-medium hover:bg-frosted-cloud">'+a[1]+'</button>'}).join('')+'</div></details></td></tr>'}).join('');var foot=document.getElementById('bedInventoryPagination');if(foot)foot.innerHTML='<span>Showing '+(list.length?((page-1)*pageSize+1):0)+'–'+Math.min(page*pageSize,list.length)+' of '+list.length+'</span><span class="flex items-center gap-2"><button data-page="prev" class="rounded border border-light-gray px-2 py-1" '+(page===1?'disabled':'')+'>Previous</button>'+page+'/'+max+'<button data-page="next" class="rounded border border-light-gray px-2 py-1" '+(page===max?'disabled':'')+'>Next</button></span>'}
+    function refresh(){return req().then(function(d){beds=d.beds||[];categories=d.categories||[];errorBox.classList.add('hidden');render()}).catch(function(e){errorBox.textContent=e.message;errorBox.classList.remove('hidden')})}
+    function close() { modal.classList.add('hidden'); modal.classList.remove('flex'); active = null; }
+    function actionButton(label, action, tone) {
+        var style = tone === 'danger' ? 'border-strong-red bg-strong-red text-white' : tone === 'primary' ? 'border-shazam-blue bg-shazam-blue text-white' : 'border-light-gray bg-white text-dark-inky-blue';
+        return '<button type="button" data-bed-action="' + action + '" class="rounded-md border px-4 py-2 text-sm font-semibold ' + style + '">' + label + '</button>';
+    }
+    function openTemplate(heading, templateName, footerMarkup, bed, preparedInstance) {
+        var template = document.getElementById('bed-popup-' + templateName);
+        if (!template) return;
+        var instance = preparedInstance || template.content.firstElementChild.cloneNode(true);
+        var panel = modal.firstElementChild;
+        panel.classList.remove('max-w-[380px]', 'max-w-[420px]', 'max-w-[520px]', 'max-w-[620px]');
+        panel.classList.add(templateName === 'details' || templateName === 'edit' ? 'max-w-[620px]' : templateName === 'assign' ? 'max-w-[420px]' : 'max-w-[520px]');
+        title.innerHTML = bed && heading === bed.id
+            ? '<span class="flex flex-col gap-1"><span class="text-sm font-bold">' + esc(heading) + '</span><span class="inline-flex w-fit rounded-full border px-2 py-0.5 text-xs font-semibold ' + (colors[bed.status] || '') + '">' + esc(bed.status) + '</span></span><span class="material-symbols-outlined ml-auto !text-base">more_vert</span>'
+            : '<span class="flex h-9 w-9 items-center justify-center rounded-lg bg-light-dodger-blue text-shazam-blue"><span class="material-symbols-outlined !text-xl">' + (heading === 'Report maintenance' ? 'build' : heading === 'Edit bed' ? 'edit' : 'check_circle') + '</span></span><span>' + esc(heading) + '</span>';
+        body.replaceChildren(instance.querySelector('[data-dialog-body]'));
+        footer.replaceChildren(instance.querySelector('[data-dialog-footer]'));
+        footer.firstElementChild.innerHTML = footerMarkup;
+        modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+    function setValue(root, selector, value) { var el = root.querySelector(selector); if (el) el.textContent = value == null || value === '' ? '—' : value; }
+    function fillSummary(root, bed) {
+        var location = [bed.wing, bed.floor ? 'Floor ' + bed.floor : ''].filter(Boolean).join(' · ');
+        var summary = root.querySelector('[data-bed-summary]');
+        if (!summary) return;
+        summary.innerHTML = '<p class="text-sm font-bold text-dark-inky-blue">' + esc(bed.id) + ' <span class="ml-2 text-sm font-medium text-grayish-blue-slate">' + esc(bed.category) + '</span></p>' +
+            (bed.patient ? '<p class="mt-1 text-sm text-grayish-blue-slate">Patient: ' + esc(bed.patient.name) + ' (' + esc(bed.patient.id) + ')</p>' : '') +
+            '<p class="mt-1 text-sm text-grayish-blue-slate">' + esc(location) + ' · Current status ' + esc(bed.status) + '</p>';
+    }
+    // Bed details template: status-specific admission and actions use the same shared layout.
+    function details(bed) {
+        active = bed;
+        var template = document.getElementById('bed-popup-details');
+        var instance = template.content.firstElementChild.cloneNode(true);
+        var bodyNode = instance.querySelector('[data-dialog-body]');
+        var rowsMarkup = [['Bed ID', bed.id], ['Category', bed.category], ['Bed type', bed.type],
+            ['Location', [bed.wing, bed.floor ? 'Floor ' + bed.floor : ''].filter(Boolean).join(' ') || '—'],
+            ['Room number', bed.room || '—'], ['Last update', bed.updated]];
+        bodyNode.querySelector('[data-bed-rows]').innerHTML = rowsMarkup.map(function (row) {
+            return '<div class="flex items-center justify-between gap-4 py-3 text-base"><span class="font-medium text-grayish-blue-slate">' + row[0] + '</span><b class="text-right font-semibold text-dark-inky-blue">' + esc(row[1]) + '</b></div>';
+        }).join('');
+        var total = Number(bed.tariff || 0) * (1 + (Number(bed.tax || 0) + Number(bed.extra || 0)) / 100);
+        setValue(bodyNode, '[data-price="tariff"]', '₹' + Number(bed.tariff || 0).toLocaleString('en-IN') + ' / per day');
+        setValue(bodyNode, '[data-price="extra"]', '₹' + Number(bed.extra || 0).toLocaleString('en-IN'));
+        setValue(bodyNode, '[data-price="tax"]', (bed.tax || 0) + '%');
+        setValue(bodyNode, '[data-price="total"]', '₹' + Math.round(total).toLocaleString('en-IN'));
+        bodyNode.querySelector('[data-bed-timeline]').innerHTML = (bed.timeline || []).map(function (item) {
+            return '<li class="relative text-base"><span class="absolute -left-[21px] top-1 h-3 w-3 rounded-full bg-shazam-blue"></span><b class="font-semibold text-dark-inky-blue">' + esc(item.t) + '</b><p class="mt-1 text-sm text-grayish-blue-slate">' + esc(item.s) + '</p></li>';
+        }).join('') || '<li class="text-sm text-grayish-blue-slate">No recorded bed activity.</li>';
+        var actions = bed.status === 'Occupied'
+            ? actionButton('Discharge patient', 'discharge', 'primary') + actionButton('Edit bed', 'edit') + actionButton('Mark Maintenance', 'occupied-maintenance', 'danger')
+            : bed.status === 'Cleaning'
+                ? actionButton('Mark Available', 'available', 'primary') + actionButton('Edit bed', 'edit') + actionButton('Mark Maintenance', 'maintenance', 'danger')
+                : bed.status === 'Maintenance'
+                    ? actionButton('Complete Maintenance', 'complete', 'primary') + actionButton('Edit bed', 'edit')
+                    : actionButton('Assign bed', 'assign', 'primary') + actionButton('Edit bed', 'edit') + actionButton('Mark Maintenance', 'maintenance', 'danger');
+        openTemplate(bed.id, 'details', actions, bed, instance);
+    }
+
+    // Edit template mirrors the detail layout and keeps all editable values linked to the same rate card.
+    function form(bed) {
+        active = bed || null;
+        var instance = document.getElementById('bed-popup-edit').content.firstElementChild.cloneNode(true);
+        var formNode = instance.querySelector('[data-bed-edit-form]');
+        var category = categories.find(function (item) { return bed && String(item.id) === String(bed.room_id); }) ||
+            categories.find(function (item) { return bed && String(item.name).toLowerCase() === String(bed.category).toLowerCase(); }) || categories[0];
+        if (!category) { alert('No bed categories are configured yet.'); return; }
+        formNode.querySelector('[data-edit-status]').textContent = bed ? bed.status : 'Available';
+        formNode.querySelector('[data-edit-status]').classList.add.apply(formNode.querySelector('[data-edit-status]').classList, (colors[bed ? bed.status : 'Available'] || '').split(' '));
+        setValue(formNode, '[data-edit-id]', bed ? bed.id : '');
+        setValue(formNode, '[data-edit-updated]', bed ? bed.updated : 'New bed');
+        formNode.querySelector('[data-new-bed-id]').classList.toggle('hidden', Boolean(bed));
+        formNode.querySelector('[data-edit-id]').classList.toggle('hidden', !bed);
+        var categorySelect = formNode.elements.category_id;
+        categorySelect.innerHTML = categories.map(function (item) { return '<option value="' + item.id + '">' + esc(item.name) + '</option>'; }).join('');
+        if (bed && !categories.some(function (item) { return String(item.id) === String(bed.room_id); })) {
+            categorySelect.insertAdjacentHTML('beforeend', '<option value="' + esc(bed.room_id) + '">' + esc(bed.category) + '</option>');
+        }
+        categorySelect.value = bed ? String(bed.room_id) : String(category.id);
+        var idInput = formNode.querySelector('[name="bed_id"]');
+        if (!bed) idInput.value = '';
+        formNode.elements.room.readOnly = !bed;
+        if (!bed) formNode.elements.room.placeholder = 'Generated automatically';
+        function setTypes(selected) {
+            var chosen = categories.find(function (item) { return String(item.id) === String(categorySelect.value); }) || category;
+            var typeSelect = formNode.querySelector('[name="type"]');
+            var options = (chosen.types || [chosen.name]).slice();
+            if (selected && !options.some(function (type) { return String(type).toLowerCase() === String(selected).toLowerCase(); })) options.unshift(selected);
+            typeSelect.innerHTML = options.map(function (type) { return '<option value="' + esc(type) + '">' + esc(type) + '</option>'; }).join('');
+            typeSelect.value = selected || options[0];
+        }
+        setTypes(bed && bed.type);
+        ['wing', 'floor', 'room', 'tariff', 'tax', 'extra'].forEach(function (name) {
+            var field = formNode.querySelector('[name="' + name + '"]');
+            field.value = bed ? (bed[name] == null ? '' : bed[name]) : (name === 'wing' ? category.wing || '' : name === 'floor' ? category.floor || '' : name === 'tariff' ? category.tariff || '' : '');
+        });
+        openTemplate(bed ? 'Edit bed' : 'Add Bed', 'edit', actionButton('Cancel', 'close') + actionButton(bed ? 'Save changes' : 'Save', 'save', 'primary'), bed, instance);
+        body.querySelector('[name="category_id"]').addEventListener('change', function () { setTypes(); });
+    }
+    function saveForm() {
+        var formNode = body.querySelector('[data-bed-edit-form]');
+        var values = Object.fromEntries(new FormData(formNode).entries());
+        values.action = active ? 'update' : 'create'; values.category_id = Number(values.category_id);
+        if (!active && !String(values.bed_id || '').trim()) { alert('Enter a Bed ID.'); return; }
+        values.bed_id = String(values.bed_id || '').trim().toUpperCase();
+        values.floor = values.floor === '' ? null : Number(values.floor);
+        ['tariff', 'tax', 'extra'].forEach(function (key) { values[key] = Number(values[key] || 0); });
+        if (active) values.rate_id = active.rate_id; else values.status = 'Available';
+        req(values).then(function () { close(); return refresh(); }).catch(function (error) { alert(error.message); });
+    }
+
+    // Action templates keep confirmation copy and controls in HTML; this function supplies current bed data.
+    function actionModal(which, bed) {
+        active = bed;
+        var templateName = which === 'assign' ? 'assign' : which === 'discharge' ? 'discharge' : which === 'available' ? 'available' : which === 'maintenance' ? 'maintenance' : which === 'complete' ? 'complete' : which === 'status' ? (bed.status === 'Occupied' ? 'occupied-maintenance' : 'status') : 'occupied-maintenance';
+        var heading = { assign: 'Assign Bed ' + bed.id, discharge: 'Discharge patient', available: 'Mark bed available?', maintenance: 'Report maintenance', complete: 'Close maintenance task', status: 'Change Status', 'occupied-maintenance': 'Maintenance details' }[which];
+        openTemplate(heading, templateName, '', bed);
+        fillSummary(body, bed);
+        var footerMarkup = which === 'assign' ? actionButton('Cancel', 'close') + actionButton('Confirm Assignment', 'assign-save', 'primary')
+            : which === 'discharge' ? actionButton('Cancel', 'close') + actionButton('Confirm discharge', 'discharge-save', 'primary')
+                : which === 'available' ? actionButton('Cancel', 'close') + actionButton('Mark Available', 'available-save', 'primary')
+                    : which === 'maintenance' ? actionButton('Cancel', 'close') + actionButton('Make Under Maintenance', 'maintenance-save', 'danger')
+                        : which === 'complete' ? actionButton('Cancel', 'close') + actionButton('Mark Available', 'complete-save', 'primary')
+                            : which === 'status' && bed.status === 'Occupied' ? actionButton('Cancel', 'close') + actionButton('Discharge patient', 'discharge', 'primary')
+                                : which === 'status' ? actionButton('Cancel', 'close') + actionButton('Save status', 'status-save', 'primary')
+                                    : actionButton('Cancel', 'close') + actionButton('Discharge patient', 'discharge', 'primary');
+        footer.firstElementChild.innerHTML = footerMarkup;
+        var statusSelect = body.querySelector('[name="status"]');
+        if (statusSelect) statusSelect.value = bed.status;
+        var dateInput = body.querySelector('[name="admitted_at"], [name="discharged_at"]');
+        if (dateInput) dateInput.value = localDateTime();
+        var note = body.querySelector('[name="note"]');
+        if (note) note.addEventListener('input', function () { var counter = body.querySelector('[data-note-count]'); if (counter) counter.textContent = note.value.length; });
+        var daysInput = body.querySelector('[name="days"]');
+        if (daysInput) daysInput.addEventListener('input', function () { setValue(body, '[data-assignment-estimate]', '₹' + Math.round(Number(bed.tariff || 0) * Math.max(0, Number(daysInput.value || 0))).toLocaleString('en-IN')); });
+    }
+
+    // Delegated popup actions stay connected after any template is opened.
+    document.addEventListener('click', function (event) {
+        var trigger = event.target.closest('[data-bed-inventory-action]');
+        if (trigger) {
+            var action = trigger.dataset.bedInventoryAction;
+            var bed = beds.find(function (item) { return String(item.rate_id) === String(trigger.dataset.rateId); });
+            if (trigger.closest('details')) trigger.closest('details').open = false;
+            if (action === 'add') { form(null); return; }
+            if (!bed) return;
+            if (action === 'view') details(bed);
+            else if (action === 'edit') form(bed);
+            else if (action === 'status') actionModal('status', bed);
+            else if (action === 'delete') {
+                active = bed;
+                openTemplate('Delete bed', 'delete', actionButton('Cancel', 'close') + actionButton('Delete bed', 'delete-save', 'danger'), bed);
+                setValue(body, '[data-delete-bed]', bed.id);
+            }
+            return;
+        }
+        if (event.target.closest('[data-bed-modal-close]') || event.target === modal) { close(); return; }
+        var pageButton = event.target.closest('[data-page]');
+        if (pageButton) { page += pageButton.dataset.page === 'next' ? 1 : -1; render(); return; }
+        var button = event.target.closest('[data-bed-action]');
+        if (!button) return;
+        var action = button.dataset.bedAction, bed = active;
+        if (action === 'close') { close(); return; }
+        if (action === 'edit') { form(bed); return; }
+        if (action === 'save') { saveForm(); return; }
+        if (['assign', 'discharge', 'available', 'maintenance', 'complete', 'occupied-maintenance'].includes(action)) { actionModal(action, bed); return; }
+        var payload = null;
+        if (action === 'assign-save') {
+            payload = Object.fromEntries(new FormData(body.querySelector('form')).entries());
+            payload.action = 'assign'; payload.rate_id = bed.rate_id; payload.days = Number(payload.days); payload.age = payload.age || '';
+            if (!payload.patient_name || !payload.patient_id || !Number.isInteger(payload.days) || payload.days < 1 || !payload.admitted_at) { alert('Enter patient details, admission date and a valid length of stay.'); return; }
+        } else if (action === 'discharge-save') {
+            payload = Object.fromEntries(new FormData(body.querySelector('form')).entries());
+            if (!payload.confirmed || !payload.discharged_at) { alert('Choose the discharge date and confirm the patient discharge.'); return; }
+            payload.action = 'discharge'; payload.rate_id = bed.rate_id; payload.confirmed = true;
+        } else if (action === 'available-save') {
+            if (!body.querySelector('[name="confirmed"]').checked) { alert('Confirm that the bed is ready for use.'); return; }
+            payload = { action: 'status', rate_id: bed.rate_id, status: 'Available', available_confirmed: true };
+        } else if (action === 'maintenance-save') {
+            var note = body.querySelector('[name="maintenance_note"]').value.trim();
+            var kind = body.querySelector('[name="maintenance_type"]').value;
+            payload = { action: 'status', rate_id: bed.rate_id, status: 'Maintenance', maintenance_note: (kind + (note ? ': ' + note : '')).slice(0, 120) };
+        } else if (action === 'complete-save') {
+            if (!body.querySelector('[name="work"]').checked || !body.querySelector('[name="clean"]').checked) { alert('Confirm completed maintenance and inspection.'); return; }
+            payload = { action: 'status', rate_id: bed.rate_id, status: 'Available', maintenance_complete_confirmed: true };
+        } else if (action === 'status-save') {
+            var nextStatus = body.querySelector('[name="status"]').value;
+            if (nextStatus === 'Available' && bed.status === 'Cleaning') { actionModal('available', bed); return; }
+            if (nextStatus === 'Available' && bed.status === 'Maintenance') { actionModal('complete', bed); return; }
+            if (nextStatus === 'Maintenance') { actionModal('maintenance', bed); return; }
+            payload = { action: 'status', rate_id: bed.rate_id, status: nextStatus };
+        } else if (action === 'delete-save') payload = { action: 'delete', rate_id: bed.rate_id };
+        if (payload) req(payload).then(function () { close(); return refresh(); }).catch(function (error) { alert(error.message); });
+    });
+    document.getElementById('bedInventorySearch').addEventListener('input',function(){page=1;render()});document.getElementById('bedInventoryFilter').addEventListener('change',function(){page=1;render()});var pagination=document.createElement('div');pagination.id='bedInventoryPagination';pagination.className='flex items-center justify-between px-4 py-3 text-sm font-medium text-grayish-blue-slate';rows.closest('section').appendChild(pagination);refresh();
+})();
+</script>

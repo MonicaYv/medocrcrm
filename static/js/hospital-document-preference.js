@@ -8,9 +8,29 @@
 
     var MAX_FILE_BYTES = 1 * 1024 * 1024; // 1 MB
     var ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
+    var settingsApi = '/settings/api/hospital-settings/';
+    var settingsUploadApi = '/settings/api/hospital-settings/upload/';
+    var documentPreviewTemplate = '/settings/api/hospital-settings/document/__PATH__';
 
     var activeRow = null;
     var activePdfUrl = null;
+    var serverDocuments = {};
+    var serverPreferences = {};
+    var isSavingDocs = false;
+    var isSavingPrefs = false;
+
+    function getCsrfToken() {
+        var input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input && input.value) { return input.value; }
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return (meta && meta.content) || '';
+    }
+
+    function fileUrl(path) {
+        if (!path) { return ''; }
+        var clean = String(path).replace(/\\/g, '/').replace(/^\/+/, '');
+        return documentPreviewTemplate.replace('__PATH__', encodeURI(clean));
+    }
 
     function notify(message, isError) {
         if (window.toastr) {
@@ -107,6 +127,36 @@
         }
     }
 
+    function renderPreviewUrl(url, filename) {
+        clearPdfObjectUrl();
+        if (previewImg) {
+            previewImg.classList.add('hidden');
+            previewImg.removeAttribute('src');
+        }
+        if (previewPdf) {
+            previewPdf.classList.add('hidden');
+            previewPdf.removeAttribute('src');
+        }
+        if (previewPlaceholder) {
+            previewPlaceholder.classList.remove('hidden');
+        }
+        if (!url) { return; }
+        var lower = String(filename || url).toLowerCase();
+        if (lower.endsWith('.pdf')) {
+            if (previewPdf) {
+                previewPdf.src = url;
+                previewPdf.classList.remove('hidden');
+            }
+            if (previewPlaceholder) { previewPlaceholder.classList.add('hidden'); }
+        } else {
+            if (previewImg) {
+                previewImg.src = url;
+                previewImg.classList.remove('hidden');
+            }
+            if (previewPlaceholder) { previewPlaceholder.classList.add('hidden'); }
+        }
+    }
+
     function openPreviewSection(row) {
         if (!previewSection || !listView || !row) { return; }
         activeRow = row;
@@ -117,7 +167,13 @@
 
         var fileInput = row.querySelector('[data-doc-input]');
         var file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
-        renderPreviewFile(file);
+        if (file) {
+            renderPreviewFile(file);
+        } else {
+            var docKey = row.getAttribute('data-doc-row');
+            var docMeta = serverDocuments[docKey] || {};
+            renderPreviewUrl(fileUrl(docMeta.path), docMeta.filename || docMeta.path);
+        }
 
         listView.classList.add('hidden');
         listView.classList.remove('flex');
@@ -305,12 +361,253 @@
         closeBtn.addEventListener('click', closePreviewSection);
     }
 
+    function hydrateDocuments(documents) {
+        serverDocuments = documents || {};
+        document.querySelectorAll('[data-doc-row]').forEach(function (row) {
+            var key = row.getAttribute('data-doc-row');
+            var meta = serverDocuments[key];
+            if (!meta) { return; }
+            var nameBox = row.querySelector('[data-doc-filename]');
+            if (nameBox && (meta.filename || meta.path)) {
+                nameBox.textContent = meta.filename || String(meta.path).split('/').pop();
+            }
+            var numEl = row.querySelector('p.heading-18');
+            if (numEl && meta.number) {
+                numEl.textContent = meta.number;
+            }
+            var statusBox = row.querySelector('[data-doc-status]');
+            if (statusBox && meta.path) {
+                if (meta.status === 'rejected') {
+                    statusBox.className = 'inline-flex items-center gap-1.5 text-strong-red heading-12 font-normal whitespace-nowrap';
+                    statusBox.innerHTML = '<span class="material-symbols-outlined material-filled text-strong-red">disabled_by_default</span><span>Blurry, Unclear</span>';
+                } else {
+                    statusBox.className = 'inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap';
+                    statusBox.innerHTML = '<span class="material-symbols-outlined material-filled text-bright-green">check_box</span><span>Virus scan</span>';
+                }
+            }
+        });
+    }
+
+    function hydratePreferences(prefs) {
+        serverPreferences = (prefs && typeof prefs === 'object') ? prefs : {};
+        ['doc_template', 'doc_format', 'doc_sharing'].forEach(function (fieldId) {
+            if (typeof serverPreferences[fieldId] !== 'string' || !serverPreferences[fieldId]) { return; }
+            var wrap = document.querySelector('[data-custom-select="' + fieldId + '"]');
+            if (!wrap) { return; }
+            var hiddenInput = wrap.querySelector('[data-custom-select-input]');
+            var labelEl = wrap.querySelector('[data-custom-select-label]');
+            if (hiddenInput) { hiddenInput.value = serverPreferences[fieldId]; }
+            if (labelEl) { labelEl.textContent = serverPreferences[fieldId]; }
+            syncCustomSelectChecks(wrap);
+        });
+        var letterheadEl = document.getElementById('doc_letterhead');
+        if (letterheadEl && typeof serverPreferences.doc_letterhead === 'boolean') {
+            letterheadEl.checked = serverPreferences.doc_letterhead;
+        }
+        var signatureEl = document.getElementById('doc_signature_field');
+        if (signatureEl && typeof serverPreferences.doc_signature_field === 'boolean') {
+            signatureEl.checked = serverPreferences.doc_signature_field;
+        }
+    }
+
+    function readPreferencesPayload() {
+        var templateEl = document.getElementById('doc_template');
+        var letterheadEl = document.getElementById('doc_letterhead');
+        var signatureEl = document.getElementById('doc_signature_field');
+        var formatEl = document.getElementById('doc_format');
+        var sharingEl = document.getElementById('doc_sharing');
+        return {
+            doc_template: templateEl ? templateEl.value : 'Standard hospital template',
+            doc_letterhead: letterheadEl ? !!letterheadEl.checked : true,
+            doc_signature_field: signatureEl ? !!signatureEl.checked : true,
+            doc_format: formatEl ? formatEl.value : 'PDF',
+            doc_sharing: sharingEl ? sharingEl.value : 'Ask before sharing'
+        };
+    }
+
+    function loadDocuments() {
+        return fetch(settingsApi, {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: { 'Accept': 'application/json' }
+        }).then(function (resp) {
+            return resp.json().then(function (data) {
+                if (!resp.ok || data.success === false) {
+                    throw new Error(data.message || 'Could not load documents.');
+                }
+                hydrateDocuments(data.documents || {});
+                hydratePreferences(data.document_preferences || (data.settings && data.settings.document_preferences) || {});
+                return data;
+            });
+        });
+    }
+
+    function saveAllDocuments(triggerBtn) {
+        if (isSavingDocs) { return; }
+        isSavingDocs = true;
+        var origText = triggerBtn ? triggerBtn.textContent : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Saving...';
+        }
+
+        var csrf = getCsrfToken();
+        var pendingUploads = [];
+        var docsPayload = {};
+        var hasMetadataDiff = false;
+
+        document.querySelectorAll('[data-doc-row]').forEach(function (row) {
+            var key = row.getAttribute('data-doc-row');
+            if (!key) { return; }
+            var input = row.querySelector('[data-doc-input]');
+            var file = input && input.files && input.files[0] ? input.files[0] : null;
+            var nameBox = row.querySelector('[data-doc-filename]');
+            var statusBox = row.querySelector('[data-doc-status]');
+            var isRejected = statusBox && statusBox.classList.contains('text-strong-red');
+            var prev = serverDocuments[key] || {};
+
+            var entry = {
+                path: prev.path || '',
+                filename: file ? file.name : (prev.filename || (nameBox ? nameBox.textContent.trim() : '')),
+                status: file ? 'uploaded' : (isRejected ? 'rejected' : (prev.status || 'uploaded')),
+                virus_scanned: file ? true : !isRejected,
+                number: prev.number || ''
+            };
+            docsPayload[key] = entry;
+
+            if (!file && (entry.status !== (prev.status || 'uploaded') || entry.filename !== (prev.filename || ''))) {
+                hasMetadataDiff = true;
+            }
+            if (file) {
+                pendingUploads.push({ key: key, file: file, input: input });
+            }
+        });
+
+        var uploadAll = Promise.all(pendingUploads.map(function (item) {
+            var fd = new FormData();
+            fd.append('file', item.file);
+            fd.append('upload_type', 'hospital_document');
+            fd.append('doc_type', item.key);
+            return fetch(settingsUploadApi, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'X-CSRFToken': csrf },
+                body: fd
+            }).then(function (resp) {
+                return resp.json().then(function (res) {
+                    if (!resp.ok || res.success === false) {
+                        throw new Error(res.message || 'Failed to upload ' + item.key);
+                    }
+                    var docObj = res.document || {
+                        path: res.path || '',
+                        filename: item.file.name,
+                        status: 'uploaded',
+                        virus_scanned: true,
+                        number: (serverDocuments[item.key] && serverDocuments[item.key].number) || ''
+                    };
+                    docsPayload[item.key] = Object.assign({}, docsPayload[item.key], docObj);
+                    serverDocuments[item.key] = docsPayload[item.key];
+                    item.input.value = '';
+                });
+            });
+        }));
+
+        uploadAll.then(function () {
+            if (!hasMetadataDiff && pendingUploads.length > 0) {
+                return { success: true };
+            }
+            if (!hasMetadataDiff && pendingUploads.length === 0) {
+                return { success: true };
+            }
+            return fetch(settingsApi, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrf
+                },
+                body: JSON.stringify({ section: 'documents', data: docsPayload })
+            }).then(function (resp) {
+                return resp.json().then(function (res) {
+                    if (!resp.ok || res.success === false) {
+                        throw new Error(res.message || 'Failed to save document changes.');
+                    }
+                    serverDocuments = Object.assign({}, serverDocuments, res.documents || docsPayload);
+                    return res;
+                });
+            });
+        }).then(function () {
+            hydrateDocuments(serverDocuments);
+            notify('Changes saved successfully!', false);
+        }).catch(function (err) {
+            notify((err && err.message) || 'Failed to save document changes.', true);
+        }).finally(function () {
+            isSavingDocs = false;
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = origText;
+            }
+        });
+    }
+
+    var saveDocsBtn = document.getElementById('dp-save-documents-btn');
+    if (saveDocsBtn) {
+        saveDocsBtn.addEventListener('click', function () {
+            saveAllDocuments(saveDocsBtn);
+        });
+    }
+
+    function savePreferences(triggerBtn) {
+        if (isSavingPrefs) { return; }
+        isSavingPrefs = true;
+        var origText = triggerBtn ? triggerBtn.textContent : '';
+        if (triggerBtn) {
+            triggerBtn.disabled = true;
+            triggerBtn.textContent = 'Saving...';
+        }
+        var payload = readPreferencesPayload();
+        fetch(settingsApi, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({ section: 'document_preferences', data: payload })
+        }).then(function (resp) {
+            return resp.json().then(function (res) {
+                if (!resp.ok || res.success === false) {
+                    throw new Error(res.message || 'Failed to save preferences.');
+                }
+                hydratePreferences(res.document_preferences || payload);
+                notify('Preferences saved successfully!', false);
+            });
+        }).catch(function (err) {
+            notify((err && err.message) || 'Failed to save preferences.', true);
+        }).finally(function () {
+            isSavingPrefs = false;
+            if (triggerBtn) {
+                triggerBtn.disabled = false;
+                triggerBtn.textContent = origText;
+            }
+        });
+    }
+
+    var savePrefsBtn = document.getElementById('dp-save-preferences-btn');
+    if (savePrefsBtn) {
+        savePrefsBtn.addEventListener('click', function () {
+            savePreferences(savePrefsBtn);
+        });
+    }
+
     if (saveBtn) {
         saveBtn.addEventListener('click', function () {
             closePreviewSection();
-            notify('Document saved.', false);
+            saveAllDocuments(saveDocsBtn);
         });
     }
+
+    loadDocuments().catch(function () {});
 
     if (replaceBtn) {
         replaceBtn.addEventListener('click', function () {

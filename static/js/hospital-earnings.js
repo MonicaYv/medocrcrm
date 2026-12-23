@@ -118,136 +118,8 @@
     );
   };
 
-  /* ---------- Demo transactions (12 rows so pagination has 2 pages) ---------- */
-  function demoTransactions() {
-    return [
-      {
-        id: "TXN-29091",
-        date: new Date(2026, 8, 29),
-        desc: "General Medicine OPD service earnings",
-        service: "General Medicine OPD",
-        booking: "BK-HSP-2393",
-        amount: 8400,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-29087",
-        date: new Date(2026, 8, 29),
-        desc: "Wound Dressing service earnings",
-        service: "Wound Dressing",
-        booking: "BK-HSP-2388",
-        amount: 5600,
-        status: "Pending clearance",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-28974",
-        date: new Date(2026, 8, 28),
-        desc: "Day-care Service earnings",
-        service: "Orthopaedic OPD",
-        booking: "BK-HSP-2374",
-        amount: 7000,
-        status: "Pending clearance",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27860",
-        date: new Date(2026, 8, 27),
-        desc: "Orthopaedic OPD earnings",
-        service: "Day-care Service",
-        booking: "BK-HSP-2360",
-        amount: 9000,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27861",
-        date: new Date(2026, 8, 27),
-        desc: "Orthopaedic OPD earnings",
-        service: "Day-care Service",
-        booking: "BK-HSP-2361",
-        amount: 9000,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27862",
-        date: new Date(2026, 8, 27),
-        desc: "Orthopaedic OPD earnings",
-        service: "Day-care Service",
-        booking: "BK-HSP-2362",
-        amount: 9000,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27863",
-        date: new Date(2026, 8, 27),
-        desc: "Orthopaedic OPD earnings",
-        service: "Day-care Service",
-        booking: "BK-HSP-2363",
-        amount: 9000,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27864",
-        date: new Date(2026, 8, 26),
-        desc: "Planned Admission earnings",
-        service: "Planned Admission",
-        booking: "BK-HSP-2364",
-        amount: 12000,
-        status: "Processing",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27865",
-        date: new Date(2026, 8, 26),
-        desc: "General Medicine OPD service earnings",
-        service: "General Medicine OPD",
-        booking: "BK-HSP-2365",
-        amount: 4800,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27866",
-        date: new Date(2026, 8, 25),
-        desc: "Wound Dressing service earnings",
-        service: "Wound Dressing",
-        booking: "BK-HSP-2366",
-        amount: 6200,
-        status: "Cleared",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27867",
-        date: new Date(2026, 8, 25),
-        desc: "Orthopaedic OPD earnings",
-        service: "Orthopaedic OPD",
-        booking: "BK-HSP-2367",
-        amount: 10500,
-        status: "Pending clearance",
-        type: "Earnings",
-      },
-      {
-        id: "TXN-27868",
-        date: new Date(2026, 8, 24),
-        desc: "Day-care Service earnings",
-        service: "Day-care Service",
-        booking: "BK-HSP-2368",
-        amount: 7800,
-        status: "Cleared",
-        type: "Earnings",
-      },
-    ];
-  }
-
   function transactionsList() {
-    if (data.transactions && data.transactions.length >= 12)
-      return data.transactions;
-    return demoTransactions();
+    return data.transactions || [];
   }
 
   /* ---------- Charts ---------- */
@@ -859,43 +731,12 @@
       );
     });
 
-    var rows = real.length
-      ? real
-          .slice()
-          .sort(function (a, b) {
-            return b.date - a.date;
-          })
-          .slice(0, 4)
-      : [
-          {
-            id: "TXN-29091",
-            date: new Date(2026, 8, 29),
-            desc: "General Medicine OPD service earnings",
-            amount: 8400,
-            status: "Cleared",
-          },
-          {
-            id: "TXN-29087",
-            date: new Date(2026, 8, 29),
-            desc: "Wound Dressing service earnings",
-            amount: 5600,
-            status: "Pending clearance",
-          },
-          {
-            id: "TXN-28974",
-            date: new Date(2026, 8, 28),
-            desc: "Day-care Service earnings",
-            amount: 7000,
-            status: "Pending clearance",
-          },
-          {
-            id: "TXN-27860",
-            date: new Date(2026, 8, 27),
-            desc: "Orthopaedic OPD earnings",
-            amount: 9000,
-            status: "Cleared",
-          },
-        ];
+    var rows = real
+      .slice()
+      .sort(function (a, b) {
+        return b.date - a.date;
+      })
+      .slice(0, 4);
 
     $("txBody").innerHTML = rows
       .map(function (t) {

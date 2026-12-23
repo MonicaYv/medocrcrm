@@ -158,15 +158,21 @@
     var settingsApi = root.getAttribute('data-settings-api') || '/settings/api/hospital-settings/';
     var settingsUploadApi = root.getAttribute('data-settings-upload-api') || '/settings/api/hospital-settings/upload/';
     var documentPreviewTemplate = root.getAttribute('data-document-preview-template') || '/settings/api/hospital-settings/document/__PATH__';
-    var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
-    var csrfMeta = $('meta[name="csrf-token"]');
-    var csrfToken = (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || '';
+    function getCookie(name) {
+        var match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+    function getCsrfToken() {
+        var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
+        var csrfMeta = $('meta[name="csrf-token"]');
+        return (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || getCookie('csrftoken') || '';
+    }
 
     function requestJson(url, options) {
         var config = options || {};
         config.credentials = 'same-origin';
         config.headers = config.headers || {};
-        config.headers['X-CSRFToken'] = csrfToken;
+        config.headers['X-CSRFToken'] = getCsrfToken();
         return fetch(url, config).then(function (response) {
             return response.text().then(function (text) {
                 var data;
@@ -391,14 +397,17 @@
                 pill = '<span class="st-pill gray">Not Added</span>';
                 date = '<span style="color:#94a3b8;">—</span>';
                 actions = '<button type="button" data-open-modal="modal-add-document" data-doc-target="' + d.key + '" class="st-btn st-btn-ghost">+ Add Document</button>';
+                html += '<tr><td style="font-weight:700;color:#0F172A;">' + esc(d.label) + '</td><td>' + date + '</td><td>' + pill + '</td><td>' + actions + '</td></tr>';
             } else {
                 pill = doc.status === 'verified' ? '<span class="st-pill green">Verified</span>'
                     : doc.status === 'pending' ? '<span class="st-pill amber">Pending Review</span>'
                         : '<span class="st-pill blue">Uploaded</span>';
-                date = esc(doc.date);
+                date = esc(doc.date || '');
+                var fileName = doc.filename || (doc.path ? String(doc.path).split('/').pop() : '');
+                var nameHtml = fileName ? '<div class="text-[13px] text-slate-500 font-normal truncate max-w-[260px]" title="' + esc(fileName) + '">' + esc(fileName) + '</div>' : '';
                 actions = docActionsHtml(d.key, doc.path);
+                html += '<tr><td style="font-weight:700;color:#0F172A;">' + esc(d.label) + nameHtml + '</td><td>' + date + '</td><td>' + pill + '</td><td>' + actions + '</td></tr>';
             }
-            html += '<tr><td style="font-weight:700;color:#0F172A;">' + esc(d.label) + '</td><td>' + date + '</td><td>' + pill + '</td><td>' + actions + '</td></tr>';
         });
         body.innerHTML = html;
     }
@@ -549,7 +558,14 @@
             list.innerHTML = '<p class="st-note text-center" style="padding:18px;">No branches have been added yet.</p>';
             return;
         }
-        list.innerHTML = BRANCHES.map(function (b) {
+        var seenIds = {};
+        var uniqueBranches = BRANCHES.filter(function (b) {
+            if (!b || !b.id) { return true; }
+            if (seenIds[b.id]) { return false; }
+            seenIds[b.id] = true;
+            return true;
+        });
+        list.innerHTML = uniqueBranches.map(function (b) {
             return '<div class="st-branch" data-branch-id="' + esc(b.id) + '">' +
                 '<h4>' + esc(b.displayName) + '</h4>' +
                 '<div class="st-branch-hours" data-branch-hours>' + esc(branchHoursSummary(b.hours)) + '</div>' +
@@ -635,10 +651,24 @@
         return data;
     }
 
+    var isSavingBranch = false;
+    var isSavingHours = false;
+    var isUploadingDoc = false;
+
     function saveBranch() {
+        var saveButton = $('#btn-save-branch');
+        if (isSavingBranch || (saveButton && saveButton.disabled)) { return; }
+
         var form = $('#branch-form');
         var bad = form ? validateWithin(form) : null;
         if (bad) { bad.focus(); toast('Please fix the highlighted fields.', 'error'); return; }
+
+        isSavingBranch = true;
+        var originalText = saveButton ? saveButton.textContent : '';
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.textContent = 'Saving...';
+        }
 
         readHours($('#br-hours-editor'), formState.hours);
         var data = collectBranchForm();
@@ -657,13 +687,9 @@
             next.push(saved);
         }
         saveSection('branches', next).then(function () {
-            BRANCHES = next;
+            formState.id = saved.id;
             if (editing) {
-                renderBranchList();
-                showSubview('main');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                toast('Branch updated.');
-                return;
+                return loadBranches();
             }
             var uploadTasks = [];
             if (pendingLogo) {
@@ -688,24 +714,47 @@
                 return loadBranches();
             });
         }).then(function () {
-            renderBranchList();
             showSubview('main');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             toast(editing ? 'Branch updated.' : 'Branch added.');
-        }).catch(function (error) { toast(error.message, 'error'); });
+        }).catch(function (error) {
+            toast((error && error.message) ? error.message : 'Failed to save branch.', 'error');
+        }).finally(function () {
+            isSavingBranch = false;
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.textContent = originalText;
+            }
+        });
     }
 
-    function saveBranchHours() {
+    function saveBranchHours(saveBtn) {
+        if (isSavingHours || (saveBtn && saveBtn.disabled)) { return; }
         readHours($('#hours-editor'), hoursDraft);
         var next = clone(BRANCHES);
         var branch = next.find(function (item) { return item.id === hoursBranchId; });
         if (!branch) { toast('Branch not found.', 'error'); return; }
         branch.hours = clone(hoursDraft);
+
+        isSavingHours = true;
+        var originalText = saveBtn ? saveBtn.textContent : '';
+        if (saveBtn) {
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+        }
         saveSection('branches', next).then(function () {
-            BRANCHES = next;
-            renderBranchList();
+            return loadBranches();
+        }).then(function () {
             toast('Operating hours saved.');
-        }).catch(function (error) { toast(error.message, 'error'); });
+        }).catch(function (error) {
+            toast((error && error.message) ? error.message : 'Failed to save operating hours.', 'error');
+        }).finally(function () {
+            isSavingHours = false;
+            if (saveBtn) {
+                saveBtn.disabled = false;
+                saveBtn.textContent = originalText;
+            }
+        });
     }
 
     function loadBranches() {
@@ -864,31 +913,59 @@
             return;
         }
         if (t.closest('#btn-send-document')) {
+            var sendBtn = t.closest('#btn-send-document');
+            if (isUploadingDoc || (sendBtn && sendBtn.disabled)) { return; }
             if (!pendingDoc) { showFileError('doc-error', 'Choose a file to upload.'); return; }
-            if (!formState.id) {
-                pendingBranchDocuments[docTarget] = pendingDoc;
-                closeModal('modal-add-document');
-                resetDocModal();
-                toast('Document uploaded.');
-                return;
+            if (!docTarget) { showFileError('doc-error', 'Document type is missing.'); return; }
+
+            isUploadingDoc = true;
+            var origSendText = sendBtn ? sendBtn.textContent : 'Send Document';
+            if (sendBtn) {
+                sendBtn.disabled = true;
+                sendBtn.textContent = 'Uploading...';
             }
+            showFileError('doc-error', '');
+
             var documentForm = new FormData();
             documentForm.append('file', pendingDoc);
             documentForm.append('upload_type', 'branch_document');
-            documentForm.append('branch_id', formState.id);
+            documentForm.append('branch_id', formState.id || 'draft');
             documentForm.append('doc_key', docTarget);
-            requestJson(settingsUploadApi, { method: 'POST', body: documentForm }).then(function () {
-                return loadBranches();
-            }).then(function () {
-                var refreshedBranch = branchById(formState.id);
-                if (refreshedBranch) {
-                    formState.docs = clone(refreshedBranch.docs || {});
-                    renderBranchDocs();
+            var uploadedFileName = pendingDoc.name || '';
+            var targetKey = docTarget;
+            var wasReplace = docMode === 'replace';
+
+            requestJson(settingsUploadApi, { method: 'POST', body: documentForm }).then(function (result) {
+                var docEntry = (result && result.document) ? result.document : {
+                    path: result && result.path ? result.path : '',
+                    filename: uploadedFileName,
+                    date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+                    status: 'uploaded'
+                };
+                formState.docs = formState.docs || {};
+                formState.docs[targetKey] = docEntry;
+                if (formState.id) {
+                    var existingBranch = branchById(formState.id);
+                    if (existingBranch) {
+                        existingBranch.docs = existingBranch.docs || {};
+                        existingBranch.docs[targetKey] = clone(docEntry);
+                    }
                 }
+                renderBranchDocs();
                 closeModal('modal-add-document');
                 resetDocModal();
-                toast(docMode === 'replace' ? 'Document replaced.' : 'Document uploaded.');
-            }).catch(function (error) { showFileError('doc-error', error.message); });
+                toast(wasReplace ? 'Document replaced successfully.' : 'Document uploaded successfully.');
+            }).catch(function (error) {
+                var msg = (error && error.message) ? error.message : 'Failed to upload document.';
+                showFileError('doc-error', msg);
+                toast(msg, 'error');
+            }).finally(function () {
+                isUploadingDoc = false;
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = origSendText;
+                }
+            });
             return;
         }
 
@@ -897,7 +974,7 @@
         if (saveBtn) {
             var screen = saveBtn.closest('.sub-view-screen');
             if (screen && screen.getAttribute('data-view-name') === 'operating_hours') {
-                saveBranchHours();
+                saveBranchHours(saveBtn);
             }
         }
     });
