@@ -106,12 +106,15 @@
     if (tab === 'progress') return booking.status === 'In progress' || booking.status === 'Checked in';
     return booking.status.toLowerCase() === tab;
   }
-  function selectedDayBookings() {
+  function selectedDayBookings(tab) {
+    if (tab === "upcoming" || tab === "cancelled") {
+      return data.filter(function (booking) { return inTab(booking, tab); });
+    }
     return data.filter(function (booking) { return booking.date === selectedDate; });
   }
   function filtered() {
     var query = state.q.toLowerCase();
-    return selectedDayBookings().filter(function (booking) {
+    return selectedDayBookings(state.tab).filter(function (booking) {
       if (!inTab(booking, state.tab)) return false;
       if (state.svc && booking.svc !== state.svc) return false;
       if (state.visit && booking.visit !== state.visit) return false;
@@ -159,7 +162,7 @@ function renderStats() {
   function renderTabs() {
     var day = selectedDayBookings();
     $('bkTabs').innerHTML = TABS.map(function (tab) {
-      var count = day.filter(function (booking) { return inTab(booking, tab[0]); }).length;
+      var count = (tab[0] === "upcoming" || tab[0] === "cancelled") ? selectedDayBookings(tab[0]).length : day.filter(function (booking) { return inTab(booking, tab[0]); }).length;
       var active = state.tab === tab[0];
       return '<button type="button" data-tab="' + tab[0] + '" class="bk-tab flex items-center gap-1.5 text-[15px] py-3 px-1 border-b-2 whitespace-nowrap ' +
         (active ? 'text-shazam-blue border-shazam-blue font-medium' : 'text-slate-600 border-transparent') +
