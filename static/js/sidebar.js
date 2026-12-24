@@ -180,10 +180,11 @@ $(document).ready(function () {
         },
     };
 
-    // Hospital settings dropdown toggle
-    $(document).on("click", "#hospital-settings-toggle", function () {
-        const $submenu = $("#hospital-settings-submenu");
-        const $chevron = $("#hospital-settings-chevron");
+    // Hospital & Doctor settings dropdown toggle
+    $(document).on("click", "#hospital-settings-toggle, #doctor-settings-toggle", function () {
+        const prefix = this.id === "doctor-settings-toggle" ? "#doctor-settings" : "#hospital-settings";
+        const $submenu = $(prefix + "-submenu");
+        const $chevron = $(prefix + "-chevron");
         if (!$submenu.length) return;
         const isHidden = $submenu.hasClass("hidden");
         $submenu.toggleClass("hidden", !isHidden);

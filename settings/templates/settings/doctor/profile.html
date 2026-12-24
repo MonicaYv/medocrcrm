@@ -1,0 +1,569 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Profile - Doctor Settings{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Profile
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your profile, Documents, Subscription and account preferences.</p>
+  </div>
+
+  <div class="w-full h-23 rounded-xl bg-info-blue border border-shazam-blue flex items-center justify-between px-3">
+    <div class="flex items-center gap-4">
+      <div class="w-17 h-17 rounded-full bg-shazam-blue text-white flex items-center justify-center heading-18 font-medium overflow-hidden">
+        AS
+      </div>
+      <div class="space-y-3 flex flex-col">
+        <span class="text-darkblack heading-20 font-bold">
+          Dr Aarav Sharma
+        </span>
+        <span class="text-ashy-blue font-normal heading-14">
+          General Physician DRMH - 3011
+        </span>
+      </div>
+    </div>
+    <span class="bg-veri text-shazam-blue w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
+      Verified
+    </span>
+  </div>
+
+  <div>
+      <!-- Photo and Public Identity -->
+      <div class="st-card" data-edit-card="identity">
+          <div class="st-card-head">
+              <div>
+                  <h3 class="st-card-title">Photo &amp; Public Identity</h3>
+                  <p class="st-sub">Your Photo and into are show to patient on HEALTH2025</p>
+              </div>
+              <button type="button" data-edit-toggle="identity" class="st-btn">Edit Details</button>
+          </div>
+
+          <div class="flex items-center gap-4 flex-wrap mb-5">
+              <div id="logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
+              <div>
+                  <div class="flex items-center gap-3 flex-wrap">
+                      <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Logo</span></button>
+                  </div>
+                  <p class="st-note mt-1.5">PNG or JPG, up to 2 MB.</p>
+              </div>
+          </div>
+
+          <div class="st-stack">
+              <div>
+                  <label class="st-label" for="specialization">Specialization</label>
+                  <input type="text" id="specialization" name="specialization" data-validate="name" data-sync="display_name"
+                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="General Physician" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="hospital_description">Short bio</label>
+                  <textarea id="hospital_description" name="hospital_description" rows="3" maxlength="300" disabled class="st-textarea settings-field"></textarea>
+                  <span id="description-counter" class="st-note mt-1 block text-right">0/300</span>
+              </div>
+          </div>
+      </div>
+
+      <!-- Business Information -->
+      <div class="st-card" data-edit-card="business">
+          <div class="st-card-head">
+              <div>
+                <h3 class="st-card-title">Professional Information</h3>
+                <p class="st-sub">Your qualifications and contact details</p>
+              </div>
+              <button type="button" data-edit-toggle="business" class="st-btn">Edit Details</button>
+          </div>
+          <div class="st-grid-2">
+              <div>
+                  <label class="st-label" for="full_name">Full name</label>
+                  <input type="text" id="full_name" data-validate="name" data-sync="display_name"
+                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Dr Aarav Sharma" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="qualification">Qualification</label>
+                  <div class="relative">
+                      <input type="text" id="qualification" name="qualification" data-validate="name"
+                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                  </div>
+              </div>
+              <div>
+                  <label class="st-label" for="gender">Gender</label>
+                  <div class="relative">
+                      <input type="text" id="gender" name="gender" data-validate="name"
+                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                  </div>
+              </div>
+              <div>
+                  <label class="st-label" for="date_of_birth">Date of birth</label>
+                  <input type="text" id="date_of_birth" name="date_of_birth" inputmode="numeric" value="" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="registration_number">Registration number</label>
+                  <div class="relative">
+                      <input type="text" id="registration_number" name="registration_number" data-validate="name"
+                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                  </div>
+              </div>
+              <div>
+                  <label class="st-label" for="year_est">Year established</label>
+                  <input type="text" id="year_est" inputmode="numeric" maxlength="4" value="" disabled
+                          oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="doctor_phone">Public number</label>
+                  <input type="text" id="doctor_phone" name="doctor_phone" inputmode="numeric" data-validate="phone" value="" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="doctor_email">Email address</label>
+                  <input type="email" id="doctor_email" name="doctor_email" data-validate="email" value="" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="hospital_website">Website <span class="st-note">(optional)</span></label>
+                  <input type="text" id="hospital_website" value="" disabled class="st-input settings-field" />
+              </div>
+              <div>
+                  <label class="st-label" for="bussiness_registration_number">Business registration ref</label>
+                  <div class="relative">
+                      <input type="text" id="bussiness_registration_number" name="bussiness_registration_number" data-validate="name"
+                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                  </div>
+              </div>
+          </div>
+      </div>
+
+      <!-- Address -->
+      <div class="st-card" data-edit-card="address">
+          <div class="st-card-head">
+              <div>
+                  <h3 class="st-card-title">Primary Address</h3>
+                  <p class="st-sub">Your main practice location for patients.</p>
+              </div>
+              <button type="button" data-edit-toggle="address" class="st-btn"><span class="material-symbols-outlined">location_on</span><span data-edit-label>Edit Location</span></button>
+          </div>
+          <div class="st-stack">
+              <div>
+                  <label class="st-label" for="full_name">Full name</label>
+                  <input type="text" id="full_name" data-validate="name" data-sync="display_name"
+                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Dr Aarav Sharma" disabled class="st-input settings-field" />
+              </div>
+              <div class="st-grid-2" id="hospital-primary-location" data-location-group>
+                  <div>
+                      <label class="st-label" for="address_area">Area</label>
+                      <input type="text" id="address_area" value="" disabled class="st-input settings-field" />
+                  </div>
+                  <div>
+                      <label class="st-label" for="address_city">City</label>
+                      <select id="address_city" class="st-select settings-field" data-location-city disabled></select>
+                  </div>
+                  <div>
+                      <label class="st-label" for="address_state">State</label>
+                      <select id="address_state" class="st-select settings-field" data-location-state disabled></select>
+                  </div>
+                  <div>
+                      <label class="st-label" for="address_pin">PIN</label>
+                      <input type="text" id="address_pin" inputmode="numeric" maxlength="6" value="" disabled
+                              oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
+                  </div>
+                  <div>
+                      <label class="st-label" for="address_country">Country</label>
+                      <select id="address_country" class="st-select settings-field" data-location-country data-selected="India" disabled></select>
+                  </div>
+              </div>
+          </div>
+
+          <!-- Map preview -->
+          <input type="hidden" id="profile_latitude" class="settings-field" value="" />
+          <input type="hidden" id="profile_longitude" class="settings-field" value="" />
+          <div class="st-map h-57.25 mt-5 relative overflow-hidden">
+              <div id="profile-map-canvas" class="w-full h-full z-0"></div>
+              <div id="profile-map-loading" class="hidden absolute inset-0 z-[400] bg-slate-100/80 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                  <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                  <span>Loading map...</span>
+              </div>
+              <div id="profile-map-error" class="hidden absolute inset-x-3 bottom-12 z-[400] rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></div>
+              <div id="profile-map-coords" class="absolute bottom-2.5 left-2.5 z-[400] rounded-lg bg-white/95 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
+                  Click Pin location to set GPS coordinates
+              </div>
+              <button type="button" data-open-modal="modal-pin-location" class="st-btn absolute top-2.5 right-2.5 z-[500]" style="padding:7px 12px;font-size:15px;"><span class="material-symbols-outlined">open_in_full</span><span>Pin location</span></button>
+          </div>
+      </div>
+
+      <!-- Public profile preview -->
+      <div class="st-card flex items-center justify-between gap-3 flex-wrap" style="padding:18px 24px;">
+          <div>
+              <h3 class="text-[20px] font-bold">Public Profile Preview</h3>
+              <p class="st-sub">See how patients discover your clinic.</p>
+          </div>
+          <button id="open-public-profile-preview" type="button" data-nav-tab="profile" data-nav-subview="public_preview" class="st-btn">
+              <span class="material-symbols-outlined">visibility</span><span>Preview Public Profile</span>
+          </button>
+      </div>
+
+      <!-- Active Sessions & Account Verification -->
+      <div class="bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden mt-4 divide-y divide-kyc-medium-gray">
+          <button type="button" data-open-modal="modal-active-sessions"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Active Sessions</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Review signed-in devices</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap"><span id="session-count">2</span> devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
+          </button>
+
+          <button type="button" data-open-modal="modal-account-verification"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">verified_user</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Account Verification</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Verified mobile &amp; business email</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap">2 devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
+          </button>
+      </div>
+
+      <!-- Account deletion -->
+      <div class="st-card settings-card-item st-link-card" style="margin-top:16px;" data-open-modal="modal-delete-account">
+          <div class="flex items-center gap-3">
+              <div class="st-icon-tile rose"><span class="material-symbols-outlined text-[24px]">delete</span></div>
+              <div>
+                  <h3 class="text-[18px] font-bold text-rose-600">Request account deletion</h3>
+                  <p class="text-[15px] text-slate-500 font-medium">Review account closure requirements</p>
+              </div>
+          </div>
+          <span class="material-symbols-outlined text-slate-400 text-[24px]">chevron_right</span>
+      </div>
+
+      <div class="st-footer">
+          <button type="button" id="btn-discard-profile" class="st-btn">Discard Changes</button>
+          <button type="button" class="action-save-settings st-btn st-btn-primary">Save Changes</button>
+      </div>
+  </div>
+
+  <!-- 1b: public preview -->
+  <div class="sub-view-screen hidden" data-view-name="public_preview">
+      <div class="st-card flex items-center gap-4">
+          <button type="button" data-back-tab="profile" data-back-subview="main" class="st-icon-btn" aria-label="Back"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button>
+          <div>
+              <h2 class="text-[24px] font-bold">Public Profile Preview</h2>
+              <p class="st-sub">Patient-facing view of your clinic profile.</p>
+          </div>
+      </div>
+      <div class="st-card space-y-6">
+          <div class="flex items-center gap-4 p-4 sm:p-5 bg-blue-50/60 rounded-2xl border border-blue-100">
+              <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[36px]">domain</span>
+              </div>
+              <div class="min-w-0">
+                  <div class="flex items-center gap-3 flex-wrap">
+                      <h3 id="preview-name" class="text-[24px] font-bold">Hospital</h3>
+                      <span id="preview-status" class="st-pill gray">Hours not configured</span>
+                  </div>
+                  <p id="preview-description" class="text-[17px] font-medium text-slate-600 mt-1"></p>
+              </div>
+          </div>
+          <div class="st-grid-2">
+              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Location</p><p id="preview-location" class="font-bold text-[18px] mt-1"></p></div>
+              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Phone</p><p id="preview-phone" class="font-bold text-[18px] mt-1"></p></div>
+              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Email</p><p id="preview-email" class="font-bold text-[18px] mt-1 break-all"></p></div>
+              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Website</p><p id="preview-website" class="font-bold text-[18px] text-[#007bff] mt-1 break-all"></p></div>
+              <div class="p-4 bg-slate-50 rounded-xl" style="grid-column:1/-1;"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Working Hours</p><p id="preview-hours" class="font-semibold text-[18px] mt-1"></p></div>
+          </div>
+          <div>
+              <h4 class="text-[20px] font-bold mb-3">Services Available</h4>
+              <div id="preview-services" class="flex flex-wrap gap-2.5" aria-live="polite">
+                  <span class="st-pill gray" style="padding:5px 16px;">No services available</span>
+              </div>
+          </div>
+          <div class="st-footer" style="border-top:1px solid #EDF1F5;padding-top:20px;">
+              <button type="button" data-back-tab="profile" data-back-subview="main" class="st-btn">Edit Profile</button>
+              <button type="button" data-action="share-profile" class="st-btn st-btn-primary">Share Profile</button>
+          </div>
+      </div>
+  </div>
+</div>
+
+<!-- Upload logo -->
+<div id="modal-upload-logo" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:520px;">
+        <div class="st-modal-head"><h3>Upload Logo</h3><button type="button" data-close-modal="modal-upload-logo" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
+        <div class="st-modal-body st-stack">
+            <label for="logo-file-input" id="logo-dropzone" class="st-dropzone">
+                <span class="material-symbols-outlined text-[#007bff] text-[26px]">upload</span>
+                <span class="st-dz-title">Drag and drop or click to upload</span>
+                <span class="st-note">PNG or JPG · max 2 MB</span>
+                <input type="file" id="logo-file-input" accept="image/png,image/jpeg" class="sr-only" />
+            </label>
+            <p id="logo-error" class="hidden text-[16px] font-semibold text-rose-600"></p>
+            <div class="flex items-center gap-4">
+                <div id="logo-crop-preview" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
+                <div><p class="text-[18px] font-bold">Crop preview</p><p class="st-note">Your logo will appear as a circle.</p></div>
+            </div>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-upload-logo" class="st-btn">Cancel</button>
+            <button type="button" id="btn-save-logo" class="st-btn st-btn-primary">Save Logo</button>
+        </div>
+    </div>
+</div>
+
+<!-- Remove logo -->
+<div id="modal-remove-logo" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:480px;">
+        <div class="st-modal-head"><h3>Remove Logo?</h3><button type="button" data-close-modal="modal-remove-logo" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
+        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium">This will remove your current logo from your public profile.</p></div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-remove-logo" class="st-btn">Cancel</button>
+            <button type="button" id="btn-confirm-remove-logo" class="st-btn st-btn-danger">Remove Logo</button>
+        </div>
+    </div>
+</div>
+
+<!-- Pin location -->
+<div id="modal-pin-location" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:600px;">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;"><h3>Pin Location</h3><button type="button" data-close-modal="modal-pin-location" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
+        <div class="st-modal-body" style="padding-top:16px;">
+            <div class="st-map relative overflow-hidden" style="height:280px;">
+                <div id="modal-pin-map-canvas" class="w-full h-full z-0"></div>
+                <div id="modal-map-loading" class="hidden absolute inset-0 z-[400] bg-slate-100/80 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                    <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                    <span>Fetching location &amp; map...</span>
+                </div>
+            </div>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span id="modal-pin-coords" class="font-semibold text-slate-700">Coordinates: Not selected</span>
+                <span class="text-slate-500">Drag the pin or click the map to adjust</span>
+            </div>
+            <p id="modal-pin-status" class="hidden mt-2 text-xs font-medium rounded-lg px-3 py-2"></p>
+        </div>
+        <div class="st-modal-foot flex flex-wrap items-center justify-between gap-2" style="padding-top:0;">
+            <button type="button" id="btn-use-current-gps" class="st-btn"><span class="material-symbols-outlined text-[18px]">my_location</span><span>Use Current GPS</span></button>
+            <div class="flex items-center gap-2 ml-auto">
+                <button type="button" data-close-modal="modal-pin-location" class="st-btn">Close</button>
+                <button type="button" id="btn-confirm-pin-location" class="st-btn st-btn-primary">Save Location</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete account -->
+<div id="modal-delete-account" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal text-center" style="max-width:420px;padding:24px;">
+        <div class="mx-auto w-24 h-24 rounded-full bg-amber-300 flex items-center justify-center mb-4">
+            <div class="w-14 h-14 rounded-xl bg-white flex items-center justify-center"><span class="material-symbols-outlined text-amber-400 text-[32px]">warning</span></div>
+        </div>
+        <h3 class="text-[22px] font-bold">Request account deletion</h3>
+        <p class="text-[16px] text-slate-500 font-medium mt-1.5">Account closure needs review by the hospital's authorised administrator.</p>
+        <p class="mt-4 px-3 py-2 rounded-lg bg-slate-50 text-[15px] text-slate-400 font-medium text-left">Real session revocation requires authenticated backend access. This demo does not change device access.</p>
+        <div class="mt-5 grid grid-cols-2 gap-3">
+            <button type="button" data-close-modal="modal-delete-account" class="st-btn st-btn-block">Cancel</button>
+            <button type="button" id="btn-confirm-delete-request" class="st-btn st-btn-danger st-btn-block">Review Request</button>
+        </div>
+    </div>
+</div>
+
+<!-- Replace document -->
+<div id="modal-replace-document" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:520px;">
+        <div class="st-modal-head"><h3>Replace Document?</h3><button type="button" data-close-modal="modal-replace-document" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
+        <div class="st-modal-body"><p class="text-[17px] text-slate-500 font-medium">Uploading a new file replaces the saved document. Hospital verification status is managed separately.</p></div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-replace-document" class="st-btn">Cancel</button>
+            <button type="button" id="btn-confirm-replace" class="st-btn st-btn-primary">Upload Replacement</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add document -->
+<div id="modal-add-document" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:520px;">
+        <div class="st-modal-head"><h3 id="add-document-title">Add Document</h3><button type="button" data-close-modal="modal-add-document" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
+        <div class="st-modal-body" style="display:flex;flex-direction:column;gap:12px;">
+            <label for="doc-file-input" class="st-dropzone">
+                <span class="material-symbols-outlined text-[#007bff] text-[26px]">upload</span>
+                <span class="st-dz-title">Drag and drop or click to upload</span>
+                <span class="st-note">PNG or JPG · max 2 MB</span>
+                <input type="file" id="doc-file-input" accept="image/png,image/jpeg" class="sr-only" />
+            </label>
+            <p id="doc-file-name" class="hidden max-w-full break-words text-left text-[16px] font-semibold text-slate-600"></p>
+            <p id="doc-error" class="hidden text-[16px] font-semibold text-rose-600"></p>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-add-document" class="st-btn">Cancel</button>
+            <button type="button" id="btn-send-document" class="st-btn st-btn-primary">Send Document</button>
+        </div>
+    </div>
+</div>
+
+<!-- Document preview -->
+<div id="modal-document-preview" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal" style="max-width:600px;max-height:92vh;overflow-y:auto;">
+        <div class="st-modal-head"><div><h3>Document Preview</h3><p id="document-preview-label">Uploaded hospital file</p></div><button type="button" data-close-modal="modal-document-preview" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">close</span></button></div>
+        <div class="st-modal-body">
+            <iframe id="document-preview-frame" title="Uploaded hospital document" class="hidden w-full h-[65vh] border border-slate-200 rounded-xl"></iframe>
+            <p id="document-preview-empty" class="st-note text-center">No uploaded file is available for preview.</p>
+        </div>
+        <div class="st-modal-foot">
+            <button type="button" data-close-modal="modal-document-preview" class="st-btn">Close Preview</button>
+            <a id="document-download-link" class="st-btn st-btn-primary hidden" download>Download Document</a>
+        </div>
+    </div>
+</div>
+
+<!-- Active sessions -->
+<div id="modal-active-sessions" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Active sessions</h3>
+            <button type="button" data-close-modal="modal-active-sessions" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 divide-y divide-kyc-medium-gray">
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="This Device"
+                data-session-meta="Mobile browser Mumbai"
+                data-session-last="14 Oct 2026 Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">This Device</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Mobile browser Mumbai Active Now</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs sm:text-sm font-semibold text-primary-blue">Current</span>
+                    <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+                </div>
+            </button>
+
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="Office Desktop"
+                data-session-meta="Chrome Mumbai"
+                data-session-last="Yesterday Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">Office Desktop</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Chrome Mumbai Last active yesterday</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-ashy-blue shrink-0">chevron_right</span>
+            </button>
+
+            <p class="pt-3 text-xs sm:text-sm text-ashy-blue">Illustrative devices for this preview.</p>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Current session -->
+<div id="modal-current-session" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 id="session-detail-title" class="heading-20 font-bold text-dark-black">Current session</h3>
+            <button type="button" data-close-modal="modal-current-session" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+            <p class="text-sm text-ashy-blue pb-3.5 border-b border-kyc-medium-gray">
+                Last active : <span id="session-detail-last">14 Oct 2026 Mumbai</span>
+            </p>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Real session revocation requires authenticated backend access. This demo does not change device access.
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-current-session" data-return-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Account verification -->
+<div id="modal-account-verification" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Account verification</h3>
+            <button type="button" data-close-modal="modal-account-verification" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 space-y-4">
+            <div class="divide-y divide-kyc-medium-gray">
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Mobile</span>
+                    <strong id="verification-mobile" class="text-sm font-semibold text-dark-black">+91 ........04821 Verified</strong>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Business email</span>
+                    <strong id="verification-email" class="text-sm font-semibold text-dark-black">Verified</strong>
+                </div>
+            </div>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Contact Changes require identity verification in the live application
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-account-verification"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261223-live-gps-map-zoom"></script>
+{% endblock %}

@@ -416,6 +416,8 @@ def settings_page(request):
 
     if user_type == "hospital":
         return redirect("hospital_settings_profile")
+    if user_type == "doctor":
+        return redirect("doctor_settings_profile")
 
 
 
@@ -593,7 +595,34 @@ def hospital_team_permission(request):
     return render(request, "settings/hospital/team_permission.html", context)
 
 
+DOCTOR_SETTINGS_SECTIONS = {
+    "profile": "settings/doctor/profile.html",
+    "document_preference": "settings/doctor/document_preference.html",
+    "notifications": "settings/doctor/notification_settings.html",
+    "subscription": "settings/doctor/subscription.html",
+    "branches_hours": "settings/doctor/branches_hours.html",
+    "payments_method": "settings/doctor/payments_method.html",
+    "policies": "settings/doctor/policies.html",
+}
 
+
+@dashboard_login_required
+def doctor_settings_section(request, section_key="profile"):
+    """Render one of the dedicated Doctor Settings sidebar pages."""
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return redirect("settings_page")
+
+    template_name = DOCTOR_SETTINGS_SECTIONS.get(section_key)
+    if not template_name:
+        raise Http404("Settings section not found.")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context.update(handle_doctor_profile(user))
+    context["sidebar_active"] = "settings"
+    context["doctor_settings_tab"] = section_key
+    return render(request, template_name, context)
 
 
 def get_base_context(user):

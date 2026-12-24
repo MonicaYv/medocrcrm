@@ -1,0 +1,308 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Document &amp; Preference - Doctor Settings{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Document 
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+  </div>
+
+
+  <!-- Tab Panel 1: Documents -->
+  <div data-dp-panel="documents" class="flex flex-col gap-5">
+    <div id="dp-documents-list-view" class="flex flex-col gap-5">
+    <div class="flex flex-col">
+      <!-- Row 1: Doctor Registration Number & Document -->
+      <div data-doc-row="hospital_license" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Medical License Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">MH/C/2022/123456</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Hospital Registration Certificate"
+            aria-label="View Hospital License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Hospital License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 2: Admin Identify Proof -->
+      <div data-doc-row="admin_identity" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Admin Identify Proof</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">MUMA12345B</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Admin Identify Proof"
+            aria-label="View Admin Identify Proof"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Admin Identify Proof"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 3: GST Number & Document -->
+      <div data-doc-row="gst_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">GST Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">27AABCM1234F125</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-strong-red heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-strong-red">disabled_by_default</span>
+            <span>Blurry, Unclear</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="GST Number & Document"
+            aria-label="View GST Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload GST Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 4: PAN Number & Document -->
+      <div data-doc-row="pan_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">PAN Number &amp; Document</p>
+          <p class="heading-18 text-medium-gray font-normal mt-2">AABCM1234F</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>  
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="PAN Number & Document"
+            aria-label="View PAN Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload PAN Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
+      <!-- Row 5: Clinic Image -->
+      <div data-doc-row="hospital_image" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Clinic Image</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
+            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
+            <span>Virus scan</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Image.png
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Clinic Image"
+            aria-label="View Clinic Image"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Clinic Image"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Rejection explanation -->
+    <div class="rounded-lg bg-light-blue-2 p-5 flex flex-col gap-3">
+      <h4 class="heading-18 font-semibold text-primary-blue">Rejection explanation:</h4>
+      <p class="heading-16 font-normal text-black leading-relaxed">
+        Blurry, unclear - The uploaded file is not clear. Please ensure the text and details are fully visible.
+      </p>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+      <button
+        type="button"
+        id="dp-save-documents-btn"
+        class="inline-flex items-center justify-center px-6 py-2.5 sm:min-w-52.25 rounded-lg bg-primary-blue heading-12 font-bold text-white hover:opacity-95 cursor-pointer transition-opacity shadow-blue-box"
+      >
+        Save Changes
+      </button>
+    </div>
+    </div>
+
+    <!-- Inline Document Preview Section -->
+    <div
+      id="dp-preview-section"
+      class="hidden w-full rounded-xl bg-[#e5e7eb] p-4 sm:p-6 flex-col gap-5"
+      aria-labelledby="dp-preview-title"
+    >
+      <!-- Top Bar -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-slate-900 min-w-0">
+          <span class="material-symbols-outlined text-[20px] text-slate-700 shrink-0">document_scanner</span>
+          <span id="dp-preview-title" class="text-[16px] sm:text-[18px] font-semibold text-slate-900 truncate">Hospital Registration Certificate</span>
+        </div>
+        <button
+          type="button"
+          id="dp-preview-close-btn"
+          aria-label="Close document preview"
+          class="w-8 h-8 rounded-md flex items-center justify-center text-slate-700 hover:bg-slate-300/60 cursor-pointer transition-colors shrink-0"
+        >
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <!-- Centered White Preview Card + Metadata -->
+      <div class="flex flex-col items-center justify-center w-full">
+        <div class="w-full max-w-95 flex flex-col">
+          <div class="bg-white rounded-xl shadow-sm w-full aspect-3/4 flex items-center justify-center overflow-hidden p-3">
+            <img
+              id="dp-preview-img"
+              src=""
+              alt="Document Preview"
+              class="w-full h-full object-contain hidden"
+            />
+            <iframe
+              id="dp-preview-pdf"
+              src=""
+              title="PDF Preview"
+              class="w-full h-full border-0 hidden"
+            ></iframe>
+            <div id="dp-preview-placeholder" class="flex flex-col items-center gap-2 text-slate-400 text-center px-4">
+              <span class="material-symbols-outlined text-4xl">description</span>
+              <span class="text-xs font-medium">No file uploaded yet</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 mt-2.5 flex-wrap">
+            <span class="text-[11px] text-slate-500">Image (JPG, PNG), Maximum file size: 1MB.</span>
+            <span id="dp-preview-scan-badge" class="inline-flex items-center gap-1.5 text-bright-green text-[12px] font-medium whitespace-nowrap">
+              <span>Virus scan</span>
+              <span class="material-symbols-outlined material-filled text-[18px] text-bright-green">check_box</span>
+            </span>
+          </div>
+
+          <!-- Bottom Action Buttons -->
+          <div class="flex items-center justify-between gap-3 mt-5">
+            <button
+              type="button"
+              id="dp-preview-replace-btn"
+              class="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-md border border-primary-blue bg-white text-primary-blue text-[13px] font-semibold hover:bg-blue-50 cursor-pointer transition-colors"
+            >
+              <span class="material-symbols-outlined text-[18px]">upload</span>
+              <span>Replace</span>
+            </button>
+            <button
+              type="button"
+              id="dp-preview-save-btn"
+              class="inline-flex items-center justify-center px-7 py-2 rounded-md bg-primary-blue text-white text-[13px] font-semibold hover:opacity-95 cursor-pointer transition-opacity"
+            >
+              Save
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/doctor-document-preference.js' %}?v=20261222-save-prefs"></script>
+{% endblock %}

@@ -359,6 +359,12 @@
   --color-breadcrumbs:#697586;
   --color-veri:#EDF9F4;
   --color-black-3:#1E293B;
+  --color-purple-call: #FAF5FF;
+    --color-purple-call-b: #F3E8FF;
+    --color-green-call: #ECFDF5;
+    --color-green-call-b: #D1FAE5;
+    --color-yellow-call: #FFFBEB;
+    --color-yellow-call-b: #FEF3C7;
 
   /* Font Size */
   /* Font Semibold */

@@ -79,11 +79,11 @@
   "min-w-[230px] shrink-0 border border-slate-200 border-l-4 border-l-shazam-blue rounded-[10px] px-4 py-3 text-left bg-white shadow-md hover:border-shazam-blue";
     var LI =
       "relative mb-[18px] before:content-[''] before:absolute before:-left-[29px] before:top-1 before:w-2.5 before:h-2.5 before:rounded-full before:bg-shazam-blue";
-    var TAB_BASE = "text-[14px] py-3 border-b-2 whitespace-nowrap";
+    var TAB_BASE = "heading-14 py-3 border-b-2 whitespace-nowrap";
     var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
-    var TAB_OFF = "text-slate-600 border-transparent font-normal";
-    var MAIN_ON = "text-shazam-blue border-shazam-blue font-semibold";
-    var MAIN_OFF = "text-slate-600 border-transparent font-normal";
+    var TAB_OFF = "text-east-bay border-transparent font-semibold";
+    var MAIN_ON = "text-facebook-blue border-shazam-blue font-bold";
+    var MAIN_OFF = "text-east-bay border-transparent font-semibold";
     var PILL = {
       completed: "bg-green-50 text-green-700 border-green-200",
       confirmed: "bg-green-50 text-green-500 border-green-100",
@@ -1183,10 +1183,10 @@
         ? view
             .map(function (a) {
               return (
-                '<tr class="border-b border-slate-100" data-id="' +
+                '<tr class="border-b border-white2" data-id="' +
                 a.id +
                 '">' +
-                '<td class="px-5 py-3"><div class="flex items-center gap-3"><span class="' +
+                '<td class="px-5 py-3 text-center"><div class="flex items-center justify-center gap-3"><span class="' +
                 AV +
                 ' w-9 h-9 text-xs">' +
                 initials(a.name) +
@@ -1425,10 +1425,10 @@ var MFULL = ["January","February","March","April","May","June","July","August","
 var VON = "bg-primary-blue text-white font-semibold";
 var VOFF = "bg-white text-slate-700";
 var CK = {
-  clinic: ["bg-blue-50 text-blue-600", "bg-blue-500"],
-  call: ["bg-purple-50 text-purple-600", "bg-purple-500"],
-  home: ["bg-green-50 text-green-600", "bg-green-500"],
-  follow: ["bg-orange-50 text-orange-600", "bg-orange-500"],
+  clinic: ["bg-alice-blue border border-popup-blue text-shazam-blue", "bg-shazam-blue"],
+  call: ["bg-purple-call border border-purple-call-b text-fuchsia-pink", "bg-fuchsia-pink"],
+  home: ["bg-green-call border border-green-call-b text-[#34C759]", "bg-[#34C759]"],
+  follow: ["bg-yellow-call border border-yellow-call-b text-instant-orange", "bg-instant-orange"],
 };
 function iso(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -1448,48 +1448,146 @@ function kind(a) {
   if (a.mode === "Home Visit") return "home";
   return "clinic";
 }
+var CK_DAY_ACCENT = {
+  clinic: { border: "border-l-4 border-l-shazam-blue", icon: "schedule" },
+  call: { border: "border-l-4 border-l-fuchsia-pink", icon: "videocam" },
+  home: { border: "border-l-4 border-l-[#34C759]", icon: "home" },
+  follow: { border: "border-l-4 border-l-instant-orange", icon: "update" },
+};
+function fmtWeekdayDate(isoStr) {
+  var d = toD(isoStr);
+  var w = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
+  return w + ", " + fmtDate(isoStr);
+}
+function fmtTimeRange(timeStr, durMins) {
+  var p = String(timeStr || "09:00").split(":");
+  var sh = parseInt(p[0], 10) || 0;
+  var sm = parseInt(p[1], 10) || 0;
+  var totalEnd = sh * 60 + sm + (parseInt(durMins, 10) || 30);
+  var eh = Math.floor(totalEnd / 60) % 24;
+  var em = totalEnd % 60;
+  var sAp = sh >= 12 ? "PM" : "AM";
+  var eAp = eh >= 12 ? "PM" : "AM";
+  var sStr = (sh % 12 || 12) + ":" + String(sm).padStart(2, "0");
+  var eStr = (eh % 12 || 12) + ":" + String(em).padStart(2, "0");
+  return sAp === eAp
+    ? sStr + " – " + eStr + " " + eAp
+    : sStr + " " + sAp + " – " + eStr + " " + eAp;
+}
+function fmtHourLabel(h) {
+  var hr12 = h % 12 || 12;
+  var ap = h >= 12 ? "PM" : "AM";
+  return String(hr12).padStart(2, "0") + ":00 " + ap;
+}
 function chip(a) {
   var c = CK[kind(a)];
   var selected = S.cm === "day" && S.calSelected && S.calSelected.id === a.id;
   return (
-    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
-    '<i class="w-1.5 h-1.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[10px] px-2 py-1 rounded-full font-bold ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
+    '<i class="w-1.5 h-1.5 rounded-full shrink-0 mb-0.5 ' + c[1] + '"></i>' +
     '<span class="truncate">' + fmtTime(a.time) + " – " + a.mode + "</span></button>"
   );
+}
+function daySlotCard(a) {
+  var k = kind(a);
+  var c = CK[k];
+  var acc = CK_DAY_ACCENT[k];
+  var selected = S.calSelected && S.calSelected.id === a.id;
+  var subLabel = (k === "follow" ? "Follow-up" : a.mode) + " • " + a.id;
+  return (
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition cursor-pointer ' + c[0] + " " + acc.border + (selected ? "" : " hover:opacity-95") + '">' +
+    '<div class="flex items-center gap-3 min-w-0">' +
+    '<i class="w-2.5 h-2.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
+    '<div class="min-w-0">' +
+    '<p class="text-sm font-bold text-dark-black truncate">' + esc(a.name) + "</p>" +
+    '<p class="text-xs text-ashy-blue mt-0.5 truncate">' + esc(subLabel) + "</p>" +
+    "</div></div>" +
+    '<span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium shrink-0 whitespace-nowrap">' +
+    '<span class="material-symbols-outlined text-[17px]">' + acc.icon + "</span>" +
+    "<span>" + fmtTimeRange(a.time, a.dur) + "</span>" +
+    "</span></button>"
+  );
+}
+function renderCalDaySchedule(list) {
+  var byHour = {};
+  var minH = 8;
+  var maxH = 18;
+  list.forEach(function (a) {
+    var hr = parseInt(String(a.time || "09:00").split(":")[0], 10);
+    if (!isNaN(hr)) {
+      if (hr < minH) minH = hr;
+      if (hr > maxH) maxH = hr;
+      (byHour[hr] = byHour[hr] || []).push(a);
+    }
+  });
+  var rows = [];
+  for (var h = minH; h <= maxH; h++) {
+    var appts = byHour[h] || [];
+    var bodyHtml = appts.length
+      ? appts.map(daySlotCard).join("")
+      : '<p class="text-xs sm:text-sm italic text-ashy-blue/70 py-1.5">' +
+        (h === 18 ? "End of day consultation shift" : "No scheduled consultation") +
+        "</p>";
+    rows.push(
+      '<div class="grid grid-cols-[78px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)] items-stretch border-b border-[#E2E8F0] last:border-b-0">' +
+      '<div class="px-3 sm:px-4 py-4 text-xs sm:text-sm text-ashy-blue font-medium whitespace-nowrap flex items-start">' +
+      fmtHourLabel(h) +
+      "</div>" +
+      '<div class="py-2.5 pr-3 sm:pr-4 pl-2 space-y-2.5">' +
+      bodyHtml +
+      "</div></div>"
+    );
+  }
+  return rows.join("");
 }
 function renderCalDayDetails(a) {
   var content = $("#calDayDetailsContent");
   if (!a) {
     content.innerHTML =
+      '<div class="flex items-center justify-between gap-2 pb-3">' +
+      '<h3 class="text-base font-bold text-dark-black">Appointment Details</h3>' +
+      '<button type="button" id="calDayDetailsClose" aria-label="Close details" class="text-ashy-blue hover:text-dark-black cursor-pointer">' +
+      '<span class="material-symbols-outlined text-[18px]">close</span></button></div>' +
       '<p class="text-sm text-slate-500">No appointment is available for this date.</p>';
     return;
   }
 
+  var c = CK[kind(a)];
+  var phone = a.phone || "+91 98765 43210";
+  var emailSlug = String(a.name || "patient").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+  var email = a.email || (emailSlug + "@email.com");
+
   content.innerHTML =
-    '<div class="flex items-start justify-between gap-3 mb-4"><div><p class="text-xs uppercase tracking-wide text-slate-400">Appointment Details</p><h3 class="text-lg font-semibold text-slate-900 mt-1">' +
-    esc(a.name) +
-    '</h3><p class="text-sm text-slate-500">' +
-    esc(a.id) +
-    "</p></div>" +
-    pill(a.status, STATUS[a.status] || "Appointment", true) +
+    '<div class="flex items-center justify-between gap-2 pb-3">' +
+    '<h3 class="text-base font-bold text-dark-black">Appointment Details</h3>' +
+    '<button type="button" id="calDayDetailsClose" aria-label="Close details" class="text-ashy-blue hover:text-dark-black cursor-pointer">' +
+    '<span class="material-symbols-outlined text-[18px]">close</span></button>' +
     "</div>" +
-    kv([
-      ["Patient ID", a.pid],
-      ["Age / Gender", a.age + " / " + a.gender],
-      ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
-      ["Duration", a.dur + " minutes"],
-      ["Consultation mode", a.mode],
-      ["Health issue", a.issue],
-      ["Urgency", a.urgency],
-      ["Fee", "₹" + a.fee],
-      ["Location", a.loc],
-      ["Status", STATUS[a.status] || "Appointment"],
-    ]) +
-    '<button type="button" data-cal-detail="' +
-    a.id +
-    '" class="' +
-    B.def +
-    ' mt-2">Open full details</button>';
+    '<div class="flex items-center gap-3.5 mt-1">' +
+    '<span class="w-12 h-12 rounded-full bg-primary-blue text-white text-sm font-bold flex items-center justify-center shrink-0">' +
+    esc(initials(a.name)) +
+    "</span>" +
+    '<div class="min-w-0">' +
+    '<p class="text-base font-bold text-dark-black leading-tight truncate">' + esc(a.name) + "</p>" +
+    '<p class="text-xs text-ashy-blue mt-0.5">' + esc(a.id) + "</p>" +
+    "</div></div>" +
+    '<div class="mt-4">' +
+    '<span class="inline-block text-xs font-semibold px-3 py-1 rounded-full ' + c[0] + '">' + esc(a.mode) + "</span>" +
+    "</div>" +
+    '<div class="mt-4 space-y-2.5 text-sm text-dark-black">' +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">calendar_today</span><span>' + esc(fmtWeekdayDate(a.date)) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">schedule</span><span>' + esc(fmtTimeRange(a.time, a.dur)) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">location_on</span><span>' + esc(a.loc) + "</span></div>" +
+    "</div>" +
+    '<div class="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2.5 text-sm text-dark-black">' +
+    '<p class="text-sm font-bold text-dark-black">Patient Contact</p>' +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">call</span><span>' + esc(phone) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">mail</span><span class="truncate">' + esc(email) + "</span></div>" +
+    "</div>" +
+    '<div class="mt-5 space-y-2.5">' +
+    '<button type="button" data-cal-detail="' + a.id + '" class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">View Details</button>' +
+    '<button type="button" data-cal-resch="' + a.id + '" class="w-full py-2.5 px-4 rounded-xl border border-primary-blue bg-white text-primary-blue text-sm font-semibold hover:bg-alice-blue transition cursor-pointer">Reschedule</button>' +
+    "</div>";
 }
 function applyView() {
   var isToday = S.tab === "today";
@@ -1500,17 +1598,28 @@ function applyView() {
   ["aptSearchRow", "aptTableBox", "aptPager"].forEach(function (id) {
     $("#" + id).classList.toggle("hidden", cal);
   });
+  var pill = $("#aptViewPill");
+  if (pill) {
+    pill.style.transform = S.view === "table" ? "translateX(100%)" : "translateX(0)";
+  }
   $$(".apt-view").forEach(function (b) {
-    setCls(b, b.dataset.view === S.view, VON, VOFF);
+    setCls(b, b.dataset.view === S.view, "text-white font-bold", "text-east-bay font-semibold");
   });
 }
 function renderCal() {
   var anchor = toD(S.cd), days = [], i, title;
   var isDayView = S.cm === "day";
-  $("#calDayLayout").className = isDayView
-    ? "mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+  var showDaySidebar = isDayView && !S.calDetailsClosed;
+  $("#calDayLayout").className = showDaySidebar
+    ? "mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start"
     : "mt-4 grid grid-cols-1 gap-4 items-start";
-  $("#calDayDetails").classList.toggle("hidden", !isDayView);
+  $("#calDayDetails").classList.toggle("hidden", !showDaySidebar);
+  var scheduleCard = $("#calSchedule") && $("#calSchedule").firstElementChild;
+  if (scheduleCard) {
+    scheduleCard.className = isDayView
+      ? "border border-[#E2E8F0] rounded-2xl overflow-hidden bg-white"
+      : "border-t border-[#E2E8F0] overflow-hidden";
+  }
   if (S.cm === "month") {
     var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     var start = addDays(first, -first.getDay());
@@ -1522,11 +1631,16 @@ function renderCal() {
     title = fmtDate(iso(days[0])) + " – " + fmtDate(iso(days[6]));
   } else {
     days = [anchor];
-    title = fmtDate(S.cd);
+    title = fmtWeekdayDate(S.cd);
   }
   $("#calTitle").textContent = title;
+  var cmPill = $("#calModePill");
+  if (cmPill) {
+    var cmIdx = S.cm === "week" ? 1 : S.cm === "day" ? 2 : 0;
+    cmPill.style.transform = "translateX(" + (cmIdx * 100) + "%)";
+  }
   $$(".cal-mode").forEach(function (b) {
-    setCls(b, b.dataset.cm === S.cm, VON, VOFF);
+    setCls(b, b.dataset.cm === S.cm, "text-white font-semibold", "text-slate-700");
   });
   $("#calHead").classList.toggle("hidden", S.cm === "day");
   $("#calGrid").className = "grid " + (S.cm === "day" ? "grid-cols-1" : "grid-cols-7");
@@ -1549,23 +1663,27 @@ function renderCal() {
   var max = S.cm === "month" ? 2 : 99;
   var minH = S.cm === "month" ? "min-h-[96px]" : "min-h-[260px]";
 
-  $("#calGrid").innerHTML = days
-    .map(function (d) {
-      var k = iso(d);
-      var list = (map[k] || []).sort(function (x, y) { return x.time < y.time ? -1 : 1; });
-      var out = S.cm === "month" && d.getMonth() !== anchor.getMonth();
-      var more = list.length > max
-        ? '<button type="button" data-more="' + k + '" class="text-[11px] text-shazam-blue font-medium mt-1">+' + (list.length - max) + " more</button>"
-        : "";
-      return (
-        '<div class="' + minH + " border-r border-b border-report-e2e8f0e5 p-2 " + (out ? "bg-slate-50 text-slate-400" : "") + '">' +
-        '<span class="inline-flex items-center justify-center w-6 h-6 text-[13px] rounded-full ' +
-        (k === TODAY ? "bg-shazam-blue text-white font-semibold" : "") + '">' + d.getDate() + "</span>" +
-        '<div class="space-y-1 mt-1">' + list.slice(0, max).map(chip).join("") + more + "</div></div>"
-      );
-    })
-    .join("");
-  renderCalDayDetails(isDayView ? S.calSelected : null);
+  if (isDayView) {
+    $("#calGrid").innerHTML = renderCalDaySchedule(selectedDayAppointments);
+  } else {
+    $("#calGrid").innerHTML = days
+      .map(function (d) {
+        var k = iso(d);
+        var list = (map[k] || []).sort(function (x, y) { return x.time < y.time ? -1 : 1; });
+        var out = S.cm === "month" && d.getMonth() !== anchor.getMonth();
+        var more = list.length > max
+          ? '<button type="button" data-more="' + k + '" class="text-[11px] text-shazam-blue font-medium mt-1">+' + (list.length - max) + " more</button>"
+          : "";
+        return (
+          '<div class="' + minH + " border-r border-b border-[#E2E8F0] p-2 " + (out ? "bg-[#F8FAFC4D] text-[#94A3B8]" : "") + '">' +
+          '<span class="w-6 h-6 inline-flex items-center justify-center heading-12 font-bold rounded-full ' +
+          (k === TODAY ? "bg-shazam-blue text-white font-semibold" : "") + '">' + d.getDate() + "</span>" +
+          '<div class="space-y-1 mt-1">' + list.slice(0, max).map(chip).join("") + more + "</div></div>"
+        );
+      })
+      .join("");
+  }
+  renderCalDayDetails(showDaySidebar ? S.calSelected : null);
 }
 function calNav(n) {
   var d = toD(S.cd);
@@ -1598,13 +1716,15 @@ $$(".apt-view").forEach(function (b) {
 $$(".cal-mode").forEach(function (b) {
   b.addEventListener("click", function () {
     S.cm = b.dataset.cm;
+    S.calDetailsClosed = false;
     renderCal();
   });
 });
-$("#calPrev").addEventListener("click", function () { calNav(-1); });
-$("#calNext").addEventListener("click", function () { calNav(1); });
+$("#calPrev").addEventListener("click", function () { S.calDetailsClosed = false; calNav(-1); });
+$("#calNext").addEventListener("click", function () { S.calDetailsClosed = false; calNav(1); });
 $("#calToday").addEventListener("click", function () {
   S.cd = TODAY;
+  S.calDetailsClosed = false;
   renderCal();
 });
 $("#calFilterBtn").addEventListener("click", function () {
@@ -1616,15 +1736,26 @@ document.addEventListener("click", function (e) {
   if (c && c.closest("#calGrid")) {
     if (S.cm === "day") {
       S.calSelected = byId(c.dataset.cid);
+      S.calDetailsClosed = false;
       renderCal();
       return;
     }
     showPop(byId(c.dataset.cid), c);
     return;
   }
+  if (e.target.closest("#calDayDetailsClose")) {
+    S.calDetailsClosed = true;
+    renderCal();
+    return;
+  }
   var calDetail = e.target.closest("[data-cal-detail]");
   if (calDetail) {
     openDetails(byId(calDetail.dataset.calDetail));
+    return;
+  }
+  var calResch = e.target.closest("[data-cal-resch]");
+  if (calResch) {
+    openResch(byId(calResch.dataset.calResch));
     return;
   }
   var vd = e.target.closest("[data-vd]");
@@ -1637,6 +1768,7 @@ document.addEventListener("click", function (e) {
   if (m) {
     S.cd = m.dataset.more;
     S.cm = "day";
+    S.calDetailsClosed = false;
     renderCal();
   }
   if (e.target.closest("[data-popx]") || !e.target.closest("#calPop")) pop.classList.add("hidden");
@@ -1655,7 +1787,7 @@ document.addEventListener("click", function (e) {
           OPTS[k]
             .map(function (o) {
               return (
-                '<button type="button" class="block w-full text-left text-[14px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue ' +
+                '<button type="button" class="block w-full text-left text-[14px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue font-semibold' +
                 (o === S.f[k]
                   ? "bg-blue-50 text-shazam-blue"
                   : "text-slate-800") +
