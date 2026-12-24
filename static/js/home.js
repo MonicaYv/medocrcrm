@@ -1870,6 +1870,11 @@ $(document).ready(function () {
       week: "Bookings · Last 7 Days",
       month: "Bookings · This Month",
     };
+    const requestLabels = {
+      today: "Today Requests",
+      week: "Requests · Last 7 Days",
+      month: "Requests · This Month",
+    };
 
     const url = new URL(window.location.href);
     url.searchParams.set("date_filter", filter);
@@ -1880,6 +1885,8 @@ $(document).ready(function () {
     $pills.prop("disabled", true).addClass("cursor-wait");
     $("#overview-booking-count").addClass("opacity-50");
     $("#overview-booking-breakdown").addClass("opacity-50");
+    $("#overview-request-count").addClass("opacity-50");
+    $("#overview-request-breakdown").addClass("opacity-50");
 
     fetch(url.toString(), {
       headers: { "X-Requested-With": "XMLHttpRequest" },
@@ -1893,7 +1900,16 @@ $(document).ready(function () {
         $("#overview-booking-label").text(labels[data.date_filter] || "Bookings · Selected");
         $("#overview-booking-count").text(data.total);
         $("#overview-booking-breakdown").text(
-          data.upcoming + " Upcoming · " + data.past + " Past · " + data.completed + " Completed"
+          data.upcoming + " Upcoming · " + data.past + " Checked In · " +
+          data.progress + " In Progress · " + data.completed + " Completed"
+        );
+        $("#overview-request-label").text(
+          requestLabels[data.date_filter] || "Requests · Selected"
+        );
+        $("#overview-request-count").text(data.request_total);
+        $("#overview-request-breakdown").text(
+          data.request_new + " New · " + data.request_drafts +
+          " Drafts · " + data.request_submitted + " Bids Submitted"
         );
 
         const pageUrl = new URL(window.location.href);
@@ -1912,6 +1928,8 @@ $(document).ready(function () {
         $pills.prop("disabled", false).removeClass("cursor-wait");
         $("#overview-booking-count").removeClass("opacity-50");
         $("#overview-booking-breakdown").removeClass("opacity-50");
+        $("#overview-request-count").removeClass("opacity-50");
+        $("#overview-request-breakdown").removeClass("opacity-50");
       });
   });
 
@@ -1922,6 +1940,8 @@ $(document).ready(function () {
   const $requestVisitFilter = $("#request-visit-filter");
   const $requestStatusFilter = $("#request-status-filter");
   let activeRequestTab = "all";
+  let requestPage = 1;
+  let matchedRequestCount = 0;
 
   function setActiveDashboardTab($tabs, $selectedTab) {
     $tabs
@@ -1932,12 +1952,14 @@ $(document).ready(function () {
       .addClass("active text-blue-600 border-blue-600");
   }
 
-  function filterHospitalRequests() {
+  function filterHospitalRequests(resetPage = true) {
+    if (resetPage) requestPage = 1;
     const query = ($("#request-search").val() || "").trim().toLowerCase();
     const service = $requestServiceFilter.val() || "";
     const visit = $requestVisitFilter.val() || "";
     const status = $requestStatusFilter.val() || "";
-    let visibleCount = 0;
+    const pageSize = parseInt($("#request-page-size").val(), 10) || 8;
+    const matchedRows = [];
     $requestRows.each(function () {
       const $row = $(this);
       const matchesTab =
@@ -1953,8 +1975,23 @@ $(document).ready(function () {
         matchesService &&
         matchesVisit &&
         matchesStatus;
+      if (visible) matchedRows.push($row);
       $row.toggleClass("hh-filter-hidden", !visible);
-      if (visible) visibleCount += 1;
+    });
+    matchedRequestCount = matchedRows.length;
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(matchedRequestCount / pageSize),
+    );
+    requestPage = Math.min(requestPage, totalPages);
+    const startIndex = (requestPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    matchedRows.forEach(function ($row, index) {
+      $row.toggleClass(
+        "hh-filter-hidden",
+        index < startIndex || index >= endIndex,
+      );
     });
 
     $("#request-tabs [data-tab]").each(function () {
@@ -1967,8 +2004,18 @@ $(document).ready(function () {
       $(this).find(".hh-count").text(count);
     });
     $("#request-filter-empty").toggle(
-      $requestRows.length > 0 && visibleCount === 0,
+      $requestRows.length > 0 && matchedRows.length === 0,
     );
+    $("#request-showing").text(
+      matchedRows.length === 0
+        ? "Showing 0 of 0"
+        : "Showing " + (startIndex + 1) + "–" +
+          Math.min(endIndex, matchedRows.length) +
+          " of " + matchedRows.length,
+    );
+    $("#request-page-label").text(requestPage + "/" + totalPages);
+    $("#request-prev").prop("disabled", requestPage <= 1);
+    $("#request-next").prop("disabled", requestPage >= totalPages);
   }
 
   $("#request-tabs [data-tab]").on("click", function () {
@@ -1989,6 +2036,26 @@ $(document).ready(function () {
     $requestServiceFilter.add($requestVisitFilter).add($requestStatusFilter)
       .val("");
     filterHospitalRequests();
+  });
+  $("#request-page-size").on("change", function () {
+    filterHospitalRequests(true);
+  });
+  $("#request-prev").on("click", function () {
+    if (requestPage > 1) {
+      requestPage -= 1;
+      filterHospitalRequests(false);
+    }
+  });
+  $("#request-next").on("click", function () {
+    const pageSize = parseInt($("#request-page-size").val(), 10) || 8;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(matchedRequestCount / pageSize),
+    );
+    if (requestPage < totalPages) {
+      requestPage += 1;
+      filterHospitalRequests(false);
+    }
   });
   filterHospitalRequests();
 
