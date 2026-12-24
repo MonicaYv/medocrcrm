@@ -99,10 +99,35 @@ function renderAdvanceBalance(value) {
 // The plan is paid from the Advance balance. Mark "Pay Now" as unaffordable
 // instead of natively disabling it, so a click can still explain why and offer
 // the "Submit Advance" shortcut.
-function updatePayNowAvailability(available) {
+function updatePayNowAvailability(available, amountsValid) {
+    const valid = amountsValid !== false;
     $(".pay-now-btn")
-        .toggleClass("opacity-50", !available)
-        .attr("data-can-pay", available ? "1" : "0");
+        .toggleClass("opacity-50", !available || !valid)
+        .toggleClass("cursor-not-allowed", !valid)
+        .prop("disabled", !valid)
+        .attr("data-can-pay", available ? "1" : "0")
+        .attr("data-amounts-valid", valid ? "1" : "0");
+}
+
+function renderPaymentDetails(price, gst, total) {
+    const p = Number(price);
+    const g = Number(gst);
+    const t = Number(total);
+    const valid =
+        price !== undefined && price !== null && price !== "" &&
+        gst !== undefined && gst !== null && gst !== "" &&
+        total !== undefined && total !== null && total !== "" &&
+        isFinite(p) && p > 0 &&
+        isFinite(g) && g >= 0 &&
+        isFinite(t) && t > 0;
+
+    $("#sub-plan-fee").text(valid ? formatINR(p) : "Unavailable");
+    $("#sub-plan-gst").text(valid ? formatINR(g) : "Unavailable");
+    $("#sub-plan-total").text(valid ? formatINR(t) : "Unavailable");
+    if ($(".free-plan-price").length) {
+        $(".free-plan-price").text(valid ? formatINR(p) : "Unavailable");
+    }
+    return valid;
 }
 
 $(document).ready(function () {
@@ -112,12 +137,17 @@ $(document).ready(function () {
         url: "/settings/subscription/status/",
         method: "GET",
         success: function (res) {
+            const amountsValid = renderPaymentDetails(res.price, res.gst, res.total);
             if (res.advance_balance !== undefined) {
                 renderAdvanceBalance(res.advance_balance);
                 updatePayNowAvailability(
                     (!res.has_subscription || res.is_expired) &&
-                        Number(res.advance_balance) >= Number(res.total)
+                        amountsValid &&
+                        Number(res.advance_balance) >= Number(res.total),
+                    amountsValid
                 );
+            } else {
+                updatePayNowAvailability(false, amountsValid);
             }
 
             if (!res.has_subscription) {
@@ -168,6 +198,10 @@ $(document).ready(function () {
 ========================= */
 $(document).on("click", ".pay-now-btn", function () {
     const $btn = $(this);
+
+    if ($btn.attr("data-amounts-valid") === "0") {
+        return;
+    }
 
     // Known up-front shortfall: explain and point at the Advance screen.
     if ($btn.attr("data-can-pay") === "0") {

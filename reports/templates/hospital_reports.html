@@ -3,20 +3,22 @@
 {% block title %}Hospital Reports{% endblock %}
 
 {% block content %}
-<main id="hospitalReportsPage" data-user-id="{{ report_user_id }}" data-hospital-name="{{ hospital_name|default:'Hospital' }}" data-report-url="{% url 'hospital_report_data' %}" class="flex-grow flex flex-col gap-4 p-4 md:p-8 overflow-y-auto scroll">
+<!-- <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config = { corePlugins: { preflight: false } };</script> -->
+<main id="hospitalReportsPage" data-user-id="{{ report_user_id }}" data-hospital-name="{{ hospital_name|default:'Hospital' }}" data-report-url="{% url 'hospital_report_data' %}" class="flex-grow flex flex-col gap-4 p-4 md:px-6 md:pt-10 md:pb-6 overflow-y-auto scroll bg-white [font-family:Nunito,sans-serif] [&_.hr-grid]:!grid [&_.hr-grid]:!gap-4 [&_.hr-grid]:!m-0 [&_.hr-g4]:!grid-cols-4 [&_.hr-g2]:!grid-cols-[minmax(0,3fr)_minmax(0,2fr)] max-[1100px]:[&_.hr-g4]:!grid-cols-2 max-[1100px]:[&_.hr-g2]:!grid-cols-1 max-[560px]:[&_.hr-g4]:!grid-cols-1 [&_.hr-card]:!relative [&_.hr-card]:!m-0 [&_.hr-card]:!px-4 [&_.hr-card]:!py-[17px] [&_.hr-card]:!bg-white [&_.hr-card]:!border [&_.hr-card]:!border-solid [&_.hr-card]:!border-gray-200 [&_.hr-card]:!rounded-xl [&_.hr-card]:!shadow-none [&_.hr-h]:!flex [&_.hr-h]:!items-center [&_.hr-h]:!gap-2 [&_.hr-h]:!m-0 [&_.hr-h]:!text-sm [&_.hr-h]:!font-normal [&_.hr-h]:!leading-[21px] [&_.hr-h]:!text-[#17243a] [&_.hr-sub]:!m-0 [&_.hr-sub]:!text-xs [&_.hr-sub]:!font-normal [&_.hr-sub]:!leading-[18px] [&_.hr-sub]:!text-[#697586] [&_.hr-link]:!text-xs [&_.hr-link]:!text-[#007bff] [&_.hr-link]:!cursor-pointer [&_.hr-note]:!text-[10px] [&_.hr-note]:!font-normal [&_.hr-note]:!text-[#4a5565] [&_.hr-stat]:!grid [&_.hr-stat]:!grid-cols-[36px_minmax(0,1fr)] [&_.hr-stat]:!content-center [&_.hr-stat]:!gap-x-3 [&_.hr-stat]:!min-h-[108px] [&_.hr-stat_.top]:!contents [&_.hr-stat_.ico]:!col-start-1 [&_.hr-stat_.ico]:!row-start-1 [&_.hr-stat_.ico]:!row-span-3 [&_.hr-stat_.ico]:!self-start [&_.hr-stat_.ico]:!flex [&_.hr-stat_.ico]:!items-center [&_.hr-stat_.ico]:!justify-center [&_.hr-stat_.ico]:!w-9 [&_.hr-stat_.ico]:!h-9 [&_.hr-stat_.ico]:!rounded-[9px] [&_.hr-stat_.lbl]:!col-start-2 [&_.hr-stat_.lbl]:!m-0 [&_.hr-stat_.lbl]:!text-xs [&_.hr-stat_.lbl]:!font-medium [&_.hr-stat_.lbl]:!leading-4 [&_.hr-stat_.lbl]:!text-gray-500 [&_.hr-stat_.val]:!col-start-2 [&_.hr-stat_.val]:!m-0 [&_.hr-stat_.val]:!text-2xl [&_.hr-stat_.val]:!font-extrabold [&_.hr-stat_.val]:!leading-[30px] [&_.hr-stat_.val]:!text-gray-900 [&_.hr-stat_.dl]:!col-start-2 [&_.hr-stat_.dl]:!flex [&_.hr-stat_.dl]:!items-center [&_.hr-stat_.dl]:!gap-[3px] [&_.hr-stat_.dl]:!mt-[3px] [&_.hr-stat_.dl]:!mb-0 [&_.hr-stat_.dl]:!mx-0 [&_.hr-stat_.dl]:!text-[11px] [&_.hr-stat_.dl]:!font-bold [&_.hr-stat_.dl_em]:!not-italic [&_.hr-stat_.dl_em]:!font-normal [&_.hr-stat_.dl_em]:!text-gray-500 [&_.hr-stat_.dl.up]:!text-green-500 [&_.hr-stat_.dl.down]:!text-red-600 [&_.hr-stat_.info]:!absolute [&_.hr-stat_.info]:!top-2.5 [&_.hr-stat_.info]:!right-3 [&_.hr-stat_.info]:!text-gray-400 [&_.hr-stat:nth-child(1)_.ico]:!bg-[#eaf2fe] [&_.hr-stat:nth-child(2)_.ico]:!bg-[#edfaee] [&_.hr-stat:nth-child(3)_.ico]:!bg-[#f7f4e5] [&_.hr-stat:nth-child(4)_.ico]:!bg-[#f7e5e6] [&_.hr-chips]:!flex [&_.hr-chips]:!flex-wrap [&_.hr-chips]:!gap-2 [&_.hr-chips]:!my-3 [&_.hr-chips]:!mx-0 [&_.hr-chip]:!px-2 [&_.hr-chip]:!py-1 [&_.hr-chip]:!rounded [&_.hr-chip]:!text-[10px] [&_.hr-chip]:!font-semibold [&_.hr-chip.blue]:!bg-[#eaf2fe] [&_.hr-chip.blue]:!text-[#007bff] [&_.hr-chip.green]:!bg-[#edfaee] [&_.hr-chip.green]:!text-green-600 [&_.hr-chip.red]:!bg-[#f7e5e6] [&_.hr-chip.red]:!text-red-600 [&_.hr-tat]:!flex [&_.hr-tat]:!items-stretch [&_.hr-tat]:!gap-0 [&_.hr-tat]:!rounded-lg [&_.hr-tat]:!overflow-hidden [&_.hr-tat>div]:!box-border [&_.hr-tat>div]:!flex [&_.hr-tat>div]:!flex-col [&_.hr-tat>div]:!flex-nowrap [&_.hr-tat>div]:!justify-center [&_.hr-tat>div]:!items-start [&_.hr-tat>div]:!gap-1 [&_.hr-tat>div]:!h-[60px] [&_.hr-tat>div]:!min-h-[60px] [&_.hr-tat>div]:!py-0 [&_.hr-tat>div]:!px-3 [&_.hr-tat>div]:!rounded-none [&_.hr-tat>div]:!text-[11px] [&_.hr-tat>div]:!leading-4 [&_.hr-tat>div]:!text-white [&_.hr-tat>div_*]:!static [&_.hr-tat>div_*]:!m-0 [&_.hr-tat>div_*]:!p-0 [&_.hr-tat>div_*]:!h-auto [&_.hr-tat>div_*]:!min-h-0 [&_.hr-tat>div_*]:!leading-4 [&_.hr-tat>div_*]:!transform-none [&_.hr-tat_br]:!hidden                   [&_.hr-tat>div:nth-child(1)]:!bg-[#34C759] [&_.hr-tat>div:nth-child(2)]:!bg-[#0088FF] [&_.hr-tat>div:nth-child(3)]:!bg-[#FF8D28] [&_.hr-tat>div:nth-child(4)]:!bg-[#FF383C] [&_.hr-hbars]:!flex [&_.hr-hbars]:!flex-col [&_.hr-hbars]:!gap-3 [&_.hr-hbars]:!mt-4 [&_.hr-hrow]:!grid [&_.hr-hrow]:!grid-cols-[140px_minmax(0,1fr)_auto] [&_.hr-hrow]:!items-center [&_.hr-hrow]:!gap-3 [&_.hr-hrow_.nm]:!text-xs [&_.hr-hrow_.nm]:!font-normal [&_.hr-hrow_.nm]:!leading-[18px] [&_.hr-hrow_.nm]:!text-slate-700 [&_.hr-hrow_.tr]:!h-2 [&_.hr-hrow_.tr]:!rounded-full [&_.hr-hrow_.tr]:!bg-slate-100 [&_.hr-hrow_.tr]:!overflow-hidden [&_.hr-hrow_.tr_i]:!block [&_.hr-hrow_.tr_i]:!h-full [&_.hr-hrow_.tr_i]:!rounded-full [&_.hr-hrow_b]:!text-xs [&_.hr-hrow_b]:!text-slate-800 [&_.hr-hrow_b]:!text-right [&_.hr-scroll]:!overflow-x-auto [&_.hr-table]:!w-full [&_.hr-table]:!border-collapse [&_.hr-table]:!text-left [&_.hr-table]:!whitespace-nowrap [&_.hr-table_th]:!px-5 [&_.hr-table_th]:!py-3 [&_.hr-table_th]:!text-xs [&_.hr-table_th]:!leading-[18px] [&_.hr-table_th]:!border-0 [&_.hr-table_th]:!border-b [&_.hr-table_th]:!border-solid [&_.hr-table_th]:!border-slate-100 [&_.hr-table_td]:!px-5 [&_.hr-table_td]:!py-3 [&_.hr-table_td]:!text-xs [&_.hr-table_td]:!leading-[18px] [&_.hr-table_td]:!border-0 [&_.hr-table_td]:!border-b [&_.hr-table_td]:!border-solid [&_.hr-table_td]:!border-slate-100 [&_.hr-table_th]:!font-bold [&_.hr-table_th]:!text-slate-800 [&_.hr-table_th]:!bg-white [&_.hr-table_th]:!normal-case [&_.hr-table_th]:!tracking-normal [&_.hr-table_td]:!font-medium [&_.hr-table_td]:!text-slate-700 [&_.hr-table_td_b]:!font-bold [&_.hr-table_td_b]:!text-slate-800">
 
   <!-- Breadcrumb -->
-  <nav class="text-sm text-gray-500 font-medium">Home <span class="mx-1 text-gray-400">›</span> Reports</nav>
+  <nav class="text-xs text-[#697586] font-medium">Home <span class="mx-1">›</span> Reports</nav>
 
   <!-- Header -->
   <header class="flex flex-col md:flex-row md:items-start justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-bold text-[#111c2e] flex items-center gap-2 m-0">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111c2e" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
-        Reports &amp; Analytics
+      <h1 class="hr-title flex items-center gap-2 m-0 !text-2xl !font-semibold !leading-[39px] -tracking-[0.5px] !text-[#17243a]">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+        Reports
       </h1>
-      <p class="text-sm text-gray-500 mt-2.5 m-0">Track hospital performance, service demand, and capacity.</p>
-      <p id="hrHospitalName" class="text-[11px] text-[#8a97ab] mt-1.5 m-0">{{ hospital_name|default:"Hospital" }}</p>
+      <p class="hr-subtitle mt-1 m-0 !text-sm !font-medium !leading-[19.5px] !text-[#697586]">Track hospital performance, service demand, and capacity.</p>
+      <p id="hrHospitalName" class="sr-only">{{ hospital_name|default:"Hospital" }}</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -34,11 +36,11 @@
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hr-opt" data-preset="30days">Last 30 days</button>
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hr-opt" data-preset="month">This Month</button>
           <button type="button" class="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 hr-opt" data-preset="custom">Custom range</button>
-          
+
           <div id="hrCustomBox" class="hidden border-t border-gray-100 mt-1.5 pt-2.5 px-1.5 pb-1.5">
             <div class="grid grid-cols-2 gap-2">
-              <label class="text-xs text-gray-500">From<input id="hrFrom" type="date" class="mt-1 w-full border border-gray-200 rounded-md p-1.5 text-sm outline-none focus:border-blue-400 hr-input" /></label>
-              <label class="text-xs text-gray-500">To<input id="hrTo" type="date" class="mt-1 w-full border border-gray-200 rounded-md p-1.5 text-sm outline-none focus:border-blue-400 hr-input" /></label>
+              <label class="text-xs text-gray-500">From<input id="hrFrom" type="date" class="mt-1 w-full border border-gray-200 rounded-md p-1.5 text-sm outline-none focus:border-blue-400 hr-input [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer" /></label>
+              <label class="text-xs text-gray-500">To<input id="hrTo" type="date" class="mt-1 w-full border border-gray-200 rounded-md p-1.5 text-sm outline-none focus:border-blue-400 hr-input [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer" /></label>
             </div>
             <div class="grid grid-cols-2 gap-2 mt-2.5">
               <button type="button" id="hrCustomCancel" class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
@@ -49,13 +51,13 @@
       </div>
 
       <!-- Export Button -->
-      <button type="button" id="hrOpenExport" class="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      <button type="button" id="hrOpenExport" class="flex items-center gap-2 bg-[#007bff] text-white rounded-lg px-4 py-2 text-sm font-medium hover:bg-[#0069d9] transition-colors">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>
         Export Report
       </button>
 
       <!-- Refresh Button -->
-      <button type="button" id="hrRefresh" class="flex items-center justify-center w-[38px] h-[38px] bg-white border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors" title="Refresh">
+      <button type="button" id="hrRefresh" class="flex items-center justify-center w-[38px] h-[38px] rounded-lg text-gray-600 hover:bg-gray-50 transition-colors" title="Refresh">
         <svg id="hrRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" /><path d="M3 12A9 9 0 0 1 18.5 5.7L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></svg>
       </button>
     </div>
@@ -64,10 +66,10 @@
   <hr class="border-gray-200 my-1" />
 
   <!-- Filters -->
-  <section class="flex flex-wrap items-center gap-3">
+  <section class="flex flex-wrap items-center gap-2">
     <!-- Service Dropdown -->
     <div class="relative hr-dd" id="hrServiceDd">
-      <button type="button" class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 min-w-[150px] transition-colors" data-toggle>
+      <button type="button" class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors" data-toggle>
         <span data-label>All services</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -76,7 +78,7 @@
 
     <!-- Visit Dropdown -->
     <div class="relative hr-dd" id="hrVisitDd">
-      <button type="button" class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 min-w-[150px] transition-colors" data-toggle>
+      <button type="button" class="flex items-center justify-between gap-2 bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors" data-toggle>
         <span data-label>All visit types</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -85,7 +87,7 @@
 
     <!-- View Dropdown -->
     <div class="relative hr-dd" id="hrViewDd">
-      <button type="button" class="flex items-center justify-between gap-2 bg-[#0b8bff] border border-[#0b8bff] rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-[#0877dd] min-w-[150px] transition-colors" data-toggle>
+      <button type="button" class="flex items-center justify-between gap-2 bg-[#007bff] border border-[#007bff] rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-[#0069d9] transition-colors" data-toggle>
         <span data-label>Booking View</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
       </button>
@@ -94,18 +96,18 @@
   </section>
 
   <!-- Views Container (Rendered by JS) -->
-  <div id="hrViewBooking" class="hr-view"></div>
-  <div id="hrViewBids" class="hr-view" hidden></div>
-  <div id="hrViewRevenue" class="hr-view" hidden></div>
+  <div id="hrViewBooking" class="hr-view flex flex-col gap-4 [&[hidden]]:!hidden [&>.hr-card:last-child_.hr-h]:!font-bold [&>.hr-card:last-child_.hr-h]:!leading-[15px] [&>.hr-card:last-child_.hr-h]:!text-slate-600 [&>.hr-card:last-child_.hr-sub]:!mt-1.5 [&>.hr-card:last-child_.hr-sub]:!leading-4 [&>.hr-card:last-child_.hr-sub]:!text-slate-500"></div>
+  <div id="hrViewBids" class="hr-view flex flex-col gap-4 [&[hidden]]:!hidden [&>.hr-g2:nth-child(2)>.hr-card:first-child_.hr-h]:!text-base [&>.hr-g2:nth-child(2)>.hr-card:first-child_.hr-h]:!font-extrabold [&>.hr-g2:nth-child(2)>.hr-card:first-child_.hr-h]:!leading-[22px] [&>.hr-g2:nth-child(2)>.hr-card:first-child_.hr-h]:!text-slate-800 [&>.hr-g2:last-child>.hr-card_.hr-h]:!text-sm [&>.hr-g2:last-child>.hr-card_.hr-h]:!font-extrabold [&>.hr-g2:last-child>.hr-card_.hr-h]:!leading-5 [&>.hr-g2:last-child>.hr-card_.hr-h]:!text-slate-800" hidden></div>
+  <div id="hrViewRevenue" class="hr-view flex flex-col gap-4 [&[hidden]]:!hidden [&_.hr-card_.hr-h]:!text-base [&_.hr-card_.hr-h]:!font-bold [&_.hr-card_.hr-h]:!leading-5 [&_.hr-card_.hr-h]:!text-slate-900 [&_.hr-card_.hr-sub]:!text-xs [&_.hr-card_.hr-sub]:!leading-[18px] [&_.hr-card_.hr-sub]:!text-slate-400 [&_.hr-card_.hr-hrow_.nm]:!text-sm [&_.hr-card_.hr-hrow_.nm]:!font-medium [&_.hr-card_.hr-hrow_.nm]:!leading-[21px] [&_.hr-card_.hr-hrow_.nm]:!text-slate-800" hidden></div>
 </main>
 
 <!-- Toast -->
-<div id="hrToast" class="hr-toast fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity duration-300 z-[9999]"></div>
+<div id="hrToast" class="hr-toast fixed bottom-5 right-5 bg-gray-800 text-white px-5 py-3 rounded-lg shadow-lg text-sm font-medium transition-opacity duration-300 z-[9999] [font-family:Nunito,sans-serif]"></div>
 
 <!-- ============ EXPORT REPORT POPUP ============ -->
-<div id="hrExportModal" class="fixed inset-0 bg-black/50 z-[1000] hidden items-center justify-center hr-modal" role="dialog" aria-modal="true" aria-labelledby="hrExportTitle">
+<div id="hrExportModal" class="fixed inset-0 bg-black/50 z-[1000] hidden items-center justify-center hr-modal [font-family:Nunito,sans-serif]" role="dialog" aria-modal="true" aria-labelledby="hrExportTitle">
   <div class="bg-white w-full max-w-[520px] rounded-xl shadow-2xl overflow-hidden flex flex-col hr-sheet">
-    
+
     <!-- Modal Header -->
     <div class="flex items-center justify-between px-6 py-5 border-b border-gray-100">
       <h3 id="hrExportTitle" class="text-lg font-semibold text-gray-800 m-0">Export Report</h3>
@@ -117,10 +119,10 @@
     <!-- Modal Body -->
     <div class="p-6 overflow-y-auto max-h-[75vh]">
       <p class="text-sm font-semibold text-gray-800 mb-3">Select Report Types</p>
-      
+
       <!-- Full Performance Report (Single) -->
-      <div class="grid grid-cols-1 gap-2 mb-2">
-        <button type="button" class="flex items-start gap-3 p-3 rounded-xl border-2 border-blue-600 bg-blue-50/30 text-left transition-all hr-type active" data-type="Full Performance Report">
+      <div class="hr-type-box mb-2 flex flex-col gap-1 p-1.5 border border-solid border-gray-200 rounded-[10px]">
+        <button type="button" class="flex items-center gap-3 p-2 rounded-lg text-left w-full hr-type active !border-0 !bg-transparent hover:!bg-slate-50 [&.active]:!bg-[#eaf2fe] !flex-row !items-center [&>span:first-child]:!w-8 [&>span:first-child]:!h-8 [&>span:first-child]:!rounded-lg [&_b]:!text-xs [&_b]:!font-bold [&_b]:!text-slate-900 [&_small]:!m-0 [&_small]:!text-[10px] [&_small]:!text-[#697586] [&>span:first-child]:!bg-[#eaf2fe] [&>span:first-child]:!text-[#007bff]" data-type="Full Performance Report">
           <span class="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-100 text-blue-600 shrink-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
           </span>
@@ -132,18 +134,18 @@
       </div>
 
       <!-- Other Report Types (Grid) -->
-      <div class="grid grid-cols-2 gap-2">
-        <button type="button" class="flex flex-col items-start gap-2 p-3 rounded-xl border border-gray-200 hover:border-gray-300 transition-all text-left hr-type" data-type="Earnings Statement">
+      <div class="hr-type-box flex flex-col gap-1 p-1.5 border border-solid border-gray-200 rounded-[10px]">
+        <button type="button" class="flex items-center gap-3 p-2 rounded-lg text-left w-full hr-type !border-0 !bg-transparent hover:!bg-slate-50 [&.active]:!bg-[#eaf2fe] !flex-row !items-center [&>span:first-child]:!w-8 [&>span:first-child]:!h-8 [&>span:first-child]:!rounded-lg [&_b]:!text-xs [&_b]:!font-bold [&_b]:!text-slate-900 [&_small]:!m-0 [&_small]:!text-[10px] [&_small]:!text-[#697586] [&>span:first-child]:!bg-[#eaf2fe] [&>span:first-child]:!text-[#007bff]" data-type="Earnings Statement">
           <span class="flex items-center justify-center w-8 h-8 rounded-md bg-gray-100 text-gray-600 font-medium text-lg">
             ₹
           </span>
           <span class="flex flex-col">
             <b class="text-sm font-semibold text-gray-800">Earnings Statement</b>
-            <small class="text-xs text-gray-500 mt-0.5">Income, fees and payout breakdown</small>
+            <small class="text-xs text-gray-500 mt-0.5">Revenue and department breakdown</small>
           </span>
         </button>
-        
-        <button type="button" class="flex flex-col items-start gap-2 p-3 rounded-xl border border-gray-200 hover:border-gray-300 transition-all text-left hr-type" data-type="Patient Analytics">
+
+        <button type="button" class="flex items-center gap-3 p-2 rounded-lg text-left w-full hr-type !border-0 !bg-transparent hover:!bg-slate-50 [&.active]:!bg-[#eaf2fe] !flex-row !items-center [&>span:first-child]:!w-8 [&>span:first-child]:!h-8 [&>span:first-child]:!rounded-lg [&_b]:!text-xs [&_b]:!font-bold [&_b]:!text-slate-900 [&_small]:!m-0 [&_small]:!text-[10px] [&_small]:!text-[#697586] [&>span:first-child]:!bg-[#eaf2fe] [&>span:first-child]:!text-[#007bff]" data-type="Patient Analytics">
           <span class="flex items-center justify-center w-8 h-8 rounded-md bg-gray-100 text-gray-600 shrink-0">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6M14 20l1-4 5-5 2 2-5 5z" /></svg>
           </span>
@@ -153,65 +155,49 @@
           </span>
         </button>
 
-        <button type="button" class="flex flex-col items-start gap-2 p-3 rounded-xl border border-gray-200 hover:border-gray-300 transition-all text-left hr-type" data-type="Review Summary">
-          <span class="flex items-center justify-center w-8 h-8 rounded-md bg-amber-100 text-amber-600 shrink-0">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z" /></svg>
-          </span>
-          <span class="flex flex-col">
-            <b class="text-sm font-semibold text-gray-800">Review Summary</b>
-            <small class="text-xs text-gray-500 mt-0.5">Demographics, retention and activity</small>
-          </span>
-        </button>
       </div>
 
       <!-- Date Range -->
       <p class="text-sm font-semibold text-gray-800 mt-5 mb-3">Date Range</p>
       <div class="grid grid-cols-2 gap-3">
-        <input id="hrExFrom" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 hr-input" aria-label="Start date" />
-        <input id="hrExTo" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 hr-input" aria-label="End date" />
+        <input id="hrExFrom" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 hr-input [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer" aria-label="Start date" />
+        <input id="hrExTo" type="date" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 hr-input [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer" aria-label="End date" />
       </div>
 
       <!-- Format -->
       <p class="text-sm font-semibold text-gray-800 mt-5 mb-3 flex items-center gap-1.5">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1683ff" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01" /></svg>
-        Bid / Order Details
+        Booking &amp; Bid Details
       </p>
-      <div class="flex items-center gap-2 bg-gray-50 p-1 rounded-lg w-fit" id="hrFormats">
-        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md bg-white text-gray-800 shadow-sm transition-all hr-fmt-btn active" data-format="pdf">PDF</button>
-        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn" data-format="xls">Excel (.xls)</button>
-        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn" data-format="csv">CSV</button>
+      <div class="flex items-center gap-2 bg-gray-50 p-1 rounded-lg w-fit !bg-transparent !p-0 !gap-2" id="hrFormats">
+        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md bg-white text-gray-800 shadow-sm transition-all hr-fmt-btn active !px-3 !py-0.5 !rounded-full !text-xs !bg-slate-100 !text-slate-500 !shadow-none [&.active]:!bg-[#007bff] [&.active]:!text-white" data-format="pdf">PDF</button>
+        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn !px-3 !py-0.5 !rounded-full !text-xs !bg-slate-100 !text-slate-500 !shadow-none [&.active]:!bg-[#007bff] [&.active]:!text-white" data-format="xls">Excel (.xls)</button>
+        <button type="button" class="px-4 py-1.5 text-sm font-medium rounded-md text-gray-500 hover:text-gray-800 transition-all hr-fmt-btn !px-3 !py-0.5 !rounded-full !text-xs !bg-slate-100 !text-slate-500 !shadow-none [&.active]:!bg-[#007bff] [&.active]:!text-white" data-format="csv">CSV</button>
       </div>
 
       <!-- Include Sections -->
       <p class="text-sm font-semibold text-gray-800 mt-5 mb-3">Include Section</p>
-      <div class="grid grid-cols-2 gap-x-4 gap-y-3" id="hrSections">
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="kpi" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Overview &amp; KPI</label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="earnings" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Earnings details</label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="appointments" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Appointment Log</label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="patients" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Patient list</label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="bids" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Bid History</label>
-        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="orders" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />Order History</label>
+      <div class="grid grid-cols-2 gap-x-4 gap-y-3 [&_label]:!text-xs [&_label]:!text-slate-600" id="hrSections">
+        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="kpi" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 appearance-none shrink-0 !w-[18px] !h-[18px] border-[1.5px] border-solid !border-slate-300 !rounded-full bg-white bg-center bg-no-repeat bg-[length:14px] cursor-pointer checked:!border-[#007bff] checked:!bg-[#007bff] checked:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2016%2016%27%20fill=%27none%27%20stroke=%27white%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M3.5%208.5l3%203%206-6.5%27/%3E%3C/svg%3E)]" />Overview &amp; KPI</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="earnings" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 appearance-none shrink-0 !w-[18px] !h-[18px] border-[1.5px] border-solid !border-slate-300 !rounded-full bg-white bg-center bg-no-repeat bg-[length:14px] cursor-pointer checked:!border-[#007bff] checked:!bg-[#007bff] checked:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2016%2016%27%20fill=%27none%27%20stroke=%27white%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M3.5%208.5l3%203%206-6.5%27/%3E%3C/svg%3E)]" />Earnings details</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="appointments" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 appearance-none shrink-0 !w-[18px] !h-[18px] border-[1.5px] border-solid !border-slate-300 !rounded-full bg-white bg-center bg-no-repeat bg-[length:14px] cursor-pointer checked:!border-[#007bff] checked:!bg-[#007bff] checked:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2016%2016%27%20fill=%27none%27%20stroke=%27white%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M3.5%208.5l3%203%206-6.5%27/%3E%3C/svg%3E)]" />Appointment Log</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="patients" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 appearance-none shrink-0 !w-[18px] !h-[18px] border-[1.5px] border-solid !border-slate-300 !rounded-full bg-white bg-center bg-no-repeat bg-[length:14px] cursor-pointer checked:!border-[#007bff] checked:!bg-[#007bff] checked:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2016%2016%27%20fill=%27none%27%20stroke=%27white%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M3.5%208.5l3%203%206-6.5%27/%3E%3C/svg%3E)]" />Patient list</label>
+        <label class="flex items-center gap-2 cursor-pointer text-sm text-gray-700"><input type="checkbox" value="bids" checked class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 appearance-none shrink-0 !w-[18px] !h-[18px] border-[1.5px] border-solid !border-slate-300 !rounded-full bg-white bg-center bg-no-repeat bg-[length:14px] cursor-pointer checked:!border-[#007bff] checked:!bg-[#007bff] checked:bg-[url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2016%2016%27%20fill=%27none%27%20stroke=%27white%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M3.5%208.5l3%203%206-6.5%27/%3E%3C/svg%3E)]" />Bid History</label>
       </div>
       <p id="hrExError" class="hidden text-xs text-red-500 mt-3">Select at least one section to include.</p>
     </div>
 
     <!-- Modal Footer -->
-    <div class="grid grid-cols-[130px_1fr] gap-3.5 px-6 py-4 border-t border-gray-100 bg-gray-50">
+    <div class="grid grid-cols-[120px_1fr] gap-2.5 px-6 py-4 border-t border-gray-100 bg-gray-50">
       <button type="button" data-hr-close class="h-[42px] rounded-[10px] border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">Close</button>
-      <button type="button" id="hrExGenerate" class="h-[42px] rounded-[10px] bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 shadow-sm">
+      <button type="button" id="hrExGenerate" class="h-[42px] rounded-[10px] bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors flex items-center justify-center gap-2 shadow-sm !bg-[#007bff]">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>Generate &amp; Download
       </button>
     </div>
   </div>
 </div>
 
-<style>
-  /* Custom styles to hide default browser styling on elements that require it */
-  .hr-input::-webkit-calendar-picker-indicator {
-    opacity: 0.5;
-    cursor: pointer;
-  }
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 {% endblock %}
 
 {% block extra_js %}

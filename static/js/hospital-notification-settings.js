@@ -17,9 +17,15 @@
         || root;
 
     var settingsApi = root.getAttribute('data-settings-api') || '/settings/api/hospital-settings/';
-    var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
-    var csrfMeta = $('meta[name="csrf-token"]');
-    var csrfToken = (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || '';
+    function getCookie(name) {
+        var match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '=([^;]*)'));
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+    function getCsrfToken() {
+        var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
+        var csrfMeta = $('meta[name="csrf-token"]');
+        return (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || getCookie('csrftoken') || '';
+    }
 
     /* ------------------------------------------------------------------ *
      * Toast
@@ -53,7 +59,7 @@
         var config = options || {};
         config.credentials = 'same-origin';
         config.headers = config.headers || {};
-        config.headers['X-CSRFToken'] = csrfToken;
+        config.headers['X-CSRFToken'] = getCsrfToken();
         return fetch(url, config).then(function (response) {
             return response.text().then(function (text) {
                 var data;
@@ -142,16 +148,30 @@
         }
     });
 
+    var isSaving = false;
     document.addEventListener('click', function (e) {
         var saveBtn = e.target.closest('.action-save-settings')
             || e.target.closest('.st-footer button');
-        if (!saveBtn || !panel.contains(saveBtn)) { return; }
+        if (!saveBtn || !panel.contains(saveBtn) || isSaving || saveBtn.disabled) { return; }
+
+        isSaving = true;
+        var originalText = saveBtn.textContent;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
 
         var sectionData = readControls(panel);
-        saveSection('notifications', sectionData).then(function () {
-            toast('Settings saved successfully.');
+        saveSection('notifications', sectionData).then(function (data) {
+            if (data && data.notifications) {
+                applyControls(panel, data.notifications);
+                syncQuietHours();
+            }
+            toast('Notification preferences saved successfully!');
         }).catch(function (error) {
-            toast(error.message, 'error');
+            toast((error && error.message) ? error.message : 'Failed to save notification preferences.', 'error');
+        }).finally(function () {
+            isSaving = false;
+            saveBtn.disabled = false;
+            saveBtn.textContent = originalText;
         });
     });
 

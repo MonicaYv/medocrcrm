@@ -11,6 +11,7 @@ from django.http import HttpResponse
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
 from django.db import transaction
+from django.urls import reverse
 from django.db.models import Max, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
@@ -233,7 +234,6 @@ def services(request):
         service_cards = list(
             HospitalServiceRateCard.objects.filter(
                 hospital=hospital_profile,
-                is_active=True
             ).select_related("category", "description").order_by("-updated_at", "-created_at")
         )
         room_cards = list(
@@ -252,8 +252,16 @@ def services(request):
         service_count = len(service_cards)
         room_count = len(room_cards)
         has_services = service_count > 0 or room_count > 0
+        photo_path = str(hospital_profile.hospital_photo_path or "").replace("\\", "/").lstrip("/")
+        photo_full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, photo_path.replace("/", os.sep))) if photo_path else ""
+        hospital_image_url = (
+            reverse("hospital_settings_document", kwargs={"path": photo_path})
+            if photo_path and os.path.isfile(photo_full_path)
+            else ""
+        )
         context.update({
             "hospital_profile": hospital_profile,
+            "hospital_image_url": hospital_image_url,
             "hospital_categories": list(categories),
             "hospital_services": list(services),
             "hospital_bed_rooms": list(bed_rooms),
@@ -1684,6 +1692,8 @@ def _build_hospital_bed_data(hospital, request, collection):
             "floor": floor,
             "room": str(saved.get("room") or rate_card.bed_no),
             "tariff": float(rate_card.price),
+            "days": rate_card.days,
+            "ac": rate_card.ac,
             "tax": float(saved.get("tax") or 0),
             "extra": float(saved.get("extra") or 0),
             "note": str(saved.get("note") or ""),
@@ -1893,7 +1903,9 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         if any(bed["id"].lower() == bed_label.lower() for bed in existing_data["beds"]):
             raise BedFacilitiesError("A bed with this ID already exists.", status=409)
 
-        bed_no = _next_bed_number(hospital, bed_room, bed_label, room)
+        # Room numbering belongs to the room category and is allocated from
+        # existing room records, independently of the display bed ID.
+        bed_no = _next_bed_number(hospital, bed_room, "", room)
         timestamp = timezone.now()
         record = {
             "bed_id": bed_label,
@@ -2294,6 +2306,92 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
     raise BedFacilitiesError("Unsupported bed-facility action.")
 
 
+def _build_hospital_bed_data_without_state(hospital, request):
+    from history.views import get_hospital_bed_inventory
+
+    bed_rooms = list(HospitalBedRoom.objects.order_by("name", "id"))
+    category_meta = _bed_facility_category_catalog(bed_rooms)
+    inventory, _, warning = get_hospital_bed_inventory(
+        hospital,
+        request.session.get("hospital_bed_assignments", {}),
+    )
+    inventory_by_id = {bed.id: bed for bed in inventory}
+    beds = []
+    for rate_card in HospitalRoomRateCard.objects.filter(
+        hospital=hospital,
+        is_active=True,
+    ).select_related("bed_room").order_by("bed_room__name", "bed_no", "id"):
+        category_name = _bed_facility_category_name(rate_card.bed_room.name)
+        if not category_name:
+            continue
+        category = category_meta.get(category_name)
+        if not category:
+            continue
+        inventory_bed = inventory_by_id.get(rate_card.id)
+        status = getattr(inventory_bed, "operational_status", "Available")
+        assignment = getattr(inventory_bed, "assignment", None)
+        patient = _patient_from_bed_state({}, assignment)
+        beds.append({
+            "id": "BED-" + str(rate_card.id),
+            "rate_id": rate_card.id,
+            "room_id": rate_card.bed_room_id,
+            "category": category_name,
+            "type": category["types"][0],
+            "wing": category["wing"],
+            "floor": category["floor"],
+            "room": str(rate_card.bed_no),
+            "tariff": float(rate_card.price),
+            "days": rate_card.days,
+            "ac": rate_card.ac,
+            "tax": 0,
+            "extra": 0,
+            "note": "",
+            "status": status if status in BED_OPERATIONAL_STATUSES else "Available",
+            "updated": _bed_display_time(rate_card.updated_at),
+            "updated_at": _bed_timestamp(rate_card.updated_at),
+            "patient": patient,
+            "protected": status == "Occupied",
+            "archived": False,
+            "maintNote": "",
+            "timeline": [],
+        })
+
+    categories = []
+    for name, item in category_meta.items():
+        category_beds = [bed for bed in beds if bed["category"] == name]
+        counts = {
+            status.lower(): sum(bed["status"] == status for bed in category_beds)
+            for status in BED_OPERATIONAL_STATUSES
+        }
+        categories.append({
+            "id": item["id"],
+            "name": name,
+            "room_ids": [item["id"]],
+            "total": len(category_beds),
+            "occupied": counts["occupied"],
+            "available": counts["available"],
+            "cleaning": counts["cleaning"],
+            "maintenance": counts["maintenance"],
+            "percent": round(counts["occupied"] * 100 / len(category_beds)) if category_beds else 0,
+            "tariff": item["tariff"],
+            "wing": item["wing"],
+            "floor": item["floor"],
+            "types": item["types"],
+            "meta": item,
+        })
+    return {
+        "success": True,
+        "beds": beds,
+        "categories": categories,
+        "category_meta": category_meta,
+        "wings": ["Not specified"] + sorted({item["wing"] for item in category_meta.values()}),
+        "floors": sorted({item["floor"] for item in category_meta.values()}),
+        "patients": [],
+        "activities": [],
+        "warning": warning or "Bed status details are using the available inventory records.",
+    }
+
+
 @dashboard_login_required
 def hospital_bed_facilities_api(request):
     user = request.user_obj
@@ -2304,12 +2402,22 @@ def hospital_bed_facilities_api(request):
         return JsonResponse({"success": False, "error": "Hospital profile not found."}, status=404)
 
     try:
-        collection = _bed_facility_collection()
         if request.method == "GET":
-            bed_data = _build_hospital_bed_data(hospital, request, collection)
+            try:
+                collection = _bed_facility_collection()
+                bed_data = _build_hospital_bed_data(hospital, request, collection)
+            except (BedFacilitiesError, PyMongoError) as storage_error:
+                logger.warning(
+                    "Using SQL bed inventory fallback for hospital %s: %s",
+                    hospital.id,
+                    storage_error,
+                )
+                bed_data = _build_hospital_bed_data_without_state(hospital, request)
             if request.GET.get("export") == "csv":
                 return _hospital_bed_facilities_csv_response(bed_data["beds"])
             return JsonResponse(bed_data)
+
+        collection = _bed_facility_collection()
         if request.method != "POST":
             return JsonResponse({"success": False, "error": "Method not allowed."}, status=405)
         try:
@@ -2364,6 +2472,8 @@ def hospital_bed_facilities_api(request):
         )
     except PyMongoError:
         logger.exception("Hospital bed-facility storage failed for hospital %s", hospital.id)
+        if request.method == "GET":
+            return JsonResponse(_build_hospital_bed_data_without_state(hospital, request))
         return JsonResponse(
             {"success": False, "error": "Bed-facility storage is temporarily unavailable."},
             status=503,
@@ -2452,8 +2562,36 @@ def save_hospital_services(request):
     saved_rooms = []
 
     try:
-        # Save services
+        validated_services = []
         for s in services:
+            if not isinstance(s, dict):
+                return JsonResponse(
+                    {"success": False, "error": "Invalid service item."},
+                    status=400,
+                )
+            raw_price = s.get("price")
+            price_str = "" if raw_price is None else str(raw_price).strip()
+            if not price_str:
+                return JsonResponse(
+                    {"success": False, "error": "Service price is required and must be greater than ₹0."},
+                    status=400,
+                )
+            try:
+                parsed_price = Decimal(price_str)
+            except (InvalidOperation, ValueError):
+                return JsonResponse(
+                    {"success": False, "error": "Enter a valid numeric service price."},
+                    status=400,
+                )
+            if not parsed_price.is_finite() or parsed_price <= Decimal("0"):
+                return JsonResponse(
+                    {"success": False, "error": "Service price must be greater than ₹0."},
+                    status=400,
+                )
+            validated_services.append((s, parsed_price))
+
+        # Save services
+        for s, parsed_price in validated_services:
             try:
                 category = HospitalCategory.objects.get(id=s["category_id"])
                 service = HospitalServiceDescription.objects.get(id=s["service_id"])
@@ -2466,20 +2604,19 @@ def save_hospital_services(request):
                 existing = HospitalServiceRateCard.objects.filter(
                     id=rate_id,
                     hospital=hospital,
-                    is_active=True
                 ).first()
             else:
                 existing = HospitalServiceRateCard.objects.filter(
                     hospital=hospital,
                     category=category,
                     description=service,
-                    is_active=True
                 ).first()
 
             if existing:
                 existing.category = category
                 existing.description = service
-                existing.price = s.get("price") or 0
+                existing.price = parsed_price
+                existing.is_active = True
                 existing.save()
                 obj = existing
             else:
@@ -2487,7 +2624,7 @@ def save_hospital_services(request):
                     hospital=hospital,
                     category=category,
                     description=service,
-                    price=s.get("price") or 0,
+                    price=parsed_price,
                     is_active=True
                 )
 
@@ -2506,6 +2643,8 @@ def save_hospital_services(request):
                 continue
 
             rate_id = r.get("rate_id")
+            requested_bed_no = str(r.get("bed_no") or "").strip()
+            bed_no = _next_bed_number(hospital, bed_room, "", requested_bed_no)
 
             if rate_id:
                 existing = HospitalRoomRateCard.objects.filter(
@@ -2514,19 +2653,17 @@ def save_hospital_services(request):
                     is_active=True
                 ).first()
             else:
-                existing = HospitalRoomRateCard.objects.filter(
-                    hospital=hospital,
-                    bed_room=bed_room,
-                    ac=r.get("ac", False),
-                    days=r.get("days") or 1,
-                    is_active=True
-                ).first()
+                # Each new room card represents a distinct bed. Reusing a rate
+                # card by category would collapse multiple beds into one record.
+                existing = None
 
             if existing:
                 existing.bed_room = bed_room
                 existing.days = r.get("days") or 1
                 existing.ac = r.get("ac", False)
                 existing.price = r.get("price") or 0
+                if requested_bed_no:
+                    existing.bed_no = bed_no
                 existing.save()
                 obj = existing
             else:
@@ -2535,7 +2672,7 @@ def save_hospital_services(request):
                     bed_room=bed_room,
                     ac=r.get("ac", False),
                     days=r.get("days") or 1,
-                    bed_no=r.get("bed_no") or 1,
+                    bed_no=bed_no,
                     price=r.get("price") or 0,
                     is_active=True
                 )
@@ -2543,6 +2680,7 @@ def save_hospital_services(request):
             saved_rooms.append({
                 "id": obj.id,
                 "room": bed_room.name,
+                "room_number": obj.bed_no,
                 "ac": obj.ac,
                 "days": obj.days,
                 "price": str(obj.price)
@@ -2599,11 +2737,31 @@ def delete_hospital_service(request, rate_id):
         HospitalServiceRateCard,
         id=rate_id,
         hospital=hospital,
-        is_active=True,
     )
-    rate_card.is_active = False
-    rate_card.save(update_fields=["is_active", "updated_at"])
+    rate_card.delete()
     return JsonResponse({"success": True})
+
+
+@dashboard_login_required
+@require_POST
+def change_hospital_service_status(request, rate_id):
+    try:
+        payload = json.loads(request.body or b"{}")
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"success": False, "error": "Invalid JSON."}, status=400)
+
+    status = payload.get("status")
+    if not isinstance(status, str) or status not in {"active", "inactive"}:
+        return JsonResponse({"success": False, "error": "Choose Active or Inactive."}, status=400)
+
+    rate_card = get_object_or_404(
+        HospitalServiceRateCard,
+        id=rate_id,
+        hospital=request.user_obj.hospital_profile,
+    )
+    rate_card.is_active = status == "active"
+    rate_card.save(update_fields=["is_active", "updated_at"])
+    return JsonResponse({"success": True, "status": status})
 
 
 @dashboard_login_required

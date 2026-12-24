@@ -20,6 +20,7 @@ from .views import (
     _export_sections,
     hospital_earnings_export,
     _safe_spreadsheet_cell,
+    _serialize_earning,
     _serialize_payout_method,
     _serialize_doctor_payout_method,
 )
@@ -182,6 +183,54 @@ class EarningsExportTests(SimpleTestCase):
         self.assertEqual(result["status"], "Completed")
         self.assertIsNone(result["commission"])
         self.assertIsNone(result["net"])
+
+    def test_hospital_earning_payment_amount_controls_cleared_status(self):
+        appointment = SimpleNamespace(
+            pk=42,
+            user_id=9,
+            user=SimpleNamespace(
+                userprofile=SimpleNamespace(
+                    first_name="Jane",
+                    last_name="Doe",
+                )
+            ),
+            service_type=SimpleNamespace(name="General Medicine"),
+            description=None,
+            category=None,
+            accepted_total_amount=None,
+            accepted_bid=SimpleNamespace(total_bid_amount=Decimal("1250.00")),
+            status=HospitalAppointmentStatus.ACCEPTED,
+            updated_at=timezone.now(),
+        )
+
+        result = _serialize_earning(appointment)
+
+        self.assertEqual(result["amount"], 1250.0)
+        self.assertEqual(result["status"], "Cleared")
+
+    def test_hospital_earning_without_payment_is_pending_clearance(self):
+        appointment = SimpleNamespace(
+            pk=43,
+            user_id=10,
+            user=SimpleNamespace(
+                userprofile=SimpleNamespace(
+                    first_name="John",
+                    last_name="Doe",
+                )
+            ),
+            service_type=SimpleNamespace(name="General Medicine"),
+            description=None,
+            category=None,
+            accepted_total_amount=None,
+            accepted_bid=None,
+            status=HospitalAppointmentStatus.COMPLETED,
+            updated_at=timezone.now(),
+        )
+
+        result = _serialize_earning(appointment)
+
+        self.assertEqual(result["amount"], 0)
+        self.assertEqual(result["status"], "Pending clearance")
 
     def test_doctor_mode_label_normalizes_known_values(self):
         self.assertEqual(_doctor_mode_label("clinic_visit"), "Clinic Visit")

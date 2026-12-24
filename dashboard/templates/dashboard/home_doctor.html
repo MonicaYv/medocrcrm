@@ -4,6 +4,18 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
+
+<style>
+  .overview-section {
+    width: 100%;
+  }
+
+  @media (min-width: 1440px) {
+    .overview-section {
+      width: 100%;
+    }
+  }
+</style>
 <div id="pharmacy-page-skeleton" class="hidden flex flex-col gap-5 p-6 animate-pulse" style="display: none" aria-hidden="true">
     <div class="bg-white rounded-2xl p-5 space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -41,13 +53,13 @@
             <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-dark-inky-blue">home</span>
-                    <h1 class="text-2xl font-bold text-dark-inky-blue">Home</h1>
+                    <h1 class="text-[24px] font-semibold text-dark-inky-blue">Home</h1>
                 </div>
                 <div id="date" class="font-normal text-sm text-ashy-blue"></div>
             </div>
 
             <div class="flex items-center gap-4" id="infoSection">
-                <div id="location" class="font-normal text-sm text-ashy-blue flex items-center gap-1.5">
+                <div id="location" class="font-medium text-[14px] text-darkk-gray flex items-center gap-1.5">
                     <span class="material-symbols-outlined !text-base">location_on</span>
                     <span id="location-text">Fetching location...</span>
                 </div>
@@ -66,235 +78,232 @@
             </div>
         </div>
 
-        {# ===================== PROFILE + HOSPITAL BANNER ===================== #}
-        <div class="relative w-full overflow-hidden rounded-2xl bg-[#0A84FF] text-white p-6 md:p-8 flex flex-col gap-5">
-            {% if clinic_photo_url %}
-            <img src="{{ clinic_photo_url }}" alt="" aria-hidden="true"
-                 class="absolute inset-0 w-full h-full object-cover opacity-15 mix-blend-luminosity"
-                 loading="lazy">
-            {% endif %}
+{# ===================== HOSPITAL / CLINIC BANNER ===================== #}
+<div class="hospital-banner relative overflow-hidden rounded-[8px] shadow-sm">
+    <img src="{% static 'images/hospital-dashboard.jpg' %}"
+         alt="Hospital Dashboard Banner"
+         class="absolute inset-0 w-full h-full object-cover object-center"
+         loading="lazy">
 
-            {# --- Doctor row --- #}
-            <div class="relative flex items-start justify-between gap-4">
-                <div class="flex items-center gap-4 min-w-0">
-                    <div class="relative group shrink-0">
-                        {% if admin_profile_photo_url %}
-                            <img id="admin-profile-photo"
-                                 src="{{ admin_profile_photo_url }}"
-                                 alt="Doctor profile picture"
-                                 class="w-[72px] h-[72px] rounded-[14px] object-cover border border-white/20 shadow-sm bg-white">
-                        {% else %}
-                            <div id="admin-profile-initials"
-                                 class="w-[72px] h-[72px] rounded-[14px] bg-white text-shazam-blue text-2xl font-bold flex items-center justify-center shadow-sm">
-                                {% if doctor_profile.first_name %}
-                                    {{ doctor_profile.first_name|slice:":1"|upper }}{% if doctor_profile.last_name %}{{ doctor_profile.last_name|slice:":1"|upper }}{% endif %}
-                                {% else %}
-                                    {{ doctor_profile.full_name|default:contact_person.name|default:"Doctor"|slice:":1"|upper }}
-                                {% endif %}
-                            </div>
-                            <img id="admin-profile-photo"
-                                 alt="Doctor profile picture"
-                                 class="hidden w-[72px] h-[72px] rounded-[14px] object-cover border border-white/20 shadow-sm bg-white">
-                        {% endif %}
-
-                        <label for="admin-profile-photo-input"
-                               class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-kyc-medium-gray text-shazam-blue flex items-center justify-center cursor-pointer shadow opacity-0 group-hover:opacity-100 transition-opacity"
-                               title="Change profile picture">
-                            <span class="material-symbols-outlined !text-sm">edit</span>
-                        </label>
-                        <input id="admin-profile-photo-input"
-                               type="file"
-                               accept="image/jpeg,image/png"
-                               class="hidden"
-                               data-upload-url="{% url 'upload_admin_profile_photo' %}">
-                    </div>
-
-                    <div class="flex flex-col gap-1 min-w-0">
-                        <p class="text-[17px] font-semibold leading-tight truncate">
-                            {{ doctor_profile.specialization|default:"Neurologist" }}
-                        </p>
-                        <p class="text-sm text-white/90 truncate">
-                            {{ doctor_profile.qualification|default:"MBBS, MD (Neurology)" }}
-                        </p>
-                        {% if doctor_profile.registration_number %}
-                            <p class="text-sm text-white/90">Reg. No: {{ doctor_profile.registration_number }}</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <a href="/settings" class="shrink-0 text-sm font-semibold text-white inline-flex items-center gap-1.5 hover:underline mt-auto self-end">
-                    Edit Profile <span class="material-symbols-outlined !text-[18px]">arrow_forward</span>
-                </a>
+    <div class="absolute inset-x-0 bottom-0 min-h-[98px] p-4 rounded-b-[8px] bg-black/20 backdrop-blur-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1 min-w-0 text-white">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined !text-[20px] text-white shrink-0">home</span>
+                <h2 class="text-[14px] md:text-[17px] font-semibold leading-tight truncate">
+                    {% if doctor_profile.full_name %}
+                        {{ doctor_profile.full_name }}
+                    {% elif doctor_profile.first_name %}
+                        DR. {{ doctor_profile.first_name }} {{ doctor_profile.last_name|default:"" }}
+                    {% else %}
+                        DR. Aarav Sharma
+                    {% endif %}
+                </h2>
             </div>
 
-            <div class="relative border-t border-white/20 my-1"></div>
+            <p class="text-[14px] md:text-sm text-white/90 leading-snug">
+                {% if clinic_address %}
+                    {{ clinic_address }}
+                {% else %}
+                    221/A, 2nd Floor, Shanti Nagar Road, Sector 10, Andheri East,<br>
+                    Mumbai, Maharashtra – 400093
+                {% endif %}
+            </p>
+        </div>
 
-            {# --- Hospital row --- #}
-            <div class="relative flex items-start justify-between gap-4">
-                <div class="flex items-start gap-4 min-w-0">
-                    <div class="w-[42px] h-[42px] rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined !text-[22px] text-white">apartment</span>
-                    </div>
-                    <div class="flex flex-col gap-1.5 min-w-0">
-                        <p class="text-[19px] font-semibold leading-tight truncate">
-                            {{ doctor_profile.clinic_name|default:"Lifecare Multispeciality Hospital" }}
-                        </p>
-                        <p class="text-sm text-white/90 leading-relaxed truncate">
-                            {{ doctor_profile.full_address|default:"221/A, 2nd Floor, Shanti Nagar Road, Sector 10, Andheri East, Mumbai, Maharashtra" }}{% if doctor_profile.city %} {{ doctor_profile.city }}{% endif %}{% if doctor_profile.state %} {{ doctor_profile.state }}{% endif %}{% if doctor_profile.pincode %} - {{ doctor_profile.pincode }}{% endif %}
-                        </p>
-                    </div>
-                </div>
-                <span class="shrink-0 rounded-full bg-light-green text-shazam-blue text-[11px] uppercase tracking-wider font-bold px-3.5 py-1.5 flex items-center gap-1 shadow-sm mt-1">
-                    <span class="material-symbols-outlined !text-[14px]">verified</span>Verified Clinic
-                </span>
+        <a href="/settings"
+           class="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-white/60 bg-transparent hover:bg-white/15 text-white text-[13px] md:text-sm font-medium transition-colors whitespace-nowrap self-start sm:self-center">
+            View Doctor Profile
+        </a>
+    </div>
+</div>
+<div class="relative border-t border-white/20 my-1"></div>
+
+
+
+{# ===================== OVERVIEW ===================== #}
+<div id="overview-section"
+     class="overview-section flex flex-col gap-3"
+     data-active-filter="{{ date_filter|default:'today' }}"
+     data-filter-url="{{ request.path }}">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+        <p class="font-regular text-[16px] md:text-[24px] text-dark-inky-blue">Overview</p>
+
+        <div id="overview-tabs" class="flex items-center gap-1 sm:gap-2" role="tablist" aria-label="Overview time range">
+            <button type="button"
+                    role="tab"
+                    data-filter="today"
+                    aria-selected="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'today' or not date_filter %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                Today
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="week"
+                    aria-selected="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'week' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                Last 7 Days
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="month"
+                    aria-selected="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'month' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                This Month
+            </button>
+        </div>
+    </div>
+
+    <div id="overview-cards-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+
+        {# Appointments #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#EEF5FF] text-shazam-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">calendar_month</span>
             </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p id="overview-appt-label" class="text-sm text-darkk-gray">
+                    {% if date_filter == "week" %}Last 7 Days Appointments
+                    {% elif date_filter == "month" %}This Month Appointments
+                    {% else %}Today Appointments{% endif %}
+                </p>
+                <p id="overview-appt-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {% if date_filter == "today" or not date_filter %}12{% else %}{{ total_appointments_today|default:"0" }}{% endif %}
+                </p>
+                <p id="overview-appt-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {% if date_filter == "today" or not date_filter %}
+                        5 Upcoming · 3 Checked In ·<br>2 In Progress · 2 Completed
+                    {% else %}
+                        {{ confirmed_count|default:"0" }} Confirmed · {{ pending_count|default:"0" }} Pending
+                    {% endif %}
+                </p>
+            </div>
+        </div>
 
-            {# --- Queue row --- #}
-            <div class="relative flex items-end justify-between gap-4 mt-2">
-                <div class="flex flex-col gap-1">
-                    <p class="text-[12px] uppercase tracking-wider text-white font-semibold">Scheduled Appointments</p>
-                    <p class="text-[15px] font-medium">{{ scheduled_appointments|length }} Patient{{ scheduled_appointments|length|pluralize }} currently in queue</p>
-                </div>
-                <div class="flex items-center gap-3 min-w-0 pb-1">
-                    <div class="flex -space-x-3">
-                        {% for appointment in scheduled_appointments|slice:":3" %}
-                            <div class="w-8 h-8 rounded-full border-2 border-shazam-blue text-[11px] font-bold flex items-center justify-center text-white
-                                        {% if forloop.counter == 1 %}bg-[#6c5ce7] ring-2 ring-[#6c5ce7]{% elif forloop.counter == 2 %}bg-[#e84393] ring-2 ring-[#e84393]{% else %}bg-[#00b894] ring-2 ring-[#00b894]{% endif %}">
-                                {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
-                            </div>
-                        {% endfor %}
+        {# Pending bid requests #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">hourglass_empty</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Pending Bid Requests</p>
+                <p id="overview-bids-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {% if date_filter == "today" or not date_filter %}8{% else %}{{ pending_requests_count|default:"0" }}{% endif %}
+                </p>
+                <p id="overview-bids-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {% if date_filter == "today" or not date_filter %}
+                        4 New · 2 Drafts ·<br>2 Bids Submitted
+                    {% elif date_filter == "week" %}Last 7 Days{% else %}This Month{% endif %}
+                </p>
+            </div>
+        </div>
+
+        {# Ongoing orders #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#F2ECFF] text-[#7C5CFC] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">deployed_code</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Ongoing Orders</p>
+                <p id="overview-orders-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {% if date_filter == "today" or not date_filter %}11{% else %}{{ ongoing_orders_count|default:"0" }}{% endif %}
+                </p>
+                <p id="overview-orders-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {% if date_filter == "today" or not date_filter %}
+                        Today · Updated<br>just now
+                    {% elif date_filter == "week" %}Last 7 Days{% else %}This Month{% endif %}
+                </p>
+            </div>
+        </div>
+
+        {# Customer rating #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">verified</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Customer Rating</p>
+                <p id="overview-rating-value" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {% if date_filter == "today" or not date_filter %}4.7/5{% else %}{{ rating_score|default:rating_percentage|default:"0" }}{% endif %}
+                </p>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    {% with pct=rating_percentage|default:94 %}
+                    <div class="relative inline-flex text-kyc-medium-gray">
+                        <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
+                        <div id="overview-rating-stars"
+                             class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap flex text-golden-yellow"
+                             style="width: {% if date_filter == 'today' or not date_filter %}94%{% else %}{{ pct }}%{% endif %}">
+                            <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
+                        </div>
                     </div>
-                    <p class="text-sm text-white font-medium truncate">
-                        {% for appointment in scheduled_appointments|slice:":3" %}Pt. {{ appointment.user.userprofile.first_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                    {% endwith %}
+                    <p id="overview-rating-reviews" class="text-xs text-ashy-blue">
+                        {% if date_filter == "today" or not date_filter %}120 reviews{% else %}{{ total_reviews|default:"0" }} reviews{% endif %}
                     </p>
                 </div>
             </div>
         </div>
+    </div>
+</div>
 
-        {# ===================== OVERVIEW ===================== #}
-        <div class="w-full flex flex-col gap-3">
-            <div class="flex justify-between items-center">
-                <p class="font-semibold text-[24px] text-dark-inky-blue">Overview</p>
 
-                <div class="relative dropdown">
-                    <button class="filterToggle flex items-center gap-1 bg-white border border-kyc-medium-gray rounded-lg px-3 py-1.5 cursor-pointer text-sm text-dark-inky-blue">
-                        <span>
-                            {% if date_filter == "week" %}Week{% elif date_filter == "month" %}Month{% elif date_filter == "custom" %}Custom{% else %}Today{% endif %}
-                        </span>
-                        <span class="material-symbols-outlined !text-lg">keyboard_arrow_down</span>
-                    </button>
 
-                    <div class="filterDropdown doctor-home-filter absolute right-0 mt-1 bg-white text-dark-inky-blue shadow-[4px_4px_10px_2px_#00000026] hidden rounded-lg w-44 z-10">
-                        <div data-filter="today" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'today' or not date_filter %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Today
-                        </div>
-                        <div data-filter="week" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'week' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Week
-                        </div>
-                        <div data-filter="month" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'month' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Month
-                        </div>
-                        <div data-filter="custom" class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-alice-blue rounded text-sm">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined !text-lg {% if date_filter == 'custom' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Custom
-                            </div>
-                            <span class="material-symbols-outlined calendar-icon">calendar_today</span>
-                        </div>
-                    </div>
-
-                    <div class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 lg:right-[180px] z-50 bg-white shadow-md rounded">
-                        <div class="datepicker-inline"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="w-full grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-                {# Today / Week / Month appointments #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-shazam-blue !text-xl">assignment_turned_in</span>
-                        <p class="text-base text-east-bay">
-                            {% if date_filter == "week" %}Week Appointments
-                            {% elif date_filter == "month" %}Month Appointments
-                            {% elif date_filter == "custom" %}Appointments{% if start_date and end_date %} ({{ start_date|date:"d/m" }} - {{ end_date|date:"d/m" }}){% endif %}
-                            {% else %}Today Appointments{% endif %}
-                        </p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ total_appointments_today }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">{{ confirmed_count }} Confirmed · {{ pending_count }} Pending</p>
-                </div>
-
-                {# Pending bid requests #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-shazam-blue !text-xl">groups</span>
-                        <p class="text-base text-east-bay">Pending Bid Requests</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ pending_requests_count }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">Today</p>
-                </div>
-
-                {# Customer rating #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-golden-yellow !text-xl">star</span>
-                        <p class="text-base text-east-bay">Customer Rating</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ rating_percentage|default:"0" }}%</p>
-                    <div class="flex items-center gap-2">
-                        {# 5 stars, yellow fill clipped to rating % #}
-                        <div class="relative inline-flex text-kyc-medium-gray">
-                            <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
-                            <div class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap flex text-golden-yellow" style="width: {{ rating_percentage|default:0 }}%">
-                                <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
-                            </div>
-                        </div>
-                        <p class="text-xs text-ashy-blue">Based on {{ total_reviews|default:"0" }} reviews</p>
-                    </div>
-                </div>
-
-                {# Ongoing orders #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-indigo-purple !text-xl">deployed_code</span>
-                        <p class="text-base text-east-bay">Ongoing Orders</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ ongoing_orders_count|default:"0" }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">Today</p>
-                </div>
-            </div>
-        </div>
-
-        {# ===================== SCHEDULED APPOINTMENTS + WEEK PERFORMANCE (always side by side, same row, equal height) ===================== #}
+        {# ===================== SCHEDULED APPOINTMENTS + WEEK PERFORMANCE ===================== #}
         <div class="w-full grid grid-cols-[minmax(0,63fr)_minmax(0,37fr)] gap-6 items-stretch">
 
-            {# --- Scheduled appointments --- #}
+            {# --- Today Schedule --- #}
             <div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col">
-                <div class="flex justify-between items-center pb-3 border-b border-[#F1F5F9]">
-                    <p class="font-semibold text-xl text-dark-inky-blue">Scheduled Appointments</p>
-                    <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">View all <span class="material-symbols-outlined !text-sm">arrow_forward</span></a>
+                <div class="flex justify-between items-start gap-4 pb-3 border-b border-[#F1F5F9]">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-xl text-dark-inky-blue leading-snug">Today Schedule</p>
+                        <p class="text-xs text-[#94A3B8] mt-0.5">{{ schedule_subtitle|default:"December 2026" }} · {{ scheduled_appointments|length }} bookings</p>
+                    </div>
+                    <a href="{% url 'appointment' %}" class="text-shazam-blue text-sm font-medium inline-flex items-center gap-1 shrink-0 hover:underline">
+                        View All Bookings <span class="material-symbols-outlined !text-base">arrow_forward</span>
+                    </a>
                 </div>
 
                 <div class="flex-1 flex flex-col divide-y divide-[#F1F5F9]">
                     {% for appointment in scheduled_appointments %}
-                    <div class="py-4 flex items-start gap-4">
-                        <div class="w-11 h-11 rounded-full bg-shazam-blue text-white font-semibold text-sm flex items-center justify-center shrink-0">
-                            {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
+                    <div class="py-4 flex items-center justify-between gap-4">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <div class="w-11 h-11 rounded-full bg-shazam-blue text-white font-semibold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                                {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
+                            </div>
+                            <div class="flex flex-col gap-1 min-w-0">
+                                <span class="w-fit rounded-full px-2.5 py-0.5 border text-xs font-medium
+                                    {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
+                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
+                                    {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
+                                    {{ appointment.consultation_type|title }}
+                                </span>
+
+                                <p class="leading-tight flex flex-wrap items-baseline gap-x-3">
+                                    <span class="font-bold text-base text-dark-inky-blue">
+                                        {{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}
+                                    </span>
+                                    <span class="text-sm font-medium text-[#64748B]">
+                                        {{ appointment.preferred_date_time|date:"d/m/Y, h:i A" }}
+                                    </span>
+                                </p>
+
+                                <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:65 }}</p>
+                                <p class="text-xs text-[#94A3B8]">{{ doctor_profile.full_name }} attending</p>
+                            </div>
                         </div>
-                        <div class="flex flex-col gap-1 min-w-0">
-                            <span class="w-fit rounded-full px-2.5 py-0.5 border text-xs font-medium
-                                {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
-                                {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
-                                {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
-                                {{ appointment.consultation_type|title }}
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="rounded-full px-3 py-1 text-xs font-medium
+                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}bg-[#EEF5FF] text-shazam-blue
+                                {% elif appointment.status == 'confirmed' or appointment.status == 'Confirmed' %}bg-[#DCFCE7] text-[#16A34A]
+                                {% elif appointment.status == 'cancelled' or appointment.status == 'Cancelled' %}bg-[#FEE2E2] text-[#DC2626]
+                                {% else %}bg-[#F1F5F9] text-[#475569]{% endif %}">
+                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}Confirm{% else %}{{ appointment.status|title }}{% endif %}
                             </span>
-                            <p class="leading-tight flex flex-wrap items-baseline gap-x-3">
-                                <span class="font-bold text-base text-dark-inky-blue">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
-                                <span class="text-sm font-medium text-shazam-blue">{{ appointment.preferred_date_time|date:"d/m/Y, h:i A" }}</span>
-                            </p>
-                            <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:50 }} {{ appointment.status }}</p>
-                            <p class="text-xs text-[#94A3B8]">{{ doctor_profile.full_name }} attending</p>
+                            <a href="{% url 'appointment' %}" aria-label="View appointment" class="text-shazam-blue hover:opacity-80 inline-flex items-center">
+                                <span class="material-symbols-outlined !text-[20px]">visibility</span>
+                            </a>
                         </div>
                     </div>
                     {% empty %}
@@ -303,7 +312,7 @@
                             <span class="material-symbols-outlined">event_available</span>
                         </div>
                         <p class="text-base font-medium text-dark-inky-blue">No scheduled appointments</p>
-                        <p class="text-sm text-[#94A3B8]">Accepted appointments will appear here.</p>
+                        <p class="text-sm text-[#94A3B8]">Confirmed appointments will appear here.</p>
                     </div>
                     {% endfor %}
                 </div>
@@ -352,120 +361,153 @@
                             <span class="font-bold text-dark-inky-blue">{{ bid_conversion_rate|default:"0" }}%</span>
                         </div>
                         <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
-                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:0 }}%"></div>
+                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:"0" }}%"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        {# ===================== TODAY APPOINTMENT TABLE ===================== #}
-        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden flex flex-col gap-4">
+      {# ===================== TODAY APPOINTMENT TABLE ===================== #}
+        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden flex flex-col gap-3">
             <div class="flex justify-between items-center px-5 pt-4">
-                <p class="font-semibold text-xl text-dark-inky-blue">Today Appointment</p>
-                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">
+                <p class="font-semibold text-xl text-dark-inky-blue">New Request</p>
+                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1 hover:underline">
                     View all <span class="material-symbols-outlined !text-sm">arrow_forward</span>
                 </a>
             </div>
 
             <div class="w-full overflow-x-auto">
-                <table id="todayAppointmentTable" class="w-full min-w-[960px] border-collapse">
+                <table id="todayAppointmentTable" class="w-full min-w-[1040px] border-collapse table-fixed">
                     <thead>
-                        <tr class="bg-shazam-blue text-white text-sm font-medium uppercase tracking-wide">
-                            <th class="py-4 px-5 text-left font-medium">Appointment / Patient</th>
-                            <th class="py-4 px-3 text-center font-medium">Health Issue</th>
-                            <th class="py-4 px-3 text-center font-medium">Date / Time</th>
-                            <th class="py-4 px-3 text-center font-medium">Mode</th>
-                            <th class="py-4 px-3 text-center font-medium">Fee / Budget</th>
-                            <th class="py-4 px-3 text-center font-medium">Status</th>
-                            <th class="py-4 px-5 text-center font-medium">Actions</th>
+                        <tr class="bg-[#DCEBFA] text-[#334155] text-xs font-semibold uppercase tracking-wider">
+                            <th class="w-[110px] py-3.5 px-4 text-left">Request ID</th>
+                            <th class="w-[210px] py-3.5 px-4 text-left">Patient</th>
+                            <th class="w-[170px] py-3.5 px-3 text-center">Health Issue</th>
+                            <th class="w-[125px] py-3.5 px-3 text-center">Requested No</th>
+                            <th class="w-[130px] py-3.5 px-3 text-center">Mode</th>
+                            <th class="w-[130px] py-3.5 px-3 text-center">Service</th>
+                            <th class="w-[90px] py-3.5 px-3 text-center">Budget</th>
+                            <th class="w-[95px] py-3.5 px-3 text-center">Time</th>
+                            <th class="w-[105px] py-3.5 px-3 text-center">Status</th>
+                            <th class="w-[120px] py-3.5 px-4 text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#F1F5F9]">
+                    <tbody class="divide-y divide-[#F1F5F9] align-middle">
                         {% for appointment in appointment_requests %}
                         <tr id="appointment-row-{{ appointment.id }}" class="appointment-row hover:bg-alice-blue transition-colors">
 
+                            {# Request ID #}
+                            <td class="py-4 px-4 text-left text-sm font-medium text-shazam-blue whitespace-nowrap">
+                                APT-{{ appointment.id }}
+                            </td>
+
                             {# Patient #}
-                            <td class="py-4 px-5">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-shazam-blue text-white text-sm font-semibold flex items-center justify-center shrink-0">
+                            <td class="py-4 px-4 text-left">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-full bg-shazam-blue text-white text-xs font-semibold flex items-center justify-center shrink-0">
                                         {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
                                     </div>
-                                    <div class="flex flex-col min-w-0">
-                                        <p class="font-bold text-base leading-5 text-dark-inky-blue truncate">
+                                    <div class="flex flex-col min-w-0 leading-tight">
+                                        <p class="font-semibold text-sm text-dark-inky-blue truncate">
                                             {{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}
                                         </p>
-                                        <p class="text-xs font-medium leading-4 text-[#94A3B8]">APT-{{ appointment.id }}</p>
+                                        <p class="text-xs text-[#94A3B8] truncate mt-0.5">
+                                            {{ appointment.description|truncatechars:26 }}
+                                        </p>
                                     </div>
                                 </div>
                             </td>
 
-                            {# Health issue #}
-                            <td class="py-4 px-3 text-center">
-                                <p class="text-sm font-semibold leading-5 text-[#1E293B]">{{ appointment.description|truncatechars:28 }}</p>
-                                <span class="mt-1 inline-block rounded px-2.5 py-0.5 text-xs font-medium bg-[#DBEAFE] text-shazam-blue">
-                                    {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}Quick Service{% else %}Regular Service{% endif %}
-                                </span>
+                            {# Health Issue #}
+                            <td class="py-4 px-3 text-center text-sm font-medium text-[#1E293B]">
+                                <p class="truncate" title="{{ appointment.description }}">{{ appointment.description|truncatechars:32 }}</p>
                             </td>
 
-                            {# Date / time #}
-                            <td class="py-4 px-3 text-center">
-                                <p class="text-sm text-dark-inky-blue">{{ appointment.preferred_date_time|date:"d M Y" }}</p>
-                                <p class="text-xs text-[#94A3B8]">{{ appointment.preferred_date_time|date:"h:i A" }}{% if appointment.duration %} · {{ appointment.duration }} min{% endif %}</p>
-                            </td>
-
-                            {# Mode #}
-                            <td class="py-4 px-3 text-center">
-                                <span class="inline-block rounded-full px-3 py-0.5 border text-xs font-medium
-                                    {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
-                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
-                                    {% elif appointment.consultation_type == 'audio_call' or appointment.consultation_type == 'voice_call' %}border-[#D946EF] text-[#D946EF]
-                                    {% elif appointment.consultation_type == 'hospital_visit' %}border-indigo-purple text-indigo-purple
-                                    {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
-                                    {{ appointment.consultation_type|title }}
-                                </span>
-                                {% if appointment.consultation_type == 'home_visit' and appointment.distance %}
-                                <p class="text-xs text-[#94A3B8] mt-1">{{ appointment.distance }} km away</p>
+                            {# Requested No #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap leading-tight">
+                                {% if appointment.preferred_date_time %}
+                                    <p class="text-sm font-medium text-dark-inky-blue">{{ appointment.preferred_date_time|date:"d M Y" }}</p>
+                                    <p class="text-xs text-[#64748B] mt-0.5">{{ appointment.preferred_date_time|date:"h:i A" }}</p>
+                                {% elif appointment.created_at %}
+                                    <p class="text-sm font-medium text-dark-inky-blue">{{ appointment.created_at|date:"d M Y" }}</p>
+                                    <p class="text-xs text-[#64748B] mt-0.5">{{ appointment.created_at|date:"h:i A" }}</p>
+                                {% else %}
+                                    <span class="text-sm text-[#94A3B8]">–</span>
                                 {% endif %}
                             </td>
 
-                            {# Fee / budget #}
-                            <td class="py-4 px-3 text-center font-medium text-dark-inky-blue text-sm">
-                                {% if appointment.budget %}&#8377;{{ appointment.budget }}{% else %}&ndash;{% endif %}
+                            {# Mode #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
+                                <span class="inline-block rounded-full px-3 py-1 border text-xs font-medium
+                                    {% if appointment.consultation_type == 'home_visit' %}border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]
+                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] bg-[#F0FDFA] text-[#0F766E]
+                                    {% elif appointment.consultation_type == 'audio_call' or appointment.consultation_type == 'voice_call' %}border-[#D946EF] bg-[#FDF4FF] text-[#A21CAF]
+                                    {% elif appointment.consultation_type == 'hospital_visit' %}border-indigo-purple bg-[#F5F3FF] text-indigo-purple
+                                    {% else %}border-[#22C55E] bg-[#F0FDF4] text-[#16A34A]{% endif %}">
+                                    {{ appointment.consultation_type|title }}
+                                </span>
+                                {% if appointment.consultation_type == 'home_visit' and appointment.distance %}
+                                <p class="text-[11px] font-medium text-[#64748B] mt-1">{{ appointment.distance }} km away</p>
+                                {% endif %}
                             </td>
 
-                            {# Status (case-insensitive) #}
-                            <td class="py-4 px-3 text-center">
+                            {# Service #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
+                                {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}
+                                    <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#FEF3C7] text-[#D97706]">Quick Service</span>
+                                {% else %}
+                                    <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DBEAFE] text-shazam-blue">Regular Service</span>
+                                {% endif %}
+                            </td>
+
+                            {# Budget #}
+                            <td class="py-4 px-3 text-center font-semibold text-shazam-blue text-sm whitespace-nowrap">
+                                {% if appointment.budget %}₹{{ appointment.budget }}{% else %}–{% endif %}
+                            </td>
+
+                            {# Time #}
+                            <td class="py-4 px-3 text-center text-xs font-medium whitespace-nowrap
+                                {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}text-[#EF4444]
+                                {% else %}text-[#16A34A]{% endif %}">
+                                {% if appointment.duration %}
+                                    {{ appointment.duration }} min
+                                {% elif appointment.preferred_date_time %}
+                                    {{ appointment.preferred_date_time|timeuntil }}
+                                {% else %}
+                                    <span class="text-[#94A3B8]">–</span>
+                                {% endif %}
+                            </td>
+
+                            {# Status #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
                                 {% with status_lower=appointment.status|lower %}
                                     {% if status_lower == 'confirmed' or status_lower == 'accepted' %}
-                                        <span class="inline-block rounded px-3 py-0.5 text-xs font-medium bg-[#F0FDF4] text-[#22C55E]">Confirmed</span>
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DCFCE7] text-[#16A34A]">Confirmed</span>
+                                    {% elif status_lower == 'bid_sent' or status_lower == 'sent' %}
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DBEAFE] text-[#2563EB]">Bid Sent</span>
                                     {% else %}
-                                        <span class="inline-block rounded px-3 py-0.5 text-xs font-medium bg-[#FEFCE8] text-[#EAB308]">In Progress</span>
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#FEF3C7] text-[#D97706]">New</span>
                                     {% endif %}
                                 {% endwith %}
                             </td>
 
                             {# Actions #}
-                            <td class="py-4 px-3">
-                                <div class="flex items-center justify-center gap-3">
-                                    <button type="button"
-                                            class="text-shazam-blue flex items-center justify-center hover:text-[#0066CC] transition-colors popup-btn appointment-detail-btn"
-                                            data-id="{{ appointment.id }}"
-                                            title="View details">
-                                        <span class="material-symbols-outlined !text-xl">visibility</span>
-                                    </button>
-
-                                    {% comment %} <button type="button"
-                                            class="text-[#94A3B8] flex items-center justify-center hover:text-ashy-blue transition-colors"
-                                            title="More options">
-                                        <span class="material-symbols-outlined !text-xl">more_vert</span>
-                                    </button> {% endcomment %}
-                                </div>
+                            <td class="py-4 px-4 text-center whitespace-nowrap relative">
+                                <button type="button"
+                                        class="text-[#64748B] inline-flex items-center justify-center hover:text-dark-inky-blue transition-colors appointment-detail-btn"
+                                        data-id="{{ appointment.id }}"
+                                        data-patient-name="{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}"
+                                        data-description="{{ appointment.description }}"
+                                        data-budget="{{ appointment.budget|default:'' }}"
+                                        title="More options">
+                                    <span class="material-symbols-outlined !text-[20px]">more_horiz</span>
+                                </button>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="py-10 text-center text-sm text-ashy-blue">
+                            <td colspan="10" class="py-10 text-center text-sm text-ashy-blue">
                                 No pending appointments available
                             </td>
                         </tr>
@@ -474,41 +516,42 @@
                 </table>
             </div>
 
-        {# Footer and Pagination #}
-                <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-kyc-medium-gray">
-          <p id="appointmentShowing" class="text-sm text-ashy-blue">
-            Showing 0–0 of {{ appointment_requests_count }} appointments
-          </p>
+            {# Footer and Pagination #}
+            <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-kyc-medium-gray">
+                <p id="appointmentShowing" class="text-sm text-ashy-blue">
+                    Showing 0–0 of {{ appointment_requests_count }} appointments
+                </p>
 
-          <div class="flex items-center gap-3">
-            <select id="appointmentPageSize"
-              class="border border-kyc-medium-gray rounded-lg px-3 py-1.5 text-sm text-dark-inky-blue outline-none">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5" selected>5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-            </select>
+                <div class="flex items-center gap-3">
+                    <select id="appointmentPageSize"
+                        class="border border-kyc-medium-gray rounded-lg px-3 py-1.5 text-sm text-dark-inky-blue outline-none">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5" selected>5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                    </select>
 
-            <button type="button" id="appointmentPrev"
-              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
-              Previous
-            </button>
+                    <button type="button" id="appointmentPrev"
+                        class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+                        Previous
+                    </button>
 
-            <span id="appointmentPageInfo" class="text-sm text-dark-inky-blue font-medium">
-              1 / 1
-            </span>
+                    <span id="appointmentPageInfo" class="text-sm text-dark-inky-blue font-medium">
+                        1 / 1
+                    </span>
 
-            <button type="button" id="appointmentNext"
-              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
-              Next
-            </button>
-          </div>
+                    <button type="button" id="appointmentNext"
+                        class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+                        Next
+                    </button>
+                </div>
+            </div>
         </div>
-    </div>
+
         {# ===================== MARKET TRENDS ===================== #}
         <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between">
@@ -555,7 +598,6 @@
                             <button type="button" class="cursor-pointer popup-btn" data-popup="sharePopup">
                                 <span class="material-symbols-outlined !text-xl">share</span>
                             </button>
-                            <!-- Share popup -->
                             <div class="sharePopup hidden absolute right-0">
                                 <div class="bg-white w-130 rounded-2xl shadow-lg p-6 relative border border-shazam-blue">
                                     <div class="flex justify-between items-center">
@@ -737,7 +779,6 @@
                     </div>
                     <div class="pt-4 flex justify-center items-center gap-2 mb-2">
                         <button class="bg-shazam-blue hover:bg-[#0077E6] text-white rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer accept-button">Accept</button>
-                        {% comment %} <button class="border border-strong-red text-strong-red rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer close-popup" data-popup="appointmentRequestDetail">Reject</button> {% endcomment %}
                     </div>
                 </div>
 
@@ -930,6 +971,201 @@
                 </div>
             </div>
         </div>
+
+        {# ===================== VERTICAL THREE-DOTS MENU ===================== #}
+        <div id="bidActionMenu"
+             class="hidden absolute z-30 w-[104px] p-1 bg-white border border-kyc-medium-gray rounded-lg shadow-lg">
+            <button type="button"
+                    class="block w-full text-left px-2.5 py-1.5 rounded-md text-xs text-dark-inky-blue hover:bg-alice-blue whitespace-nowrap"
+                    data-bid-action="view">
+                View Bid
+            </button>
+            <button type="button"
+                    class="block w-full text-left px-2.5 py-1.5 rounded-md text-xs text-dark-inky-blue hover:bg-alice-blue whitespace-nowrap"
+                    data-bid-action="submit">
+                Submit Bid
+            </button>
+        </div>
+
+        {# ===================== SINGLE BID POPUP (Tabs: Request details / Review) ===================== #}
+        <div id="bidTabPopup" class="fixed inset-0 z-50 hidden bg-semi-transparent-black flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-[740px] max-h-[92vh] overflow-y-auto shadow-xl p-5 md:p-6">
+
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-medium tracking-wider text-ashy-blue">MEDOCR DOCTOR SELLERS</p>
+                        <h2 id="bidPopupTitle" class="text-xl font-bold text-dark-inky-blue mt-1">Submit Your Bid</h2>
+                    </div>
+                    <button type="button" class="close-bid-popup text-dark-inky-blue hover:text-ashy-blue" data-popup="bidTabPopup">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="mt-5 rounded-2xl border border-[#E8EEF2] p-4">
+                    <p class="text-xs text-ashy-blue">REQ-5505 Pt Rajan Mehta</p>
+                    <p class="text-base font-semibold text-dark-inky-blue mt-1">Wonder Care assessment</p>
+                    <p class="text-sm text-ashy-blue mt-1">Patient budget ₹ 480 Requests Clinic Visit</p>
+                </div>
+
+                <div class="mt-4 flex items-center gap-5 text-sm border-b border-[#F1F5F9] pb-3">
+                    <button type="button"
+                            id="bidTabRequestBtn"
+                            class="bid-tab-btn flex items-center gap-2 text-shazam-blue font-semibold"
+                            data-bid-tab="request">
+                        <span class="bid-tab-num w-6 h-6 rounded-full bg-alice-blue text-shazam-blue flex items-center justify-center text-xs font-semibold">1</span>
+                        Request details
+                    </button>
+                    <button type="button"
+                            id="bidTabReviewBtn"
+                            class="bid-tab-btn flex items-center gap-2 text-ashy-blue font-medium"
+                            data-bid-tab="review">
+                        <span class="bid-tab-num w-6 h-6 rounded-full bg-[#F1F5F9] text-ashy-blue flex items-center justify-center text-xs font-semibold">2</span>
+                        Review
+                    </button>
+                </div>
+
+                {# TAB 1: Request details / Submit Bid #}
+                <div id="bidTabRequestContent" class="mt-5 space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-dark-inky-blue mb-1">Your Service Price(₹)</label>
+                        <input type="number" value="700"
+                               class="w-full rounded-lg bg-[#E9ECEF] border border-transparent px-3 py-2.5 text-sm text-dark-inky-blue outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-dark-inky-blue mb-1">Consultation mode</label>
+                        <input type="text" value="Clinic Visit"
+                               class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2.5 text-sm text-dark-inky-blue outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-dark-inky-blue mb-1">Proposed Date</label>
+                            <div class="relative">
+                                <input type="text" value="22/07/2025"
+                                       class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2.5 text-sm text-dark-inky-blue outline-none pr-10">
+                                <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-ashy-blue !text-lg">calendar_today</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-dark-inky-blue mb-1">Time(IST)</label>
+                            <div class="relative">
+                                <input type="text" value="22/07/2025"
+                                       class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2.5 text-sm text-dark-inky-blue outline-none pr-10">
+                                <span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-ashy-blue !text-lg">calendar_today</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-dark-inky-blue mb-1">Note to Patient (optional)</label>
+                        <textarea rows="3"
+                                  class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2.5 text-sm text-dark-inky-blue outline-none resize-none">Consultation fee includes the scheduled consultation. Additional services require separate confirmation.</textarea>
+                    </div>
+
+                    <div class="pt-2 flex justify-end gap-3">
+                        <button type="button"
+                                class="px-5 py-2.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue text-sm font-semibold hover:bg-[#F8FAFC]"
+                                data-bid-popup-close="bidTabPopup">
+                            Close
+                        </button>
+                        <button type="button"
+                                id="reviewBidBtn"
+                                class="px-5 py-2.5 rounded-lg bg-shazam-blue text-white text-sm font-semibold hover:bg-[#0077E6]">
+                            Review bid
+                        </button>
+                    </div>
+                </div>
+
+                {# TAB 2: Review Your Bid #}
+                <div id="bidTabReviewContent" class="mt-5 hidden">
+                    <div class="rounded-2xl border border-[#E8EEF2] p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-xs text-ashy-blue">Consultation fee</p>
+                            <p class="text-base font-semibold text-dark-inky-blue mt-1">₹ 400</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-ashy-blue">Mode</p>
+                            <p class="text-base font-semibold text-dark-inky-blue mt-1">Clinic Visit</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-ashy-blue">Patient budget</p>
+                            <p class="text-base font-semibold text-dark-inky-blue mt-1">₹ 500</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-ashy-blue">Time</p>
+                            <p class="text-base font-semibold text-dark-inky-blue mt-1">10:30 AM IST</p>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="text-sm font-semibold text-dark-inky-blue">Your note</p>
+                        <p class="text-sm text-ashy-blue mt-1">
+                            Consultation fee includes the scheduled consultation. Additional services require separate confirmation.
+                        </p>
+                    </div>
+
+                    <label class="mt-4 flex items-center gap-2 text-sm text-ashy-blue">
+                        <input type="checkbox" class="w-4 h-4 rounded border-kyc-medium-gray accent-shazam-blue">
+                        I have reviewed this offer and my availability
+                    </label>
+
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button type="button"
+                                id="backToSubmitTabBtn"
+                                class="px-5 py-2.5 rounded-lg border border-shazam-blue text-shazam-blue text-sm font-semibold hover:bg-alice-blue">
+                            Back
+                        </button>
+                        <button type="button"
+                                id="saveUpdatedBidBtn"
+                                class="px-5 py-2.5 rounded-lg bg-shazam-blue text-white text-sm font-semibold hover:bg-[#0077E6]">
+                            Save Updated Bid
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        {# ===================== BID SAVE SUCCESS POPUP ===================== #}
+        <div id="bidSavedPopup" class="fixed inset-0 z-50 hidden bg-semi-transparent-black flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-[620px] shadow-xl p-5 md:p-6">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-medium tracking-wider text-ashy-blue">MEDOCR DOCTOR SELLERS</p>
+                        <h2 class="text-xl font-bold text-dark-inky-blue mt-1">Bid save successfully</h2>
+                    </div>
+                    <button type="button" class="close-bid-popup text-dark-inky-blue hover:text-ashy-blue" data-popup="bidSavedPopup">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <hr class="mt-4 border-kyc-medium-gray">
+
+                <div class="py-8 flex flex-col items-center text-center">
+                    <div class="w-14 h-14 rounded-full bg-[#EAF7EE] text-[#22C55E] flex items-center justify-center">
+                        <span class="material-symbols-outlined !text-3xl">check</span>
+                    </div>
+                    <p class="mt-4 font-semibold text-base text-dark-inky-blue">BID - 8805</p>
+                    <p class="mt-2 text-sm text-ashy-blue">Your offer is awaiting the Sample patient decision</p>
+                    <p class="mt-1 text-sm text-ashy-blue">Demo only No real patient was contacted</p>
+                </div>
+
+                <div class="mt-4 flex justify-end gap-3">
+                    <button type="button"
+                            class="px-5 py-2.5 rounded-lg border border-shazam-blue text-shazam-blue text-sm font-semibold hover:bg-alice-blue"
+                            data-bid-popup-close="bidSavedPopup">
+                        Cancel
+                    </button>
+                    <button type="button"
+                            id="viewBidFromSavedBtn"
+                            class="px-5 py-2.5 rounded-lg bg-shazam-blue text-white text-sm font-semibold hover:bg-[#0077E6]">
+                        View Bid
+                    </button>
+                </div>
+            </div>
+        </div>
+
     </div>
 </div>
 {% endblock %}
@@ -940,4 +1176,320 @@
 <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 <script src="{% static 'js/autobid.js' %}"></script>
 <script src="{% static 'js/doctor-dashboard.js' %}"></script>
+
+<script>
+
+(() => {
+  const section = document.getElementById("overview-section");
+  const tabs = Array.from(document.querySelectorAll(".overview-tab"));
+  if (!section || !tabs.length) return;
+
+  const TODAY_REF = {
+    apptLabel: "Today Appointments",
+    apptCount: "12",
+    apptSub: "5 Upcoming · 3 Checked In ·<br>2 In Progress · 2 Completed",
+    bidsCount: "8",
+    bidsSub: "4 New · 2 Drafts ·<br>2 Bids Submitted",
+    ordersCount: "11",
+    ordersSub: "Today · Updated<br>just now",
+    ratingValue: "4.7/5",
+    ratingWidth: "94%",
+    ratingReviews: "120 reviews",
+  };
+
+  const setActiveTab = (filter) => {
+    tabs.forEach((tab) => {
+      const active = tab.dataset.filter === filter;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.classList.toggle("bg-[#EEF5FF]", active);
+      tab.classList.toggle("text-shazam-blue", active);
+      tab.classList.toggle("text-east-bay", !active);
+      tab.classList.toggle("hover:bg-alice-blue", !active);
+    });
+  };
+
+  const applyOverviewData = (filter, data) => {
+    const apptLabel = document.getElementById("overview-appt-label");
+    const apptCount = document.getElementById("overview-appt-count");
+    const apptSub = document.getElementById("overview-appt-sub");
+    const bidsCount = document.getElementById("overview-bids-count");
+    const bidsSub = document.getElementById("overview-bids-sub");
+    const ordersCount = document.getElementById("overview-orders-count");
+    const ordersSub = document.getElementById("overview-orders-sub");
+    const ratingValue = document.getElementById("overview-rating-value");
+    const ratingStars = document.getElementById("overview-rating-stars");
+    const ratingReviews = document.getElementById("overview-rating-reviews");
+
+    if (filter === "today") {
+      apptLabel.textContent = TODAY_REF.apptLabel;
+      apptCount.textContent = TODAY_REF.apptCount;
+      apptSub.innerHTML = TODAY_REF.apptSub;
+      bidsCount.textContent = TODAY_REF.bidsCount;
+      bidsSub.innerHTML = TODAY_REF.bidsSub;
+      ordersCount.textContent = TODAY_REF.ordersCount;
+      ordersSub.innerHTML = TODAY_REF.ordersSub;
+      ratingValue.textContent = TODAY_REF.ratingValue;
+      ratingStars.style.width = TODAY_REF.ratingWidth;
+      ratingReviews.textContent = TODAY_REF.ratingReviews;
+      return;
+    }
+
+    const periodLabel = filter === "week" ? "Last 7 Days" : "This Month";
+    apptLabel.textContent = `${periodLabel} Appointments`;
+    apptCount.textContent = data.total_appointments ?? "0";
+    apptSub.textContent = data.appointments_sub ?? `${data.confirmed_count ?? 0} Confirmed · ${data.pending_count ?? 0} Pending`;
+    bidsCount.textContent = data.pending_requests ?? "0";
+    bidsSub.textContent = data.bids_sub ?? periodLabel;
+    ordersCount.textContent = data.ongoing_orders ?? "0";
+    ordersSub.textContent = periodLabel;
+
+    if (data.rating_value !== undefined) {
+      ratingValue.textContent = data.rating_value;
+    }
+    if (data.rating_percentage !== undefined) {
+      ratingStars.style.width = `${Math.max(0, Math.min(100, Number(data.rating_percentage) || 0))}%`;
+    }
+    if (data.total_reviews !== undefined) {
+      ratingReviews.textContent = `${data.total_reviews} reviews`;
+    }
+  };
+
+  const fetchFilter = async (filter) => {
+    setActiveTab(filter);
+    section.dataset.activeFilter = filter;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("date_filter", filter);
+    window.history.replaceState({}, "", url);
+
+    if (filter === "today") {
+      applyOverviewData("today", {});
+    }
+
+    try {
+      const response = await fetch(url.toString(), {
+        headers: {
+          "X-Requested-With": "XMLHttpRequest",
+          "Accept": "application/json, text/html",
+        },
+      });
+      if (!response.ok) return;
+
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const payload = await response.json();
+        if (filter !== "today") {
+          applyOverviewData(filter, payload);
+        }
+        return;
+      }
+
+      const html = await response.text();
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const freshSection = doc.getElementById("overview-section");
+      if (freshSection && filter !== "today") {
+        const mapIds = [
+          "overview-appt-label",
+          "overview-appt-count",
+          "overview-appt-sub",
+          "overview-bids-count",
+          "overview-bids-sub",
+          "overview-orders-count",
+          "overview-orders-sub",
+          "overview-rating-value",
+          "overview-rating-reviews",
+        ];
+        mapIds.forEach((id) => {
+          const target = document.getElementById(id);
+          const source = freshSection.querySelector(`#${id}`);
+          if (target && source) target.textContent = source.textContent;
+        });
+        const targetStars = document.getElementById("overview-rating-stars");
+        const sourceStars = freshSection.querySelector("#overview-rating-stars");
+        if (targetStars && sourceStars) targetStars.style.width = sourceStars.style.width;
+      }
+    } catch (_) {
+      // Keep UI responsive even if offline or view returns standard HTML
+    }
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => fetchFilter(tab.dataset.filter));
+  });
+})();
+(() => {
+  // ---------- Three-dots menu, shown inside the Actions cell ----------
+  const bidActionMenu = document.getElementById("bidActionMenu");
+
+  const closeBidActionMenu = () => {
+    bidActionMenu?.classList.add("hidden");
+  };
+
+  document.addEventListener("click", (e) => {
+    if (!bidActionMenu) return;
+
+    const btn = e.target.closest(".appointment-detail-btn");
+
+    if (!btn) {
+      if (!bidActionMenu.contains(e.target)) closeBidActionMenu();
+      return;
+    }
+
+    const cell = btn.closest("td");
+    if (!cell) return;
+
+    const isOpenHere =
+      bidActionMenu.parentElement === cell &&
+      !bidActionMenu.classList.contains("hidden");
+
+    closeBidActionMenu();
+    if (isOpenHere) return;
+
+    cell.classList.add("relative");
+    bidActionMenu.dataset.appointmentId = btn.dataset.id;
+    cell.appendChild(bidActionMenu);
+
+    // Position inside the Actions cell: centered / left-aligned with the button
+    bidActionMenu.style.right = "12px";
+    bidActionMenu.style.top = "50%";
+    bidActionMenu.style.transform = "translateY(-50%)";
+
+    bidActionMenu.classList.remove("hidden");
+  }, true);
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("#bidActionMenu") && !e.target.closest(".appointment-detail-btn")) {
+      closeBidActionMenu();
+    }
+  });
+
+  window.addEventListener("resize", closeBidActionMenu);
+  window.addEventListener("scroll", closeBidActionMenu, true);
+
+  // ---------- Single Bid Tab Popup Flow ----------
+  const bidTabPopup = document.getElementById("bidTabPopup");
+  const bidSavedPopup = document.getElementById("bidSavedPopup");
+  const bidPopupTitle = document.getElementById("bidPopupTitle");
+  const bidTabRequestContent = document.getElementById("bidTabRequestContent");
+  const bidTabReviewContent = document.getElementById("bidTabReviewContent");
+  const bidTabRequestBtn = document.getElementById("bidTabRequestBtn");
+  const bidTabReviewBtn = document.getElementById("bidTabReviewBtn");
+
+  const showPopup = (popup) => {
+    if (!popup) return;
+    popup.classList.remove("hidden");
+    popup.classList.add("flex");
+  };
+
+  const hidePopup = (popup) => {
+    if (!popup) return;
+    popup.classList.add("hidden");
+    popup.classList.remove("flex");
+  };
+
+  const setBidTab = (tab) => {
+    const isRequest = tab === "request";
+
+    bidTabRequestContent.classList.toggle("hidden", !isRequest);
+    bidTabReviewContent.classList.toggle("hidden", isRequest);
+
+    bidPopupTitle.textContent = isRequest ? "Submit Your Bid" : "Review Your Bid";
+
+    bidTabRequestBtn.classList.toggle("text-shazam-blue", isRequest);
+    bidTabRequestBtn.classList.toggle("font-semibold", isRequest);
+    bidTabRequestBtn.classList.toggle("text-ashy-blue", !isRequest);
+    bidTabRequestBtn.classList.toggle("font-medium", !isRequest);
+
+    bidTabReviewBtn.classList.toggle("text-shazam-blue", !isRequest);
+    bidTabReviewBtn.classList.toggle("font-semibold", !isRequest);
+    bidTabReviewBtn.classList.toggle("text-ashy-blue", isRequest);
+    bidTabReviewBtn.classList.toggle("font-medium", isRequest);
+
+    const reqNum = bidTabRequestBtn.querySelector(".bid-tab-num");
+    const revNum = bidTabReviewBtn.querySelector(".bid-tab-num");
+
+    if (isRequest) {
+      reqNum.className = "bid-tab-num w-6 h-6 rounded-full bg-alice-blue text-shazam-blue flex items-center justify-center text-xs font-semibold";
+      revNum.className = "bid-tab-num w-6 h-6 rounded-full bg-[#F1F5F9] text-ashy-blue flex items-center justify-center text-xs font-semibold";
+    } else {
+      reqNum.className = "bid-tab-num w-6 h-6 rounded-full bg-[#F1F5F9] text-ashy-blue flex items-center justify-center text-xs font-semibold";
+      revNum.className = "bid-tab-num w-6 h-6 rounded-full bg-shazam-blue text-white flex items-center justify-center text-xs font-semibold";
+    }
+  };
+
+  const openBidPopup = (initialTab) => {
+    closeBidActionMenu();
+    hidePopup(bidSavedPopup);
+    setBidTab(initialTab);
+    showPopup(bidTabPopup);
+  };
+
+  if (bidActionMenu) {
+    bidActionMenu.querySelectorAll("[data-bid-action]").forEach((button) => {
+      button.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const action = button.dataset.bidAction;
+
+        if (action === "view") {
+          openBidPopup("review");
+        } else if (action === "submit") {
+          openBidPopup("request");
+        }
+      });
+    });
+  }
+
+  bidTabRequestBtn.addEventListener("click", () => setBidTab("request"));
+  bidTabReviewBtn.addEventListener("click", () => setBidTab("review"));
+
+  const reviewBidBtn = document.getElementById("reviewBidBtn");
+  if (reviewBidBtn) {
+    reviewBidBtn.addEventListener("click", () => setBidTab("review"));
+  }
+
+  const backToSubmitTabBtn = document.getElementById("backToSubmitTabBtn");
+  if (backToSubmitTabBtn) {
+    backToSubmitTabBtn.addEventListener("click", () => setBidTab("request"));
+  }
+
+  const saveUpdatedBidBtn = document.getElementById("saveUpdatedBidBtn");
+  if (saveUpdatedBidBtn) {
+    saveUpdatedBidBtn.addEventListener("click", () => {
+      hidePopup(bidTabPopup);
+      showPopup(bidSavedPopup);
+    });
+  }
+
+  const viewBidFromSavedBtn = document.getElementById("viewBidFromSavedBtn");
+  if (viewBidFromSavedBtn) {
+    viewBidFromSavedBtn.addEventListener("click", () => {
+      hidePopup(bidSavedPopup);
+      openBidPopup("review");
+    });
+  }
+
+  document.querySelectorAll(".close-bid-popup, [data-bid-popup-close]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const popupId =
+        btn.dataset.popup ||
+        btn.dataset.bidPopupClose ||
+        btn.closest("div[id]")?.id;
+
+      if (popupId) {
+        hidePopup(document.getElementById(popupId));
+      } else {
+        hidePopup(bidTabPopup);
+        hidePopup(bidSavedPopup);
+      }
+    });
+  });
+
+  [bidTabPopup, bidSavedPopup].forEach((popup) => {
+    if (!popup) return;
+    popup.addEventListener("click", (e) => {
+      if (e.target === popup) hidePopup(popup);
+    });
+  });
+})();
+</script>
 {% endblock %}

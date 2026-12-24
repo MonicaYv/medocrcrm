@@ -4,6 +4,14 @@
     const $root = document.getElementById("hospitalTeamPermission");
     if (!$root) return;
 
+
+
+    const SETTINGS_API_URL = $root.dataset.settingsApiUrl;
+
+    function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+        return match ? decodeURIComponent(match[1]) : "";
+    }
     const state = {
         activeTab: "team",
         searchQuery: "",
@@ -294,6 +302,7 @@
             .replace(/'/g, "&#39;");
     }
 
+
     function getInitials(name) {
         const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
         if (parts.length === 0) return "TM";
@@ -301,6 +310,227 @@
         return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
     }
 
+    function formatLastActive(member) {
+        if (member.status === "Invited") {
+           return "Invited";
+        }
+
+        const value = member.lastActiveAt || member.last_active_at;
+
+        if (!value) {
+           return "—";
+        }
+
+        const lastActiveDate = new Date(value);
+
+        if (isNaN(lastActiveDate.getTime())) {
+           return "—";
+        }
+
+        const now = new Date();
+        const diff = now - lastActiveDate;
+
+        if (diff < 2 * 60 * 1000) {
+           return "Active now";
+        }
+
+        const isToday = lastActiveDate.toDateString() === now.toDateString();
+
+        if (isToday) {
+            return "Today " + lastActiveDate.toLocaleTimeString([], {
+               hour: "2-digit",
+               minute: "2-digit"
+            });
+        }
+
+        const yesterday = new Date(now);
+        yesterday.setDate(now.getDate() - 1);
+
+        if (lastActiveDate.toDateString() === yesterday.toDateString()) {
+           return "Yesterday";
+        }
+
+        return lastActiveDate.toLocaleDateString();
+    }
+    function renderTeamMember(member) {
+        const fullName = member.name || "";
+        const email = member.email || "";
+        const role = member.role || "";
+        const branch = member.branch || "All branches";
+        const status = member.status || "Invited";
+        const lastActive = formatLastActive(member);
+
+        const tr = document.createElement("tr");
+
+        tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
+
+        tr.setAttribute("data-name", fullName);
+        tr.setAttribute("data-email", email);
+        tr.setAttribute("data-role", role);
+        tr.setAttribute("data-status", status);
+        tr.setAttribute("data-member-id", member.id || "");
+
+        tr.innerHTML = `
+            <td class="py-4 px-5 text-left whitespace-nowrap">
+               <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">
+                        ${escapeHtml(getInitials(fullName))}
+                    </span>
+                    <span class="font-semibold text-dark-black">
+                        ${escapeHtml(fullName)}
+                    </span>
+                </div>
+            </td>
+
+            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+                ${escapeHtml(email)}
+            </td>
+
+           
+
+        <td class="py-4 px-4 whitespace-nowrap">
+            <div class="flex flex-col items-start gap-1">
+
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">
+                    ${escapeHtml(role)}
+                </span>
+
+                ${status === "Active" ? `
+                    <button type="button"
+                       class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
+                       <span class="material-symbols-outlined text-[13px]">add</span>
+                           Invite Member
+                    </button>
+                ` : ""}
+
+            </div>
+        </td>
+
+            <td class="py-4 px-4 text-dark-black whitespace-nowrap">
+               ${escapeHtml(branch)}
+            </td>
+
+           
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+                ${status === "Active"
+                  ? "bg-green-50 text-green-600"
+                  : status === "Invited"
+                    ? "bg-amber-50 text-amber-600"
+                    : "bg-slate-100 text-slate-500"
+                }">
+                ${escapeHtml(status)}
+            </span>
+
+            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+               ${escapeHtml(lastActive)}
+            </td>
+
+            <td class="py-4 px-4 whitespace-nowrap">
+                <button type="button" title="Revoke access"
+                   aria-label="Revoke access"
+                   class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                   <span class="material-symbols-outlined text-[20px]">block</span>
+                </button>
+            </td>
+       `;
+
+        return tr;
+    }
+    function renderRoleMember(member) {
+       const name = member.name || "";
+       const email = member.email || "";
+       const role = member.role || "";
+       const branch = member.branch || "All branches";
+       const status = member.status || "Invited";
+       const lastActive = formatLastActive(member);
+
+       const tr = document.createElement("tr");
+
+       tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
+
+       tr.setAttribute("data-name", name);
+       tr.setAttribute("data-email", email);
+       tr.setAttribute("data-role", role);
+       tr.setAttribute("data-status", status);
+
+       tr.innerHTML = `
+            <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">
+               ${escapeHtml(role)}
+            </td>
+
+          
+            <td class="py-4 px-4 whitespace-nowrap">
+                <div class="flex flex-col items-start gap-1">
+
+                    <div class="inline-flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">
+                            ${escapeHtml(getInitials(name))}
+                        </span>
+
+                        <span class="font-semibold text-dark-black">
+                            ${escapeHtml(name)}
+                        </span>
+                    </div>
+
+                    ${status === "Active" ? `
+                        <button type="button"
+                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[13px]">add</span>
+                            Invite Member
+                        </button>
+                    ` : ""}
+
+                </div>
+            </td>
+
+            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+               ${escapeHtml(email)}
+            </td>
+
+            <td class="py-4 px-4 text-dark-black whitespace-nowrap">
+               ${escapeHtml(branch)}
+            </td>
+
+            <td class="py-4 px-4 whitespace-nowrap">
+               <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+                    ${status === "Active"
+                        ? "bg-green-50 text-green-600"
+                        : status === "Invited"
+                            ? "bg-amber-50 text-amber-600"
+                            : "bg-slate-100 text-slate-500"
+                   }">
+                   ${escapeHtml(status)}
+               </span>
+            </td>
+
+            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+               ${escapeHtml(lastActive)}
+            </td>
+
+          
+            <td class="py-4 px-4 whitespace-nowrap">
+               <div class="inline-flex items-center gap-2">
+
+                    <button type="button"
+                       title="Edit role"
+                       aria-label="Edit role"
+                       class="inline-flex items-center justify-center text-slate-500 hover:text-primary-blue transition cursor-pointer">
+                       <span class="material-symbols-outlined text-[20px]">edit_square</span>
+                    </button>
+
+                    <button type="button"
+                       title="Revoke role"
+                       aria-label="Revoke role"
+                       class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+                       <span class="material-symbols-outlined text-[20px]">block</span>
+                    </button>
+
+                </div>
+            </td>
+        `;
+
+        return tr;
+    }
     function closeInviteMenus() {
         if ($inviteRoleMenu) $inviteRoleMenu.classList.add("hidden");
         if ($inviteRoleChevron) $inviteRoleChevron.classList.remove("rotate-180");
@@ -442,60 +672,217 @@
         }
     });
 
+    // if ($inviteSubmitBtn) {
+    //     $inviteSubmitBtn.addEventListener("click", function () {
+    //         const fullName = ($inviteFullName && $inviteFullName.value || "").trim();
+    //         const email = ($inviteEmail && $inviteEmail.value || "").trim();
+    //         const branchModeEl = document.querySelector('input[name="inviteBranchAccess"]:checked');
+    //         const branchAccess = branchModeEl && branchModeEl.value === "Specific branch"
+    //             ? selectedInviteBranch
+    //             : "All branches";
+
+    //         if (!fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    //             if ($inviteFormError) {
+    //                 $inviteFormError.textContent = "Please enter a valid full name and email address.";
+    //                 $inviteFormError.classList.remove("hidden");
+    //             }
+    //             return;
+    //         }
+
+    //         if ($inviteTeamAppendSupported()) {
+    //             const tr = document.createElement("tr");
+    //             tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
+    //             tr.setAttribute("data-name", fullName);
+    //             tr.setAttribute("data-email", email);
+    //             tr.setAttribute("data-role", selectedInviteRole);
+    //             tr.setAttribute("data-status", "Invited");
+    //             tr.innerHTML = `
+    //                 <td class="py-4 px-5 text-left whitespace-nowrap">
+    //                     <div class="flex items-center gap-3">
+    //                         <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">${escapeHtml(getInitials(fullName))}</span>
+    //                         <span class="font-semibold text-dark-black">${escapeHtml(fullName)}</span>
+    //                     </div>
+    //                 </td>
+    //                 <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">${escapeHtml(email)}</td>
+    //                 <td class="py-4 px-4 whitespace-nowrap">
+    //                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">${escapeHtml(selectedInviteRole)}</span>
+    //                 </td>
+    //                 <td class="py-4 px-4 text-dark-black whitespace-nowrap">${escapeHtml(branchAccess)}</td>
+    //                 <td class="py-4 px-4 whitespace-nowrap">
+    //                     <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-600">Invited</span>
+    //                 </td>
+    //                 <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Invited</td>
+    //                 <td class="py-4 px-4 whitespace-nowrap">
+    //                     <button type="button" title="Revoke access" aria-label="Revoke access"
+    //                         class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+    //                         <span class="material-symbols-outlined text-[20px]">block</span>
+    //                     </button>
+    //                 </td>
+    //             `;
+    //             $teamTbody.appendChild(tr);
+    //             applyFilters();
+    //         }
+
+    //         closeInviteModal();
+    //         if (typeof window.toastr !== "undefined") {
+    //             window.toastr.success(`Invitation sent to ${fullName}`);
+    //         }
+    //     });
+    // }
+
     if ($inviteSubmitBtn) {
-        $inviteSubmitBtn.addEventListener("click", function () {
+        $inviteSubmitBtn.addEventListener("click", async function () {
             const fullName = ($inviteFullName && $inviteFullName.value || "").trim();
             const email = ($inviteEmail && $inviteEmail.value || "").trim();
-            const branchModeEl = document.querySelector('input[name="inviteBranchAccess"]:checked');
+
+            const branchModeEl = document.querySelector(
+                'input[name="inviteBranchAccess"]:checked'
+            );
+
             const branchAccess = branchModeEl && branchModeEl.value === "Specific branch"
                 ? selectedInviteBranch
                 : "All branches";
 
             if (!fullName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                 if ($inviteFormError) {
-                    $inviteFormError.textContent = "Please enter a valid full name and email address.";
+                    $inviteFormError.textContent =
+                        "Please enter a valid full name and email address.";
                     $inviteFormError.classList.remove("hidden");
                 }
                 return;
             }
 
-            if ($inviteTeamAppendSupported()) {
-                const tr = document.createElement("tr");
-                tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
-                tr.setAttribute("data-name", fullName);
-                tr.setAttribute("data-email", email);
-                tr.setAttribute("data-role", selectedInviteRole);
-                tr.setAttribute("data-status", "Invited");
-                tr.innerHTML = `
-                    <td class="py-4 px-5 text-left whitespace-nowrap">
-                        <div class="flex items-center gap-3">
-                            <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">${escapeHtml(getInitials(fullName))}</span>
-                            <span class="font-semibold text-dark-black">${escapeHtml(fullName)}</span>
-                        </div>
-                    </td>
-                    <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">${escapeHtml(email)}</td>
-                    <td class="py-4 px-4 whitespace-nowrap">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">${escapeHtml(selectedInviteRole)}</span>
-                    </td>
-                    <td class="py-4 px-4 text-dark-black whitespace-nowrap">${escapeHtml(branchAccess)}</td>
-                    <td class="py-4 px-4 whitespace-nowrap">
-                        <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-600">Invited</span>
-                    </td>
-                    <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Invited</td>
-                    <td class="py-4 px-4 whitespace-nowrap">
-                        <button type="button" title="Revoke access" aria-label="Revoke access"
-                            class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
-                            <span class="material-symbols-outlined text-[20px]">block</span>
-                        </button>
-                    </td>
-                `;
-                $teamTbody.appendChild(tr);
-                applyFilters();
+            if (!SETTINGS_API_URL) {
+                if ($inviteFormError) {
+                    $inviteFormError.textContent = "Settings API URL is missing.";
+                    $inviteFormError.classList.remove("hidden");
+                }
+                return;
             }
 
-            closeInviteModal();
-            if (typeof window.toastr !== "undefined") {
-                window.toastr.success(`Invitation sent to ${fullName}`);
+            $inviteSubmitBtn.disabled = true;
+
+            try {
+                // Get existing team members from database
+                const getResponse = await fetch(SETTINGS_API_URL, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                });
+
+                if (!getResponse.ok) {
+                    throw new Error("Could not load existing team members.");
+                }
+
+                const currentResult = await getResponse.json();
+
+                const updatedTeam = Array.isArray(currentResult.settings?.team)
+                    ? [...currentResult.settings.team]
+                    : [];
+
+                // Check duplicate email
+                const alreadyExists = updatedTeam.some(member =>
+                    (member.email || "").toLowerCase() === email.toLowerCase()
+                );
+
+                if (alreadyExists) {
+                    if ($inviteFormError) {
+                        $inviteFormError.textContent =
+                            "This email is already added to the team.";
+                        $inviteFormError.classList.remove("hidden");
+                    }
+                    return;
+                }
+
+                // Add new invited member
+                updatedTeam.push({
+                    id: "member_" + Date.now(),
+                    name: fullName,
+                    email: email,
+                    role: selectedInviteRole,
+                    branch: branchAccess,
+                    status: "Invited",
+                    lastActive: "Invited",
+                    owner: false
+                });
+
+                // Save team members in database
+                const saveResponse = await fetch(SETTINGS_API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": getCsrfToken(),
+                        "X-Requested-With": "XMLHttpRequest"
+                    },
+                    body: JSON.stringify({
+                        section: "team",
+                        data: updatedTeam
+                    })
+                });
+
+                const saveResult = await saveResponse.json();
+
+                if (!saveResponse.ok || saveResult.success === false) {
+                    throw new Error(
+                        saveResult.message || "Could not save team member."
+                    );
+                }
+
+                // // Refresh Team table from saved data
+                // $teamTbody.innerHTML = "";
+
+                // updatedTeam.forEach(member => {
+                //     $teamTbody.appendChild(renderTeamMember(member));
+                // });
+
+                // applyFilters();
+
+                // Refresh Team table
+                $teamTbody.innerHTML = "";
+
+                // Refresh Roles table
+                if ($rolesTbody) {
+                   $rolesTbody.innerHTML = "";
+                }
+
+                // Render members in both tables
+                updatedTeam.forEach(member => {
+
+                   // Team tab
+                    $teamTbody.appendChild(
+                        renderTeamMember(member)
+                    );
+
+                   // Roles tab
+                    if ($rolesTbody) {
+                        $rolesTbody.appendChild(
+                            renderRoleMember(member)
+                        );
+                    }
+                });
+
+// Apply filters to both tables
+applyFilters();
+                closeInviteModal();
+
+                if (typeof window.toastr !== "undefined") {
+                    window.toastr.success(
+                        `${fullName} added to team successfully. Status: Invited`
+                    );
+                }
+
+            } catch (error) {
+                console.error("Team invite save error:", error);
+
+                if ($inviteFormError) {
+                    $inviteFormError.textContent =
+                        error.message || "Something went wrong. Please try again.";
+                    $inviteFormError.classList.remove("hidden");
+                }
+
+            } finally {
+                $inviteSubmitBtn.disabled = false;
             }
         });
     }
@@ -503,6 +890,65 @@
     function $inviteTeamAppendSupported() {
         return Boolean($teamTbody);
     }
+     // Load saved team members from database
+    async function loadTeamMembers() {
+        if (!$teamTbody || !SETTINGS_API_URL) return;
+
+        try {
+            const response = await fetch(SETTINGS_API_URL, {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to load team members.");
+            }
+
+            const result = await response.json();
+
+            const teamMembers = Array.isArray(result.settings?.team)
+                ? result.settings.team
+                : [];
+
+            // Clear old Team table rows
+            $teamTbody.innerHTML = "";
+
+            // Clear old Roles table rows
+            if ($rolesTbody) {
+                $rolesTbody.innerHTML = "";
+            }
+
+            // Render members in both tables
+            teamMembers.forEach(member => {
+
+                // Team tab
+                $teamTbody.appendChild(
+                    renderTeamMember(member)
+                );
+
+                // Roles tab
+                if ($rolesTbody) {
+                    $rolesTbody.appendChild(
+                        renderRoleMember(member)
+                    );
+                }
+            });
+
+            applyFilters();
+
+        } catch (error) {
+            console.error("Load team members error:", error);
+
+            if (typeof window.toastr !== "undefined") {
+                window.toastr.error("Could not load team members.");
+            }
+        }
+    }
+
+    // Load team data when page opens
+    loadTeamMembers();
 
     /* =========================
        DEACTIVATE ACCESS MODAL

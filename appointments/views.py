@@ -3,7 +3,7 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.db.models import Value
 from django.db.models.functions import Concat
 from django.utils import timezone
@@ -142,13 +142,18 @@ def _hospital_booking_local_datetime(value):
 
 
 def _hospital_booking_status(appointment, state, now=None):
+    hospital_bid = getattr(appointment, "hospital_booking_bid", None)
     if appointment.status == HospitalAppointmentStatus.COMPLETED:
         return "Completed"
-    if appointment.status == HospitalAppointmentStatus.CANCELLED:
+    if appointment.status == HospitalAppointmentStatus.CANCELLED or (
+        hospital_bid and hospital_bid.bid_status == HospitalBidStatus.CANCELLED
+    ):
         return "Cancelled"
     if appointment.status == HospitalAppointmentStatus.NO_SHOW:
         return "Missed"
-    if appointment.status == HospitalAppointmentStatus.PENDING:
+    if appointment.status == HospitalAppointmentStatus.PENDING and not (
+        hospital_bid and hospital_bid.bid_status == HospitalBidStatus.ACCEPTED
+    ):
         return "Awaiting confirmation"
     persisted = state.get("status")
     if persisted in HOSPITAL_BOOKING_WORKFLOW_STATUSES:
@@ -206,6 +211,9 @@ def _serialize_hospital_booking(appointment, state=None, now=None):
     amount = appointment.accepted_total_amount
     if amount is None and appointment.accepted_bid:
         amount = appointment.accepted_bid.total_bid_amount
+    hospital_bid = getattr(appointment, "hospital_booking_bid", None)
+    if amount is None and hospital_bid:
+        amount = hospital_bid.total_bid_amount
     activity = state.get("activities", [])
     if not isinstance(activity, list):
         activity = []
@@ -293,13 +301,33 @@ def hospital_bookings_api(request):
         collection = _hospital_booking_state_collection()
         if request.method == "GET":
             appointments = list(
-                HospitalAppointments.objects.filter(accepted_hospital=hospital)
+                HospitalAppointments.objects.filter(
+                    Q(accepted_hospital=hospital)
+                    | Q(accepted_bid__hospital=hospital)
+                    | Q(
+                        bids__hospital=hospital,
+                        bids__bid_status__in=[HospitalBidStatus.ACCEPTED, HospitalBidStatus.CANCELLED],
+                    )
+                ).distinct()
                 .select_related(
                     "user__userprofile", "service_type", "description", "category",
                     "bed_room", "address__city", "address__state", "accepted_bid",
                 )
+                .prefetch_related(
+                    Prefetch(
+                        "bids",
+                        queryset=HospitalBidding.objects.filter(hospital=hospital).order_by("-created_at"),
+                        to_attr="hospital_booking_bids",
+                    )
+                )
                 .order_by("preferred_date_from", "id")
             )
+            for appointment in appointments:
+                appointment.hospital_booking_bid = (
+                    appointment.accepted_bid
+                    if appointment.accepted_bid_id and appointment.accepted_bid.hospital_id == hospital.id
+                    else next(iter(appointment.hospital_booking_bids), None)
+                )
             booking_ids = [appointment.id for appointment in appointments]
             state_by_id = {}
             if booking_ids:

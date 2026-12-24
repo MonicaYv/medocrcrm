@@ -41,6 +41,7 @@ urlpatterns = [
     path('hospital/services/save/', views.save_hospital_services, name='save_hospital_services'),
     path('hospital/category-services/', views.get_hospital_category_services, name='get_hospital_category_services'),
     path('hospital/services/<int:rate_id>/delete/', views.delete_hospital_service, name='delete_hospital_service'),
+    path('hospital/services/<int:rate_id>/status/', views.change_hospital_service_status, name='change_hospital_service_status'),
     path('hospital/rooms/<int:rate_id>/delete/', views.delete_hospital_room, name='delete_hospital_room'),
     path('hospital/beds/facilities-api/', views.hospital_bed_facilities_api, name='hospital_bed_facilities_api'),
 ]

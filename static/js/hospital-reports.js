@@ -125,6 +125,21 @@
     if (a.getFullYear() === y) return a.getDate() + ' ' + MON[a.getMonth()] + ' – ' + b.getDate() + ' ' + MON[b.getMonth()] + ' ' + y;
     return a.getDate() + ' ' + MON[a.getMonth()] + ' ' + a.getFullYear() + ' – ' + b.getDate() + ' ' + MON[b.getMonth()] + ' ' + y;
   }
+  function periodLabels(r, count) {
+    var days = Math.max(1, r.days), labels = [];
+    for (var i = 0; i < count; i++) {
+      var firstOffset = Math.floor(i * days / count);
+      var lastOffset = Math.max(Math.floor((i + 1) * days / count) - 1, firstOffset);
+      var first = new Date(r.start), last = new Date(r.start);
+      first.setDate(first.getDate() + firstOffset);
+      last.setDate(last.getDate() + lastOffset);
+      var firstLabel = first.getDate() + ' ' + MON[first.getMonth()];
+      var lastLabel = last.getDate() + ' ' + MON[last.getMonth()];
+      labels.push(firstOffset === lastOffset ? firstLabel : firstLabel + '–' + lastLabel);
+    }
+    return labels;
+  }
+
   /* ================= numbers for the current filters ================= */
   function calc(data, dateRange) {
     var source = data || BASE;
@@ -146,6 +161,7 @@
       statusTotal: sum(B.status),
       services: source.services.map(function (item) { return [item[1], item[2]]; }),
       cats: O.cats,
+      offersActive: O.active,
       won: sum(O.cats.map(function (item) { return item[1]; })),
       lost: sum(O.cats.map(function (item) { return item[2]; })),
       tat: B.tat,
@@ -328,9 +344,10 @@
   function hbars(rows, o) {
     if (!rows.length) return '<p class="hr-sub" style="margin-top:24px">No data for this selection.</p>';
     var max = Math.max.apply(null, rows.map(function (r) { return r[1]; }).concat([1]));
+    var nameStyle = o.service ? ' style="font-size:12px !important;font-weight:400 !important;line-height:18px !important;color:#334155 !important"' : '';
     return '<div class="hr-hbars' + (o.service ? ' hr-service-bars' : '') + '">' + rows.map(function (r, i) {
       var col = o.alt ? (i % 2 ? '#8bb8f7' : '#2f80ed') : '#0b8bff';
-      return '<div class="hr-hrow"><span class="nm">' + esc(r[0]) + '</span><span class="tr"><i style="width:' + Math.max(r[1] / max * 100, 2).toFixed(1) + '%;background:' + col + '"></i></span><b>' + (o.money ? fmtS(r[1]) : r[1]) + '</b></div>';
+      return '<div class="hr-hrow"><span class="nm"' + nameStyle + '>' + esc(r[0]) + '</span><span class="tr"><i style="width:' + Math.max(r[1] / max * 100, 2).toFixed(1) + '%;background:' + col + '"></i></span><b>' + (o.money ? fmtS(r[1]) : r[1]) + '</b></div>';
     }).join('') + '</div>';
   }
 
@@ -355,7 +372,7 @@
   function offersCard(M) {
     var kp = '<div class="hr-kpis"><div><b>' + M.answered + '</b><span>Answered</span></div><div><b class="up">' + M.won + '</b><span>Won</span></div><div><b class="down">' + M.lost + '</b><span>Lost</span></div><div><b>' + M.rate + '%</b><span>Win rate</span></div></div>';
     var body = kp + '<div style="margin-top:14px;border-top:1px solid #eef1f5;padding-top:12px">' + groupSvg(M.cats) + '</div>' +
-      '<p class="hr-note">' + BASE.offers.active + ' active bids awaiting customer response are excluded from answered bid totals.</p>';
+      '<p class="hr-note">' + M.offersActive + ' active bids are excluded from answered bid totals.</p>';
     return card('Offers &amp; Bids Performance', 'Answered bids · selected period', body, { right: '<a class="hr-link" data-go="bids">View Offers &amp; Bids →</a>' });
   }
   function servicesCard(title, sub, M, rows) {
@@ -387,7 +404,7 @@
       '<div class="hr-tat">' + T.buckets.map(function (v, i) {
         return '<div style="flex:' + Math.max(v / tot * 100, 12).toFixed(1) + ' 1 0;background:' + cols[i] + '"><b>' + names[i] + '</b>' + (i === 3 ? v : v + ' Bookings') + '</div>';
       }).join('') + '</div>' +
-      '<p class="hr-note" style="display:flex;align-items:center;gap:6px;margin-top:10px">' + ic('info', 12) + 'No hospital SLA target is configured.</p>',
+      '',
       { icon: '', right: '<span style="color:#9aa5b6">' + ic('info', 15) + '</span>' }).replace('hr-h">', 'hr-h">');
     return h;
   }
@@ -412,7 +429,7 @@
 
     h += '<section class="hr-grid hr-g2">' + servicesCard('Bids by Service', 'Bid volume by service', M, M.bidServices) + offersCard(M) + '</section>';
 
-    var wk = ['Week 1', 'Week 2', 'Week 3', 'Week 4'];
+    var wk = periodLabels(M.r, M.conv.cur.length);
     var tatMax = Math.max.apply(null, M.bidsTat.cur.concat(M.bidsTat.prev, [40]));
     var tatTicks = niceTicks(tatMax, [1, 2, 5, 10], 4);
     h += '<section class="hr-grid hr-g2">' +
@@ -420,7 +437,7 @@
         xl: wk, ticks: [0, 25, 50, 75, 100], fmtTick: function (v) { return v === 0 ? '0' : v + '%'; }, aria: 'Bid conversion rate', h: 260,
         series: [{ v: M.conv.prev, c: '#22c55e', r: 3, tip: function (v) { return v + '%'; } }, { v: M.conv.cur, c: '#1683ff', r: 3, tip: function (v) { return v + '%'; } }]
       }) + '</div>', { right: legendDots([['Current Period', '#1683ff'], ['Previous Period', '#22c55e']]) }) +
-      card('Turnaround Time', 'Average hours to complete reports, current vs previous period, by week', '<div style="margin-top:10px">' + lineSvg({
+      card('Turnaround Time', 'Average hours to complete bids across the selected date range', '<div style="margin-top:10px">' + lineSvg({
         xl: wk, ticks: tatTicks, fmtTick: function (v) { return v; }, smooth: true, aria: 'Turnaround time', h: 260,
         series: [{ v: M.bidsTat.prev, c: '#64748b', w: 1.5, dash: '3 3' }, { v: M.bidsTat.cur, c: '#1683ff', w: 2, big: true, tip: function (v) { return v + ' hrs'; } }]
       }) + '</div><div style="margin-top:6px">' + legendDots([['Current Period', '#1683ff'], ['Previous Period', '#64748b']]) + '</div>') + '</section>';
@@ -787,7 +804,6 @@
     });
   });
 
-  function note(title, message) { return { title: title, head: ['Note'], rows: [[message]] }; }
   function safeSpreadsheetValue(value) {
     var text = String(value === null || value === undefined ? '' : value);
     return /^[\u0000-\u0020\u00a0\ufeff]*[=+\-@]/.test(text) ? "'" + text : text;
@@ -889,10 +905,8 @@
     }
     if (sections.indexOf('earnings') >= 0) {
       out.push({ title: 'Revenue by Department', head: ['Department', 'Revenue'], rows: M.dept.map(function (d) { return [d[0], fmt(d[1])]; }) });
-      out.push(M.pay.length
-        ? { title: 'Payment Methods', head: ['Method', 'Share'], rows: M.pay.map(function (p) { return [p[0], p[1] + '%']; }) }
-        : note('Payment Methods', 'Payment method details are not recorded for hospital appointments.'));
-      out.push({ title: 'Revenue Transactions', head: ['Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date & Time'], rows: M.transactions.map(function (t) { return [t[0], t[1], t[2], fmt(t[3]), t[4], t[5]]; }) });
+      var transactionRows = data.transactions || M.transactions;
+      out.push({ title: 'Revenue Transactions', head: ['Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date & Time'], rows: transactionRows.map(function (t) { return [t[0], t[1], t[2], fmt(t[3]), t[4], t[5]]; }) });
     }
     if (sections.indexOf('appointments') >= 0) {
       out.push({ title: 'Bookings Trend', head: ['Period', 'Bookings'], rows: M.lab.map(function (l, i) { return [l, M.trend[i]]; }) });
@@ -910,12 +924,11 @@
     if (sections.indexOf('bids') >= 0) {
       out.push({ title: 'Bid Trend', head: ['Period', 'Bids'], rows: M.blab.map(function (l, i) { return [l, M.btrend[i]]; }) });
       out.push({ title: 'Bid Status', head: ['Status', 'Count'], rows: [['Accepted / Completed', M.bstatus[0]], ['Pending', M.bstatus[1]], ['Rejected', M.bstatus[2]], ['Cancelled / Withdrawn', M.bstatus[3]]] });
-      out.push({ title: 'Bid Conversion Rate', head: ['Period', 'Current Period', 'Previous Period'], rows: M.conv.cur.map(function (v, i) { return ['Period ' + (i + 1), v + '%', M.conv.prev[i] + '%']; }) });
+      out.push({ title: 'Bid Conversion Rate', head: ['Period', 'Current Period', 'Previous Period'], rows: M.conv.cur.map(function (v, i) { return [periodLabels(M.r, M.conv.cur.length)[i], v + '%', M.conv.prev[i] + '%']; }) });
       out.push({ title: 'Bid History', head: ['Bid ID', 'Request ID', 'Service', 'Department', 'Amount', 'Status', 'Date'], rows: data.bids.map(function (item) {
         return [item.bid_id, item.request_id, item.service, item.department, fmt(item.amount), item.status, item.date];
       }) });
     }
-    if (sections.indexOf('orders') >= 0) out.push(note('Order History', 'Hospital reports currently track appointments and bids; no separate hospital order history is recorded.'));
     return out;
   }
 
@@ -948,7 +961,6 @@
       if (exType === 'Earnings Statement') selected = sections.filter(function (section) { return section === 'kpi' || section === 'earnings'; });
       else if (exType === 'Patient Analytics') selected = sections.filter(function (section) { return section === 'kpi' || section === 'appointments' || section === 'patients'; });
       var tables = exportTables(M, source.exportRows, selected);
-      if (exType === 'Review Summary') tables = [note('Review Summary', 'Review and rating data is not available for hospital appointments.')];
       if (!tables.length) {
         removePrintFrame();
         toast('Select a section included in this report type.');
@@ -1017,14 +1029,6 @@
       toast(error.message || 'Unable to generate report.');
     });
   });
-
-  /* ================= public hook for your backend ================= */
-  // Keep the manual data hook available for local UI testing.
-  window.HospitalReports = {
-    setData: function (patch) { Object.keys(patch || {}).forEach(function (k) { BASE[k] = patch[k]; }); render(); },
-    render: render,
-    getState: function () { return JSON.parse(JSON.stringify(S)); }
-  };
 
   /* ================= init ================= */
   var qs = new URLSearchParams(window.location.search);

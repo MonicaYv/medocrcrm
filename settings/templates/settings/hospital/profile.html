@@ -169,20 +169,19 @@
           </div>
 
           <!-- Map preview -->
-          <div class="st-map h-57.25 mt-5">
-              <svg viewBox="0 0 600 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                  <rect width="600" height="200" fill="#e8edf7" />
-                  <path d="M0 150 Q150 110 300 130 T600 90" fill="none" stroke="#fff" stroke-width="8" />
-                  <path d="M120 0 Q160 100 140 200" fill="none" stroke="#fff" stroke-width="6" />
-                  <path d="M380 0 Q360 90 430 200" fill="none" stroke="#fff" stroke-width="6" />
-                  <rect x="40" y="30" width="90" height="60" rx="8" fill="#dcfce7" opacity="0.8" />
-                  <rect x="450" y="20" width="110" height="70" rx="10" fill="#c7d2fe" opacity="0.9" />
-              </svg>
-              <div class="st-map-center">
-                  <span class="material-symbols-outlined text-rose-500 text-[34px]">location_on</span>
-                  <span class="text-[15px] font-medium text-slate-500 mt-0.5">Map location preview</span>
+          <input type="hidden" id="profile_latitude" class="settings-field" value="" />
+          <input type="hidden" id="profile_longitude" class="settings-field" value="" />
+          <div class="st-map h-57.25 mt-5 relative overflow-hidden">
+              <div id="profile-map-canvas" class="w-full h-full z-0"></div>
+              <div id="profile-map-loading" class="hidden absolute inset-0 z-[400] bg-slate-100/80 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                  <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                  <span>Loading map...</span>
               </div>
-              <button type="button" data-open-modal="modal-pin-location" class="st-btn absolute top-2.5 right-2.5" style="padding:7px 12px;font-size:15px;"><span class="material-symbols-outlined">open_in_full</span><span>Pin location</span></button>
+              <div id="profile-map-error" class="hidden absolute inset-x-3 bottom-12 z-[400] rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700"></div>
+              <div id="profile-map-coords" class="absolute bottom-2.5 left-2.5 z-[400] rounded-lg bg-white/95 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
+                  Click Pin location to set GPS coordinates
+              </div>
+              <button type="button" data-open-modal="modal-pin-location" class="st-btn absolute top-2.5 right-2.5 z-[500]" style="padding:7px 12px;font-size:15px;"><span class="material-symbols-outlined">open_in_full</span><span>Pin location</span></button>
           </div>
       </div>
 
@@ -232,6 +231,43 @@
           </div>
           <button id="open-public-profile-preview" type="button" data-nav-tab="profile" data-nav-subview="public_preview" class="st-btn">
               <span class="material-symbols-outlined">visibility</span><span>Preview Public Profile</span>
+          </button>
+      </div>
+
+      <!-- Active Sessions & Account Verification -->
+      <div class="bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden mt-4 divide-y divide-kyc-medium-gray">
+          <button type="button" data-open-modal="modal-active-sessions"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Active Sessions</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Review signed-in devices</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap"><span id="session-count">2</span> devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
+          </button>
+
+          <button type="button" data-open-modal="modal-account-verification"
+              class="w-full flex items-center justify-between gap-3 px-4 sm:px-6 py-4 hover:bg-slate-50/70 transition cursor-pointer text-left">
+              <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                      <span class="material-symbols-outlined text-[20px]">verified_user</span>
+                  </div>
+                  <div class="min-w-0">
+                      <h3 class="text-sm sm:text-base font-bold text-dark-black leading-snug">Account Verification</h3>
+                      <p class="text-xs sm:text-sm text-ashy-blue mt-0.5 truncate">Verified mobile &amp; business email</p>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap">2 devices</span>
+                  <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+              </div>
           </button>
       </div>
 
@@ -337,30 +373,25 @@
     <div class="st-modal" style="max-width:600px;">
         <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;"><h3>Pin Location</h3><button type="button" data-close-modal="modal-pin-location" aria-label="Close" class="st-close"><span class="material-symbols-outlined text-[26px]">highlight_off</span></button></div>
         <div class="st-modal-body" style="padding-top:16px;">
-            <div class="st-map" style="height:260px;">
-                <svg viewBox="0 0 520 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-                    <rect width="520" height="240" fill="#eef1f6" />
-                    <rect x="26" y="20" width="78" height="52" rx="8" fill="#d6f0d9" />
-                    <rect x="330" y="160" width="70" height="44" rx="8" fill="#d6f0d9" />
-                    <path d="M410 0 Q380 80 420 130 T400 240 L440 240 Q470 150 440 110 T450 0 Z" fill="#bfe3f2" />
-                    <path d="M0 200 L520 170" stroke="#fff" stroke-width="5" fill="none" />
-                    <path d="M90 0 L140 240" stroke="#fff" stroke-width="5" fill="none" />
-                    <path d="M250 0 L230 240" stroke="#fff" stroke-width="5" fill="none" />
-                    <path d="M0 70 L360 40" stroke="#fff" stroke-width="4" fill="none" />
-                    <path d="M0 175 Q160 120 300 110 T520 60" stroke="#9fb4d1" stroke-width="12" fill="none" />
-                    <path d="M0 175 Q160 120 300 110 T520 60" stroke="#fde68a" stroke-width="5" fill="none" />
-                    <text x="34" y="50" font-size="9" fill="#4b7f52" font-family="Nunito">Nature Park</text>
-                    <text x="150" y="98" font-size="9" fill="#64748b" font-family="Nunito">Western Express Hwy</text>
-                    <text id="map-location-label" x="262" y="205" font-size="9" fill="#64748b" font-family="Nunito">Hospital location</text>
-                </svg>
-                <div class="st-map-center">
-                    <span class="material-symbols-outlined text-rose-500 text-[44px]">location_on</span>
-                    <span class="text-[15px] font-medium text-slate-500 mt-0.5">Map location preview</span>
+            <div class="st-map relative overflow-hidden" style="height:280px;">
+                <div id="modal-pin-map-canvas" class="w-full h-full z-0"></div>
+                <div id="modal-map-loading" class="hidden absolute inset-0 z-[400] bg-slate-100/80 flex items-center justify-center gap-2 text-sm font-medium text-slate-600">
+                    <span class="material-symbols-outlined animate-spin text-[20px]">progress_activity</span>
+                    <span>Fetching location &amp; map...</span>
                 </div>
             </div>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <span id="modal-pin-coords" class="font-semibold text-slate-700">Coordinates: Not selected</span>
+                <span class="text-slate-500">Drag the pin or click the map to adjust</span>
+            </div>
+            <p id="modal-pin-status" class="hidden mt-2 text-xs font-medium rounded-lg px-3 py-2"></p>
         </div>
-        <div class="st-modal-foot" style="padding-top:0;">
-            <button type="button" data-close-modal="modal-pin-location" class="st-btn st-btn-block">Close</button>
+        <div class="st-modal-foot flex flex-wrap items-center justify-between gap-2" style="padding-top:0;">
+            <button type="button" id="btn-use-current-gps" class="st-btn"><span class="material-symbols-outlined text-[18px]">my_location</span><span>Use Current GPS</span></button>
+            <div class="flex items-center gap-2 ml-auto">
+                <button type="button" data-close-modal="modal-pin-location" class="st-btn">Close</button>
+                <button type="button" id="btn-confirm-pin-location" class="st-btn st-btn-primary">Save Location</button>
+            </div>
         </div>
     </div>
 </div>
@@ -428,8 +459,130 @@
         </div>
     </div>
 </div>
+
+<!-- Active sessions -->
+<div id="modal-active-sessions" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Active sessions</h3>
+            <button type="button" data-close-modal="modal-active-sessions" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 divide-y divide-kyc-medium-gray">
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="This Device"
+                data-session-meta="Mobile browser Mumbai"
+                data-session-last="14 Oct 2026 Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">This Device</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Mobile browser Mumbai Active Now</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs sm:text-sm font-semibold text-primary-blue">Current</span>
+                    <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
+                </div>
+            </button>
+
+            <button type="button" data-open-modal="modal-current-session"
+                data-session-name="Office Desktop"
+                data-session-meta="Chrome Mumbai"
+                data-session-last="Yesterday Mumbai"
+                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
+                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-sm sm:text-base font-bold text-dark-black">Office Desktop</p>
+                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Chrome Mumbai Last active yesterday</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-[20px] text-ashy-blue shrink-0">chevron_right</span>
+            </button>
+
+            <p class="pt-3 text-xs sm:text-sm text-ashy-blue">Illustrative devices for this preview.</p>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Current session -->
+<div id="modal-current-session" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 id="session-detail-title" class="heading-20 font-bold text-dark-black">Current session</h3>
+            <button type="button" data-close-modal="modal-current-session" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-5 space-y-4">
+            <p class="text-sm text-ashy-blue pb-3.5 border-b border-kyc-medium-gray">
+                Last active : <span id="session-detail-last">14 Oct 2026 Mumbai</span>
+            </p>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Real session revocation requires authenticated backend access. This demo does not change device access.
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-current-session" data-return-modal="modal-active-sessions"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Account verification -->
+<div id="modal-account-verification" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
+            <h3 class="heading-20 font-bold text-dark-black">Account verification</h3>
+            <button type="button" data-close-modal="modal-account-verification" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+        <div class="px-6 py-4 space-y-4">
+            <div class="divide-y divide-kyc-medium-gray">
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Mobile</span>
+                    <strong id="verification-mobile" class="text-sm font-semibold text-dark-black">+91 ........04821 Verified</strong>
+                </div>
+                <div class="flex items-center justify-between gap-4 py-3.5">
+                    <span class="text-sm text-ashy-blue">Business email</span>
+                    <strong id="verification-email" class="text-sm font-semibold text-dark-black">Verified</strong>
+                </div>
+            </div>
+            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                Contact Changes require identity verification in the live application
+            </div>
+        </div>
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+            <button type="button" data-close-modal="modal-account-verification"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261221-dynamic-identity-strip"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261223-live-gps-map-zoom"></script>
 {% endblock %}

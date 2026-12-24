@@ -1,115 +1,154 @@
 {% load static %}
 
-<div id="donateReceiptModal" class="donateReceiptPopup popup bg-opacity-70 bg-black/30 flex z-50 fixed inset-0 items-center justify-center hidden" style="padding-left: 0.75rem; padding-right: 0.75rem;">
-    <div class="bg-white rounded-lg max-w-[560px] h-[640px] w-full overflow-y-auto shadow-lg p-3 flex flex-col gap-4 mx-auto">
-
-    <!-- <div style="background-color: #ffffff; border-radius: 10px; max-width: 560px; height: 640px; width: 100%; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 0.75rem; display: flex; flex-direction: column; gap: 16px;"> -->
-    <div style="display: flex; align-items: center; justify-content: space-between; height: 2.5rem;">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <span
-            class="material-symbols-outlined cursor-pointer text-white bg-dark-blue p-2 rounded-md text-lg">
-            share
-            </span>
-            <span
-            onclick="downloadDonatePDF()"
-            class="material-symbols-outlined cursor-pointer text-white bg-dark-blue p-2 rounded-md text-lg">
-            download
-            </span>
-        </div>
-        <p class="text-xl font-semibold text-dark-blue">
-            Donation Receipt
-        </p>
-        <button
-            onclick="closeDonatePopup()"
-            class="close-platform-bill" style="background: none; border: none; padding: 0;">
-            <span
-            class="material-symbols-outlined"
-            style="cursor: pointer;">
-            close
-            </span>
-        </button>
+<div id="platformReceiptModal" class="platformReceiptPopup popup flex z-50 fixed inset-0 items-center justify-center hidden p-4 bg-black/40">
+  <div role="dialog" aria-modal="true" aria-labelledby="platformReceiptTitle" class="bg-white rounded-md w-full overflow-hidden shadow-xl p-4 flex flex-col gap-3 mx-auto max-w-[520px] max-h-[90vh]">
+    <div class="grid grid-cols-[auto_1fr_auto] items-center gap-3 flex-shrink-0">
+      <div class="flex gap-2">
+        <button type="button" aria-label="Share donation receipt" class="donation-document-share material-symbols-outlined text-white p-1 rounded-md text-lg bg-[#007bff]">share</button>
+        <button type="button" aria-label="Download donation receipt" onclick="downloadPlatformPDF()" class="material-symbols-outlined text-white p-1 rounded-md text-lg bg-[#007bff]">download</button>
+      </div>
+      <p id="platformReceiptTitle" class="text-center text-2xl font-semibold text-[#007bff]">Donation Receipt</p>
+      <button type="button" aria-label="Close donation receipt" onclick="closePlatformPopup()" class="material-symbols-outlined text-gray-800">close</button>
     </div>
-    <div class="download-container" style="font-family: 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.6; max-width: 650px; max-height:700px; color: #000;">
-        <div id="donateReceiptContent">
-        <div style="text-align: center; font-weight: bold; font-size: 16px;">DONATION RECEIPT</div>
-        <hr style="border-top: 1px dashed #000; margin: 15px 0;">
-        <!-- Invoice Details -->
-        <table style="width: 100%; margin-bottom: 10px;">
-            <tr>
-                <td style="width: 30%;"><strong>Receipt No:</strong></td>
-                <td>NGO/2025/<span id="receiptNo"></span></td>
-            </tr>
-            <tr>
-                <td><strong>Date:</strong></td>
-                <td id="paymentDate"></td>
-            </tr>
-            <tr>
-                <td><strong>NGO Name:</strong></td>
-                <td id="ngoName"></td>
-            </tr>
-            <tr>
-                <td><strong>PAN:</strong></td>
-                <td id="panNumber"></td>
-            </tr>
-            <!-- <tr>
-                <td><strong>80G Reg. No:</strong></td>
-                <td>80G/98765/2023-24</td>
-            </tr> -->
-            <tr>
-                <td><strong>Address:</strong></td>
-                <td id="address"></td>
-            </tr>
-        </table>
-        <hr style="border-top: 1px dashed #000; margin: 15px 0;">
-        <!-- Billing Details -->
-        <table style="width: 100%; margin-bottom: 10px;">
-            <tr>
-                <td style="width: 30%;"><strong>Donor Details:</strong></td>
-                <td></td>
-            </tr>
-            <tr>
-                <td><strong>Name:</strong></td>
-                <td id="name"></td>
-            </tr>
-            <tr>
-                <td><strong>Email:</strong></td>
-                <td id="email"></td>
-            </tr>
-        </table>
 
-        <hr style="border-top: 1px dashed #000; margin: 15px 0;">
-        <!-- Billing Details -->
-        <table style="width: 100%; margin-bottom: 10px;">
-            <tr>
-                <td><strong>Amount Donated:</strong></td>
-                <td id="amount"></td>
-            </tr>
-            <tr>
-                <td><strong>Mode of Payment:</strong></td>
-                <td id="payMode"></td>
-            </tr>
-            <!-- <tr>
-                <td><strong>Reference No:</strong></td>
-                <td>TXN_UPI_2398472</td>
-            </tr> -->
+    <div class="download-container min-h-0 flex-1 overflow-y-auto">
+      <div id="platformReceiptContent" class="font-mono text-xs leading-[1.8] text-[#333] bg-white p-2">
+
+        <!-- ========================================== -->
+        <!-- COMMENTED OUT: TAX INVOICE (PLATFORM BILL) -->
+        <!-- ========================================== -->
+        <!--
+        <div class="text-center">TAX INVOICE</div>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Invoice No:</td><td class="align-top text-left font-normal px-0.5">INV/<span id="invoiceYearPlatform"></span>/<span id="receiptNoPlatform"></span></td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Date:</td><td id="paymentDatePlatform" class="align-top text-left font-normal px-0.5"></td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Platform Name:</td><td id="ngoNamePlatform" class="align-top text-left font-normal px-0.5"></td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">GSTIN:</td><td id="gstinPlatform" class="align-top text-left font-normal px-0.5">{{ platform_gstin }}</td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Address:</td><td id="addressPlatform" class="align-top text-left font-normal px-0.5"></td></tr>
         </table>
-        <hr style="border-top: 1px dashed #000; margin: 15px 0;">
-        <!-- <div style="margin-top: 20px;"><strong>Purpose of Donation:</strong> Medical Aid for Child in Need</div> -->
-        <!-- <div><strong>Eligible for 80G deduction:</strong> Yes</div> -->
-        <!-- <div style="margin-top: 20px;"><strong>Amount in Words:</strong> INR One Hundred Only</div> -->
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <div>Bill To:</div>
+        <table class="w-full border-collapse">
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Name:</td><td id="namePlatform" class="align-top text-left font-normal px-0.5"></td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Email:</td><td id="emailPlatform" class="align-top text-left font-normal px-0.5 break-all"></td></tr>
+          <tr><td class="w-[120px] whitespace-nowrap align-top text-left font-normal px-0.5">Invoice Type:</td><td class="align-top text-left font-normal px-0.5">B2C</td></tr>
+        </table>
+        <br>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <thead class="border-b border-dashed border-[#555]">
+            <tr>
+              <th class="align-top text-left font-normal px-0.5">Description</th>
+              <th class="align-top text-left font-normal px-0.5">HSN/SAC</th>
+              <th class="align-top text-left font-normal px-0.5">Qty</th>
+              <th class="align-top text-left font-normal px-0.5">Rate</th>
+              <th class="align-top text-right font-normal px-0.5">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="align-top text-left font-normal px-0.5">Donation facilitation fee</td>
+              <td class="align-top text-left font-normal px-0.5">998599</td>
+              <td class="align-top text-left font-normal px-0.5">1</td>
+              <td id="platformRate" class="align-top text-left font-normal px-0.5"></td>
+              <td id="amountPlatform" class="align-top text-right font-normal px-0.5"></td>
+            </tr>
+          </tbody>
+        </table>
+        <br>
+        <table class="w-full border-collapse">
+          <tr><td class="align-top text-left font-normal px-0.5">Subtotal:</td><td id="subTotalPlatform" class="align-top text-right font-normal px-0.5"></td></tr>
+          <tr><td class="align-top text-left font-normal px-0.5">Add: GST @ 18% (CGST 9% + SGST 9%):</td><td id="gstPlatform" class="align-top text-right font-normal px-0.5"></td></tr>
+        </table>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <tr><td class="align-top text-left font-normal px-0.5">Total Invoice Amount (INR):</td><td id="finalTotalPlatform" class="align-top text-right font-normal px-0.5"></td></tr>
+        </table>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <p class="my-3.5">Amount in Words: <span id="amountWordsPlatform"></span></p>
+        <p>*This invoice is generated for the facilitation of the donation process.<br>
+        The actual donation amount of <span id="actualAmountPlatform"></span> was made directly to the NGO.*</p>
+        <div class="mt-3.5">Authorized Signatory,<br>[Signature]<br><span id="signPlatform"></span></div>
+        
 
-        <!-- Note -->
-        <div style="margin-top: 20px; font-style: italic; font-size: 13px;">
-            *This receipt acknowledges that we have received the above-mentioned donation voluntarily. Thank you for your support.
-        </div>
-
-        <!-- Signature -->
-        <div style="margin-top: 30px;">
-            Authorized Signatory,<br><br>
-            [Signature]<br>
-            <strong id="sign"></strong>
-        </div>
-        </div>
+        <!-- ========================================== -->
+        <!-- ACTIVE: DONATION RECEIPT                   -->
+        <!-- ========================================== -->
+        <div class="text-center">DONATION RECEIPT</div>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Receipt No:</td>
+            <td class="align-top text-left font-normal px-0.5">NGO/<span id="receiptYearPlatform"></span>/<span id="receiptNoPlatform"></span></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Date:</td>
+            <td id="paymentDatePlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">NGO Name:</td>
+            <td id="ngoNamePlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">PAN:</td>
+            <td id="ngoPanPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">80G Reg. No:</td>
+            <td id="reg80gPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Address:</td>
+            <td id="addressPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+        </table>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <div>Donor Details:</div>
+        <table class="w-full border-collapse">
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Name:</td>
+            <td id="namePlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Email:</td>
+            <td id="emailPlatform" class="align-top text-left font-normal px-0.5 break-all"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">PAN:</td>
+            <td id="donorPanPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+        </table>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Amount Donated:</td>
+            <td id="finalTotalPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Mode of Payment:</td>
+            <td id="paymentModePlatform" class="align-top text-left font-normal px-0.5">UPI (via HealBridge App)</td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Reference No.:</td>
+            <td id="referenceNoPlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+        </table>
+        <hr class="border-0 border-t border-dashed border-[#555] my-1.5">
+        <table class="w-full border-collapse">
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Purpose of Donation:</td>
+            <td id="purposePlatform" class="align-top text-left font-normal px-0.5"></td>
+          </tr>
+          <tr>
+            <td class="w-[140px] whitespace-nowrap align-top text-left font-normal px-0.5">Eligible for 80G deduction:</td>
+            <td class="align-top text-left font-normal px-0.5">✅ Yes</td>
+          </tr>
+        </table>
+        <p class="my-3.5">Amount in Words: <span id="amountWordsPlatform"></span></p>
+        <p>This receipt acknowledges that we have received the above-mentioned donation voluntarily. Thank you for your support.</p>
+        <div class="mt-3.5">Authorized Signatory,<br>[Signature]<br><span id="signPlatform"></span></div>
+      </div>
     </div>
-    </div>
+  </div>
 </div>

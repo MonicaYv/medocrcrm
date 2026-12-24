@@ -1,52 +1,26 @@
 {% extends "dashboard/layout.html" %}
 {% load static %}
-{% block title %}Earnings{% endblock %}
+{% block title %}Transactions{% endblock %}
 
 {% block content %}
-{# Fonts: Nunito, same as the Settings page #}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-{# Remove the next two script tags if your layout already loads Tailwind #}
-<script src="https://cdn.tailwindcss.com/3.4.17"></script>
-<script>
-  // important: scopes utilities to #earningsPage. preflight:false keeps your layout untouched.
-  // --u (set below) is "1px" scaled by screen width, so spacing and sizes grow on large screens.
-  // FONT SIZES are fixed px and follow the Settings page scale (no --u scaling):
-  //   page title 32 · modal title 24 · card title 20 · inputs 18 · buttons/labels/tabs/table cells 17
-  //   · sub text/table head 16 · notes/pills/legend 15
-  var u = function (n) { return 'calc(var(--u) * ' + n + ')'; };
-  var spacing = {};
-  [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (k) { spacing[k] = u(k * 4); });
-  tailwind.config = {
-    important: '#earningsPage',
-    corePlugins: { preflight: false },
-    theme: { extend: {
-      colors: { brand: '#1f6feb' },
-      spacing: spacing,
-      borderRadius: { md: u(6), lg: u(8), xl: u(12) }
-    } }
-  };
-</script>
-
-{# Component classes (e-card, e-btn, ...) live in static/css/style.css. Add the link below only if your layout does not already load it: #}
-{# <link rel="stylesheet" href="{% static 'css/style.css' %}"> #}
-{# Font sizes for the e-* classes (Settings-page scale). Load AFTER style.css. #}
 <link rel="stylesheet" href="{% static 'css/earnings-fonts.css' %}">
 {% url 'hospital_earnings_data' as data_url %}
 {% url 'hospital_payout_methods' as methods_url %}
 {% url 'hospital_earnings_export' as earnings_export_url %}
-{# --u = "1px" scaled by screen width (1.05px up to 1.7px). Change the numbers here to make spacing bigger or smaller. #}
+
 <div id="earningsPage" style="--u: clamp(1.05px, calc(0.048vw + 0.38px), 1.7px);" data-export-url="{{ earnings_export_url }}" data-data-url="{{ data_url }}" data-methods-url="{{ methods_url }}" data-initial-range="month">
 <div class="bg-slate-50 px-6 pt-5 pb-10 text-base text-gray-900">
 
-   <!-- Top Navigation / Breadcrumb -->
-<div class="text-[12px] font-regular text-grayishh mb-2">
-  <a href="/" class="text-grayishh hover:text-brand no-underline hover:underline">Home</a>
-  &rsaquo;
-  <span class="text-grayishh">Earnings &amp; Payouts</span>
-</div>
+  <!-- Breadcrumb -->
+  <div class="text-[12px] text-grayishh mb-2">
+    <a href="/" class="text-grayishh hover:text-brand no-underline hover:underline">Home</a>
+    &rsaquo;
+    <span class="text-grayishh">Earnings &amp; Payouts</span>
+  </div>
 
   <!-- Header -->
   <div class="flex flex-wrap justify-between items-start gap-4 mb-3.5">
@@ -60,16 +34,16 @@
     </div>
     <div class="flex items-center gap-2">
       <div class="relative">
-        <button class="e-btn font-regular text-[13px] px-3.5 py-2.5" id="rangeBtn" type="button" aria-expanded="false">
+        <button class="e-btn text-[13px] px-3.5 py-2.5" id="rangeBtn" type="button" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
           <span id="rangeLabel">Loading date range...</span>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div id="rangeMenu" class="hidden absolute right-0 top-full mt-1.5 min-w-[calc(var(--u)*220)] bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-30">
-          <button type="button" data-main-range="month" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[16px] font-medium cursor-pointer">This Month</button>
-          <button type="button" data-main-range="7" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] font-regular cursor-pointer ">Last 7 Days</button>
-          <button type="button" data-main-range="30" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] font-regular cursor-pointer ">Last 30 Days</button>
-          <button type="button" data-main-range="90" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] font-regular cursor-pointer ">Last 90 Days</button>
+          <button type="button" data-main-range="month" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] cursor-pointer">This Month</button>
+          <button type="button" data-main-range="7" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] cursor-pointer">Last 7 Days</button>
+          <button type="button" data-main-range="30" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] cursor-pointer">Last 30 Days</button>
+          <button type="button" data-main-range="90" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[13px] cursor-pointer">Last 90 Days</button>
           <div class="border-t border-gray-100 mt-1 pt-2 px-2">
             <label class="block text-[14px] font-semibold text-gray-500 mb-1">Custom date range</label>
             <div class="flex gap-1.5"><input type="date" id="mainFrom" class="e-input min-w-0"><input type="date" id="mainTo" class="e-input min-w-0"></div>
@@ -80,7 +54,6 @@
       <button class="e-btn !font-medium !text-[16px] !px-3.5 !py-2.5" id="openExport" type="button">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v3h16v-3"/></svg>
         Export Statement
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <button class="e-btn !px-2.5 !py-2.5" id="refreshBtn" type="button" aria-label="Refresh">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8m0-5v5h-5"/></svg>
@@ -88,407 +61,134 @@
     </div>
   </div>
 
-
-  <!-- Notice -->
-  <div class="flex items-center gap-2 bg-alice-bluee border border-alice-bluee text-dark-moderate-blue rounded-lg px-3.5 py-2.5 text-[12px] font-regular mb-4">
-    <svg class="shrink-0 text-brand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
-    <span>Gross service revenue and available payout balance are different figures. <a href="/reports/" class="text-brand font-semibold no-underline ml-1">View Reports</a></span>
-  </div>
   <div id="earningsMessage" role="status" aria-live="polite" class="hidden rounded-lg border px-3 py-2 text-base font-semibold mb-3.5"></div>
 
-
-
-  <!-- Stat cards -->
-   <div class=" overview-only">
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5 mb-3.5">
-    <!-- Card 1: Gross Collected -->
-    <div class="e-card flex flex-col justify-between">
-      <div class="flex justify-between items-start mb-3">
-      
-        <span class="w-7 h-7 rounded-md grid place-items-center text-brand">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 17 17 7M9 7h8v8"/></svg>
-        </span>
-          <span class="text-[12px] font-bold text-shazam-blue mt-2">Gross Collected</span>
-      </div>
-      <div id="earningsGross" class="text-[32px] leading-none font-extrabold tracking-tight text-dark-inky-blue mb-2">—</div>
-      <div id="earningsGrossSubtitle" class="text-[12px] font-medium text-grayish-blue-slate">Loading earnings...</div>
+  <!-- Transactions -->
+  <div id="pane-transactions">
+    <div class="flex items-center justify-between gap-3 mb-3">
+      <label class="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus-within:border-brand w-full max-w-[780px]">
+        <svg class="text-gray-500 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="txSearch" placeholder="Search patient, booking ID or Service..." class="w-full border-0 outline-none py-1.5 text-[13px] font-medium bg-transparent">
+      </label>
+      <button class="e-btn !text-[13px] !px-3.5 !py-2 shrink-0" type="button" id="txFilterBtn" aria-expanded="false">
+        Filter
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+      </button>
     </div>
 
-    <!-- Card 2: Awaiting Customer Payment -->
-    <div class="e-card flex flex-col justify-between">
-      <div class="flex justify-between items-start mb-3">
-      
-        <span class="w-7 h-7 rounded-md grid place-items-center text-instant-orange">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        </span>
-          <span class="text-[12px] font-bold text-instant-orange mt-2">Awaiting Customer Payment</span>
-      </div>
-      <div id="awaitingPayment" class="text-[32px] leading-none font-extrabold tracking-tight text-dark-inky-blue mb-2">—</div>
-      <div id="awaitingPaymentSubtitle" class="text-[12px] font-medium text-grayish-blue-slate">Loading payment status...</div>
+    <div id="txFilters" class="hidden flex-wrap items-center gap-2 mb-3 p-2.5 bg-gray-50 border border-gray-200 rounded-xl">
+      <div class="relative" data-dd id="ddRange"></div>
+      <div class="relative" data-dd id="ddStatus"></div>
+      <div class="relative" data-dd id="ddService"></div>
+      <div class="relative" data-dd id="ddSort"></div>
+      <button type="button" id="txReset" class="e-link ml-1">Reset Filters</button>
     </div>
 
-    <!-- Card 3: Net Recorded Earnings -->
-    <div class="e-card flex flex-col justify-between">
-      <div class="flex justify-between items-start mb-3">
-      
-        <span class="w-7 h-7 rounded-md  grid place-items-center text-kyc-green">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>
-          
-        </span>
-          <span class="text-[12px] font-bold text-kyc-green mt-2">Net Recorded Earnings</span>
-      </div>
-      <div id="netRecorded" class="text-[32px] leading-none font-extrabold tracking-tight text-dark-inky-blue mb-2">—</div>
-      <div id="netRecordedSubtitle" class="text-[12px] font-medium text-grayish-blue-slate">Loading settlement status...</div>
-    </div>
-  </div>
-
-
-  <!-- Revenue trend -->
-   {% comment %} <div class="e-card overview-only"> {% endcomment %}
-   <div class="e-card mb-3.5">
-    <h3 class="text-[15px] text-blackkk font-bold m-0">Revenue trend</h3>
-    <p id="trendSubtitle" class="text-base font-medium text-breadcrumbs text-[11px] mt-0.5 mb-3">Loading completed service earnings...</p>
-    <div class="relative h-[calc(var(--u)*200)]"><canvas id="trendChart"></canvas></div>
-  </div>
-</div>
-
-  <!-- Tabs -->
-   <div class="tabs-row">
-  <div class="flex gap-6 border-b border-gray-200 mt-4 mb-3.5  whitespace-nowrap" role="tablist">
-    <button type="button" role="tab" data-tab="overview" class="etab shrink-0 bg-transparent border-0 border-b-2 -mb-px py-3 text-[13px] cursor-pointer text-brand border-brand font-semibold">Overview</button>
-    <button type="button" role="tab" data-tab="transactions" class="etab shrink-0 bg-transparent border-0 border-b-2 -mb-px py-3 text-[13px] font-regular cursor-pointer text-breadcrumbs border-transparent">Transactions</button>
-    <button type="button" role="tab" data-tab="methods" class="etab shrink-0 bg-transparent border-0 border-b-2 -mb-px py-3 text-[13px] font-regular cursor-pointer text-breadcrumbs border-transparent">Payment Methods</button>
-  </div>
-</div>
-    <!-- OVERVIEW -->
-  <div class="pane" id="pane-overview">
-    <div class="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-3.5 mb-3.5">
-      <!-- Card 1: Revenue vs Customer Payments -->
-      <div class="e-card">
-        <div class="flex flex-wrap justify-between items-start gap-2">
-          <h3 class="text-[14px] font-extrabold m-0">Revenue vs Customer Payments</h3>
-          <div class="flex gap-3.5 text-[15px] font-semibold text-east-bay">
-            <span><b class="inline-block w-[calc(var(--u)*8)] h-[calc(var(--u)*8)] rounded-full bg-brand mr-1"></b>Revenue</span>
-            <span><b class="inline-block w-[calc(var(--u)*8)] h-[calc(var(--u)*8)] rounded-full bg-green-light mr-1"></b>Customer Payments</span>
-          </div>
-        </div>
-        <div class="relative h-[calc(var(--u)*180)] mt-2"><canvas id="lineChart"></canvas></div>
-      </div>
-
-      <!-- Card 2: Top Performing Services -->
-      <div class="e-card">
-        <h3 class="text-[14px] font-extrabold text-blackkk m-0 mb-3">Top Performing Services</h3>
-        <div class="flex flex-col gap-3 text-base" id="topServices"></div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5 mb-3.5">
-      <!-- Card 3: Revenue by Service Category -->
-      <div class="e-card">
-        <h3 class="text-[14px] text-blackkk font-extrabold m-0 mb-3">Revenue by Service Category</h3>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-6">
-          <div class="relative w-[calc(var(--u)*150)] h-[calc(var(--u)*150)] shrink-0">
-            <canvas id="categoryChart"></canvas>
-            <div class="absolute inset-0 grid place-content-center text-center pointer-events-none leading-tight">
-              <b id="categoryTotal" class="text-[16px] text-blackkk">—</b>
-              <small class="text-[10px] font-semibold text-grayish-blue-slate">Total Revenue</small>
-            </div>
-          </div>
-          <div class="flex-1 flex flex-col gap-2.5 text-base" id="categoryLegend"></div>
-        </div>
-      </div>
-
-      <!-- Card 4: Payment Status Overview -->
-      <div class="e-card">
-        <h3 class="text-[14px] font-extrabold text-blackkk m-0 mb-3">Payment Status Overview</h3>
-        <div class="flex flex-col sm:flex-row sm:items-center gap-6">
-          <div class="relative w-[calc(var(--u)*150)] h-[calc(var(--u)*150)] shrink-0">
-            <canvas id="statusChart"></canvas>
-            <div class="absolute inset-0 grid place-content-center text-center pointer-events-none leading-tight">
-              <b id="statusTotal" class="text-[16px] text-blackkk">—</b>
-              <small class="text-[10px] font-semibold text-grayish-blue-slate">Total</small>
-            </div>
-          </div>
-          <div class="flex-1 flex flex-col gap-2.5 text-base" id="statusLegend"></div>
-        </div>
-      </div>
-    </div>
-
-     <!-- Payment History -->
-    <div class="e-card mb-3.5">
-      <div class="flex justify-between items-center">
-        <h3 class="text-[14px] font-extrabold text-blackkk m-0">Payment History</h3>
-        <button type="button" class="e-link" data-goto="transactions">View All History &rarr;</button>
-      </div>
-      <div class="relative h-[calc(var(--u)*200)] mt-3"><canvas id="historyChart"></canvas></div>
-    </div>
-
-     <!-- Recent Transactions -->
-    <div class="e-card">
-      <div class="flex justify-between items-center mb-2">
-        <h3 class="text-[15px] text-blackkk font-regular m-0">Recent Transactions</h3>
-        <button type="button" class="e-link" data-goto="transactions">View all transactions &rarr;</button>
-      </div>
+    <div class="e-card !p-0 overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full text-[12px] font-regular">
+        <table class="w-full border-collapse text-[13px]">
           <thead>
-            <tr>
+            <tr class="tx-head-row">
               <th class="e-th">DATE</th>
               <th class="e-th">DESCRIPTION</th>
+              <th class="e-th">SERVICE</th>
               <th class="e-th">REFERENCE</th>
               <th class="e-th">AMOUNT</th>
               <th class="e-th">STATUS</th>
               <th class="e-th">ACTIONS</th>
             </tr>
           </thead>
-          <tbody id="txBody"></tbody>
+          <tbody id="txFullBody"></tbody>
         </table>
       </div>
-    </div>
-  </div>
 
-    <!-- TRANSACTIONS -->
-  <!-- TRANSACTIONS -->
-<div class="pane hidden" id="pane-transactions">
-  <!-- Search & Filter Bar: aligned left with page header, search bar wider than Reference -->
-  <div class="flex items-center justify-between gap-3 mb-3">
-    <label class="flex items-center gap-2 border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus-within:border-brand w-full max-w-[780px]">
-      <svg class="text-gray-500 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
-      </svg>
-      <input type="search" id="txSearch" placeholder="Search patient, booking ID or Service..."
-             class="w-full border-0 outline-none py-1.5 text-[13px] font-medium bg-transparent">
-    </label>
-    <button class="e-btn !text-[13px] !px-3.5 !py-2 shrink-0" type="button" id="txFilterBtn" aria-expanded="false">
-      Filter
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
-      </svg>
-    </button>
-  </div>
+      <div id="txEmpty" class="hidden text-center text-gray-500 py-9 text-[13px] font-medium">No transactions match your filters.</div>
 
-  <!-- Filters Panel -->
-  <div id="txFilters" class="hidden flex-wrap items-center gap-2 mb-3 p-2.5 bg-gray-50 border border-gray-200 rounded-xl">
-    <div class="relative" data-dd id="ddRange"></div>
-    <div class="relative" data-dd id="ddStatus"></div>
-    <div class="relative" data-dd id="ddService"></div>
-    <div class="relative" data-dd id="ddSort"></div>
-    <button type="button" id="txReset" class="e-link ml-1">Reset Filters</button>
-  </div>
-
-  <!-- Table Card: Starts at the exact same left edge as the page header -->
-  <div class="e-card !p-0 overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full border-collapse text-[13px]">
-        <thead>
-          <tr class="tx-head-row">
-            <th class="e-th">DATE</th>
-            <th class="e-th">DESCRIPTION</th>
-            <th class="e-th">SERVICE</th>
-            <th class="e-th">REFERENCE</th>
-            <th class="e-th">AMOUNT</th>
-            <th class="e-th">STATUS</th>
-            <th class="e-th">ACTIONS</th>
-          </tr>
-        </thead>
-        <tbody id="txFullBody"></tbody>
-      </table>
-    </div>
-
-    <div id="txEmpty" class="hidden text-center text-gray-500 py-9 text-[13px] font-medium">No transactions match your filters.</div>
-
-    <!-- Pagination Footer -->
-    <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-gray-100">
-      <div id="txCount" class="text-[13px] font-medium text-gray-500"></div>
-      <div class="flex items-center gap-2">
-        <div class="relative">
-          <button type="button" id="txPageSizeBtn" class="e-btn !text-[13px] !px-2.5 !py-1.5" aria-expanded="false">
-            <span id="txPageSizeLabel">8</span>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
-          </button>
-          <div id="txPageSizeMenu" class="hidden absolute right-0 bottom-full mb-1 min-w-[calc(var(--u)*90)] bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-30">
-            <button type="button" data-size="8"  class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] font-medium cursor-pointer">8</button>
-            <button type="button" data-size="16" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] font-medium cursor-pointer">16</button>
-            <button type="button" data-size="32" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] font-medium cursor-pointer">32</button>
-          </div>
-        </div>
-        <button type="button" id="txPrev" class="e-btn !text-[13px] !px-3 !py-1.5">Previous</button>
-        <span id="txPageInfo" class="text-[13px] font-medium text-gray-500">1/1</span>
-        <button type="button" id="txNext" class="e-btn !text-[13px] !px-3 !py-1.5">Next</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-  <!-- PAYMENT METHODS -->
-  <div class="pane hidden" id="pane-methods">
-    <div class="e-card">
-      <div id="pmList"></div>
-      <button type="button" class="e-link mt-1" id="pmAdd">+ Add payout method</button>
-    </div>
-  </div>
-
- <!-- Export modal -->
-<div class="e-modal hidden" id="exportModal" aria-hidden="true">
-  <div class="e-sheet max-w-[calc(var(--u)*540)] p-6" role="dialog" aria-labelledby="expTitle">
-    <!-- Header -->
-    <div class="flex items-start gap-3 mb-5">
-      <div class="w-10 h-10 rounded-xl bg-[#EDF5FF] text-[#0088FF] grid place-items-center shrink-0">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v3h16v-3"/>
-        </svg>
-      </div>
-      <div>
-        <h4 id="expTitle" class="m-0 text-[20px] leading-[26px] font-bold text-gray-900">Export Report</h4>
-        <p class="m-0 mt-0.5 text-[13px] font-normal text-gray-500">Download your earnings data in the format you prefer</p>
-      </div>
-      <button type="button" id="closeExport" aria-label="Close" class="ml-auto w-7 h-7 rounded-full border border-gray-200 bg-white text-gray-500 cursor-pointer leading-none shrink-0 grid place-items-center">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-
-    <!-- Report Type -->
-    <div class="text-[14px] font-medium text-gray-900 mb-2.5">Report Type</div>
-    <div class="grid grid-cols-2 gap-3 mb-5" data-group="type">
-      <!-- Earnings -->
-      <button type="button" data-value="earnings" class="exp-type-btn relative flex items-start gap-3 text-left rounded-xl p-3 cursor-pointer border border-brand bg-[#F4F8FF] ring-1 ring-brand">
-        <span class="exp-type-icon w-9 h-9 rounded-lg bg-white border border-blue-100 text-brand grid place-items-center shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12M6 8h12M6 12h6M6 16l6 4 6-4"/></svg>
-        </span>
-        <span class="flex-1 min-w-0 pr-5">
-          <b class="block text-[14px] font-semibold text-gray-900">Earnings</b>
-          <small class="block text-[12px] font-normal text-gray-500 leading-[16px] mt-0.5">Download your earnings report</small>
-        </span>
-        <span class="exp-radio absolute top-3 right-3 w-4 h-4 rounded-full border-2 border-brand grid place-items-center">
-          <i class="exp-radio-dot w-2 h-2 rounded-full bg-brand block"></i>
-        </span>
-      </button>
-
-      <!-- Transactions -->
-      <button type="button" data-value="transactions" class="exp-type-btn relative flex items-start gap-3 text-left rounded-xl p-3 cursor-pointer border border-gray-200 bg-white">
-        <span class="exp-type-icon w-9 h-9 rounded-lg bg-[#F4F8FF] text-brand grid place-items-center shrink-0">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
-        </span>
-        <span class="flex-1 min-w-0 pr-5">
-          <b class="block text-[14px] font-semibold text-gray-900">Transactions</b>
-          <small class="block text-[12px] font-normal text-gray-500 leading-[16px] mt-0.5">Download transaction details</small>
-        </span>
-        <span class="exp-radio absolute top-3 right-3 w-4 h-4 rounded-full border-2 border-gray-300 grid place-items-center">
-          <i class="exp-radio-dot w-2 h-2 rounded-full bg-brand block hidden"></i>
-        </span>
-      </button>
-    </div>
-
-    <!-- Date Range -->
-   <!-- Date Range -->
-<div class="text-[14px] font-medium text-gray-900 mb-2.5">Date Range</div>
-<div class="flex flex-wrap gap-2 mb-2" data-group="range">
-  <button type="button" data-value="7" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Last 7 Days</button>
-  <button type="button" data-value="30" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-brand border-brand text-white">Last 30 Days</button>
-  <button type="button" data-value="90" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Last 90 Days</button>
-  <button type="button" data-value="custom" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg>
-    Custom Range
-  </button>
-</div>
-<div id="customRange" class="hidden gap-2 mb-4"><input type="date" id="expFrom" class="e-input"><input type="date" id="expTo" class="e-input"></div>
-
-    <!-- File Format -->
-    <div class="text-[14px] font-medium text-gray-900 mb-2.5">File Format</div>
-    <div class="flex flex-wrap gap-2 mb-5" data-group="format">
-      <button type="button" data-value="pdf" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-brand border-brand text-white">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6"/></svg>
-        PDF
-      </button>
-      <button type="button" data-value="xlsx" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8l8 8M16 8l-8 8"/></svg>
-        Excel (XLSX)
-      </button>
-      <button type="button" data-value="csv" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
-        CSV
-      </button>
-    </div>
-
-    <!-- Include Details (Clickable circular checkboxes) -->
-    <div class="text-[14px] font-medium text-gray-900 mb-2.5">Include Details</div>
-    <div class="grid grid-cols-2 gap-x-6 gap-y-3.5 bg-[#F7FAFF] border border-blue-100 rounded-xl p-4 mb-6 text-[13px] font-normal text-gray-800">
-      <label class="flex items-center gap-2.5 cursor-pointer select-none">
-        <input type="checkbox" name="include" value="total" checked class="sr-only peer">
-        <span class="w-[18px] h-[18px] rounded-full border-2 border-brand grid place-items-center shrink-0 peer-checked:[&_svg]:opacity-100">
-          <svg class="w-3 h-3 text-brand opacity-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
-        </span>
-        <span>Total Earnings</span>
-      </label>
-      <label class="flex items-center gap-2.5 cursor-pointer select-none">
-        <input type="checkbox" name="include" value="department" checked class="sr-only peer">
-        <span class="w-[18px] h-[18px] rounded-full border-2 border-brand grid place-items-center shrink-0 peer-checked:[&_svg]:opacity-100">
-          <svg class="w-3 h-3 text-brand opacity-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
-        </span>
-        <span>Earnings by Department</span>
-      </label>
-      <label class="flex items-center gap-2.5 cursor-pointer select-none">
-        <input type="checkbox" name="include" value="service" checked class="sr-only peer">
-        <span class="w-[18px] h-[18px] rounded-full border-2 border-brand grid place-items-center shrink-0 peer-checked:[&_svg]:opacity-100">
-          <svg class="w-3 h-3 text-brand opacity-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
-        </span>
-        <span>Earnings by Service</span>
-      </label>
-      <label class="flex items-center gap-2.5 cursor-pointer select-none">
-        <input type="checkbox" name="include" value="summary" checked class="sr-only peer">
-        <span class="w-[18px] h-[18px] rounded-full border-2 border-brand grid place-items-center shrink-0 peer-checked:[&_svg]:opacity-100">
-          <svg class="w-3 h-3 text-brand opacity-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg>
-        </span>
-        <span>Earnings Summary</span>
-      </label>
-    </div>
-
-    <!-- Footer Buttons -->
-    <div class="grid grid-cols-[1fr_1.6fr] gap-3">
-      <button type="button" id="cancelExport" class="py-2.5 rounded-lg text-[14px] font-medium cursor-pointer bg-white border border-gray-300 text-gray-800">Cancel</button>
-      <button type="button" id="submitExport" class="py-2.5 rounded-lg text-[14px] font-medium cursor-pointer bg-brand border border-brand text-white">Export Report</button>
-    </div>
-  </div>
-</div>
-
-
-  <!-- Payout method modal -->
-  <div class="e-modal hidden" id="pmModal" aria-hidden="true">
-    <form class="e-sheet max-w-[calc(var(--u)*460)]" id="pmForm" novalidate autocomplete="off" role="dialog" aria-labelledby="pmTitle">
-      <div class="flex justify-between items-center px-5 py-3.5 border-b border-gray-200 font-bold text-2xl">
-        <span id="pmTitle">Edit payout method</span>
-        <button type="button" id="pmX" aria-label="Close" class="w-8 h-8 rounded-full border border-gray-200 bg-white text-xl text-gray-500 cursor-pointer leading-none">&times;</button>
-      </div>
-      <div class="px-5 pt-4 pb-1.5">
-        <div class="mb-3" data-f="holder"><label class="e-label" for="pmHolder">Account holder name</label><input id="pmHolder" type="text" class="e-input"><div class="pm-err text-red-600 text-[15px] font-semibold mt-1"></div></div>
-        <div class="mb-3" data-f="bank"><label class="e-label" for="pmBank">Bank name</label><input id="pmBank" type="text" class="e-input"><div class="pm-err text-red-600 text-[15px] font-semibold mt-1"></div></div>
-        {% csrf_token %}
-        <div class="mb-3" data-f="number"><label class="e-label" for="pmNumber">Account number</label><input id="pmNumber" type="password" inputmode="numeric" autocomplete="new-password" class="e-input"><div class="pm-err text-red-600 text-[15px] font-semibold mt-1"></div></div>
-        <div class="mb-3" data-f="confirm"><label class="e-label" for="pmConfirm">Confirm account number</label><input id="pmConfirm" type="password" inputmode="numeric" autocomplete="new-password" class="e-input"><div class="pm-err text-red-600 text-[15px] font-semibold mt-1"></div></div>
-        <div class="mb-3" data-f="ifsc"><label class="e-label" for="pmIfsc">IFSC code</label><input id="pmIfsc" type="text" maxlength="11" class="e-input uppercase"><div class="pm-err text-red-600 text-[15px] font-semibold mt-1"></div></div>
-        <div class="mb-3">
-          <label class="e-label">Account type</label>
-          <div class="relative" id="pmType">
-            <button type="button" id="pmTypeBtn" class="w-full flex justify-between items-center border border-gray-200 rounded-md px-2.5 py-2.5 text-lg font-medium bg-gray-50 cursor-pointer"><span id="pmTypeLabel">Savings</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div id="pmTypeMenu" class="hidden absolute inset-x-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-10">
-              <button type="button" data-v="Savings" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[17px] font-medium cursor-pointer ">Savings</button>
-              <button type="button" data-v="Current" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[17px] font-medium cursor-pointer ">Current</button>
-              <button type="button" data-v="NRI" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[17px] font-medium cursor-pointer ">NRI</button>
+      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-gray-100">
+        <div id="txCount" class="text-[13px] font-medium text-gray-500"></div>
+        <div class="flex items-center gap-2">
+          <div class="relative">
+            <button type="button" id="txPageSizeBtn" class="e-btn !text-[13px] !px-2.5 !py-1.5" aria-expanded="false">
+              <span id="txPageSizeLabel">8</span>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="txPageSizeMenu" class="hidden absolute right-0 bottom-full mb-1 min-w-[calc(var(--u)*90)] bg-white border border-gray-200 rounded-xl shadow-lg p-1.5 z-30">
+              <button type="button" data-size="8" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] cursor-pointer">8</button>
+              <button type="button" data-size="16" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] cursor-pointer">16</button>
+              <button type="button" data-size="32" class="block w-full text-left bg-transparent border-0 px-2.5 py-2 rounded-md text-[12px] cursor-pointer">32</button>
             </div>
           </div>
+          <button type="button" id="txPrev" class="e-btn !text-[13px] !px-3 !py-1.5">Previous</button>
+          <span id="txPageInfo" class="text-[13px] font-medium text-gray-500">1/1</span>
+          <button type="button" id="txNext" class="e-btn !text-[13px] !px-3 !py-1.5">Next</button>
         </div>
-        <div class="bg-blue-50 border border-blue-100 rounded-lg px-3 py-2.5 text-[15px] font-medium text-gray-600 mb-1.5">Full account numbers are never stored. Only the last four digits are retained; bank verification is not connected yet.</div>
       </div>
-      <div class="grid grid-cols-[1fr_1.6fr] gap-2.5 px-5 pt-3 pb-5">
-        <button type="button" id="pmCancel" class="py-2.5 rounded-lg text-[17px] font-semibold cursor-pointer bg-white border border-gray-200">Cancel</button>
-        <button type="submit" class="py-2.5 rounded-lg text-[17px] font-semibold cursor-pointer bg-brand border border-brand text-white">Save payout method</button>
-      </div>
-    </form>
+    </div>
   </div>
-  
 
-  <!-- Transaction details modal -->
+  <!-- Export popup -->
+  <div class="e-modal hidden" id="exportModal" aria-hidden="true">
+    <div class="e-sheet max-w-[calc(var(--u)*540)] p-6" role="dialog" aria-labelledby="expTitle">
+      <div class="flex items-start gap-3 mb-5">
+        <div>
+          <h4 id="expTitle" class="m-0 text-[20px] font-bold text-gray-900">Export Report</h4>
+          <p class="m-0 mt-0.5 text-[13px] text-gray-500">Download your earnings data in the format you prefer</p>
+        </div>
+        <button type="button" id="closeExport" aria-label="Close" class="ml-auto w-7 h-7 rounded-full border border-gray-200 bg-white text-gray-500 cursor-pointer shrink-0">&times;</button>
+      </div>
+
+      <div class="text-[14px] font-medium mb-2.5">Report Type</div>
+      <div class="grid grid-cols-2 gap-3 mb-5" data-group="type">
+        <button type="button" data-value="earnings" class="exp-type-btn relative flex items-start gap-3 text-left rounded-xl p-3 cursor-pointer border border-brand bg-[#F4F8FF] ring-1 ring-brand">
+          <span class="exp-type-icon w-9 h-9 rounded-lg bg-white border border-blue-100 text-brand grid place-items-center shrink-0">₹</span>
+          <span class="flex-1 min-w-0 pr-5">
+            <b class="block text-[14px] font-semibold text-gray-900">Earnings</b>
+            <small class="block text-[12px] text-gray-500 mt-0.5">Download your earnings report</small>
+          </span>
+          <span class="exp-radio absolute top-3 right-3 w-4 h-4 rounded-full border-2 border-brand grid place-items-center"><i class="exp-radio-dot w-2 h-2 rounded-full bg-brand block"></i></span>
+        </button>
+        <button type="button" data-value="transactions" class="exp-type-btn relative flex items-start gap-3 text-left rounded-xl p-3 cursor-pointer border border-gray-200 bg-white">
+          <span class="exp-type-icon w-9 h-9 rounded-lg bg-[#F4F8FF] text-brand grid place-items-center shrink-0">≡</span>
+          <span class="flex-1 min-w-0 pr-5">
+            <b class="block text-[14px] font-semibold text-gray-900">Transactions</b>
+            <small class="block text-[12px] text-gray-500 mt-0.5">Download transaction details</small>
+          </span>
+          <span class="exp-radio absolute top-3 right-3 w-4 h-4 rounded-full border-2 border-gray-300 grid place-items-center"><i class="exp-radio-dot w-2 h-2 rounded-full bg-brand block hidden"></i></span>
+        </button>
+      </div>
+
+      <div class="text-[14px] font-medium mb-2.5">Date Range</div>
+      <div class="flex flex-wrap gap-2 mb-2" data-group="range">
+        <button type="button" data-value="7" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Last 7 Days</button>
+        <button type="button" data-value="30" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-brand border-brand text-white">Last 30 Days</button>
+        <button type="button" data-value="90" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Last 90 Days</button>
+        <button type="button" data-value="custom" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Custom Range</button>
+      </div>
+      <div id="customRange" class="hidden gap-2 mb-4"><input type="date" id="expFrom" class="e-input"><input type="date" id="expTo" class="e-input"></div>
+
+      <div class="text-[14px] font-medium mb-2.5">File Format</div>
+      <div class="flex flex-wrap gap-2 mb-5" data-group="format">
+        <button type="button" data-value="pdf" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-brand border-brand text-white">PDF</button>
+        <button type="button" data-value="xlsx" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">Excel (XLSX)</button>
+        <button type="button" data-value="csv" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium cursor-pointer border bg-[#F3F4F6] border-transparent text-gray-700">CSV</button>
+      </div>
+
+      <div class="text-[14px] font-medium mb-2.5">Include Details</div>
+      <div class="grid grid-cols-2 gap-x-6 gap-y-3.5 bg-[#F7FAFF] border border-blue-100 rounded-xl p-4 mb-6 text-[13px] text-gray-800">
+        <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="include" value="total" checked> Total Earnings</label>
+        <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="include" value="department" checked> Earnings by Department</label>
+        <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="include" value="service" checked> Earnings by Service</label>
+        <label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" name="include" value="summary" checked> Earnings Summary</label>
+      </div>
+
+      <div class="grid grid-cols-[1fr_1.6fr] gap-3">
+        <button type="button" id="cancelExport" class="py-2.5 rounded-lg text-[14px] font-medium cursor-pointer bg-white border border-gray-300 text-gray-800">Cancel</button>
+        <button type="button" id="submitExport" class="py-2.5 rounded-lg text-[14px] font-medium cursor-pointer bg-brand border border-brand text-white">Export Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Transaction details popup -->
   <div class="e-modal hidden" id="txdModal" aria-hidden="true">
     <div class="e-sheet max-w-[calc(var(--u)*500)] !overflow-hidden" role="dialog" aria-labelledby="txdTitle">
       <div class="flex justify-between items-center px-5 py-3.5 border-b border-gray-200 font-bold text-2xl"><span id="txdTitle">Transaction Details</span><button type="button" id="txdX" aria-label="Close" class="bg-transparent border-0 text-2xl text-grayishh cursor-pointer leading-none">&times;</button></div>
@@ -499,13 +199,59 @@
       </div>
     </div>
   </div>
+
+  {# Invisible placeholders: hospital-earnings.js still looks for these IDs. Remove only after removing that code from the JS. #}
+  <div style="display:none" aria-hidden="true">
+    <button type="button" class="etab" data-tab="transactions"></button>
+    <div class="pane" id="pane-overview"></div>
+    <div class="pane" id="pane-methods"></div>
+    <span id="earningsGross"></span><span id="earningsGrossSubtitle"></span>
+    <span id="awaitingPayment"></span><span id="awaitingPaymentSubtitle"></span>
+    <span id="netRecorded"></span><span id="netRecordedSubtitle"></span>
+    <span id="trendSubtitle"></span><canvas id="trendChart"></canvas><canvas id="lineChart"></canvas>
+    <div id="topServices"></div>
+    <canvas id="categoryChart"></canvas><b id="categoryTotal"></b><div id="categoryLegend"></div>
+    <canvas id="statusChart"></canvas><b id="statusTotal"></b><div id="statusLegend"></div>
+    <canvas id="historyChart"></canvas>
+    <table><tbody id="txBody"></tbody></table>
+    <div id="pmList"></div><button type="button" id="pmAdd"></button>
+    <div id="pmModal">
+      <form id="pmForm">
+        {% csrf_token %}
+        <span id="pmTitle"></span><button type="button" id="pmX"></button>
+        <input id="pmHolder"><input id="pmBank"><input id="pmNumber"><input id="pmConfirm"><input id="pmIfsc">
+        <div id="pmType"><button type="button" id="pmTypeBtn"><span id="pmTypeLabel"></span></button><div id="pmTypeMenu"></div></div>
+        <button type="button" id="pmCancel"></button>
+      </form>
+    </div>
+  </div>
 </div>
 </div>
 
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+  var u = function (n) { return 'calc(var(--u) * ' + n + ')'; };
+  var spacing = {};
+  [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10, 11, 12].forEach(function (k) { spacing[k] = u(k * 4); });
+  tailwind.config = {
+    important: '#earningsPage',
+    corePlugins: { preflight: false },
+    theme: { extend: {
+      colors: { brand: '#1f6feb' },
+      spacing: spacing,
+      borderRadius: { md: u(6), lg: u(8), xl: u(12) }
+    } }
+  };
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script>
-  // Chart text uses the same font and a readable size (matches the page scale)
   if (window.Chart) { Chart.defaults.font.family = "'Nunito'"; Chart.defaults.font.size = 14; }
 </script>
-<script src="{% static 'js/hospital-earnings.js' %}?v=20261209-live-earnings"></script>
+<script src="{% static 'js/hospital-earnings.js' %}?v=20261223-payment-status"></script>
+<script>
+  // Make sure the JS treats Transactions as the active view
+  window.addEventListener('load', function () {
+    document.querySelector('#earningsPage .etab[data-tab="transactions"]').click();
+  });
+</script>
 {% endblock %}

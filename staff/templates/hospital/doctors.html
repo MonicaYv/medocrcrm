@@ -2,670 +2,129 @@
 {% load static %}
 {% block title %}Doctors{% endblock %}
 
-
 {% block content %}
-            <div
-                class="h-full flex-1 flex flex-col gap-8 p-5 overflow-y-auto scroll bg-slate-white relative transition-all duration-300 main-content">
-                <div
-                    class="show-sidebar-toggle hidden fixed top-25 left-12 z-50 h-10 w-10 bg-light-sky-blue-tint items-center justify-center rounded-r-md cursor-pointer">
-                    <span class="material-symbols-outlined bold-weight text-dodger-blue">
-                        arrow_forward_ios
-                    </span>
-                </div>
-                <div class="p-4 max-w-full flex flex-col gap-5">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined !font-semibold !text-lg">group</span>
-                        <span class="font-semibold text-base">Doctors</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <button
-                            class="bg-dodger-blue w-[163px] h-10 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer addDoctorBtn text-white py-2 popup-btn"
-                            data-popup="addDoctorPopup">
-                            <span class="material-symbols-outlined">add</span>
-                            <span class="font-semibold text-lg">Add Doctor</span>
-                        </button>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-                        <div class="flex items-center gap-3 sm:gap-4 w-full lg:w-auto">
-                            <!-- Search Input -->
-                            <div
-                                class="flex items-center w-full lg:w-[300px] h-10 rounded-[6px] border border-blue-haze px-2">
-                                <span class="material-symbols-outlined text-dark-gray">search</span>
-                                <input type="text" placeholder="Search by name or categories"
-                                    class="w-full ml-1 border-none bg-transparent focus:outline-none focus:ring-0 placeholder:text-medium-gray" />
-                            </div>
+<div class="dr h-full flex-1 overflow-y-auto scroll bg-slate-white relative main-content p-5">
+  <div class="show-sidebar-toggle hidden fixed top-25 left-12 z-50 h-10 w-10 bg-light-sky-blue-tint items-center justify-center rounded-r-md cursor-pointer">
+    <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
+  </div>
 
-                            <!-- Filter Dropdown -->
-                            <div class="relative dropdown inline-block doctor-filter">
-                                <button
-                                    class="doctorFilterToggle flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-                                    <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-                                </button>
+  <div class="flex flex-col gap-5 p-4">
+    <div>
+      <div class="flex items-center gap-2" style="font-size:24px;font-weight:600"><span class="material-symbols-outlined">group</span>Doctors</div>
+      <div style="font-size:14px;font-weight:500;color:#64748B">Manage Doctors attendance.</div>
+      <div style="font-size:14px;font-weight:700">{{ hospital_name|default:"Lifecare Multispeciality Hospital" }}</div>
+    </div>
 
-                                <div
-                                    class="filterDropdown absolute right-0 mt-2 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10">
-                                    <div
-                                        class="trigger-date p-2 pl-4 hover:bg-dodger-blue hover:text-white rounded cursor-pointer flex justify-between items-center">
-                                        Date
-                                    </div>
-                                    <div
-                                        class="trigger-status p-2 pl-4 hover:bg-dodger-blue hover:text-white rounded cursor-pointer flex justify-between items-center">
-                                        Status
-                                    </div>
-                                </div>
+    <div class="dr-top">
+      <button type="button" class="dr-add" id="addDoctor"><span class="material-symbols-outlined">add</span>Add Doctor</button>
+      <div class="flex items-center gap-3">
+        <label class="dr-search"><span class="material-symbols-outlined">search</span><input id="search" type="text" placeholder="Search by name or categories"></label>
+        <div class="relative" id="filter">
+          <button type="button" class="dr-tune" id="filterToggle" aria-label="Filter"><span class="material-symbols-outlined">tune</span></button>
+          <div class="dr-menu hidden" id="filterMenu"><div data-sub="#availableMenu">Available</div><div data-sub="#departmentMenu">Department</div></div>
+          <div class="dr-menu dr-sub hidden" id="availableMenu">
+            <div data-range="0"><span class="material-symbols-outlined tick">check</span>Today</div>
+            <div data-range="7"><span class="material-symbols-outlined tick">check</span>Week</div>
+            <div data-range="custom"><span class="material-symbols-outlined tick">check</span>Custom<span class="material-symbols-outlined" style="margin-left:auto;font-size:18px">calendar_today</span></div>
+          </div>
+          <div class="dr-menu dr-sub hidden" id="departmentMenu">
+            <div data-dept="neuro"><span class="material-symbols-outlined tick">check</span>Neurology</div>
+            <div data-dept="cardio"><span class="material-symbols-outlined tick">check</span>Cardiology</div>
+            <div data-dept="etc"><span class="material-symbols-outlined tick">check</span>Etc</div>
+          </div>
+          <div id="calendar" class="hidden"></div>
+        </div>
+      </div>
+    </div>
 
-                                <div id="dateSubmenu"
-                                    class="submenu hidden absolute !top-10 right-44 z-50 bg-white shadow-md rounded w-40">
-                                    <div
-                                        class="p-2 pl-4 hover:bg-dodger-blue hover:text-white cursor-pointer rounded-t flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-light-gray !text-xl">check</span>
-                                        <span>Week</span>
-                                    </div>
-                                    <div
-                                        class="p-2 pl-4 hover:bg-dodger-blue hover:text-white cursor-pointer flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-light-gray !text-xl">check</span>
-                                        Month
-                                    </div>
-                                    <div
-                                        class="trigger-custom p-2 pl-4 hover:bg-dodger-blue hover:text-white cursor-pointer rounded-b flex justify-between items-center">
-                                        <div class="flex items-center gap-2">
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-xl">check</span>
-                                            Custom
-                                        </div>
-                                        <span class="material-symbols-outlined text-sm">calendar_today</span>
-                                    </div>
-                                </div>
+    <div class="dr-grid" id="doctorGrid"></div>
+    <div class="flex items-center justify-center gap-2" id="pagination"></div>
+  </div>
 
-                                <div id="calendarContainer"
-                                    class="submenu hidden absolute !top-8 !right-80 mr-4 z-[60] bg-white shadow-lg rounded border border-gray-200 p-2">
-                                    <div class="datepicker-inline"></div>
-                                </div>
+  <div class="dr-overlay hidden" id="formPopup">
+    <div class="dr-modal">
+      <div class="dr-head">
+        <div class="flex items-center gap-2"><span class="material-symbols-outlined blue">stethoscope</span>
+          <div><span id="formTitle">Register a Doctor</span><div class="muted" style="font-size:11px;font-weight:400">Add a new doctor to the system with their details</div></div></div>
+        <button type="button" class="material-symbols-outlined close">close</button>
+      </div>
 
-                                <div id="statusSubmenu"
-                                    class="submenu hidden absolute top-10 right-44 z-50 bg-white shadow-md rounded w-40 border border-gray-200">
-                                    <div
-                                        data-status="present"
-                                        class="p-2 pl-4 hover:bg-dodger-blue hover:text-white cursor-pointer flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-light-gray !text-xl">check</span>
-                                        Present
-                                    </div>
-                                    <div
-                                        data-status="absent"
-                                        class="p-2 pl-4 hover:bg-dodger-blue hover:text-white cursor-pointer flex items-center gap-2">
-                                        <span class="material-symbols-outlined text-light-gray !text-xl">check</span>
-                                        Absent
-                                    </div>
-                                </div>
+      <label class="dr-box flex flex-col items-center gap-1 p-3 cursor-pointer" style="font-size:12px">
+        <img id="photoBox" src="/static/images/coolen-Smith.jpg" alt="Doctor photo">
+        <span class="material-symbols-outlined blue">cloud_upload</span>Upload clear face picture
+        <span class="muted">JPG, PNG • Max 2MB</span>
+        <input type="file" id="photo" accept="image/jpeg,image/png" class="hidden">
+      </label>
 
-                            </div>
-                        </div>
-                    </div>
-                    <div class="grid grid-cols-4 gap-5" id="doctorGrid"></div>
-                    <div class="flex items-center justify-center gap-2 pt-2" id="pagination">
-                        <button
-                            class=" font-normal text-xs transition-colors text-light-gray3 cursor-pointer  disabled:text-gray-400 disabled:cursor-not-allowed"
-                            id="prevBtn">Previous</button>
-                        <div class="flex items-center gap-2" id="pageNumbers"></div>
-                        <button
-                            class=" font-normal text-xs transition-colors text-light-gray3 cursor-pointer disabled:text-gray-400 disabled:cursor-not-allowed"
-                            id="nextBtn">Next</button>
-                    </div>
+      <div class="dr-box"><h3><span class="material-symbols-outlined">person</span>Personal Details</h3>
+        <div class="dr-fields">
+          <label class="dr-label">Name<span class="dr-input"><span class="material-symbols-outlined">person</span><input id="f-name" maxlength="30" placeholder="Type Here..."></span></label>
+          <label class="dr-label">Gender<span class="dr-input"><span class="material-symbols-outlined">wc</span><select id="f-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></span></label>
+          <label class="dr-label">Phone No.<span class="dr-input"><span class="material-symbols-outlined">call</span><input id="f-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="Type Here..."></span></label>
+          <label class="dr-label">Age<span class="dr-input"><span class="material-symbols-outlined">calendar_today</span><input id="f-age" inputmode="numeric" maxlength="3" placeholder="Type Here..."></span></label>
+        </div>
+      </div>
 
-                    <!--Add Doctor Popup-->
-                    <div
-                        class="fixed inset-0 bg-semi-transparent-black flex items-center justify-center hidden addDoctorPopup">
-                        <div
-                            class="bg-white w-[680px] h-[550px] overflow-y-auto scroll rounded-lg p-4 border border-cool-slate-gray shadow-appointments flex flex-col gap-4">
-                            <div class="flex items-center justify-between">
-                                <span class="font-semibold text-sm">Register as Doctor11</span>
-                                <span class="material-symbols-outlined cursor-pointer close-popup"
-                                    data-popup="addDoctorPopup">close</span>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="p-4 flex flex-col gap-4">
-                                <div class="flex items-center justify-between">
-                                    <div class="flex flex-col gap-2 items-center">
-                                        <div
-                                            class="upload-image w-[104px] h-[104px] rounded-lg border border-blue-haze flex items-center justify-center cursor-pointer">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue text-!6xl">upload</span>
-                                        </div>
-                                        <span class="font-normal text-xs text-dodger-blue">Upload clear face
-                                            picture</span>
-                                    </div>
+      <div class="dr-box"><h3><span class="material-symbols-outlined">medical_services</span>Professional Details</h3>
+        <div class="dr-fields three">
+          <label class="dr-label">Specialty<span class="dr-input"><span class="material-symbols-outlined">stethoscope</span><select id="f-specialty"><option value="">Select</option><option>Neurologist</option><option>Dermatologist</option><option>Orthopedic</option><option>ENT Specialist</option><option>Cardiologist</option></select></span></label>
+          <label class="dr-label">Education<span class="dr-input"><span class="material-symbols-outlined">school</span><select id="f-education"><option value="">Select</option><option>MBBS</option><option>MBBS, MD</option><option>MBBS, DM in neurology</option><option>MS Ortho</option><option>BHMS</option><option>MD General Medicine</option><option>BUMS</option></select></span></label>
+          <div class="dr-label">Experience<div class="dr-step"><button type="button" data-step="-1">−</button><span id="f-experience">0</span><button type="button" data-step="1">+</button></div></div>
+        </div>
+      </div>
 
-                                    <div class="flex flex-col gap-4">
-                                        <div class="flex items-start gap-2">
-                                            <div
-                                                class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-dodger-blue !text-lg">person</span>
-                                            </div>
-                                            <div class="flex flex-col gap-2">
-                                                <label for="name"
-                                                    class="font-normal text-xs text-spanish-gray">Name</label>
-                                                <input type="text" maxlength="30"
-                                                    class="focus:ring-0 focus:outline-none font-normal text-sm placeholder:font-normal placeholder:text-sm placeholder:text-gray-400"
-                                                    placeholder="Type Here...">
-                                            </div>
-                                        </div>
+      <div class="dr-box"><h3><span class="material-symbols-outlined">currency_rupee</span>Fees</h3>
+        <div class="dr-fields">
+          <label class="dr-label">Home Visit<span class="dr-input">₹<input id="f-home" class="fee" inputmode="decimal" placeholder="00.00"></span></label>
+          <label class="dr-label">Hospital Visit<span class="dr-input">₹<input id="f-hospital" class="fee" inputmode="decimal" placeholder="00.00"></span></label>
+        </div>
+      </div>
 
-                                        <div class="flex items-start gap-2">
-                                            <div
-                                                class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-dodger-blue !text-lg">person</span>
-                                            </div>
-                                            <div class="flex flex-col gap-2">
-                                                <label for="phone" class="font-normal text-xs text-spanish-gray">Phone
-                                                    No.</label>
-                                                <input type="number"
-                                                    class="focus:ring-0 focus:outline-none font-normal text-sm placeholder:font-normal placeholder:text-sm placeholder:text-gray-400"
-                                                    placeholder="Type Here...">
-                                            </div>
-                                        </div>
-                                    </div>
+      <div class="dr-box"><h3><span class="material-symbols-outlined">calendar_month</span>Availability</h3><div class="dr-days" id="days"></div></div>
 
-                                    <div class="flex flex-col gap-4">
-                                        <div class="flex items-start gap-2">
-                                            <div
-                                                class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-dodger-blue !text-lg">person</span>
-                                            </div>
-                                            
-                                            <div class="flex flex-col gap-2">
-                                                <label for="gender" class="font-normal text-xs text-spanish-gray">
-                                                    Gender
-                                                </label>
+      <div class="flex justify-center gap-4">
+        <button type="button" class="dr-btn text-white" style="background:#007BFF" id="save">Register</button>
+        <button type="button" class="dr-btn red close" style="border:1px solid #DC2645">Cancel</button>
+      </div>
+    </div>
+  </div>
 
-                                                <input
-                                                    type="text"
-                                                    id="gender"
-                                                    name="gender"
-                                                    maxlength="20"
-                                                    required
-                                                    pattern="(?i:male|female|other)"
-                                                    title="Enter only Male, Female, or Other."
-                                                    class="focus:ring-0 focus:outline-none font-normal text-sm placeholder:font-normal placeholder:text-sm placeholder:text-gray-400"
-                                                    placeholder="Type Here..."
-                                                >
+  <div class="dr-overlay hidden" id="infoPopup">
+    <div class="dr-modal">
+      <div class="dr-head">Doctor Information
+        <div class="flex gap-4">
+          <button type="button" class="material-symbols-outlined edit-doctor">edit</button>
+          <button type="button" class="material-symbols-outlined share-doctor">share</button>
+          <button type="button" class="material-symbols-outlined close">close</button>
+        </div>
+      </div>
+      <div class="dr-info">
+        <div class="flex flex-col items-center gap-2"><img id="i-image" alt="Doctor" style="width:96px;height:96px;border-radius:8px;object-fit:cover"><span id="i-name"></span></div>
+        <div class="flex flex-col gap-3"><div><small>Gender</small><span id="i-gender"></span></div><div><small>Age</small><span id="i-age"></span></div><div><small>Specialty</small><span id="i-specialty"></span></div></div>
+        <div class="flex flex-col gap-3"><div><small>Phone No.</small><span id="i-phone"></span></div><div><small>Education</small><span id="i-education"></span></div><div><small>Experience</small><span id="i-experience"></span></div></div>
+      </div>
+      <div class="dr-row"><b>Availability</b><button type="button" class="blue" id="history"><b>History ›</b></button></div>
+      <div class="dr-row"><span>⏱ Attendance</span><select class="dr-status" id="attendance"><option value="" disabled>Select</option><option>Present</option><option>Absent</option></select></div>
+      <div class="dr-row"><span>Home Visit <span class="blue" id="i-home"></span></span><span>Hospital Visit <span class="blue" id="i-hospital"></span></span></div>
+      <div class="dr-box p-4 flex flex-col gap-3" id="i-availability"></div>
+      <div class="dr-row"><span>Doctor’s ID</span><span class="muted" id="i-id"></span></div>
+    </div>
+  </div>
 
-                                                <p id="gender-error" class="text-red-500 text-xs hidden">
-                                                    Type only Male, Female, or Other.
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div class="flex items-start gap-2">
-                                            <div
-                                                class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-dodger-blue !text-lg">person</span>
-                                            </div>
-                                            <div class="flex flex-col gap-2">
-                                                <label for="age"
-                                                    class="font-normal text-xs text-spanish-gray">Age</label>
-                                                <input type="number"
-                                                    class="focus:ring-0 focus:outline-none font-normal text-sm placeholder:font-normal placeholder:text-sm placeholder:text-gray-400"
-                                                    placeholder="Type Here...">
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <div
-                                            class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span>
-                                        </div>
-                                        <span class="font-normal text-xs text-spanish-gray">Specialty</span>
-                                    </div>
-                                    <div class="flex items-center gap-2 relative">
-                                        <span class="dropdown-text font-normal text-sm">Select</span>
-                                        <span
-                                            class="material-symbols-outlined text-dodger-blue cursor-pointer dropdown-btn">keyboard_arrow_down</span>
-                                        <div
-                                            class="dropdown hidden absolute right-0 top-full mt-2 w-[128px] h-[150px] overflow-y-auto scroll bg-white border border-blue-haze rounded-md shadow-lg z-50">
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white hover:rounded-tr-md hover:rounded-tl-md">
-                                                Neurologist</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                Dermatologist</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                Orthopedic</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                ENT Specialist</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                Cardiologist</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <div
-                                            class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">school</span>
-                                        </div>
-                                        <span class="font-normal text-xs text-spanish-gray">Education</span>
-                                    </div>
-                                    <div class="flex items-center gap-2 relative">
-                                        <span class="dropdown-text font-normal text-sm">Select</span>
-                                        <span
-                                            class="material-symbols-outlined text-dodger-blue cursor-pointer dropdown-btn">keyboard_arrow_down</span>
-                                        <div
-                                            class="dropdown hidden absolute right-0 top-full mt-2 w-[140px] h-[150px] overflow-y-auto scroll bg-white border border-blue-haze rounded-md shadow-lg z-50">
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white hover:rounded-tr-md hover:rounded-tl-md">
-                                                MBBS, DM in neurology</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                MS Ortho</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                BHMS</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                MD General Medicine</p>
-                                            <p
-                                                class="dropdown-item px-3 py-2 text-sm font-normal  cursor-pointer hover:bg-dodger-blue hover:text-white">
-                                                BUMS</p>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <div class="flex items-center gap-2">
-                                        <div
-                                            class="w-6 h-6 rounded-lg border border-blue-haze flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">show_chart</span>
-                                        </div>
-                                        <span class="font-normal text-xs text-spanish-gray">Experience</span>
-                                    </div>
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="w-6 h-6 rounded-sm bg-soft-system-gray flex items-center justify-center cursor-pointer decreaseBtn">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-base">remove</span>
-                                        </div>
-                                        <span>0</span>
-                                        <div
-                                            class="w-6 h-6 rounded-sm bg-soft-system-gray flex items-center justify-center cursor-pointer increaseBtn">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-base">add</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="flex flex-col gap-4">
-                                <span class="font-semibold text-sm">Fees</span>
-                                <div class="flex items-center justify-between">
-                                    <span class="font-normal text-sm">Home Visit</span>
-                                    <div class="flex items-center gap-1.5">
-                                        <span
-                                            class="material-symbols-outlined text-dodger-blue !text-lg">currency_rupee</span>
-                                        <input type="text" inputmode="decimal" maxlength="15" oninput="this.value = this.value
-                                        .replace(/[^0-9.]/g, '')
-                                        .replace(/(\..*)\./g, '$1')
-                                        .replace(/^(\d{0,6})(\.\d{0,2})?.*$/, '$1$2');"
-                                            class="focus:ring-0 focus:outline-none border-b border-blue-haze pb-1 placeholder:font-semibold placeholder:text-sm placeholder:text-dodger-blue font-semibold text-sm text-dodger-blue w-[37px]"
-                                            placeholder="00.00" data-fee="home_visit">
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-between">
-                                    <span class="font-normal text-sm">Hospital Visit</span>
-                                    <div class="flex items-center gap-1.5">
-                                        <span
-                                            class="material-symbols-outlined text-dodger-blue !text-lg">currency_rupee</span>
-                                        <input type="text" inputmode="decimal" maxlength="15" oninput="this.value = this.value
-                                        .replace(/[^0-9.]/g, '')
-                                        .replace(/(\..*)\./g, '$1')
-                                        .replace(/^(\d{0,6})(\.\d{0,2})?.*$/, '$1$2');"
-                                            class="focus:ring-0 focus:outline-none border-b border-blue-haze pb-1 placeholder:font-semibold placeholder:text-sm placeholder:text-dodger-blue font-semibold text-sm text-dodger-blue w-[37px]"
-                                            placeholder="00.00" data-fee="hospital_visit">
-                                    </div>
-                                </div>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="flex flex-col gap-4">
-                                <p class="font-semibold text-sm">Availability</p>
-                                <div class="bg-white border border-blue-haze p-4 flex flex-col gap-4">
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Monday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Tuesday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Wednesday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Thursday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Friday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Saturday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-
-                                    <div class="flex items-center justify-between">
-                                        <div class="flex items-center justify-between w-[140px]">
-                                            <span class="font-normal text-sm">Sunday</span>
-                                            <span
-                                                class="material-symbols-outlined text-light-gray !text-lg !font-semibold cursor-pointer">check</span>
-                                        </div>
-                                        <div class="flex items-center gap-10">
-                                            <div
-                                                class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                                <span
-                                                    class="material-symbols-outlined text-light-gray !text-base !font-semibold cursor-pointer">timer</span>
-                                            </div>
-                                            <span class="font-normal text-sm text-light-gray">Not Available</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-center gap-4">
-                                <button
-                                    class="w-[180px] h-10 flex items-center justify-center rounded-lg bg-dodger-blue text-white cursor-pointer registerDocBtn">
-                                    <span class="font-semibold text-sm">Register</span>
-                                </button>
-                                <button
-                                    class="w-[180px] h-10 flex items-center justify-center rounded-lg border border-strong-red cursor-pointer cancelBtn"
-                                    >
-                                    <span class="font-semibold text-sm text-strong-red">Cancel</span>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!--Doctor Information Popup-->
-                    <div
-                        class="fixed inset-0 bg-semi-transparent-black flex items-center justify-center hidden docInfoPopup">
-                        <div
-                            class="bg-white w-[680px] rounded-lg p-4 flex flex-col gap-4 border border-cool-slate-gray shadow-appointments">
-                            <div class="flex items-center justify-between">
-                                <p class="font-semibold text-sm">Doctor Information</p>
-                                <div class="flex items-center gap-4">
-                                    <button type="button" class="material-symbols-outlined cursor-pointer !text-lg edit-doctor">edit</button>
-                                    <button type="button" class="material-symbols-outlined cursor-pointer !text-lg share-doctor">share</button>
-                                    <span
-                                        class="material-symbols-outlined cursor-pointer !text-lg closeInfoPopup">close</span>
-                                </div>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="bg-pale-azure p-4 flex items-center gap-6">
-                                <div class="flex flex-col items-center gap-4">
-                                    <img id="doctor-image" src="/static/images/coolen-Smith.jpg" alt="Doctor" class="w-24 h-24 rounded-full object-cover">
-                                    <p class="font-normal text-sm" id="doctor-name">-</p>
-                                </div>
-                                <div class="flex flex-col gap-4">
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">person</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Gender</span>
-                                            <span class="font-normal text-sm" id="doctor-gender">-</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">hourglass</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Age</span>
-                                            <span class="font-normal text-sm" id="doctor-age">-</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Specialty</span>
-                                            <span class="font-normal text-sm" id="doctor-speciality">-</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="flex flex-col gap-4 ml-15">
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">call</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Phone No.</span>
-                                            <span class="font-normal text-sm" id="doctor-phone">-</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">school</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Education</span>
-                                            <span class="font-normal text-sm" id="doctor-education">-</span>
-                                        </div>
-                                    </div>
-                                    <div class="flex items-start gap-2">
-                                        <div
-                                            class="w-6 h-6 border border-blue-haze rounded-lg flex items-center justify-center">
-                                            <span
-                                                class="material-symbols-outlined text-dodger-blue !text-lg">show_chart</span>
-                                        </div>
-                                        <div class="flex flex-col gap-2">
-                                            <span class="font-normal text-xs text-spanish-gray">Experience</span>
-                                            <span class="font-normal text-sm" id="doctor-experience">-</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="flex items-center  justify-between">
-                                <span class="font-semibold text-sm">Availability</span>
-                                <div class="flex items-center gap-2 cursor-pointer historyBtn">
-                                    <span class="font-semibold text-sm text-dodger-blue">History</span>
-                                    <span
-                                        class="material-symbols-outlined text-dodger-blue !text-xl pt-0.5">chevron_right</span>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <div class="flex items-center gap-3">
-                                    <div
-                                        class="border border-blue-haze w-6 h-6 rounded-lg flex items-center justify-center">
-                                        <span
-                                            class="material-symbols-outlined text-dodger-blue !text-base">timer</span>
-                                    </div>
-                                    <span class="font-normal text-sm">Attendance</span>
-                                </div>
-                                <div class="relative flex flex-col justify-center">
-                                    <button
-                                        class="status-btn flex items-center justify-between text-dodger-blue bg-light-dodger-blue text-sm font-semibold p-2 rounded-lg  transition cursor-pointer w-[120px]">
-                                        <span class="status-text">Select</span>
-                                        <span
-                                            class="material-symbols-outlined  text-base font-semibold">keyboard_arrow_down</span>
-                                    </button>
-
-                                    <!-- Dropdown Menu -->
-                                    <div
-                                        class="status-dropdown hidden absolute left-0 top-full mt-2 w-[128px] bg-white border border-gray-200 rounded-md shadow-lg z-50">
-                                        <p
-                                            class="dropdown-item px-3 py-2 text-sm font-semibold text-dodger-blue hover:bg-light-dodger-blue cursor-pointer">
-                                            Present</p>
-                                        <p
-                                            class="dropdown-item px-3 py-2 text-sm font-semibold text-dodger-blue hover:bg-light-dodger-blue cursor-pointer">
-                                            Absent</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <p class="font-normal text-sm">Home Visit <span
-                                        class="text-dodger-blue" id="doctor-home-fee">₹—</span></p>
-                                <p class="font-normal text-sm">Hospital Visit <span
-                                        class="text-dodger-blue" id="doctor-hospital-fee">₹—</span></p>
-                            </div>
-                            <div id="doctor-availability" class="border border-blue-haze p-4 flex flex-col gap-4">
-                                <p class="text-sm text-spanish-gray"> Loading availability... </p>
-                            </div>
-                            <div class="flex items-center justify-between">
-                                <span class="font-normal text-sm">Doctor’s ID</span>
-                                <span class="font-normal text-sm text-blue-gray" id="doctor-id">-</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!--Attendance History Popup-->
-                    <div
-                        class="fixed inset-0 bg-semi-transparent-black flex items-center justify-center hidden attendancePopup">
-                        <div
-                            class="bg-white w-[680px] rounded-lg p-4 flex flex-col gap-4 border border-cool-slate-gray shadow-appointments">
-                            <div class="flex items-center justify-between">
-                                <p class="font-semibold text-sm">Attendance History</p>
-                                <div class="flex items-center gap-2">
-                                    <span
-                                        class="material-symbols-outlined cursor-pointer !text-lg">calendar_today</span>
-                                    <span
-                                        class="material-symbols-outlined cursor-pointer !text-lg closeAttendance">close</span>
-                                </div>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="flex items-center justify-between">
-                                <span class="font-normal text-sm" id="attendance-doctor-name">-</span>
-                                <span class="font-normal text-sm text-blue-gray" id="attendance-doctor-specialty">-</span>
-                            </div>
-                            <hr class="text-blue-haze">
-                            <div class="p-4 border border-blue-haze">
-                                <div class="flex flex-col gap-4 h-[236px] overflow-y-auto scroll" id="attendance-history-list">
-                                    <p class="text-sm text-spanish-gray">No attendance recorded.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
+  <div class="dr-overlay hidden" id="historyPopup">
+    <div class="dr-modal">
+      <div class="dr-head">Attendance History
+        <div class="flex items-center gap-2"><input type="date" id="historyDate" style="font-size:12px"><button type="button" class="material-symbols-outlined" id="historyBack">close</button></div>
+      </div>
+      <div class="dr-row"><span id="h-name"></span><span class="muted" id="h-specialty"></span></div>
+      <div class="dr-box p-4 flex flex-col gap-4 overflow-y-auto" style="height:270px" id="historyList"></div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-
-<script>
-const genderInput = document.getElementById("gender");
-const genderError = document.getElementById("gender-error");
-
-genderInput.addEventListener("input", function () {
-    const value = this.value.trim().toLowerCase();
-    const isValid = ["male", "female", "other"].includes(value);
-
-    if (value === "" || isValid) {
-        genderError.classList.add("hidden");
-        this.setCustomValidity("");
-    } else {
-        genderError.classList.remove("hidden");
-        this.setCustomValidity(
-            "Enter only Male, Female, or Other."
-        );
-    }
-});
-</script>
-
-
-<script src="/static/js/doctors.js"></script>
+<script src="{% static 'js/doctors.js' %}"></script>
 {% endblock %}

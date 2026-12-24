@@ -504,7 +504,7 @@ def pharmacy_coupon_redeem(request):
             f"A user copied the coupon '{coupon.code}'.",
             "coupon_copy",
             None,
-            preference_field="offer_notifications",
+            preference_field="promotions_and_offers",
         )
         return JsonResponse({
             "status": "success",

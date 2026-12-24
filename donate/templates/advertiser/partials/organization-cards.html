@@ -1,72 +1,102 @@
-<div class="card-container grid grid-cols-1 md:grid-cols-2 gap-4 justify-items-center">
-  {% for post in ngo_posts %}
-    <div class="donation-card shadow-lg p-4 rounded-lg m-4 w-full bg-white transition-all duration-300 flex flex-col">
-      {% if post.creative1 %}
-        <img src="{{ post.creative1.url }}" alt="Donation Banner" class="children-banner w-full rounded-md" />
-      {% else %}
-        <img src="/static/images/ngo.svg" alt="NGO" class="children-banner w-full rounded-md" />
-      {% endif %}
-      <div class="top-section flex justify-between items-start mt-2">
-        <div class="heading-area w-full">
-            <p class="default-heading text-base font-bold cursor-pointer toggle-expand"
-                onclick="toggleExpand(this)">
-                {{ post.ngo_name }}
-            </p>
+{% load static %}
 
-            <div class="flex items-center justify-start mt-1 w-full toggle-expand">
-                <p class="expanded-heading text-sm font-semibold">
-                {{ post.city }}, {{ post.state }}
+<div class="card-container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 justify-items-center mt-4">
+  {% for post in ngo_posts %}
+    <div class="donation-card w-full bg-white rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border border-gray-100 overflow-hidden p-3">
+      {% if post.creative1 %}
+        <div class="donation-card-image relative w-full h-44 rounded-lg overflow-hidden">
+          <img src="{{ post.creative1.url }}" alt="{{ post.header|default:'Donation campaign' }}"
+               onerror="this.onerror=null;this.src='{% static 'images/children.jpg' %}'"
+               class="absolute inset-0 w-full h-full object-cover" />
+        </div>
+      {% else %}
+        <div class="donation-card-image relative w-full h-44 rounded-lg overflow-hidden">
+          <img src="{% static 'images/children.jpg' %}" alt="{{ post.header|default:'Donation campaign' }}"
+               class="absolute inset-0 w-full h-full object-cover" />
+        </div>
+      {% endif %}
+      <div class="p-2 pt-3">
+        <div class="top-section flex items-center justify-between gap-2">
+          <div class="donate-button-wrapper min-w-0 flex-1">
+            <div class="default-heading">
+                <p class="font-semibold text-sm text-gray-900 leading-tight">
+                  {{ post.ngo_name|default:"Bharat Seva Mandal" }}
                 </p>
-                <a href="#" class="read-more-btn text-sm text-{{ text }} font-semibold underline ml-4 flex-shrink-0 text-nowrap"
-                onclick="toggleExpand(this); return false;">
-                Read More
-                </a>
+                <p class="text-sm text-gray-700 leading-tight card-address" data-address="{{ post.user.ngoprofile.address|default:'' }}">
+                  {% if post.user.ngoprofile.address %}
+                    {{ post.user.ngoprofile.address }}
+                  {% else %}
+                    {{ post.city }}{% if post.state %}, {{ post.state }}{% endif %}{% if post.country %}, {{ post.country }}{% endif %}
+                  {% endif %}
+                </p>
+                <p class="text-xs text-gray-500 mt-1 location-line">
+                  <span class="card-distance">{{ post.distance|default:"0.8" }}</span> Miles away •
+                  <span>{{ post.post_type|default:"Indian Poverty" }}</span>
+                </p>
             </div>
 
-            <p class="expanded-para w-full text-base font-normal text-light-gray1 mt-2 hidden">
+            <div class="expanded-heading hidden">
+              <div class="flex justify-between gap-4">
+                <p class="font-semibold text-sm text-blue-600">{{ post.ngo_name|default:"Bharat Seva Mandal" }}</p>
+                <p class="font-semibold text-sm text-gray-900 text-right">
+                  {% if post.user.ngoprofile.address %}
+                    {{ post.user.ngoprofile.address }}
+                  {% else %}
+                    {{ post.city }}{% if post.state %}, {{ post.state }}{% endif %}{% if post.country %}, {{ post.country }}{% endif %}
+                  {% endif %}
+                </p>
+              </div>
+              <div class="flex justify-between gap-4 mt-1 text-xs text-gray-500">
+                <p>{{ post.post_type|default:"Indian Poverty" }}</p>
+                <p><span class="card-distance">{{ post.distance|default:"0.8" }}</span> Miles away</p>
+              </div>
+            </div>
+
+            <p class="expanded-para hidden text-sm leading-relaxed text-gray-600 mt-3" hidden>
                 {{ post.description }}
             </p>
-
-            <div class="location-line flex items-center text-dark-gray text-sm mt-2">
-                <span>{{ post.country }}</span>
-                <span class="mx-2 text-sm">•</span>
-                <span>{{ post.post_type }}</span>
-            </div>
-        </div>
-
-
-        <div class="donate-button-wrapper ml-4 mt-0 flex flex-col items-center gap-1 relative">
-          <div class="donation-line hidden md:block w-px h-full bg-{{ border }} absolute -left-2"></div>
-          <span class="donation-amount text-2xl text-center text-{{ border }}">₹{{ post.target_donation }}</span>
-          <div class="donate-btn-container relative flex items-center gap-4 w-full md:w-auto justify-end">
-            {% if post.id %}
-              <a href="{% url 'donate-pay' post.id %}"
-                 class="pay-button donate-now-btn flex items-center justify-center cursor-pointer gap-2 bg-{{ border }} text-white px-2 h-[48px] rounded-[10px] hover:{{ hover_bg }} transition relative w-[133px]">
-                <span class="text-sm">Donate Now</span>
-              </a>
-            {% endif %}
           </div>
 
-          <div class="expanded-buttons hidden flex gap-3 justify-end items-center mt-4">
-            <img src="/static/images/upi.svg" alt="UPI QR" class="h-8 w-auto rounded" />
-            <a href="{{ post.website_url }}" target="_blank"
-               class="visit-website-btn text-{{ text }} px-4 py-2 rounded-md border border-{{ text }}">
-              <span class="text-sm">Visit Website</span>
+          <button type="button" class="read-more-btn shrink-0 self-center whitespace-nowrap text-xs font-medium text-blue-500 underline" aria-expanded="false">Read More</button>
+          <div class="donation-line md:block hidden border-l border-gray-200 mx-3 self-stretch"></div>
+
+          <div class="donation-amount flex flex-col items-end ml-2 shrink-0">
+            <p class="mb-1 text-[10px] text-gray-500">Suggested</p>
+            <p class="text-lg font-bold text-blue-600">₹500</p>
+            <div class="donate-btn-container mt-2">
+              {% if post.id %}
+              <a href="{% url 'donate-pay' post.id %}"
+                 class="bg-blue-500 hover:bg-blue-600 text-white text-xs font-medium px-4 py-2 rounded-md whitespace-nowrap">
+                Donate Now
+              </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-2 flex justify-end">
+          <div class="expanded-buttons hidden flex gap-2">
+            {% if post.website_url %}
+            <a href="#" data-website-url="{{ post.website_url }}" target="_blank" rel="noopener noreferrer"
+               class="visit-website-btn inline-flex items-center gap-1.5 rounded-md border border-blue-500 px-4 py-2 text-sm font-medium text-blue-600 transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-200">
+              Visit Website <span class="material-symbols-outlined text-base">open_in_new</span>
             </a>
+            {% else %}
+            <button type="button" disabled title="Organization website is unavailable"
+                    class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md border border-blue-500 px-4 py-2 text-sm font-medium text-blue-600 opacity-50">
+              Visit Website <span class="material-symbols-outlined text-base">open_in_new</span>
+            </button>
+            {% endif %}
             {% if post.id %}
-              <a href="{% url 'donate' %}" class="pay-button bg-{{ border }} text-white px-12 py-2 rounded-md">
-                <span class="text-sm">Cancel</span>
-              </a>
-              <a href="{% url 'donate-pay' post.id %}" class="pay-button bg-{{ border }} text-white px-12 py-2 rounded-md">
-                <span class="text-sm">Pay</span>
-              </a>
+            <a href="{% url 'donate-pay' post.id %}"
+               class="inline-flex w-28 items-center justify-center rounded-md bg-blue-500 px-5 py-2 text-sm font-medium text-white hover:bg-blue-600">Pay</a>
             {% endif %}
           </div>
         </div>
       </div>
     </div>
   {% empty %}
-    <div class="col-span-2 text-center text-gray-500 py-8">
+    <div class="col-span-full text-center text-gray-500 py-8">
       No ongoing NGO posts available at the moment.
     </div>
   {% endfor %}
