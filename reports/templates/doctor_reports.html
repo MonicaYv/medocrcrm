@@ -3,524 +3,220 @@
 {% block title %}Doctor Reports{% endblock %}
 
 {% block content %}
-<style>
-  .doctor-reports-dashboard {
-    width: 100%;
-    margin: 0 auto;
-    padding: 14px 2px 24px;
-    color: #17243b;
-    font-family: Inter, Arial, sans-serif;
-  }
-  .doctor-reports-dashboard * { box-sizing: border-box; }
-  .doctor-reports-dashboard p,
-  .doctor-reports-dashboard h1,
-  .doctor-reports-dashboard h2 { margin: 0; }
-  .doctor-reports-breadcrumb { margin-bottom: 16px; color: #718098; font-size: 12px; }
-  .doctor-reports-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    margin-bottom: 18px;
-  }
-  .doctor-reports-title { color: #17243b; font-size: 22px; font-weight: 700; }
-  .doctor-reports-subtitle,
-  .doctor-reports-meta { margin-top: 4px !important; color: #718098; font-size: 12px; }
-  .doctor-reports-header-controls,
-  .doctor-reports-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
-  .doctor-reports-control {
-    display: inline-flex;
-    min-height: 36px;
-    align-items: center;
-    gap: 7px;
-    border: 1px solid #dfe6ef;
-    border-radius: 7px;
-    background: #fff;
-    padding: 0 10px;
-    color: #34445c;
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .doctor-reports-control .material-symbols-outlined { font-size: 15px; }
-  .doctor-reports-dropdown { position: relative; }
-  .doctor-reports-dropdown.is-open { z-index: 60; }
-  .doctor-reports-select-toggle {
-    display: inline-flex;
-    min-height: 36px;
-    align-items: center;
-    gap: 8px;
-    border: 1px solid #dfe5ec;
-    border-radius: 7px;
-    background: #fff;
-    padding: 0 12px;
-    color: #17243b;
-    font: inherit;
-    font-size: 14px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .doctor-reports-select-toggle:hover { background: #f8fafc; }
-  .doctor-reports-select-toggle--view {
-    border-color: #0785f9;
-    background: #0785f9;
-    color: #fff;
-  }
-  .doctor-reports-select-toggle--view:hover { background: #0674dc; }
-  .doctor-reports-dropdown-menu {
-    position: absolute;
-    z-index: 50;
-    top: calc(100% + 6px);
-    left: 0;
-    min-width: 100%;
-    padding: 4px;
-    border: 1px solid #e1e6ee;
-    border-radius: 7px;
-    background: #fff;
-    box-shadow: 0 8px 20px rgba(30, 41, 59, .14);
-    pointer-events: auto;
-  }
-  .doctor-reports-dropdown-option {
-    display: block;
-    width: 100%;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    padding: 8px 10px;
-    color: #34445c;
-    font: inherit;
-    font-size: 14px;
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .doctor-reports-dropdown-option:hover,
-  .doctor-reports-dropdown-option:focus-visible { background: #f1f5f9; outline: none; }
-  .doctor-reports-compare {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: #718098;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-  .doctor-reports-compare input { accent-color: #0785f9; }
-  .doctor-reports-export { border-color: #0785f9; color: #0785f9; }
-  .doctor-reports-summary {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .doctor-reports-kpi {
-    min-width: 0;
-    min-height: 92px;
-    border: 1px solid #e5ebf2;
-    border-radius: 10px;
-    background: #fff;
-    padding: 12px;
-  }
-  .doctor-reports-kpi-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 7px; }
-  .doctor-reports-kpi-icon {
-    display: grid;
-    width: 29px;
-    height: 29px;
-    flex: 0 0 29px;
-    place-items: center;
-    border: 1px solid currentColor;
-    border-radius: 7px;
-  }
-  .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 16px; }
-  .doctor-reports-kpi-icon--blue { color: #0785f9; background: #eff7ff; }
-  .doctor-reports-kpi-icon--green { color: #21b76b; background: #effcf4; }
-  .doctor-reports-kpi-icon--orange { color: #ffb900; background: #fff9e8; }
-  .doctor-reports-kpi-icon--red { color: #ff5964; background: #fff3f3; }
-  .doctor-reports-kpi-label { min-width: 0; color: #53627a; font-size: 12px; line-height: 1.3; }
-  .doctor-reports-kpi-value { margin-top: 3px !important; color: #17243b; font-size: 21px; font-weight: 700; line-height: 1.15; }
-  .doctor-reports-kpi-foot { display: flex; justify-content: space-between; gap: 5px; margin-top: 4px !important; color: #98a4b5; font-size: 11px; }
-  .doctor-reports-positive { color: #21b76b; }
-  .doctor-reports-negative { color: #f04452; }
-  .doctor-revenue-kpi {
-    position: relative;
-    min-height: 116px;
-    padding: 14px;
-    box-shadow: 0 3px 10px rgba(25, 45, 75, .04);
-  }
-  .doctor-revenue-kpi .doctor-reports-kpi-top,
-  .doctor-bid-kpi .doctor-reports-kpi-top,
-  .doctor-order-kpi .doctor-reports-kpi-top {
-    display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) max-content;
-    align-items: center;
-    gap: 9px;
-  }
-  .doctor-revenue-kpi .doctor-reports-kpi-icon {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-    border: 0;
-    border-radius: 8px;
-  }
-  .doctor-revenue-kpi .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 19px; }
-  .doctor-revenue-kpi .doctor-reports-kpi-label {
-    color: #34445c;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-  .doctor-revenue-kpi .doctor-reports-kpi-value {
-    margin-top: 12px !important;
-    font-size: 22px;
-  }
-  .doctor-revenue-kpi .doctor-reports-kpi-foot {
-    justify-content: flex-start;
-    margin-top: 5px !important;
-    color: #7e8da2;
-  }
-  .doctor-revenue-kpi-badge,
-  .doctor-bid-kpi-badge,
-  .doctor-order-kpi-badge {
-    display: inline-flex;
-    width: fit-content;
-    max-width: 100px;
-    justify-self: end;
-    border-radius: 5px;
-    background: #eff7ff;
-    padding: 4px 7px;
-    color: #0785f9;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
-    white-space: normal;
-  }
-  .doctor-revenue-kpi-badge--green { background: #effcf4; color: #18a66a; }
-  .doctor-revenue-kpi-badge--orange { background: #fff9e8; color: #b98210; }
-  .doctor-revenue-kpi-badge--red { background: #fff2f2; color: #ef4444; }
-  .doctor-bid-kpi {
-    position: relative;
-    min-height: 116px;
-    padding: 14px;
-    box-shadow: 0 3px 10px rgba(25, 45, 75, .04);
-  }
-  .doctor-bid-kpi .doctor-reports-kpi-icon {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-    border: 0;
-    border-radius: 8px;
-  }
-  .doctor-bid-kpi .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 19px; }
-  .doctor-bid-kpi .doctor-reports-kpi-label {
-    color: #34445c;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-  .doctor-bid-kpi .doctor-reports-kpi-value {
-    margin-top: 12px !important;
-    font-size: 22px;
-  }
-  .doctor-bid-kpi .doctor-reports-kpi-foot {
-    justify-content: flex-start;
-    margin-top: 5px !important;
-    color: #7e8da2;
-  }
-  .doctor-bid-kpi-badge--green { background: #effcf4; color: #18a66a; }
-  .doctor-bid-kpi-badge--orange { background: #fff9e8; color: #b98210; }
-  .doctor-bid-kpi-badge--red { background: #fff2f2; color: #ef4444; }
-  .doctor-reports-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 14px;
-  }
-  .doctor-reports-card {
-    min-width: 0;
-    min-height: 250px;
-    border: 1px solid #e5ebf2;
-    border-radius: 9px;
-    background: #fff;
-    padding: 13px;
-  }
-  .doctor-reports-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-  .doctor-reports-card h2 { color: #26364f; font-size: 14px; font-weight: 650; }
-  .doctor-reports-card-description { margin-top: 3px !important; color: #8a98ad; font-size: 11px; }
-  .doctor-reports-chart-area { position: relative; height: 174px; margin-top: 8px; }
-  .doctor-reports-chart-area--donut { height: 174px; }
-  .doctor-reports-donut-layout { display: grid; height: 198px; grid-template-columns: minmax(145px, .95fr) minmax(140px, 1.05fr); align-items: center; gap: 16px; }
-  .doctor-reports-donut { position: relative; width: 100%; max-width: 166px; height: 166px; justify-self: center; }
-  .doctor-reports-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; pointer-events: none; text-align: center; }
-  .doctor-reports-donut-center strong { color: #17243b; font-size: 15px; font-weight: 600; line-height: 1.1; }
-  .doctor-reports-donut-center span { color: #718098; font-size: 12px; line-height: 1.2; }
-  .doctor-reports-legend { display: grid; gap: 11px; }
-  .doctor-reports-legend-row { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 7px; color: #53627a; font-size: 11px; }
-  .doctor-reports-legend-row strong { color: #26364f; font-size: 11px; font-weight: 600; white-space: nowrap; }
-  .doctor-reports-dot { width: 7px; height: 7px; border-radius: 50%; }
-  .doctor-reports-summary-line { display: flex; justify-content: space-between; gap: 10px; margin-top: 3px !important; color: #53627a; font-size: 11px; }
-  .doctor-reports-summary-line strong { color: #0785f9; }
-  .doctor-reports-chart-legend { display: flex; flex-wrap: wrap; gap: 12px; color: #53627a; font-size: 10px; }
-  .doctor-reports-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
-  .doctor-reports-chart-key { width: 7px; height: 7px; border-radius: 50%; background: #0785f9; }
-  .doctor-reports-chart-key--purple { background: #635bff; }
-  .doctor-reports-chart-key--green { background: #21c85e; }
-  .doctor-reports-chart-key--payout { background: #0785f9; }
-  .doctor-reports-chart-key--refund { background: #73839a; }
-  .doctor-order-summary {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .doctor-order-summary .doctor-reports-kpi { min-height: 88px; padding: 10px; }
-  .doctor-order-summary .doctor-order-kpi {
-    position: relative;
-    min-height: 116px;
-    padding: 14px;
-    box-shadow: 0 3px 10px rgba(25, 45, 75, .04);
-  }
-  .doctor-order-kpi .doctor-reports-kpi-icon {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-    border: 0;
-    border-radius: 8px;
-  }
-  .doctor-order-kpi .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 19px; }
-  .doctor-order-kpi .doctor-reports-kpi-label {
-    color: #34445c;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-  .doctor-order-kpi .doctor-reports-kpi-value {
-    margin-top: 12px !important;
-    font-size: 22px;
-  }
-  .doctor-order-kpi .doctor-reports-kpi-foot {
-    margin-top: 5px !important;
-    color: #7e8da2;
-  }
-  .doctor-order-kpi-badge--green { background: #effcf4; color: #18a66a; }
-  .doctor-order-kpi-badge--orange { background: #fff9e8; color: #b98210; }
-  .doctor-order-kpi-badge--red { background: #fff2f2; color: #ef4444; }
-  .doctor-order-grid { margin-top: 12px; }
-  .doctor-order-card { min-height: 230px; padding: 12px; }
-  .doctor-order-chart-area { position: relative; height: 165px; margin-top: 8px; }
-  .doctor-order-donut-layout {
-    display: grid;
-    height: 170px;
-    grid-template-columns: minmax(145px, .95fr) minmax(140px, 1.05fr);
-    align-items: center;
-    gap: 14px;
-  }
-  .doctor-order-donut { position: relative; width: 100%; max-width: 156px; height: 156px; justify-self: center; }
-  .doctor-order-legend { display: grid; gap: 11px; }
-  .doctor-order-legend-row { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: center; gap: 7px; color: #53627a; font-size: 11px; }
-  .doctor-order-legend-row strong { color: #26364f; font-size: 11px; font-weight: 600; }
-  .doctor-order-completion { display: flex; justify-content: space-between; gap: 10px; margin-top: 2px !important; color: #53627a; font-size: 11px; }
-  .doctor-order-completion strong { color: #21b76b; }
-  .doctor-order-tat { margin-top: 12px; padding: 12px; }
-  .doctor-order-tat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
-  .doctor-order-tat-chip { border-radius: 6px; background: #eff7ff; padding: 5px 8px; color: #0785f9; font-size: 10px; }
-  .doctor-order-tat-chip--green { background: #effcf4; color: #18a66a; }
-  .doctor-order-tat-chip--red { background: #fff2f2; color: #ef4444; }
-  .doctor-order-tat-bar { display: flex; min-height: 39px; overflow: hidden; margin-top: 9px; border-radius: 6px; color: #fff; }
-  .doctor-order-tat-segment { display: flex; min-width: 0; flex-direction: column; justify-content: center; padding: 4px 8px; font-size: 9px; line-height: 1.3; }
-  .doctor-order-tat-segment strong { font-size: 10px; }
-  .doctor-order-tat-segment--green { background: #2ec65b; }
-  .doctor-order-tat-segment--blue { background: #0785f9; }
-  .doctor-order-tat-segment--orange { background: #ff922e; }
-  .doctor-order-tat-segment--red { background: #ff3e42; }
-  .doctor-order-tat-note { margin-top: 6px !important; color: #8a98ad; font-size: 9px; }
-  .doctor-bids-conversion-card { grid-column: 1 / -1; min-height: 180px; }
-  .doctor-bids-conversion-chart { position: relative; height: 110px; margin-top: 6px; }
-  .doctor-payouts-card {
-    margin-top: 14px;
-    overflow: hidden;
-    border: 1px solid #e5ebf2;
-    border-radius: 9px;
-    background: #fff;
-  }
-  .doctor-payouts-heading {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 14px 16px;
-  }
-  .doctor-payouts-heading h2 { color: #26364f; font-size: 14px; font-weight: 650; }
-  .doctor-payouts-heading p { margin-top: 4px !important; color: #718098; font-size: 12px; }
-  .doctor-payouts-view-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border: 0;
-    background: transparent;
-    padding: 2px 0;
-    color: #0785f9;
-    font: inherit;
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-  .doctor-payouts-view-all .material-symbols-outlined { font-size: 14px; }
-  .doctor-payouts-scroll { overflow-x: auto; }
-  .doctor-payouts-table {
-    width: 100%;
-    min-width: 760px;
-    border-collapse: collapse;
-    text-align: left;
-  }
-  .doctor-payouts-table thead { background: #0785f9; color: #fff; }
-  .doctor-payouts-table th {
-    padding: 9px 14px;
-    font-size: 9px;
-    font-weight: 600;
-    letter-spacing: .025em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .doctor-payouts-table td {
-    height: 43px;
-    padding: 7px 14px;
-    border-bottom: 1px solid #edf1f6;
-    color: #26364f;
-    font-size: 11px;
-    white-space: nowrap;
-  }
-  .doctor-payouts-table tbody tr:last-child td { border-bottom: 0; }
-  .doctor-payouts-date { font-weight: 600; }
-  .doctor-payouts-order { color: #0785f9 !important; font-weight: 600; }
-  .doctor-payouts-patient { font-weight: 600; }
-  .doctor-payouts-secondary { display: block; margin-top: 3px; color: #718098; font-size: 10px; }
-  .doctor-payouts-type {
-    display: inline-block;
-    border: 1px solid #a8d4ff;
-    border-radius: 5px;
-    background: #f5faff;
-    padding: 4px 6px;
-    color: #0785f9;
-    font-size: 10px;
-  }
-  .doctor-payouts-status {
-    display: inline-block;
-    border: 1px solid #8ce2a8;
-    border-radius: 5px;
-    background: #edfff3;
-    padding: 4px 7px;
-    color: #18a66a;
-    font-size: 10px;
-  }
-  .doctor-payouts-status--pending { border-color: #f4d36a; background: #fff9e8; color: #bd8315; }
-  .doctor-payouts-status--refunded { border-color: #ff9aa1; background: #fff2f2; color: #ef4444; }
-  .doctor-payouts-action {
-    display: inline-grid;
-    width: 26px;
-    height: 26px;
-    place-items: center;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: #0785f9;
-    cursor: pointer;
-  }
-  .doctor-payouts-action:hover { background: #eff7ff; }
-  .doctor-payouts-action .material-symbols-outlined { font-size: 16px; }
-  @media (max-width: 1200px) {
-    .doctor-reports-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .doctor-order-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .doctor-revenue-kpi .doctor-reports-kpi-top,
-    .doctor-bid-kpi .doctor-reports-kpi-top,
-    .doctor-order-kpi .doctor-reports-kpi-top { grid-template-columns: 34px minmax(0, 1fr); }
-    .doctor-revenue-kpi-badge,
-    .doctor-bid-kpi-badge,
-    .doctor-order-kpi-badge { grid-column: 2; grid-row: 2; max-width: 100%; }
-  }
-  @media (max-width: 900px) {
-    .doctor-reports-header { align-items: flex-start; flex-direction: column; }
-    .doctor-reports-header-controls { width: 100%; }
-  }
-  @media (max-width: 640px) {
-    .doctor-reports-dashboard { padding-top: 8px; }
-    .doctor-reports-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .doctor-reports-grid { grid-template-columns: 1fr; gap: 9px; }
-    .doctor-reports-kpi { padding: 10px; }
-    .doctor-reports-kpi-value { font-size: 18px; }
-    .doctor-revenue-kpi { min-height: 108px; padding: 11px; }
-    .doctor-revenue-kpi .doctor-reports-kpi-value { margin-top: 8px !important; font-size: 19px; }
-    .doctor-bid-kpi { min-height: 108px; padding: 11px; }
-    .doctor-bid-kpi .doctor-reports-kpi-value { margin-top: 8px !important; font-size: 19px; }
-    .doctor-order-summary .doctor-order-kpi { min-height: 108px; padding: 11px; }
-    .doctor-order-kpi .doctor-reports-kpi-value { margin-top: 8px !important; font-size: 19px; }
-    .doctor-reports-card { min-height: 235px; padding: 11px; }
-    .doctor-reports-donut-layout { grid-template-columns: minmax(120px, .95fr) minmax(125px, 1.05fr); gap: 9px; }
-    .doctor-order-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .doctor-order-grid { grid-template-columns: 1fr; }
-    .doctor-order-card { min-height: 225px; padding: 10px; }
-    .doctor-order-donut-layout { grid-template-columns: minmax(120px, .95fr) minmax(125px, 1.05fr); gap: 9px; }
-    .doctor-order-tat-segment { padding: 3px 4px; font-size: 8px; }
-    .doctor-order-tat-segment strong { font-size: 9px; }
-  }
-</style>
+<link href="{% static 'css/doctor-reports.css' %}?v=2" rel="stylesheet">
+<style>@import url("https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap");
+
+/* Page and header */
+.doctor-reports-dashboard { width: 100%; margin: 0 auto; padding: 24px; color: #0F172A; font-family: Nunito, sans-serif; }
+.doctor-reports-dashboard * { box-sizing: border-box; }
+.doctor-reports-dashboard :is(p, h1, h2) { margin: 0; }
+.doctor-reports-dashboard .material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 24; }
+.doctor-reports-dashboard .doctor-reports-breadcrumb { margin-bottom: 8px; color: #94A3B8; font-size: 12px; line-height: 16px; }
+.doctor-reports-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+.doctor-reports-dashboard .doctor-reports-title { display: flex; align-items: center; gap: 8px; color: #0F172A; font-size: 24px; font-weight: 600; line-height: 32px; }
+.doctor-reports-subtitle { color: #697586; font-size: 13px; font-weight: 500; line-height: 20px; }
+.doctor-reports-meta { color: #697586; font-size: 12px; line-height: 18px; }
+.doctor-reports-header-controls, .doctor-reports-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+/* Buttons and dropdowns */
+.doctor-reports-control, .doctor-reports-select-toggle { display: inline-flex; min-height: 36px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #E6EAF0; border-radius: 8px; background: #fff; color: #334155; font: 500 13px/18px Nunito, sans-serif; white-space: nowrap; cursor: pointer; }
+.doctor-reports-dashboard :is(.doctor-reports-control, .doctor-reports-select-toggle) .material-symbols-outlined { font-size: 16px; }
+.doctor-reports-export, .doctor-reports-select-toggle--view { border-color: #0088FF; background: #0088FF; color: #fff; }
+.doctor-reports-control[aria-label="Refresh report"] { padding: 0 8px; border: 0; background: none; }
+.doctor-reports-dropdown { position: relative; }
+.doctor-reports-dropdown.is-open { z-index: 60; }
+.doctor-reports-dropdown-menu { position: absolute; z-index: 50; top: calc(100% + 6px); left: 0; min-width: 100%; padding: 4px; border: 1px solid #E6EAF0; border-radius: 8px; background: #fff; box-shadow: 0 8px 20px rgba(30,41,59,.14); }
+.doctor-reports-dropdown-option { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #334155; font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
+.doctor-reports-dropdown-option:hover, .doctor-reports-dropdown-option:focus-visible { background: #F1F5F9; }
+.doctor-reports-compare { display: inline-flex; align-items: center; gap: 6px; color: #697586; font-size: 12px; }
+.doctor-reports-compare input { accent-color: #0088FF; }
+
+/* KPI cards: icon + label on top, then value, note and change */
+.doctor-reports-summary, .doctor-order-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+.doctor-order-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.doctor-reports-kpi { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; align-content: start; min-width: 0; min-height: 168px; padding: 20px; border: 1px solid #E6EAF0; border-radius: 12px; background: #fff; }
+.doctor-reports-kpi-top { display: contents; }
+.doctor-reports-kpi > p { grid-column: 1 / -1; }
+.doctor-reports-kpi-icon { display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid currentColor; border-radius: 8px; }
+.doctor-reports-dashboard .doctor-reports-kpi-icon .material-symbols-outlined { font-size: 22px; }
+.doctor-reports-kpi-icon--blue { background: #EAF3FF; color: #0088FF; }
+.doctor-reports-kpi-icon--green { background: #E9FAEC; color: #34C759; }
+.doctor-reports-kpi-icon--orange { background: #FFFBE6; color: #FFCC00; }
+.doctor-reports-kpi-icon--red { background: #FDECEC; color: #E5484D; }
+.doctor-reports-kpi-label { color: #0F172A; font-size: 12px; font-weight: 700; line-height: 16px; text-align: right; }
+.doctor-reports-dashboard .doctor-reports-kpi-value { margin-top: 8px; color: #0F172A; font-size: 32px; font-weight: 800; line-height: 40px; }
+.doctor-reports-kpi-foot { color: #94A3B8; font-size: 12px; font-weight: 500; line-height: 18px; }
+.doctor-reports-kpi :is(.doctor-revenue-kpi-badge, .doctor-bid-kpi-badge, .doctor-order-kpi-badge) { grid-column: 1 / -1; order: 1; margin-top: 4px; }
+.doctor-reports-kpi > [data-report-comparison] { order: 2; }
+.doctor-reports-dashboard [data-order-kpi-badge="total"] { display: none; }
+.doctor-revenue-kpi-badge, .doctor-bid-kpi-badge, .doctor-order-kpi-badge { color: #0088FF; font-size: 12px; font-weight: 600; line-height: 18px; }
+.doctor-revenue-kpi-badge--green, .doctor-bid-kpi-badge--green, .doctor-order-kpi-badge--green, .doctor-reports-positive { color: #34C759; }
+.doctor-revenue-kpi-badge--orange, .doctor-bid-kpi-badge--orange, .doctor-order-kpi-badge--orange { color: #B45F24; }
+.doctor-revenue-kpi-badge--red, .doctor-bid-kpi-badge--red, .doctor-order-kpi-badge--red { color: #E5243B; }
+
+/* Figma icons that Material Symbols does not match */
+.doctor-reports-title .material-symbols-outlined,
+#openExportReport .material-symbols-outlined:first-child,
+.doctor-order-summary article:nth-child(1) .doctor-reports-kpi-icon span,
+.doctor-order-summary article:nth-child(4) .doctor-reports-kpi-icon span { width: 1em; height: 1em; overflow: hidden; color: inherit; text-indent: 3em; white-space: nowrap; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.doctor-reports-title .material-symbols-outlined { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20v-8M12 20V4M19 20V9'/%3E%3C/svg%3E"); font-size: 22px !important; background: #0F172A !important; }
+#openExportReport .material-symbols-outlined:first-child { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E"); }
+#openExportReport .material-symbols-outlined:last-child { display: none; }
+.doctor-order-summary article:nth-child(1) .doctor-reports-kpi-icon span { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V5a2 2 0 012-2h8a2 2 0 012 2v16M3 21h18M6 11H4a1 1 0 00-1 1v9M18 11h2a1 1 0 011 1v9M12 6v6M9 9h6M10 21v-4h4v4'/%3E%3C/svg%3E"); }
+.doctor-order-summary article:nth-child(4) .doctor-reports-kpi-icon span { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21a7 7 0 0114 0M17 8l5 5M22 8l-5 5'/%3E%3C/svg%3E"); }
+
+/* Imported Figma icon (Background_Border.svg): 5th Order View card */
+.doctor-order-summary article:nth-child(5) .doctor-reports-kpi-icon { border: 0; background: url("data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2040%2040%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%0A%3Crect%20x%3D%220.5%22%20y%3D%220.5%22%20width%3D%2239%22%20height%3D%2239%22%20rx%3D%227.5%22%20fill%3D%22%23EAF3FF%22/%3E%0A%3Crect%20x%3D%220.5%22%20y%3D%220.5%22%20width%3D%2239%22%20height%3D%2239%22%20rx%3D%227.5%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M18%2010H22%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M20%2022L23%2019%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M28%2022C28%2026.4183%2024.4183%2030%2020%2030C15.5817%2030%2012%2026.4183%2012%2022C12%2017.5817%2015.5817%2014%2020%2014C24.4183%2014%2028%2017.5817%2028%2022Z%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3C/svg%3E") center / 40px 40px no-repeat; }
+.doctor-order-summary article:nth-child(5) .doctor-reports-kpi-icon span { visibility: hidden; }
+
+/* Chart cards */
+.doctor-reports-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+#doctorRevenueViewContent .doctor-reports-grid { grid-template-columns: minmax(0, 632fr) minmax(0, 546fr); }
+.doctor-reports-card { min-width: 0; min-height: 360px; padding: 20px; border: 1px solid #E6EAF0; border-radius: 12px; background: #fff; }
+.doctor-reports-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.doctor-reports-card h2 { color: #0F172A; font-size: 16px; font-weight: 700; line-height: 20px; }
+.doctor-reports-card-description { color: #94A3B8; font-size: 11px; line-height: 16px; }
+/* Bar icon beside the trend chart titles */
+.doctor-reports-card:has(#doctorConsultationRevenueChart, #doctorConsultationVolumeOrderChart, #doctorQuoteSubmissionChart) .doctor-reports-card-heading > div:first-child { position: relative; padding-left: 30px; }
+.doctor-reports-card:has(#doctorConsultationRevenueChart, #doctorConsultationVolumeOrderChart, #doctorQuoteSubmissionChart) .doctor-reports-card-heading > div:first-child::before { content: ""; position: absolute; left: 0; top: 8px; width: 18px; height: 18px; background: linear-gradient(#64748B, #64748B) 2px 100% / 2px 55% no-repeat, linear-gradient(#64748B, #64748B) 8px 100% / 2px 100% no-repeat, linear-gradient(#64748B, #64748B) 14px 100% / 2px 75% no-repeat; }
+.doctor-reports-chart-area, .doctor-order-chart-area { position: relative; height: 256px; margin-top: 12px; }
+.doctor-reports-donut-layout, .doctor-order-donut-layout { display: grid; height: 256px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 16px; }
+.doctor-reports-donut, .doctor-order-donut { position: relative; width: 100%; max-width: 166px; height: 166px; justify-self: center; }
+.doctor-reports-donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.doctor-reports-donut-center strong { font-size: 16px; font-weight: 700; }
+.doctor-reports-donut-center span { color: #475569; font-size: 14px; }
+.doctor-reports-legend, .doctor-order-legend { display: grid; gap: 14px; color: #475569; font-size: 12px; }
+.doctor-reports-summary-line, .doctor-order-completion { display: flex; justify-content: space-between; gap: 10px; color: #334155; font-size: 12px; }
+.doctor-reports-summary-line strong { color: #0088FF; }
+.doctor-order-completion strong { color: #34C759; }
+.doctor-reports-chart-legend { display: flex; flex-wrap: wrap; gap: 12px; color: #334155; font-size: 10px; font-weight: 700; }
+.doctor-reports-chart-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.doctor-reports-chart-key { width: 8px; height: 8px; border-radius: 50%; background: #0088FF; }
+.doctor-reports-chart-key--purple { background: #635BFF; }
+.doctor-reports-chart-key--refund { background: #94A3B8; }
+.doctor-reports-dashboard .doctor-reports-card-heading > span { padding: 5px 10px !important; border-radius: 8px; background: #EFF6FF; color: #0088FF; font-size: 11px !important; font-weight: 700; white-space: nowrap; }
+
+/* Order and bid extras */
+.doctor-order-card { display: flex; flex-direction: column; }
+.doctor-order-card > :last-child:is(p) { margin-top: auto; }
+.doctor-order-legend { font-weight: 600; }
+.doctor-reports-dashboard .doctor-order-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.doctor-order-tat { min-height: 0; margin-top: 14px; padding: 20px; }
+.doctor-order-tat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; font-size: 11px; }
+.doctor-order-tat-chips span { padding: 5px 10px; border-radius: 8px; background: #F1F5F9; font-weight: 700; }
+.doctor-order-tat-bar { display: flex; min-height: 60px; overflow: hidden; margin: 12px 0 8px; border-radius: 8px; color: #fff; }
+.doctor-order-tat-bar span { display: flex; min-width: 0; flex-direction: column; justify-content: center; overflow: hidden; padding: 10px; font-size: 12px; white-space: nowrap; }
+.doctor-order-tat-note { color: #94A3B8; font-size: 11px; }
+.doctor-bids-conversion-card { min-height: 240px; margin-top: 14px; }
+.doctor-bids-conversion-chart { position: relative; height: 160px; margin-top: 8px; }
+
+/* Activity table */
+.doctor-payouts-card { overflow: hidden; margin-top: 24px; border: 1px solid rgba(226,232,240,.8); border-radius: 12px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.02); }
+.doctor-payouts-heading { display: flex; justify-content: space-between; gap: 12px; padding: 20px; }
+.doctor-payouts-heading h2 { font-size: 16px; font-weight: 700; line-height: 20px; }
+.doctor-payouts-heading p { color: #94A3B8; font-size: 11px; line-height: 16px; }
+.doctor-payouts-scroll { overflow-x: auto; }
+.doctor-payouts-table { width: 100%; min-width: 900px; border-collapse: collapse; text-align: left; }
+.doctor-payouts-table thead { background: #CFE6FF; color: #64748B; }
+.doctor-payouts-table th { padding: 12px 20px; font-size: 11px; font-weight: 700; text-transform: uppercase; white-space: nowrap; }
+.doctor-payouts-table td { height: 72px; padding: 0 20px; border-bottom: 1px solid #F1F5F9; color: #334155; font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap; }
+.doctor-payouts-table td:nth-child(-n+3) { color: #0F172A; font-weight: 700; }
+.doctor-payouts-table td:nth-child(2) { color: #0088FF; }
+.doctor-payouts-secondary { display: block; margin-top: 4px; color: #64748B; font-size: 12px; font-weight: 500; }
+.doctor-payouts-action { color: #0088FF; }
+.figma-pill { display: inline-block; padding: 6px 10px; border: 1px solid #0088FF; border-radius: 8px; background: #EFF6FF; color: #0088FF; font-size: 12px; font-weight: 700; line-height: 16px; text-transform: capitalize; }
+.figma-pill.green { border-color: #34C759; background: #D6F4DB; color: #1F9D45; }
+.figma-pill.yellow { border-color: #FFCC00; background: #F7F4E5; color: #A67C00; }
+.figma-pill.red { border-color: #FF383C; background: #F7E5E6; color: #FF383C; }
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .doctor-reports-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doctor-order-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .doctor-reports-header { flex-direction: column; align-items: flex-start; }
+  .doctor-reports-dashboard .doctor-reports-grid, #doctorRevenueViewContent .doctor-reports-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .doctor-reports-dashboard { padding: 12px; }
+  .doctor-reports-summary, .doctor-order-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .doctor-reports-kpi { padding: 12px; }
+  .doctor-reports-dashboard .doctor-reports-kpi-value { font-size: 24px; line-height: 30px; }
+}
+
+/* Appointment outcome card, styled like Figma "Turnaround Time" */
+.doctor-reports-card.doctor-order-tat h2 { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+.doctor-order-tat h2::after, .doctor-order-tat-note::before { --info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-5M12 8h.01'/%3E%3C/svg%3E"); content: ""; flex: none; width: 14px; height: 14px; background: #64748B; -webkit-mask: var(--info) center / contain no-repeat; mask: var(--info) center / contain no-repeat; }
+.doctor-order-tat-note { display: flex; align-items: center; gap: 6px; }
+.doctor-order-tat-chips { gap: 10px; }
+.doctor-order-tat .doctor-order-tat-chips span { margin: 0 !important; background: color-mix(in srgb, currentColor 10%, #fff); }
+.doctor-order-tat .doctor-order-tat-bar span { font-size: 11px; line-height: 16px; }
+.doctor-order-tat .doctor-order-tat-bar span[style*="width: 0%"] { display: none; }
+.doctor-order-tat-chips:empty::before { content: "Outcome data has not loaded."; color: #94A3B8; }
+.doctor-order-tat-bar:empty { background: #F1F5F9; }
+/* Breadcrumb */
+.doctor-reports-dashboard .doctor-reports-breadcrumb ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.doctor-reports-breadcrumb li + li::before { content: "\203A"; margin-right: 6px; }
+.doctor-reports-breadcrumb a { color: inherit; }
+.doctor-reports-breadcrumb a:hover, .doctor-reports-breadcrumb a:focus-visible { color: #0088FF; }
+.doctor-reports-breadcrumb [aria-current] { color: #475569; font-weight: 600; }
+
+/* Static report notice */
+.doctor-reports-dashboard .doctor-reports-sample { margin: -8px 0 16px; padding: 10px 14px; border: 1px solid #FFCC00; border-radius: 8px; background: #FFFBE6; color: #7A5C00; font-size: 13px; font-weight: 600; }
+.doctor-reports-dashboard .doctor-reports-sample[hidden] { display: none; }</style>
 
 <main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}">
- 
-
-  <header class="doctor-reports-header">
-    <div>
-      <h1 class="doctor-reports-title"><span class="material-symbols-outlined" style="color:#0785f9;font-size:20px;vertical-align:-3px">bar_chart</span> Reports &amp; Analytics</h1>
-      <p class="doctor-reports-subtitle">Consultation revenue, appointment activity, and bid analytics</p>
-    </div>
-    <div class="doctor-reports-header-controls">
-      <div class="doctor-reports-dropdown">
-        <button id="doctorReportRangeToggle" type="button" class="doctor-reports-control" aria-haspopup="listbox" aria-expanded="false" data-doctor-report-dropdown-toggle>
-          <span class="material-symbols-outlined">calendar_month</span><span id="doctorReportRangeLabel" data-doctor-report-label>Loading date range…</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
-        </button>
-        <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report date range options">
-          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="today">Today</button>
-          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="week">Last 7 days</button>
-          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-filter="month">This month</button>
-          <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="all">All time</button>
-        </div>
-      </div>
-      <label class="doctor-reports-compare"><input id="doctorReportCompare" type="checkbox" checked>Compare with previous period</label>
-      <button type="button" id="openExportReport" aria-haspopup="dialog" aria-controls="exportReportDialog" aria-expanded="false" class="doctor-reports-control doctor-reports-export"><span class="material-symbols-outlined">download</span>Export <span class="material-symbols-outlined">keyboard_arrow_down</span></button>
-    </div>
-  </header>
-
-  <p id="doctorReportError" class="doctor-reports-meta hidden" role="alert"></p>
-
-  <div class="doctor-reports-filters">
+<p class="doctor-reports-breadcrumb">Home &rsaquo; Reports</p>
+<header class="doctor-reports-header">
+  <div>
+    <h1 class="doctor-reports-title"><span class="material-symbols-outlined" style="color:#0088FF;font-size:22px;vertical-align:-3px">bar_chart</span> Reports</h1>
+    <p class="doctor-reports-subtitle">Consultation revenue, appointment activity, and bid analytics</p>
+    <p id="doctorReportDoctor" class="doctor-reports-meta">Loading doctor profile…</p>
+    <p id="doctorReportLocation" class="doctor-reports-meta">Loading clinic details…</p>
+  </div>
+  <div class="doctor-reports-header-controls">
     <div class="doctor-reports-dropdown">
-      <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select branch" data-doctor-report-dropdown-toggle>
-        Branch: <span id="doctorReportBranch" data-doctor-report-label>All clinics</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
-      </button>
-      <div id="doctorReportBranchOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Clinic options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-branch="all">All clinics</button>
+      <button id="doctorReportRangeToggle" type="button" class="doctor-reports-control" aria-haspopup="listbox" aria-expanded="false" data-doctor-report-dropdown-toggle><span class="material-symbols-outlined">calendar_month</span><span id="doctorReportRangeLabel" data-doctor-report-label>Loading date range…</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+      <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report date range options">
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="today">Today</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="week">Last 7 days</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-filter="month">This month</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="all">All time</button>
       </div>
     </div>
-    <div class="doctor-reports-dropdown">
-      <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select collection type" data-doctor-report-dropdown-toggle>
-        Consultation mode: <span id="doctorReportCollection" data-doctor-report-label>All modes</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
-      </button>
-      <div id="doctorReportCollectionOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Consultation mode options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-mode="">All modes</button>
-      </div>
-    </div>
-    <div class="doctor-reports-dropdown">
-      <button type="button" class="doctor-reports-select-toggle doctor-reports-select-toggle--view" aria-haspopup="listbox" aria-expanded="false" aria-label="Select report view" data-doctor-report-dropdown-toggle>
-        <span id="doctorReportView" data-doctor-report-label>Revenue View</span><span class="material-symbols-outlined">keyboard_arrow_down</span>
-      </button>
-      <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report view options">
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-view="Revenue View">Revenue View</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Order View">Order View</button>
-        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Bid View">Bid View</button>
-      </div>
+    <label class="doctor-reports-compare"><input id="doctorReportCompare" type="checkbox" checked>Compare with previous period</label>
+    <button type="button" id="openExportReport" aria-haspopup="dialog" aria-controls="exportReportDialog" aria-expanded="false" class="doctor-reports-control doctor-reports-export"><span class="material-symbols-outlined">download</span>Export <span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+    <button type="button" class="doctor-reports-control" aria-label="Refresh report" onclick="document.querySelector('[data-report-filter][aria-selected=true]').click()"><span class="material-symbols-outlined">refresh</span></button>
+  </div>
+</header>
+
+<p id="doctorReportError" class="doctor-reports-meta hidden" role="alert"></p>
+
+<div class="doctor-reports-filters">
+  <div class="doctor-reports-dropdown">
+    <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select branch" data-doctor-report-dropdown-toggle>Branch: <span id="doctorReportBranch" data-doctor-report-label>All clinics</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+    <div id="doctorReportBranchOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Clinic options">
+      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-branch="all">All clinics</button>
     </div>
   </div>
+  <div class="doctor-reports-dropdown">
+    <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select collection type" data-doctor-report-dropdown-toggle>Consultation mode: <span id="doctorReportCollection" data-doctor-report-label>All modes</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+    <div id="doctorReportCollectionOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Consultation mode options">
+      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-mode="">All modes</button>
+    </div>
+  </div>
+  <div class="doctor-reports-dropdown">
+    <button type="button" class="doctor-reports-select-toggle doctor-reports-select-toggle--view" aria-haspopup="listbox" aria-expanded="false" aria-label="Select report view" data-doctor-report-dropdown-toggle><span id="doctorReportView" data-doctor-report-label>Revenue View</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
+    <div class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Report view options">
+      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-view="Revenue View">Revenue View</button>
+      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Order View">Order View</button>
+      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-view="Bid View">Bid View</button>
+    </div>
+  </div>
+</div>
 
-  <div id="doctorRevenueViewContent">
+<div id="doctorRevenueViewContent">
   <section class="doctor-reports-summary" aria-label="Revenue summary">
     <article class="doctor-reports-kpi doctor-revenue-kpi">
       <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Completed Consultation Revenue</span><span class="doctor-revenue-kpi-badge doctor-revenue-kpi-badge--green" data-revenue-kpi-badge="revenue">Revenue</span></div>
@@ -542,13 +238,9 @@
 
   <section class="doctor-reports-grid" aria-label="Revenue analytics">
     <article class="doctor-reports-card">
-      <div class="doctor-reports-card-heading">
-        <div><h2>Consultation Revenue Trend</h2><p class="doctor-reports-card-description">Completed revenue and active bid value by week</p></div>
-        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Completed Revenue</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Active Bid Value</span></div>
-      </div>
+      <div class="doctor-reports-card-heading"><div><h2>Consultation Revenue Trend</h2><p class="doctor-reports-card-description">Completed revenue and active bid value by week</p></div><div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Completed Revenue</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Active Bid Value</span></div></div>
       <div class="doctor-reports-chart-area"><canvas id="doctorConsultationRevenueChart" aria-label="Consultation revenue trend chart"></canvas></div>
     </article>
-
     <article class="doctor-reports-card">
       <div><h2>Revenue by Mode</h2><p class="doctor-reports-card-description">Consultation earnings breakdown by care channel</p></div>
       <div class="doctor-reports-donut-layout">
@@ -557,177 +249,102 @@
       </div>
       <p class="doctor-reports-summary-line"><span>Top Channel: <strong data-report-stat="top_channel">—</strong></span><span>Average fee: <strong data-report-stat="average_completed_fee">₹0</strong></span></p>
     </article>
-
     <article class="doctor-reports-card">
-      <div class="doctor-reports-card-heading"><div><h2>Top Reported Health Issues</h2><p class="doctor-reports-card-description">Most frequently recorded issues in your appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
+      <div class="doctor-reports-card-heading"><div><h2>Top Reported Health Issues</h2><p class="doctor-reports-card-description">Most frequently recorded issues in your appointments</p></div><span style="border-radius:8px;background:#EFF6FF;padding:5px 8px;color:#0088FF;font-size:12px;white-space:nowrap">Top 5</span></div>
       <div class="doctor-reports-chart-area"><canvas id="doctorRevenueSpecialtiesChart" aria-label="Top revenue specialties horizontal bar chart"></canvas></div>
     </article>
-
     <article class="doctor-reports-card">
       <div><h2>Consultation Status Trend</h2><p class="doctor-reports-card-description">Completed, cancelled, and missed appointments by week</p></div>
       <div class="doctor-reports-chart-area"><canvas id="doctorPayoutRefundChart" aria-label="Consultation status trend chart"></canvas></div>
-      <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key doctor-reports-chart-key--payout"></i>Completed</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--refund"></i>Cancelled / Missed</span></div>
+      <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Completed</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--refund"></i>Cancelled / Missed</span></div>
     </article>
   </section>
 
   <section class="doctor-payouts-card" aria-labelledby="doctorPayoutsTitle">
-    <header class="doctor-payouts-heading">
-      <div>
-        <h2 id="doctorPayoutsTitle">Recent Consultation Activity</h2>
-        <p>Recent appointments and their recorded bid amounts or patient budgets</p>
-      </div>
-      <span class="doctor-reports-meta" data-report-stat="recent_activity_count">0 records</span>
-    </header>
+    <header class="doctor-payouts-heading"><div><h2 id="doctorPayoutsTitle">Recent Consultation Activity</h2><p>Recent appointments and their recorded bid amounts or patient budgets</p></div><span class="doctor-reports-meta" data-report-stat="recent_activity_count">0 records</span></header>
     <div class="doctor-payouts-scroll">
       <table class="doctor-payouts-table">
-        <thead>
-          <tr><th>Date</th><th>Appointment ID</th><th>Patient Name</th><th>Consultation Type</th><th>Recorded Amount</th><th>Status</th></tr>
-        </thead>
-        <tbody id="doctorRecentActivity">
-        </tbody>
+        <thead><tr><th>Date</th><th>Appointment ID</th><th>Patient Name</th><th>Consultation Type</th><th>Recorded Amount</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="doctorRecentActivity"><tr><td colspan="7">Loading appointment data…</td></tr></tbody>
       </table>
     </div>
   </section>
+</div>
+
+<section id="doctorOrderViewContent" class="hidden" aria-label="Consultation order analytics">
+  <div class="doctor-order-summary">
+    <article class="doctor-reports-kpi doctor-order-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Consultations</span><span class="doctor-order-kpi-badge" data-order-kpi-badge="total">Selected period</span></div><p class="doctor-reports-kpi-value" data-report-stat="total_appointments">0</p><p class="doctor-reports-kpi-foot">Appointments in selected period</p><p class="doctor-reports-kpi-foot" data-report-comparison="appointments"></p></article>
+    <article class="doctor-reports-kpi doctor-order-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Consultations</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--green" data-order-kpi-badge="completed">Completion rate</span></div><p class="doctor-reports-kpi-value" data-report-stat="completed_appointments">0</p><p class="doctor-reports-kpi-foot">Completion rate <span data-report-stat="completion_rate">0%</span></p></article>
+    <article class="doctor-reports-kpi doctor-order-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Upcoming / In-Queue</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--orange" data-order-kpi-badge="scheduled">Pending</span></div><p class="doctor-reports-kpi-value" data-report-stat="scheduled_appointments">0</p><p class="doctor-reports-kpi-foot">Pending or accepted appointments</p></article>
+    <article class="doctor-reports-kpi doctor-order-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">person_off</span></span><span class="doctor-reports-kpi-label">No Show &amp; Cancelled</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--red" data-order-kpi-badge="cancelled">Cancelled / missed</span></div><p class="doctor-reports-kpi-value" data-report-stat="cancelled_missed_count">0</p><p class="doctor-reports-kpi-foot"><span data-report-stat="cancelled_appointments">0</span> cancelled · <span data-report-stat="missed_appointments">0</span> missed</p></article>
+    <article class="doctor-reports-kpi doctor-order-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Completed Fee</span><span class="doctor-order-kpi-badge" data-order-kpi-badge="average">Per consultation</span></div><p class="doctor-reports-kpi-value" data-report-stat="average_completed_fee">₹0</p><p class="doctor-reports-kpi-foot">Average recorded bid amount</p></article>
   </div>
-
-  <section id="doctorOrderViewContent" class="hidden" aria-label="Consultation order analytics">
-    <div class="doctor-order-summary">
-      <article class="doctor-reports-kpi doctor-order-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Consultations</span><span class="doctor-order-kpi-badge" data-order-kpi-badge="total">Selected period</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="total_appointments">0</p><p class="doctor-reports-kpi-foot">Appointments in selected period</p><p class="doctor-reports-kpi-foot" data-report-comparison="appointments"></p>
-      </article>
-      <article class="doctor-reports-kpi doctor-order-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Consultations</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--green" data-order-kpi-badge="completed">Completion rate</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="completed_appointments">0</p><p class="doctor-reports-kpi-foot">Completion rate <span data-report-stat="completion_rate">0%</span></p>
-      </article>
-      <article class="doctor-reports-kpi doctor-order-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Upcoming / In-Queue</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--orange" data-order-kpi-badge="scheduled">Pending</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="scheduled_appointments">0</p><p class="doctor-reports-kpi-foot">Pending or accepted appointments</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-order-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">person_off</span></span><span class="doctor-reports-kpi-label">No Show &amp; Cancelled</span><span class="doctor-order-kpi-badge doctor-order-kpi-badge--red" data-order-kpi-badge="cancelled">Cancelled / missed</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="cancelled_missed_count">0</p><p class="doctor-reports-kpi-foot"><span data-report-stat="cancelled_appointments">0</span> cancelled · <span data-report-stat="missed_appointments">0</span> missed</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-order-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Completed Fee</span><span class="doctor-order-kpi-badge" data-order-kpi-badge="average">Per consultation</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="average_completed_fee">₹0</p><p class="doctor-reports-kpi-foot">Average recorded bid amount</p>
-      </article>
-    </div>
-
-    <div class="doctor-reports-grid doctor-order-grid">
-      <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading">
-          <div><h2>Consultation Volume Trend</h2><p class="doctor-reports-card-description">Appointments and completions by week</p></div>
-          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Appointments</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Completed</span></div>
-        </div>
-        <div class="doctor-order-chart-area"><canvas id="doctorConsultationVolumeOrderChart" aria-label="Consultation volume trend line chart"></canvas></div>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Consultations by Status</h2><p class="doctor-reports-card-description">Appointment status in the selected period</p></div>
-        <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorOrderStatusChart" aria-label="Consultation status doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div>
-          <div id="doctorOrderStatusLegend" class="doctor-order-legend"></div>
-        </div>
-        <p class="doctor-order-completion"><span>Completion Rate: <strong data-report-stat="completion_rate">0%</strong></span><span>Completed Revenue: <b data-report-stat="revenue_total">₹0</b></span></p>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Visit Channel</h2><p class="doctor-reports-card-description">Appointments across recorded consultation modes</p></div>
-        <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorVisitChannelChart" aria-label="Visit channel doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="top_channel_share">0%</strong><span>Top mode</span></div></div>
-          <div id="doctorVisitChannelLegend" class="doctor-order-legend"></div>
-        </div>
-        <p class="doctor-reports-card-description">Distribution of recorded appointment modes</p>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
-        <div class="doctor-order-chart-area"><canvas id="doctorChiefComplaintsChart" aria-label="Most frequent chief complaints horizontal bar chart"></canvas></div>
-      </article>
-    </div>
-
-    <article class="doctor-reports-card doctor-order-tat">
-    <div><h2>Appointment Outcome Summary</h2><p class="doctor-reports-card-description">Status distribution for the selected period</p></div>
-    <div id="doctorAppointmentOutcomeLegend" class="doctor-order-tat-chips"></div>
-    <div id="doctorAppointmentOutcomeBar" class="doctor-order-tat-bar" aria-label="Appointment status distribution"></div>
-    <p class="doctor-order-tat-note">Counts are based on appointments linked to your doctor profile.</p>
+  <div class="doctor-reports-grid doctor-order-grid">
+    <article class="doctor-reports-card doctor-order-card">
+      <div class="doctor-reports-card-heading"><div><h2>Consultation Volume Trend</h2><p class="doctor-reports-card-description">Appointments and completions by week</p></div><div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Appointments</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Completed</span></div></div>
+      <div class="doctor-order-chart-area"><canvas id="doctorConsultationVolumeOrderChart" aria-label="Consultation volume trend line chart"></canvas></div>
     </article>
-  </section>
-
-  <section id="doctorBidsViewContent" class="hidden" aria-label="Consultation bid analytics">
-    <div class="doctor-order-summary">
-      <article class="doctor-reports-kpi doctor-bid-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Bids</span><span class="doctor-bid-kpi-badge" data-bid-kpi-badge="total">Submitted</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="total_bids">0</p><p class="doctor-reports-kpi-foot">Submitted in the selected period</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-bid-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--green" data-bid-kpi-badge="completed">0 completed</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="completed_bids">0</p><p class="doctor-reports-kpi-foot">Accepted and completed bids</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-bid-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Active Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--orange" data-bid-kpi-badge="active">0 active</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="active_bids">0</p><p class="doctor-reports-kpi-foot">Pending or accepted</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-bid-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">block</span></span><span class="doctor-reports-kpi-label">Unsuccessful Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--red" data-bid-kpi-badge="unsuccessful">0 unsuccessful</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="unsuccessful_bids">0</p><p class="doctor-reports-kpi-foot">Rejected, expired, or cancelled</p>
-      </article>
-      <article class="doctor-reports-kpi doctor-bid-kpi">
-        <div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Bid Amount</span><span class="doctor-bid-kpi-badge" data-bid-kpi-badge="acceptance">0% accepted</span></div>
-        <p class="doctor-reports-kpi-value" data-report-stat="average_bid_amount">₹0</p><p class="doctor-reports-kpi-foot">Acceptance rate <span data-report-stat="bid_acceptance_rate">0%</span></p>
-      </article>
-    </div>
-
-    <div class="doctor-reports-grid doctor-order-grid">
-      <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading">
-          <div><h2>Bid Submission Trend</h2><p class="doctor-reports-card-description">Submitted and accepted bids by week</p></div>
-          <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Bids Submitted</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Accepted Bids</span></div>
-        </div>
-        <div class="doctor-order-chart-area"><canvas id="doctorQuoteSubmissionChart" aria-label="Quote submission trend line chart"></canvas></div>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Bid Outcomes</h2><p class="doctor-reports-card-description">Recorded bid status for the selected period</p></div>
-        <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorProposalAcceptanceChart" aria-label="Bid outcome doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="bid_acceptance_rate">0%</strong><span>Accepted</span></div></div>
-          <div id="doctorBidOutcomesLegend" class="doctor-order-legend"></div>
-        </div>
-        <p class="doctor-order-completion"><span>Total Bids: <strong data-report-stat="total_bids">0</strong></span><span>Accepted: <b data-report-stat="accepted_bids">0</b></span></p>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div><h2>Appointments by Consultation Type</h2><p class="doctor-reports-card-description">Recorded appointment modes</p></div>
-        <div class="doctor-order-donut-layout">
-          <div class="doctor-order-donut"><canvas id="doctorRequestTypeChart" aria-label="Appointments by consultation type doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div>
-          <div id="doctorRequestTypeLegend" class="doctor-order-legend"></div>
-        </div>
-        <p class="doctor-reports-card-description">Counts reflect appointment consultation modes.</p>
-      </article>
-
-      <article class="doctor-reports-card doctor-order-card">
-        <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span style="border-radius:5px;background:#eff7ff;padding:5px 7px;color:#0785f9;font-size:10px;white-space:nowrap">Top 5</span></div>
-        <div class="doctor-order-chart-area"><canvas id="doctorBidChiefComplaintsChart" aria-label="Most frequent diagnoses in consultation bids horizontal bar chart"></canvas></div>
-      </article>
-    </div>
-
-    <article class="doctor-reports-card doctor-bids-conversion-card">
-      <div class="doctor-reports-card-heading">
-        <div><h2>Accepted Bid Rate by Week</h2><p class="doctor-reports-card-description">Accepted bids as a share of bids submitted each week</p></div>
-        <div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Accepted bid rate</span><strong class="doctor-reports-positive" data-report-stat="bid_acceptance_rate">0%</strong></div>
-      </div>
-      <div class="doctor-bids-conversion-chart"><canvas id="doctorQuoteConversionChart" aria-label="Quote to booking conversion rate line chart"></canvas></div>
+    <article class="doctor-reports-card doctor-order-card">
+      <div><h2>Consultations by Status</h2><p class="doctor-reports-card-description">Appointment status in the selected period</p></div>
+      <div class="doctor-order-donut-layout"><div class="doctor-order-donut"><canvas id="doctorOrderStatusChart" aria-label="Consultation status doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div><div id="doctorOrderStatusLegend" class="doctor-order-legend"></div></div>
+      <p class="doctor-order-completion"><span>Completion Rate: <strong data-report-stat="completion_rate">0%</strong></span><span>Completed Revenue: <b data-report-stat="revenue_total">₹0</b></span></p>
     </article>
-  </section>
+    <article class="doctor-reports-card doctor-order-card">
+      <div><h2>Visit Channel</h2><p class="doctor-reports-card-description">Appointments across recorded consultation modes</p></div>
+      <div class="doctor-order-donut-layout"><div class="doctor-order-donut"><canvas id="doctorVisitChannelChart" aria-label="Visit channel doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="top_channel_share">0%</strong><span>Top mode</span></div></div><div id="doctorVisitChannelLegend" class="doctor-order-legend"></div></div>
+      <p class="doctor-reports-card-description">Distribution of recorded appointment modes</p>
+    </article>
+    <article class="doctor-reports-card doctor-order-card">
+      <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span class="doctor-reports-top">Top 5</span></div>
+      <div class="doctor-order-chart-area"><canvas id="doctorChiefComplaintsChart" aria-label="Most frequent chief complaints horizontal bar chart"></canvas></div>
+    </article>
+  </div>
+  <article class="doctor-reports-card doctor-order-tat">
+  <div><h2>Turnaround Time</h2><p class="doctor-reports-card-description">Completed orders by report completion time</p></div>
+  <div id="doctorAppointmentOutcomeLegend" class="doctor-order-tat-chips"></div>
+  <div id="doctorAppointmentOutcomeBar" class="doctor-order-tat-bar" aria-label="Turnaround time distribution"></div>
+  <p class="doctor-order-tat-note">SLA target varies by test and package</p>
+</article>
+</section>
+
+<section id="doctorBidsViewContent" class="hidden" aria-label="Consultation bid analytics">
+  <div class="doctor-order-summary">
+    <article class="doctor-reports-kpi doctor-bid-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">medical_services</span></span><span class="doctor-reports-kpi-label">Total Bids</span><span class="doctor-bid-kpi-badge" data-bid-kpi-badge="total">Submitted</span></div><p class="doctor-reports-kpi-value" data-report-stat="total_bids">0</p><p class="doctor-reports-kpi-foot">Submitted in the selected period</p></article>
+    <article class="doctor-reports-kpi doctor-bid-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--green"><span class="material-symbols-outlined">task_alt</span></span><span class="doctor-reports-kpi-label">Completed Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--green" data-bid-kpi-badge="completed">0 completed</span></div><p class="doctor-reports-kpi-value" data-report-stat="completed_bids">0</p><p class="doctor-reports-kpi-foot">Accepted and completed bids</p></article>
+    <article class="doctor-reports-kpi doctor-bid-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--orange"><span class="material-symbols-outlined">schedule</span></span><span class="doctor-reports-kpi-label">Active Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--orange" data-bid-kpi-badge="active">0 active</span></div><p class="doctor-reports-kpi-value" data-report-stat="active_bids">0</p><p class="doctor-reports-kpi-foot">Pending or accepted</p></article>
+    <article class="doctor-reports-kpi doctor-bid-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--red"><span class="material-symbols-outlined">block</span></span><span class="doctor-reports-kpi-label">Unsuccessful Bids</span><span class="doctor-bid-kpi-badge doctor-bid-kpi-badge--red" data-bid-kpi-badge="unsuccessful">0 unsuccessful</span></div><p class="doctor-reports-kpi-value" data-report-stat="unsuccessful_bids">0</p><p class="doctor-reports-kpi-foot">Rejected, expired, or cancelled</p></article>
+    <article class="doctor-reports-kpi doctor-bid-kpi"><div class="doctor-reports-kpi-top"><span class="doctor-reports-kpi-icon doctor-reports-kpi-icon--blue"><span class="material-symbols-outlined">currency_rupee</span></span><span class="doctor-reports-kpi-label">Average Bid Amount</span><span class="doctor-bid-kpi-badge" data-bid-kpi-badge="acceptance">0% accepted</span></div><p class="doctor-reports-kpi-value" data-report-stat="average_bid_amount">₹0</p><p class="doctor-reports-kpi-foot">Acceptance rate <span data-report-stat="bid_acceptance_rate">0%</span></p></article>
+  </div>
+  <div class="doctor-reports-grid doctor-order-grid">
+    <article class="doctor-reports-card doctor-order-card">
+      <div class="doctor-reports-card-heading"><div><h2>Quote Submission Trend</h2><p class="doctor-reports-card-description">Submitted and accepted bids by week</p></div><div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Bids Submitted</span><span><i class="doctor-reports-chart-key doctor-reports-chart-key--purple"></i>Accepted Bids</span></div></div>
+      <div class="doctor-order-chart-area"><canvas id="doctorQuoteSubmissionChart" aria-label="Quote submission trend line chart"></canvas></div>
+    </article>
+    <article class="doctor-reports-card doctor-order-card">
+      <div><h2>Proposal Acceptance Rate</h2><p class="doctor-reports-card-description">Recorded bid status for the selected period</p></div>
+      <div class="doctor-order-donut-layout"><div class="doctor-order-donut"><canvas id="doctorProposalAcceptanceChart" aria-label="Bid outcome doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="bid_acceptance_rate">0%</strong><span>Win Rate</span></div></div><div id="doctorBidOutcomesLegend" class="doctor-order-legend"></div></div>
+      <p class="doctor-order-completion"><span>Total Bids: <strong data-report-stat="total_bids">0</strong></span><span>Accepted: <b data-report-stat="accepted_bids">0</b></span></p>
+    </article>
+    <article class="doctor-reports-card doctor-order-card">
+      <div><h2>Appointments by Consultation Type</h2><p class="doctor-reports-card-description">Recorded appointment modes</p></div>
+      <div class="doctor-order-donut-layout"><div class="doctor-order-donut"><canvas id="doctorRequestTypeChart" aria-label="Appointments by consultation type doughnut chart"></canvas><div class="doctor-reports-donut-center"><strong data-report-stat="total_appointments">0</strong><span>Total</span></div></div><div id="doctorRequestTypeLegend" class="doctor-order-legend"></div></div>
+      <p class="doctor-reports-card-description">Counts reflect appointment consultation modes.</p>
+    </article>
+    <article class="doctor-reports-card doctor-order-card">
+      <div class="doctor-reports-card-heading"><div><h2>Top Chief Complaints / Diagnoses</h2><p class="doctor-reports-card-description">Most frequent issues in the selected appointments</p></div><span class="doctor-reports-top">Top 5</span></div>
+      <div class="doctor-order-chart-area"><canvas id="doctorBidChiefComplaintsChart" aria-label="Most frequent diagnoses in consultation bids horizontal bar chart"></canvas></div>
+    </article>
+  </div>
+  <article class="doctor-reports-card doctor-bids-conversion-card">
+    <div class="doctor-reports-card-heading"><div><h2>Quote to Booking Conversion Rate</h2><p class="doctor-reports-card-description">Accepted bids as a share of bids submitted each week</p></div><div class="doctor-reports-chart-legend"><span><i class="doctor-reports-chart-key"></i>Accepted bid rate</span><strong class="doctor-reports-positive" data-report-stat="bid_acceptance_rate">0%</strong></div></div>
+    <div class="doctor-bids-conversion-chart"><canvas id="doctorQuoteConversionChart" aria-label="Quote to booking conversion rate line chart"></canvas></div>
+  </article>
+</section>
 </main>
 
 <div class="doctor-report-export-overlay" id="exportReportDialog" hidden>
   <section class="doctor-report-export-dialog" role="dialog" aria-modal="true" aria-labelledby="exportReportTitle" tabindex="-1">
-    <header class="doctor-report-export-header">
-      <h2 id="exportReportTitle">Export Report</h2>
-      <button class="doctor-report-export-close" type="button" aria-label="Close export dialog" data-close-export><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
-    </header>
+    <header class="doctor-report-export-header"><h2 id="exportReportTitle">Export Report</h2><button class="doctor-report-export-close" type="button" aria-label="Close export dialog" data-close-export><span class="material-symbols-outlined" aria-hidden="true">close</span></button></header>
     <div class="doctor-report-export-body">
       <p id="doctorReportExportError" class="hidden text-sm text-red-600" role="alert"></p>
       <fieldset class="doctor-report-export-fieldset">
@@ -766,5 +383,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctor-reports.js' %}?v=20261215-direct-download"></script>
+<script src="{% static 'js/doctor-reports.js' %}?v=20261224-tabs"></script>
 {% endblock %}
