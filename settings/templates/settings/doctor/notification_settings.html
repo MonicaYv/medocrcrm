@@ -4,7 +4,9 @@
 {% block title %}Notification Settings - Doctor Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
+     data-settings-api="{% url 'doctor_settings_api' %}">
+  {% csrf_token %}
 
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">

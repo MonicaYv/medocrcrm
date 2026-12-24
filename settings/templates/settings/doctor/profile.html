@@ -4,7 +4,11 @@
 {% block title %}Profile - Doctor Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
+     data-settings-api="{% url 'doctor_settings_api' %}"
+     data-settings-upload-api="{% url 'doctor_settings_upload_api' %}"
+     data-document-preview-template="/settings/api/doctor-settings/document/__PATH__">
+  {% csrf_token %}
 
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
@@ -28,19 +32,19 @@
 
   <div class="w-full h-23 rounded-xl bg-info-blue border border-shazam-blue flex items-center justify-between px-3">
     <div class="flex items-center gap-4">
-      <div class="w-17 h-17 rounded-full bg-shazam-blue text-white flex items-center justify-center heading-18 font-medium overflow-hidden">
-        AS
+      <div id="identity-avatar" class="w-17 h-17 rounded-full bg-shazam-blue text-white flex items-center justify-center heading-18 font-medium overflow-hidden">
+        DR
       </div>
       <div class="space-y-3 flex flex-col">
-        <span class="text-darkblack heading-20 font-bold">
-          Dr Aarav Sharma
+        <span id="identity-hospital-name" class="text-darkblack heading-20 font-bold">
+          {{ full_name|default:'Doctor' }}
         </span>
-        <span class="text-ashy-blue font-normal heading-14">
-          General Physician DRMH - 3011
+        <span id="identity-hospital-meta" class="text-ashy-blue font-normal heading-14">
+          {% firstof specialization 'Doctor Profile' %}
         </span>
       </div>
     </div>
-    <span class="bg-veri text-shazam-blue w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
+    <span id="identity-verification-badge" class="bg-veri text-shazam-blue w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
       Verified
     </span>
   </div>
@@ -60,7 +64,8 @@
               <div id="logo-avatar" class="w-16 h-16 rounded-full bg-blue-100 border-2 border-blue-300 text-blue-700 flex items-center justify-center text-[20px] font-bold overflow-hidden shrink-0">H</div>
               <div>
                   <div class="flex items-center gap-3 flex-wrap">
-                      <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Logo</span></button>
+                      <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Photo</span></button>
+                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden">Remove</button>
                   </div>
                   <p class="st-note mt-1.5">PNG or JPG, up to 2 MB.</p>
               </div>
@@ -69,12 +74,12 @@
           <div class="st-stack">
               <div>
                   <label class="st-label" for="specialization">Specialization</label>
-                  <input type="text" id="specialization" name="specialization" data-validate="name" data-sync="display_name"
-                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="General Physician" disabled class="st-input settings-field" />
+                  <input type="text" id="specialization" name="specialization" data-validate="name"
+                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="{{ specialization|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="hospital_description">Short bio</label>
-                  <textarea id="hospital_description" name="hospital_description" rows="3" maxlength="300" disabled class="st-textarea settings-field"></textarea>
+                  <textarea id="hospital_description" name="hospital_description" rows="3" maxlength="300" disabled class="st-textarea settings-field">{{ short_bio|default:'' }}</textarea>
                   <span id="description-counter" class="st-note mt-1 block text-right">0/300</span>
               </div>
           </div>
@@ -92,56 +97,56 @@
           <div class="st-grid-2">
               <div>
                   <label class="st-label" for="full_name">Full name</label>
-                  <input type="text" id="full_name" data-validate="name" data-sync="display_name"
-                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Dr Aarav Sharma" disabled class="st-input settings-field" />
+                  <input type="text" id="full_name" name="full_name" data-validate="name"
+                          required value="{{ full_name|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="qualification">Qualification</label>
                   <div class="relative">
-                      <input type="text" id="qualification" name="qualification" data-validate="name"
-                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                      <input type="text" id="qualification" name="qualification"
+                              required value="{% firstof qualification education.name '' %}" disabled class="st-input settings-field" />
                   </div>
               </div>
               <div>
                   <label class="st-label" for="gender">Gender</label>
                   <div class="relative">
                       <input type="text" id="gender" name="gender" data-validate="name"
-                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="{{ gender|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
               <div>
                   <label class="st-label" for="date_of_birth">Date of birth</label>
-                  <input type="text" id="date_of_birth" name="date_of_birth" inputmode="numeric" value="" disabled class="st-input settings-field" />
+                  <input type="text" id="date_of_birth" name="date_of_birth" placeholder="DD/MM/YYYY" value="{{ dob|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="registration_number">Registration number</label>
                   <div class="relative">
-                      <input type="text" id="registration_number" name="registration_number" data-validate="name"
-                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                      <input type="text" id="registration_number" name="registration_number"
+                              required value="{{ registration_number|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
               <div>
                   <label class="st-label" for="year_est">Year established</label>
-                  <input type="text" id="year_est" inputmode="numeric" maxlength="4" value="" disabled
+                  <input type="text" id="year_est" name="year_est" inputmode="numeric" maxlength="4" value="{{ year_established|default:'' }}" disabled
                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="doctor_phone">Public number</label>
-                  <input type="text" id="doctor_phone" name="doctor_phone" inputmode="numeric" data-validate="phone" value="" disabled class="st-input settings-field" />
+                  <input type="text" id="doctor_phone" name="doctor_phone" inputmode="tel" data-validate="phone" required value="{% if phone_no %}{{ country_code|default:'+91' }} {{ phone_no }}{% endif %}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="doctor_email">Email address</label>
-                  <input type="email" id="doctor_email" name="doctor_email" data-validate="email" value="" disabled class="st-input settings-field" />
+                  <input type="email" id="doctor_email" name="doctor_email" data-validate="email" required value="{{ email|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="hospital_website">Website <span class="st-note">(optional)</span></label>
-                  <input type="text" id="hospital_website" value="" disabled class="st-input settings-field" />
+                  <input type="text" id="hospital_website" name="hospital_website" value="{{ website|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="bussiness_registration_number">Business registration ref</label>
                   <div class="relative">
-                      <input type="text" id="bussiness_registration_number" name="bussiness_registration_number" data-validate="name"
-                              oninput="this.value = this.value.replace(/[0-9]/g, '')" value="" disabled class="st-input settings-field" />
+                      <input type="text" id="bussiness_registration_number" name="bussiness_registration_number"
+                              value="{{ business_registration_ref|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
           </div>
@@ -158,9 +163,9 @@
           </div>
           <div class="st-stack">
               <div>
-                  <label class="st-label" for="full_name">Full name</label>
-                  <input type="text" id="full_name" data-validate="name" data-sync="display_name"
-                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="Dr Aarav Sharma" disabled class="st-input settings-field" />
+                  <label class="st-label" for="clinic_name">Clinic / Practice name</label>
+                  <input type="text" id="clinic_name" name="clinic_name" data-validate="name"
+                          value="{% firstof clinic_name full_name '' %}" disabled class="st-input settings-field" />
               </div>
               <div class="st-grid-2" id="hospital-primary-location" data-location-group>
                   <div>
@@ -541,11 +546,11 @@
             <div class="divide-y divide-kyc-medium-gray">
                 <div class="flex items-center justify-between gap-4 py-3.5">
                     <span class="text-sm text-ashy-blue">Mobile</span>
-                    <strong id="verification-mobile" class="text-sm font-semibold text-dark-black">+91 ........04821 Verified</strong>
+                    <strong id="verification-mobile" class="text-sm font-semibold text-dark-black">Not available</strong>
                 </div>
                 <div class="flex items-center justify-between gap-4 py-3.5">
                     <span class="text-sm text-ashy-blue">Business email</span>
-                    <strong id="verification-email" class="text-sm font-semibold text-dark-black">Verified</strong>
+                    <strong id="verification-email" class="text-sm font-semibold text-dark-black">Not available</strong>
                 </div>
             </div>
             <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">

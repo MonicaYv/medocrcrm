@@ -4,7 +4,8 @@
 {% block title %}Policies - Doctor Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
+     data-settings-api="{% url 'doctor_settings_api' %}">
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
     <span class="cursor-pointer">
@@ -63,41 +64,17 @@
   <div data-policy-panel="terms" role="tabpanel" class="bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex flex-col gap-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
       <div class="min-w-0">
-        <h2 class="heading-16 font-bold text-dark-black">Terms of Usage</h2>
-        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 2.4 &bull; Last updated 15 Mar 2024</p>
+        <h2 data-policy-title class="heading-16 font-bold text-dark-black">Terms of Usage</h2>
+        <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
+      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
         Accepted
       </span>
     </div>
 
-    <div class="flex flex-col gap-3.5">
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">1. Acceptance of Terms</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          By maintaining an active Doctor Seller account on MedOCR, you agree to comply with these Terms of Usage, applicable medical council guidelines, and platform consultation standards.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">2. Medical Credentials & Clinic Accuracy</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Practitioners must keep their medical registration number, degree certificates, practice hours, and consultation fees accurate and current. Expired credentials may pause appointment bookings until renewed.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">3. Appointments & Clinical Consultations</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Confirmed appointments and accepted bids must be honored within the scheduled slot. Digital prescriptions and clinical notes should be issued promptly and signed only by the consulting physician.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">4. Consultation Fees & Settlements</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Published consultation fees and accepted bid amounts are binding once booked by a patient. Earnings are settled to your verified bank account on the scheduled cycle, net of applicable platform fees and taxes.
-        </p>
+    <div data-policy-sections class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 text-ashy-blue heading-13">
+        Loading policy content...
       </div>
     </div>
   </div>
@@ -106,41 +83,17 @@
   <div data-policy-panel="privacy" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
       <div class="min-w-0">
-        <h2 class="heading-16 font-bold text-dark-black">Privacy Policy</h2>
-        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 3.1 &bull; Last updated 01 Feb 2024</p>
+        <h2 data-policy-title class="heading-16 font-bold text-dark-black">Privacy Policy</h2>
+        <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
+      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
         Protected
       </span>
     </div>
 
-    <div class="flex flex-col gap-3.5">
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">1. Information We Collect</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          We collect practitioner registration details, clinic addresses, bank settlement records, and team role assignments required to operate your doctor portal and verify medical eligibility.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">2. Patient & Consultation Confidentiality</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Patient demographics, medical histories, and prescriptions are encrypted in transit and at rest. Doctor sellers may access patient records strictly for clinical care and never for secondary marketing.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">3. Data Retention & Access Controls</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Clinical records and consultation audit logs are retained in accordance with national healthcare data standards. You can manage clinic staff permissions and active sessions directly from Settings. Settings workspace.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">4. Your Privacy Rights & Contact</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Practitioners may request data exports, profile corrections, or account closure at any time, subject to statutory medical record retention laws. Contact our data protection team via Supports for inquiries.
-        </p>
+    <div data-policy-sections class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 text-ashy-blue heading-13">
+        Loading policy content...
       </div>
     </div>
   </div>
@@ -149,41 +102,17 @@
   <div data-policy-panel="disclaimer" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
       <div class="min-w-0">
-        <h2 class="heading-16 font-bold text-dark-black">Disclaimer</h2>
-        <p class="heading-12 font-normal text-ashy-blue mt-1.5">Version 1.8 &bull; Last updated 10 Jan 2024</p>
+        <h2 data-policy-title class="heading-16 font-bold text-dark-black">Disclaimer</h2>
+        <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold self-start sm:self-center shrink-0">
+      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold self-start sm:self-center shrink-0">
         Notice
       </span>
     </div>
 
-    <div class="flex flex-col gap-3.5">
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">1. Independent Clinical Judgment</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          MedOCR acts solely as a technology marketplace connecting patients with licensed physicians. All diagnoses, prescriptions, and treatment decisions remain the sole clinical responsibility of the consulting doctor.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">2. Platform Availability & Estimates</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          While we strive for uninterrupted availability, scheduled maintenance or network disruptions may temporarily affect appointment alerts or prescription uploads. Patient lead and bid forecasts are not guaranteed.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">3. Regulatory & Telemedicine Compliance</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          Doctor sellers are independently responsible for maintaining valid medical council registration, clinic establishment licenses, and compliance with regional telemedicine practice guidelines.
-        </p>
-      </div>
-
-      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 flex flex-col gap-1.5">
-        <h3 class="heading-14 font-bold text-dark-black">4. Limitation of Liability</h3>
-        <p class="heading-13 text-ashy-blue font-normal max-w-2xl">
-          MedOCR is not liable for indirect or consequential damages arising from third-party payment delays, connectivity interruptions, or clinical disputes between patients and partner practitioners.
-        </p>
+    <div data-policy-sections class="flex flex-col gap-3.5">
+      <div class="rounded-xl bg-light-blue-2 border border-kyc-border p-4 sm:p-5 text-ashy-blue heading-13">
+        Loading policy content...
       </div>
     </div>
   </div>

@@ -55,51 +55,31 @@
     /* ------------------------------------------------------------------ *
      * API + Control Helpers
      * ------------------------------------------------------------------ */
-    var STORAGE_KEY = 'doctor_settings_ui_v1';
-
-    function readLocalStore() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
-    function writeLocalStore(next) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next || {}));
-        } catch (e) {}
-    }
-
-    function requestJson(_url, options) {
+    function requestJson(url, options) {
         var config = options || {};
-        var method = String(config.method || 'GET').toUpperCase();
-        var store = readLocalStore();
-        if (method === 'GET') {
-            return Promise.resolve({
-                success: true,
-                settings: store.settings || {},
-                notifications: store.notifications || {}
-            });
+        config.credentials = 'same-origin';
+        config.headers = config.headers || {};
+        var token = getCsrfToken();
+        if (token && !config.headers['X-CSRFToken']) {
+            config.headers['X-CSRFToken'] = token;
         }
-        var payload = {};
-        try { payload = config.body ? JSON.parse(config.body) : {}; } catch (e) { payload = {}; }
-        var section = payload.section || 'notifications';
-        store[section] = payload.data || {};
-        store.settings = store.settings || {};
-        store.settings[section] = payload.data || {};
-        writeLocalStore(store);
-        return Promise.resolve({
-            success: true,
-            message: 'Settings saved.',
-            notifications: store.notifications || {}
+        return fetch(url, config).then(function (response) {
+            return response.text().then(function (text) {
+                var data;
+                try { data = text ? JSON.parse(text) : {}; }
+                catch (e) { throw new Error('Server returned an unreadable response.'); }
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.message || data.error || ('Request failed (' + response.status + ')'));
+                }
+                return data;
+            });
         });
     }
 
     function saveSection(section, data) {
-        return requestJson('', {
+        return requestJson(settingsApi, {
             method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ section: section, data: data })
         });
     }
@@ -117,7 +97,7 @@
                 return;
             }
             var key = controlKey(el);
-            if (!key) { return; }
+            if (!key || key === 'push_notifications' || key === 'email_notifications') { return; }
             if (el.type === 'checkbox') {
                 data[key] = el.checked;
             } else if (el.tagName === 'SELECT' && el.selectedIndex >= 0) {

@@ -124,9 +124,12 @@ def resolve_admin_profile_photo_path(
     user_type,
     profile_photo_path,
     hospital_logo_path=None,
+    doctor_photo_path=None,
 ):
     if user_type == "hospital":
         return hospital_logo_path or profile_photo_path or ""
+    if user_type == "doctor":
+        return doctor_photo_path or profile_photo_path or ""
     if profile_photo_path:
         return profile_photo_path
     return ""
@@ -176,7 +179,7 @@ def get_common_context(request, user, include_points=True):
         user_types__contains=[user_type],
     ).order_by("order", "id")
 
-    menu_items = (
+    menu_items = list(
         SettingMenu.objects.filter(
             is_active=True,
             parent__isnull=True,
@@ -189,6 +192,23 @@ def get_common_context(request, user, include_points=True):
     )
     if user_type == "doctor":
         menu_items = ensure_doctor_team_permission_menu(menu_items)
+    if user_type in {"doctor", "hospital"}:
+        shared_tab_urls = {
+            "profile": reverse("settings_profile"),
+            "document_preference": reverse("settings_document_preference"),
+            "notifications": reverse("settings_notifications"),
+            "subscription": reverse("settings_subscription"),
+            "branches_hours": reverse("settings_branches_hours"),
+            "payments_method": reverse("settings_payments_method"),
+            "policies": reverse("settings_policies"),
+        }
+        for item in menu_items:
+            for child in getattr(item, "active_children", []) or []:
+                tab_key = getattr(child, "tab_key", "")
+                if tab_key in shared_tab_urls:
+                    child.url = shared_tab_urls[tab_key]
+                elif getattr(child, "url", "") == "/settings/notifications/":
+                    child.url = shared_tab_urls["notifications"]
     # Badge calculation
     if user_type == "ngo":
         chart_action_types = ["Map", "Referral", "Post"]
@@ -325,12 +345,16 @@ def get_common_context(request, user, include_points=True):
         "profile_photo_path", flat=True
     ).first()
     hospital_logo_path = None
+    doctor_photo_path = None
     if user_type == "hospital" and user_profile:
         hospital_logo_path = user_profile.hospital_logo_path
+    elif user_type == "doctor" and user_profile:
+        doctor_photo_path = user_profile.profile_photo_path
     profile_photo_path = resolve_admin_profile_photo_path(
         user_type,
         profile_photo_path,
         hospital_logo_path,
+        doctor_photo_path,
     )
     app_language = "English"
     if user_type == "hospital" and user_profile:
@@ -357,7 +381,9 @@ def get_common_context(request, user, include_points=True):
         "all_badges": PointsBadge.objects.all() if include_points else [],
         "logo": logo_map.get(user_type),
         "admin_profile_photo_url": (
-            default_storage.url(profile_photo_path) if profile_photo_path else None
+            reverse("doctor_settings_document", kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")})
+            if (user_type == "doctor" and doctor_photo_path and profile_photo_path == doctor_photo_path)
+            else (default_storage.url(profile_photo_path) if profile_photo_path else None)
         ),
     }
     if include_points:

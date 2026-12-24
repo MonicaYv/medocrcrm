@@ -14,6 +14,7 @@ from django.http import JsonResponse
 from django.utils.timezone import now
 from django.core.paginator import Paginator
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from datetime import date, datetime, timedelta
 from django.db.models.functions import Coalesce, TruncDate
 from django.template.loader import render_to_string
@@ -742,6 +743,11 @@ def upload_admin_profile_photo(request):
         if hospital_profile:
             hospital_profile.hospital_logo_path = file_path
             hospital_profile.save(update_fields=["hospital_logo_path"])
+    elif user.user_type == "doctor":
+        doctor_profile = DoctorProfile.objects.filter(user=user).first()
+        if doctor_profile:
+            doctor_profile.profile_photo_path = file_path
+            doctor_profile.save(update_fields=["profile_photo_path"])
 
     return JsonResponse({
         "success": True,
@@ -769,13 +775,34 @@ def dashboard_home(request):
             admin_user_profile.profile_photo_path if admin_user_profile else "",
             hospital_identity_profile.hospital_logo_path if hospital_identity_profile else "",
         )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(profile_photo_path) if profile_photo_path else ""
+        )
+    elif user_type == "doctor":
+        doctor_identity_profile = DoctorProfile.objects.filter(user=user).first()
+        doctor_photo_path = doctor_identity_profile.profile_photo_path if doctor_identity_profile else ""
+        profile_photo_path = resolve_admin_profile_photo_path(
+            user_type,
+            admin_user_profile.profile_photo_path if admin_user_profile else "",
+            None,
+            doctor_photo_path,
+        )
+        if doctor_photo_path and profile_photo_path == doctor_photo_path:
+            context["admin_profile_photo_url"] = reverse(
+                "doctor_settings_document",
+                kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")},
+            )
+        else:
+            context["admin_profile_photo_url"] = (
+                build_image_media_url(profile_photo_path) if profile_photo_path else ""
+            )
     else:
         profile_photo_path = (
             admin_user_profile.profile_photo_path if admin_user_profile else ""
         )
-    context["admin_profile_photo_url"] = (
-        build_image_media_url(profile_photo_path) if profile_photo_path else ""
-    )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(profile_photo_path) if profile_photo_path else ""
+        )
     
     # -------------------------------
     # Wallet Balance (All users)

@@ -37,6 +37,36 @@ def create_notification(
                         return None
         except Exception:
             pass
+    if preference_field and getattr(user, "user_type", None) == "doctor":
+        try:
+            from django.conf import settings
+            from registration.models import DoctorProfile
+
+            doctor = DoctorProfile.objects.filter(user=user).only("id").first()
+            if doctor:
+                doc = settings.MONGO_DB["doctor_profile_settings"].find_one({"doctor_id": int(doctor.pk)}) or {}
+                category = doc.get("notifications", {})
+                if isinstance(category, dict) and preference_field in category:
+                    if category[preference_field] is False:
+                        return None
+        except Exception:
+            pass
+    if getattr(user, "user_type", None) == "doctor" and getattr(user, "quite_mode", False):
+        start_t = getattr(user, "quite_mode_start_time", None)
+        end_t = getattr(user, "quite_mode_end_time", None)
+        if start_t and end_t:
+            from django.utils import timezone
+
+            now_t = timezone.localtime().time().replace(second=0, microsecond=0)
+            if start_t < end_t:
+                if start_t <= now_t < end_t:
+                    return None
+            elif start_t > end_t:
+                if now_t >= start_t or now_t < end_t:
+                    return None
+            else:
+                if now_t == start_t:
+                    return None
     if not getattr(user, "is_active", True):
         return None
 
