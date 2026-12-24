@@ -160,7 +160,930 @@ from ngopost.models import NGOPost
 from services.models import DoctorServiceRate, ServiceDescription
 
 
+def handle_pharmacy_profile(user):
 
+    profile = PharmacyProfile.objects.filter(user=user).first()
+
+    all_types = PharmacyType.objects.filter(is_active=True)
+
+    all_services = PharmacyServices.objects.filter(is_active=True)
+
+    all_workingdays = PharmacyTiming.objects.filter(is_active=True)
+
+
+
+    # A pharmacy user can reach Settings before a profile has been completed.
+
+    # Keep the page available in that state instead of dereferencing a missing
+
+    # profile and returning a server error.
+
+    if not profile:
+
+        data = {
+
+            'company_name': '',
+
+            'pharmacy_types': PharmacyType.objects.none(),
+
+            'all_types': all_types,
+
+            'services_offered': PharmacyServices.objects.none(),
+
+            'all_services': all_services,
+
+            'all_workingdays': all_workingdays,
+
+            'website_url': '',
+
+            'country': '',
+
+            'working_days': None,
+
+            'address': '',
+
+            'city': '',
+
+            'state': '',
+
+            'pincode': '',
+
+            'referral_code': '',
+
+            'incorporation_number': '',
+
+            'incorporation_doc_path': '',
+
+            'incorporation_doc_filename': '',
+
+            'gst_number': '',
+
+            'gst_doc_path': '',
+
+            'gst_doc_filename': '',
+
+            'medical_license_number': '',
+
+            'medical_license_doc_path': '',
+
+            'medical_license_doc_filename': '',
+
+            'pan_number': '',
+
+            'pan_doc_path': '',
+
+            'pan_doc_filename': '',
+
+            'storefront_image_path': '',
+
+            'storefront_image_filename': '',
+
+            'tan_number': '',
+
+            'tan_doc_path': '',
+
+            'tan_doc_filename': '',
+
+        }
+
+        data.update(handle_contact_person(user.user_type, user))
+
+        return data
+
+
+
+    def resolve_pharmacy_doc(raw_path, default_subdir):
+
+        if not raw_path:
+
+            return "", ""
+
+        clean = str(raw_path).replace("\\", "/").strip()
+
+        while "//" in clean:
+
+            clean = clean.replace("//", "/")
+
+        media_root_clean = str(settings.MEDIA_ROOT).replace("\\", "/").rstrip("/")
+
+        while "//" in media_root_clean:
+
+            media_root_clean = media_root_clean.replace("//", "/")
+
+        if clean.startswith(media_root_clean):
+
+            clean = clean[len(media_root_clean):].lstrip("/")
+
+
+
+        for prefix in ["/document/", "document/", "/media/", "media/"]:
+
+            if clean.startswith(prefix):
+
+                clean = clean[len(prefix):].lstrip("/")
+
+                break
+
+
+
+        if "pharmacy_docs/" in clean:
+
+            idx = clean.rfind("pharmacy_docs/")
+
+            clean = clean[idx:]
+
+
+
+        filename = clean.split("/")[-1]
+
+
+
+        # Handle storefront / photo alias
+
+        if default_subdir == 'store_front':
+
+            if clean.startswith("photo/"):
+
+                clean = f"store_front/{clean[len('photo/'):].lstrip('/')}"
+
+            elif clean.startswith("pharmacy_docs/photo/"):
+
+                clean = f"pharmacy_docs/store_front/{clean[len('pharmacy_docs/photo/'):].lstrip('/')}"
+
+
+
+        if "/" not in clean:
+
+            clean = f"pharmacy_docs/{default_subdir}/{clean}"
+
+        elif clean.startswith(f"{default_subdir}/"):
+
+            clean = f"pharmacy_docs/{clean}"
+
+
+
+        # Disk verification and fallback to ensure the path actually points to an existing file
+
+        full_candidate = os.path.join(settings.MEDIA_ROOT, clean.replace("/", os.sep))
+
+        if not os.path.isfile(full_candidate):
+
+            preferred = os.path.join(settings.MEDIA_ROOT, "pharmacy_docs", default_subdir, filename)
+
+            if os.path.isfile(preferred):
+
+                clean = f"pharmacy_docs/{default_subdir}/{filename}"
+
+            else:
+
+                for root, dirs, files in os.walk(settings.MEDIA_ROOT):
+
+                    for f in files:
+
+                        if f.lower() == filename.lower():
+
+                            rel = os.path.relpath(os.path.join(root, f), settings.MEDIA_ROOT).replace("\\", "/")
+
+                            clean = rel
+
+                            filename = f
+
+                            break
+
+                    if os.path.isfile(os.path.join(settings.MEDIA_ROOT, clean.replace("/", os.sep))):
+
+                        break
+
+
+
+        return clean, filename
+
+    incorp_path, incorp_filename = resolve_pharmacy_doc(profile.incorporation_doc_path, 'incorporation')
+
+    gst_path, gst_filename = resolve_pharmacy_doc(profile.gst_doc_path, 'gst')
+
+    med_path, med_filename = resolve_pharmacy_doc(profile.medical_license_doc_path, 'medical_license')
+
+    pan_path, pan_filename = resolve_pharmacy_doc(profile.pan_doc_path, 'pan')
+
+    storefront_path, storefront_filename = resolve_pharmacy_doc(profile.storefront_image_path, 'store_front')
+
+    tan_path, tan_filename = resolve_pharmacy_doc(profile.tan_doc_path, 'tan')
+
+
+
+    data = {
+
+        'company_name': profile.company_name,
+
+        'pharmacy_types': profile.pharmacy_types.all(),
+
+        'all_types': all_types,
+
+        'services_offered': profile.services.all(),
+
+        'all_services': all_services,
+
+        'all_workingdays': all_workingdays,
+
+        'website_url': profile.website,
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'working_days': profile.pharmacy_timing,
+
+        'address': profile.address,
+
+        # 'city': profile.city,
+
+        # 'state': profile.state,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'pincode': profile.pincode,
+
+        'referral_code': profile.referral_code or '',
+
+        # PharmacyProfile stores this value as pharmacy_registration_number;
+
+        # the settings template continues to use the shared context key.
+
+        'incorporation_number': profile.pharmacy_registration_number,
+
+        'incorporation_doc_path': incorp_path,
+
+        'incorporation_doc_filename': incorp_filename,
+
+        'gst_number': profile.gst_number,
+
+        'gst_doc_path': gst_path,
+
+        'gst_doc_filename': gst_filename,
+
+        'medical_license_number': profile.medical_license_number,
+
+        'medical_license_doc_path': med_path,
+
+        'medical_license_doc_filename': med_filename,
+
+        'pan_number': profile.pan_number,
+
+        'pan_doc_path': pan_path,
+
+        'pan_doc_filename': pan_filename,
+
+        'storefront_image_path': storefront_path,
+
+        'storefront_image_filename': storefront_filename,
+
+        'tan_number': profile.tan_number if profile.tan_number else "",
+
+        'tan_doc_path': tan_path,
+
+        'tan_doc_filename': tan_filename,
+
+    }
+
+    data.update(handle_contact_person(user.user_type, user))
+
+    return data
+
+
+
+def get_lab_sorted_country_codes():
+
+    codes = load_country_codes()
+
+    def sort_key(item):
+
+        dial = str(item.get('dial_code', '')).replace('+', '').strip()
+
+        digits = ''.join([c for c in dial if c.isdigit()])
+
+        num = int(digits) if digits else 999999
+
+        return (num, str(item.get('name', '')))
+
+    return sorted(codes, key=sort_key)
+
+
+
+def handle_lab_profile(user):
+
+    # Older deployments may not yet have the optional coordinate columns.
+    # They are not needed by the settings form, so keep them out of this query.
+    profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
+
+    all_timings = LabTiming.objects.filter(is_active=True)
+
+    all_services = LabService.objects.filter(is_active=True)
+
+    all_facilities = LabFacility.objects.filter(is_active=True)
+
+
+
+    normalized_country_code = normalize_dial_code(user.phone_country_code) if user.phone_country_code else '+91'
+
+    data = {
+
+        'country_code': normalized_country_code,
+
+        'lab_country_codes': get_lab_sorted_country_codes(),
+
+        'lab_name' : profile.lab_name if profile else '',
+
+        'owner_name': profile.owner_name if profile else '',
+
+        'contact_number': (profile.contact_number if profile else '') or user.phone_number or '',
+
+        'alt_contact_number': profile.alt_contact_number,
+
+        'lab_registration_number': profile.lab_registration_number,
+
+        'address': profile.address,
+
+        # 'city': profile.city,
+
+        # 'state': profile.state,
+
+        # 'lab_timing': profile.lab_timing,
+
+        'lab_timing': profile.lab_timing,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'pincode': profile.pincode,
+
+        'all_timings': all_timings,
+
+        # 'lab_timing': profile.lab_timing,
+
+        'services_selected': profile.services.all(),
+
+        'all_services': all_services,
+
+        'facilities_selected': profile.facilities.all(),
+
+        'all_facilities': all_facilities,
+
+        'lab_certificate_path': profile.lab_certificate_path or '',
+
+        'lab_certificate_filename': (
+
+            os.path.basename(str(profile.lab_certificate_path).replace("\\", "/"))
+
+            if profile.lab_certificate_path else ""
+
+        ),
+
+        'identity_proof_aadhar_number': profile.identity_proof_aadhar_number,
+
+        'identity_proof_aadhar_path': profile.identity_proof_aadhar_path or '',
+
+        'identity_proof_aadhar_filename': (
+
+            os.path.basename(str(profile.identity_proof_aadhar_path).replace("\\", "/"))
+
+            if profile.identity_proof_aadhar_path else ""
+
+        ),
+
+        'identity_proof_pan_number': profile.identity_proof_pan_number,
+
+        'identity_proof_pan_path': profile.identity_proof_pan_path or '',
+
+        'identity_proof_pan_filename': (
+
+            os.path.basename(str(profile.identity_proof_pan_path).replace("\\", "/"))
+
+            if profile.identity_proof_pan_path else ""
+
+        ),
+
+        'gov_license_number': profile.gov_license_number,
+
+        'gov_license_path': profile.gov_license_path or '',
+
+        'gov_license_filename': (
+
+            os.path.basename(str(profile.gov_license_path).replace("\\", "/"))
+
+            if profile.gov_license_path else ""
+
+        ),
+
+        'lab_photo_path': profile.lab_photo_path or '',
+
+        'lab_photo_filename': (
+
+            os.path.basename(str(profile.lab_photo_path).replace("\\", "/"))
+
+            if profile.lab_photo_path else ""
+
+        ),
+
+        'is_verified': profile.is_verified,
+
+        'verification_status': profile.verification_status,
+
+        'rejection_reason': profile.rejection_reason,
+
+        'verified_at': profile.verified_at,
+
+        'referral_code': profile.referral_code or '',
+
+    }
+
+    return data
+
+
+
+def handle_hospital_profile(user):
+
+    profile = HospitalProfile.objects.filter(user=user).first()
+    if not profile:
+        return {
+            "registration_certificate_path": "",
+            "aadhar_doc_path": "",
+            "pan_doc_path": "",
+            "hospital_photo_path": "",
+            "hospital_name": "",
+            "owner_name": "",
+            "contact_no": "",
+            "contact_number": user.phone_number or "",
+            "alternate_contact_no": "",
+            "alt_contact_number": "",
+            "address": "",
+            "country": "India",
+            "city": "",
+            "state": "",
+            "pincode": "",
+            "hospital_timing": None,
+            "home_visit": False,
+            "registration_no": "",
+            "aadhar_card_no": "",
+            "pan_card_no": "",
+            "hospital_logo_path": "",
+            "phone_for_otp": "",
+            "is_verified": False,
+            "verification_status": "pending",
+            "rejection_reason": "",
+            "verified_at": None,
+            "referral_code": "",
+            "country_options": CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+            "state_options": [],
+            "city_options": [],
+        }
+
+    data = {
+
+        'registration_certificate_path': profile.registration_certificate_path if profile.registration_certificate_path else "",
+
+
+
+        'aadhar_doc_path': profile.aadhar_doc_path if profile.aadhar_doc_path else "",
+
+
+
+        'pan_doc_path': profile.pan_doc_path if profile.pan_doc_path else "",
+
+
+
+        'hospital_photo_path': profile.hospital_photo_path if profile.hospital_photo_path else "",
+
+        'hospital_name' : profile.hospital_name,
+
+        'owner_name': profile.owner_name,
+
+        'contact_no': profile.contact_no,
+
+        'contact_number': profile.contact_no,
+
+        'alternate_contact_no': profile.alternate_contact_no,
+
+        'alt_contact_number': profile.alternate_contact_no,
+
+        'address': profile.address,
+
+        # 'country': profile.country,
+
+        # 'city': profile.city,
+
+        # 'state': profile.state,
+
+        # 'pincode': profile.pincode,
+
+        # 'hospital_timing': profile.hospital_timing,
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'pincode': profile.pincode or "",
+
+        'country_options': CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'state_options': State.objects.filter(is_active=True).order_by("name").values("id", "name"),
+
+        'city_options': (
+            City.objects.filter(state=profile.state, is_active=True).order_by("name").values("id", "name")
+            if profile.state_id else []
+        ),
+
+        'hospital_timing': profile.hospital_timing,
+
+        'home_visit': profile.home_visit,
+
+        'registration_no': profile.registration_no,
+
+        # 'registration_certificate_path': os.path.basename(profile.registration_certificate_path) if profile.registration_certificate_path else "",
+
+       'registration_certificate_path': profile.registration_certificate_path if profile.registration_certificate_path else "",
+
+        'aadhar_card_no': profile.aadhar_card_no,
+
+        # 'aadhar_doc_path': os.path.basename(profile.aadhar_doc_path) if profile.aadhar_doc_path else "",
+
+        'aadhar_doc_path': profile.aadhar_doc_path if profile.aadhar_doc_path else "",
+
+        'pan_card_no': profile.pan_card_no,
+
+        # 'pan_doc_path': os.path.basename(profile.pan_doc_path) if profile.pan_doc_path else "",
+
+        'pan_doc_path': profile.pan_doc_path if profile.pan_doc_path else "",
+
+        # 'hospital_logo_path': os.path.basename(profile.hospital_logo_path) if profile.hospital_logo_path else "",
+
+        'hospital_logo_path': profile.hospital_logo_path if profile.hospital_logo_path else "",
+
+        # 'hospital_photo_path': os.path.basename(profile.hospital_photo_path) if profile.hospital_photo_path else "",
+
+        'hospital_photo_path': profile.hospital_photo_path if profile.hospital_photo_path else "",
+
+        'phone_for_otp': profile.phone_for_otp,
+
+        'is_verified': profile.is_verified,
+
+        'verification_status': profile.verification_status,
+
+        'rejection_reason': profile.rejection_reason,
+
+        'verified_at': profile.verified_at,
+
+        'referral_code': profile.referral_code or '',
+
+    }
+
+    return data
+
+
+
+def handle_doctor_profile(user):
+
+    profile = DoctorProfile.objects.filter(user=user).first()
+
+    all_speciality = DoctorSpeciality.objects.filter(is_active=True)
+
+    all_education = DoctorEducation.objects.filter(is_active=True)
+
+    all_experience = DoctorExperience.objects.filter(is_active=True)
+
+    all_services = ServiceDescription.objects.select_related("category").order_by("name")
+
+    all_facilities = LabFacility.objects.filter(is_active=True)
+
+
+
+    # The Documents tab renders the stored file name, the virus-scan result and
+
+    # the review status for each document. `validate_and_save_file` stores the
+
+    # path as "<user_type>_docs/<subdir>/<file name>", so the display name is the
+
+    # last segment while the viewer needs the full relative path.
+
+    def doc_name(path):
+
+        if not path:
+
+            return ""
+
+        return str(path).replace("\\", "/").split("/")[-1]
+
+
+
+    # `validate_and_save_file` refreshes user.updated_on every upload, so it is
+
+    # the closest available "last edited" timestamp for the documents list.
+
+    last_edited = (
+
+        user.updated_at.strftime("%d %b %Y, %I:%M %p")
+
+        if user.updated_at else "Not yet uploaded"
+
+    )
+
+
+
+    def document_last_edited(path):
+
+        if not path:
+
+            return "Not uploaded"
+
+        try:
+
+            modified_at = default_storage.get_modified_time(path)
+
+            if timezone.is_naive(modified_at):
+
+                modified_at = timezone.make_aware(modified_at)
+
+            return timezone.localtime(modified_at).strftime("%d %b %Y, %I:%M %p")
+
+        except (OSError, NotImplementedError, ValueError):
+
+            return last_edited
+
+
+
+    # A doctor can reach Settings before the KYC profile has been created.
+
+    # Keep the page available in that state (like the pharmacy handler) instead
+
+    # of dereferencing a missing profile and returning a server error.
+
+    if not profile:
+
+        return {
+
+            'full_name': '', 'gender': '', 'age': None, 'specialty': None,
+
+            'all_speciality': all_speciality,
+
+            'education': None, 'all_education': all_education,
+
+            'experience': None, 'all_experience': all_experience,
+
+            'services_selected': ServiceDescription.objects.none(),
+
+            'all_services': all_services,
+
+            'facilities_selected': LabFacility.objects.none(),
+
+            'all_facilities': all_facilities,
+
+            'profile_photo_path': '',
+
+            'clinic_name': '', 'owner_name': '', 'contact_number': '',
+
+            'alt_contact_number': '', 'address': '', 'city': '', 'state': '',
+
+            'pincode': '', 'country': '',
+
+            'clinic_timing_from': '', 'clinic_timing_to': '',
+
+            'home_visit_available': False, 'registration_number': '',
+
+            'registration_certificate_path': '',
+
+            'registration_certificate_filename': '',
+
+            'registration_certificate_virus_scanned': False,
+
+            'registration_certificate_last_edited': 'Not uploaded',
+
+            'aadhar_number': '', 'aadhar_doc_path': '',
+
+            'aadhar_doc_filename': '', 'aadhar_doc_virus_scanned': False,
+
+            'aadhar_doc_last_edited': 'Not uploaded',
+
+            'pan_number': '', 'pan_doc_path': '',
+
+            'pan_doc_filename': '', 'pan_doc_virus_scanned': False,
+
+            'pan_doc_last_edited': 'Not uploaded',
+
+            'clinic_logo_path': '', 'clinic_logo_filename': '',
+
+            'clinic_logo_virus_scanned': False,
+
+            'clinic_photo_path': '', 'clinic_photo_filename': '',
+
+            'clinic_photo_virus_scanned': False,
+
+            'clinic_photo_last_edited': 'Not uploaded',
+
+            'doc_status': 'Pending', 'doc_status_is_approved': False,
+
+            'doc_last_edited': last_edited,
+
+            'is_verified': False, 'verification_status': 'pending',
+
+            'rejection_reason': None, 'verified_at': None,
+
+            'referral_code': '',
+
+        }
+
+
+
+    # A rejected document keeps the reviewer's reason, so show it instead of a
+
+    # generic label. `verification_status` is one of pending/approved/rejected.
+
+    status_label = (profile.verification_status or "pending").strip().lower()
+
+    if status_label == "approved":
+
+        doc_status = "Approved"
+
+    elif status_label == "rejected":
+
+        doc_status = profile.rejection_reason or "Rejected"
+
+    else:
+
+        doc_status = "Pending"
+
+
+
+    data = {
+
+        'full_name': profile.full_name,
+
+        'gender': profile.gender,
+
+        'age': profile.age,
+
+        'specialty': profile.specialty,
+
+        'all_speciality': all_speciality,
+
+        'education': profile.education,
+
+        'all_education': all_education,
+
+        'experience': profile.experience,
+
+        'all_experience': all_experience,
+
+        'services_selected': ServiceDescription.objects.filter(
+
+            id__in=DoctorServiceRate.objects.filter(
+
+                doctor=profile
+
+            ).values_list("service_id", flat=True)
+
+        ),
+
+        'all_services': all_services,
+
+        'facilities_selected': LabFacility.objects.none(),
+
+        'all_facilities': all_facilities,
+
+        'profile_photo_path': profile.profile_photo_path,
+
+        'clinic_name': profile.clinic_name,
+
+        'owner_name': profile.owner_name,
+
+        'contact_number': profile.contact_number,
+
+        'alt_contact_number': profile.alt_contact_number,
+
+        'address': profile.full_address,
+
+        # 'city': profile.city,
+
+        # 'state': profile.state,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'pincode': profile.pincode,
+
+        # Older records stored "1" for India, so show the country name like the
+
+        # other profile handlers do. The edit form prefills this value so saving
+
+        # no longer wipes the stored country.
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else ''),
+
+        'clinic_timing_from': profile.clinic_timing_from,
+
+        'clinic_timing_to': profile.clinic_timing_to,
+
+        'home_visit_available': profile.home_visit_available,
+
+        'registration_number': profile.registration_number,
+
+        'registration_certificate_path': profile.registration_certificate_path or "",
+
+        'registration_certificate_filename': doc_name(profile.registration_certificate_path),
+
+        'registration_certificate_virus_scanned': profile.registration_certificate_virus_scanned,
+
+        'registration_certificate_last_edited': document_last_edited(profile.registration_certificate_path),
+
+        'aadhar_number': profile.aadhar_number,
+
+        'aadhar_doc_path': profile.aadhar_doc_path or "",
+
+        'aadhar_doc_filename': doc_name(profile.aadhar_doc_path),
+
+        'aadhar_doc_virus_scanned': profile.aadhar_doc_virus_scanned,
+
+        'aadhar_doc_last_edited': document_last_edited(profile.aadhar_doc_path),
+
+        'pan_number': profile.pan_number,
+
+        'pan_doc_path': profile.pan_doc_path or "",
+
+        'pan_doc_filename': doc_name(profile.pan_doc_path),
+
+        'pan_doc_virus_scanned': profile.pan_doc_virus_scanned,
+
+        'pan_doc_last_edited': document_last_edited(profile.pan_doc_path),
+
+        'clinic_logo_path': profile.clinic_logo_path or "",
+
+        'clinic_logo_filename': doc_name(profile.clinic_logo_path),
+
+        'clinic_logo_virus_scanned': profile.clinic_logo_virus_scanned,
+
+        'clinic_photo_path': profile.clinic_photo_path or "",
+
+        'clinic_photo_filename': doc_name(profile.clinic_photo_path),
+
+        'clinic_photo_virus_scanned': profile.clinic_photo_virus_scanned,
+
+        'clinic_photo_last_edited': document_last_edited(profile.clinic_photo_path),
+
+        'doc_status': doc_status,
+
+        'doc_status_is_approved': status_label == "approved",
+
+        'doc_status_is_rejected': status_label == "rejected",
+
+        'doc_last_edited': last_edited,
+
+        'is_verified': profile.is_verified,
+
+        'verification_status': profile.verification_status,
+
+        'rejection_reason': profile.rejection_reason,
+
+        'verified_at': profile.verified_at,
+
+        'referral_code': profile.referral_code or '',
+
+    }
+
+    return data
+
+SETTINGS_SECTIONS_BY_ROLE = {
+    "hospital": {
+        "sections": {
+            "profile": "settings/hospital/profile.html",
+            "document_preference": "settings/hospital/document_preference.html",
+            "notifications": "settings/hospital/notification_settings.html",
+            "subscription": "settings/hospital/subscription.html",
+            "branches_hours": "settings/hospital/branches_hours.html",
+            "payments_method": "settings/hospital/payments_method.html",
+            "policies": "settings/hospital/policies.html",
+        },
+        "handler": handle_hospital_profile,
+        "tab_context_key": "hospital_settings_tab",
+    },
+    "doctor": {
+        "sections": {
+            "profile": "settings/doctor/profile.html",
+            "document_preference": "settings/doctor/document_preference.html",
+            "notifications": "settings/doctor/notification_settings.html",
+            "subscription": "settings/doctor/subscription.html",
+            "branches_hours": "settings/doctor/branches_hours.html",
+            "payments_method": "settings/doctor/payments_method.html",
+            "policies": "settings/doctor/policies.html",
+        },
+        "handler": handle_doctor_profile,
+        "tab_context_key": "doctor_settings_tab",
+    },
+}
 ## Settings
 
 def load_country_codes():
@@ -407,96 +1330,44 @@ def serve_document(request, path):
 
 
 @dashboard_login_required
-
 def settings_page(request):
-
     user = request.user_obj
-
     user_type = user.user_type
-
-    if user_type == "hospital":
-        return redirect("hospital_settings_profile")
-    if user_type == "doctor":
-        return redirect("doctor_settings_profile")
-
-
-
+    if user_type in SETTINGS_SECTIONS_BY_ROLE:
+        return redirect("settings_profile")
     context = get_common_context(request, user)
-
     context.update(get_base_context(user))
-
     context["admin_profile_photo_path"] = UserProfile.objects.filter(
-
         user=user
-
     ).values_list("profile_photo_path", flat=True).first() or ""
-
     context["active_main_tab"] = request.GET.get("tab", "settings")
-
-    
-
     issue_types = IssueType.objects.filter(
-
         user_types__contains=[user_type]
-
     )
-
-
-
     issue_options = IssueOption.objects.filter(issue_type__in=issue_types)
-
     if user_type != "pharmacy":
-
         issue_options = issue_options.filter(user_types__contains=[user_type])
-
     issue_options = issue_options.select_related("issue_type")
 
-
-
     context.update({
-
         "issue_types": issue_types,
-
         "issue_options": issue_options,
-
     })
 
-
-
-
-
     user_type_handlers = {
-
         'ngo': handle_ngo_profile,
-
         'client': handle_client_profile,
-
         'advertiser': handle_advertiser_profile,
-
         'pharmacy': handle_pharmacy_profile,
-
         'lab': handle_lab_profile,
-
         'hospital': handle_hospital_profile,
-
         'doctor': handle_doctor_profile,
-
     }
 
-
-
     handler_func = user_type_handlers.get(user.user_type)
-
     if handler_func:
-
         context.update(handler_func(user))
-
-
-
     context['country_codes'] = load_country_codes()
-
-
-
     # The Subscription tab settles the plan fee from the Advance (prepaid
 
     # wallet), so render the live balance server-side. The status API refreshes
@@ -504,82 +1375,52 @@ def settings_page(request):
     # it afterwards, but this avoids flashing a stale/hardcoded value.
 
     context.update({
-
         "advance_balance": get_advance_balance(user),
-
         "subscription_price": SUBSCRIPTION_PRICE,
-
         "subscription_gst": SUBSCRIPTION_GST,
-
         "subscription_total": SUBSCRIPTION_TOTAL,
-
     })
 
-
-
     template_map = {
-
         "pharmacy": "settings/pharmacy_seller_settings.html",
-
         "lab": "settings/lab_seller_settings.html",
-
         "hospital": "settings/seller_settings.html",
-
         "doctor": "settings/doctor_settings.html",
-
     }
 
-
-
     template_name = template_map.get(
-
         user.user_type,
-
         "settings/settings_page.html"
-
     )
-
-
-
     return render(request, template_name, context)
 
-
-HOSPITAL_SETTINGS_SECTIONS = {
-    "profile": "settings/hospital/profile.html",
-    "document_preference": "settings/hospital/document_preference.html",
-    "notifications": "settings/hospital/notification_settings.html",
-    "subscription": "settings/hospital/subscription.html",
-    "branches_hours": "settings/hospital/branches_hours.html",
-    "payments_method": "settings/hospital/payments_method.html",
-    "policies": "settings/hospital/policies.html",
-}
-
-
 @dashboard_login_required
-def hospital_settings_section(request, section_key="profile"):
-    """Render one of the dedicated Hospital Settings sidebar pages."""
+def settings_section(request, section_key="profile"):
+    """Render a settings section template based on user_type."""
     user = request.user_obj
-    if user.user_type != "hospital":
+    role_config = SETTINGS_SECTIONS_BY_ROLE.get(user.user_type)
+    if not role_config:
         return redirect("settings_page")
 
-    template_name = HOSPITAL_SETTINGS_SECTIONS.get(section_key)
+    template_name = role_config["sections"].get(section_key)
     if not template_name:
         raise Http404("Settings section not found.")
 
     context = get_common_context(request, user)
     context.update(get_base_context(user))
-    context.update(handle_hospital_profile(user))
+    context.update(role_config["handler"](user))
     context["sidebar_active"] = "settings"
-    context["hospital_settings_tab"] = section_key
-    if section_key == "subscription":
+    context[role_config["tab_context_key"]] = section_key
+
+    if section_key == "subscription" and user.user_type == "hospital":
         context.update({
             "subscription_price": SUBSCRIPTION_PRICE,
             "subscription_gst": SUBSCRIPTION_GST,
             "subscription_total": SUBSCRIPTION_TOTAL,
             "advance_balance": get_advance_balance(user),
         })
-    return render(request, template_name, context)
 
+    return render(request, template_name, context)
 
 @dashboard_login_required
 def hospital_team_permission(request):
@@ -593,36 +1434,6 @@ def hospital_team_permission(request):
     context.update(handle_hospital_profile(user))
     context["sidebar_active"] = "team_permission"
     return render(request, "settings/hospital/team_permission.html", context)
-
-
-DOCTOR_SETTINGS_SECTIONS = {
-    "profile": "settings/doctor/profile.html",
-    "document_preference": "settings/doctor/document_preference.html",
-    "notifications": "settings/doctor/notification_settings.html",
-    "subscription": "settings/doctor/subscription.html",
-    "branches_hours": "settings/doctor/branches_hours.html",
-    "payments_method": "settings/doctor/payments_method.html",
-    "policies": "settings/doctor/policies.html",
-}
-
-
-@dashboard_login_required
-def doctor_settings_section(request, section_key="profile"):
-    """Render one of the dedicated Doctor Settings sidebar pages."""
-    user = request.user_obj
-    if user.user_type != "doctor":
-        return redirect("settings_page")
-
-    template_name = DOCTOR_SETTINGS_SECTIONS.get(section_key)
-    if not template_name:
-        raise Http404("Settings section not found.")
-
-    context = get_common_context(request, user)
-    context.update(get_base_context(user))
-    context.update(handle_doctor_profile(user))
-    context["sidebar_active"] = "settings"
-    context["doctor_settings_tab"] = section_key
-    return render(request, template_name, context)
 
 
 def get_base_context(user):
@@ -1744,904 +2555,6 @@ def handle_ngo_profile(user):
     }
 
     data.update(handle_contact_person(user.user_type, user))
-
-    return data
-
-
-
-def handle_pharmacy_profile(user):
-
-    profile = PharmacyProfile.objects.filter(user=user).first()
-
-    all_types = PharmacyType.objects.filter(is_active=True)
-
-    all_services = PharmacyServices.objects.filter(is_active=True)
-
-    all_workingdays = PharmacyTiming.objects.filter(is_active=True)
-
-
-
-    # A pharmacy user can reach Settings before a profile has been completed.
-
-    # Keep the page available in that state instead of dereferencing a missing
-
-    # profile and returning a server error.
-
-    if not profile:
-
-        data = {
-
-            'company_name': '',
-
-            'pharmacy_types': PharmacyType.objects.none(),
-
-            'all_types': all_types,
-
-            'services_offered': PharmacyServices.objects.none(),
-
-            'all_services': all_services,
-
-            'all_workingdays': all_workingdays,
-
-            'website_url': '',
-
-            'country': '',
-
-            'working_days': None,
-
-            'address': '',
-
-            'city': '',
-
-            'state': '',
-
-            'pincode': '',
-
-            'referral_code': '',
-
-            'incorporation_number': '',
-
-            'incorporation_doc_path': '',
-
-            'incorporation_doc_filename': '',
-
-            'gst_number': '',
-
-            'gst_doc_path': '',
-
-            'gst_doc_filename': '',
-
-            'medical_license_number': '',
-
-            'medical_license_doc_path': '',
-
-            'medical_license_doc_filename': '',
-
-            'pan_number': '',
-
-            'pan_doc_path': '',
-
-            'pan_doc_filename': '',
-
-            'storefront_image_path': '',
-
-            'storefront_image_filename': '',
-
-            'tan_number': '',
-
-            'tan_doc_path': '',
-
-            'tan_doc_filename': '',
-
-        }
-
-        data.update(handle_contact_person(user.user_type, user))
-
-        return data
-
-
-
-    def resolve_pharmacy_doc(raw_path, default_subdir):
-
-        if not raw_path:
-
-            return "", ""
-
-        clean = str(raw_path).replace("\\", "/").strip()
-
-        while "//" in clean:
-
-            clean = clean.replace("//", "/")
-
-        media_root_clean = str(settings.MEDIA_ROOT).replace("\\", "/").rstrip("/")
-
-        while "//" in media_root_clean:
-
-            media_root_clean = media_root_clean.replace("//", "/")
-
-        if clean.startswith(media_root_clean):
-
-            clean = clean[len(media_root_clean):].lstrip("/")
-
-
-
-        for prefix in ["/document/", "document/", "/media/", "media/"]:
-
-            if clean.startswith(prefix):
-
-                clean = clean[len(prefix):].lstrip("/")
-
-                break
-
-
-
-        if "pharmacy_docs/" in clean:
-
-            idx = clean.rfind("pharmacy_docs/")
-
-            clean = clean[idx:]
-
-
-
-        filename = clean.split("/")[-1]
-
-
-
-        # Handle storefront / photo alias
-
-        if default_subdir == 'store_front':
-
-            if clean.startswith("photo/"):
-
-                clean = f"store_front/{clean[len('photo/'):].lstrip('/')}"
-
-            elif clean.startswith("pharmacy_docs/photo/"):
-
-                clean = f"pharmacy_docs/store_front/{clean[len('pharmacy_docs/photo/'):].lstrip('/')}"
-
-
-
-        if "/" not in clean:
-
-            clean = f"pharmacy_docs/{default_subdir}/{clean}"
-
-        elif clean.startswith(f"{default_subdir}/"):
-
-            clean = f"pharmacy_docs/{clean}"
-
-
-
-        # Disk verification and fallback to ensure the path actually points to an existing file
-
-        full_candidate = os.path.join(settings.MEDIA_ROOT, clean.replace("/", os.sep))
-
-        if not os.path.isfile(full_candidate):
-
-            preferred = os.path.join(settings.MEDIA_ROOT, "pharmacy_docs", default_subdir, filename)
-
-            if os.path.isfile(preferred):
-
-                clean = f"pharmacy_docs/{default_subdir}/{filename}"
-
-            else:
-
-                for root, dirs, files in os.walk(settings.MEDIA_ROOT):
-
-                    for f in files:
-
-                        if f.lower() == filename.lower():
-
-                            rel = os.path.relpath(os.path.join(root, f), settings.MEDIA_ROOT).replace("\\", "/")
-
-                            clean = rel
-
-                            filename = f
-
-                            break
-
-                    if os.path.isfile(os.path.join(settings.MEDIA_ROOT, clean.replace("/", os.sep))):
-
-                        break
-
-
-
-        return clean, filename
-
-    incorp_path, incorp_filename = resolve_pharmacy_doc(profile.incorporation_doc_path, 'incorporation')
-
-    gst_path, gst_filename = resolve_pharmacy_doc(profile.gst_doc_path, 'gst')
-
-    med_path, med_filename = resolve_pharmacy_doc(profile.medical_license_doc_path, 'medical_license')
-
-    pan_path, pan_filename = resolve_pharmacy_doc(profile.pan_doc_path, 'pan')
-
-    storefront_path, storefront_filename = resolve_pharmacy_doc(profile.storefront_image_path, 'store_front')
-
-    tan_path, tan_filename = resolve_pharmacy_doc(profile.tan_doc_path, 'tan')
-
-
-
-    data = {
-
-        'company_name': profile.company_name,
-
-        'pharmacy_types': profile.pharmacy_types.all(),
-
-        'all_types': all_types,
-
-        'services_offered': profile.services.all(),
-
-        'all_services': all_services,
-
-        'all_workingdays': all_workingdays,
-
-        'website_url': profile.website,
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'working_days': profile.pharmacy_timing,
-
-        'address': profile.address,
-
-        # 'city': profile.city,
-
-        # 'state': profile.state,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'pincode': profile.pincode,
-
-        'referral_code': profile.referral_code or '',
-
-        # PharmacyProfile stores this value as pharmacy_registration_number;
-
-        # the settings template continues to use the shared context key.
-
-        'incorporation_number': profile.pharmacy_registration_number,
-
-        'incorporation_doc_path': incorp_path,
-
-        'incorporation_doc_filename': incorp_filename,
-
-        'gst_number': profile.gst_number,
-
-        'gst_doc_path': gst_path,
-
-        'gst_doc_filename': gst_filename,
-
-        'medical_license_number': profile.medical_license_number,
-
-        'medical_license_doc_path': med_path,
-
-        'medical_license_doc_filename': med_filename,
-
-        'pan_number': profile.pan_number,
-
-        'pan_doc_path': pan_path,
-
-        'pan_doc_filename': pan_filename,
-
-        'storefront_image_path': storefront_path,
-
-        'storefront_image_filename': storefront_filename,
-
-        'tan_number': profile.tan_number if profile.tan_number else "",
-
-        'tan_doc_path': tan_path,
-
-        'tan_doc_filename': tan_filename,
-
-    }
-
-    data.update(handle_contact_person(user.user_type, user))
-
-    return data
-
-
-
-def get_lab_sorted_country_codes():
-
-    codes = load_country_codes()
-
-    def sort_key(item):
-
-        dial = str(item.get('dial_code', '')).replace('+', '').strip()
-
-        digits = ''.join([c for c in dial if c.isdigit()])
-
-        num = int(digits) if digits else 999999
-
-        return (num, str(item.get('name', '')))
-
-    return sorted(codes, key=sort_key)
-
-
-
-def handle_lab_profile(user):
-
-    # Older deployments may not yet have the optional coordinate columns.
-    # They are not needed by the settings form, so keep them out of this query.
-    profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
-
-    all_timings = LabTiming.objects.filter(is_active=True)
-
-    all_services = LabService.objects.filter(is_active=True)
-
-    all_facilities = LabFacility.objects.filter(is_active=True)
-
-
-
-    normalized_country_code = normalize_dial_code(user.phone_country_code) if user.phone_country_code else '+91'
-
-    data = {
-
-        'country_code': normalized_country_code,
-
-        'lab_country_codes': get_lab_sorted_country_codes(),
-
-        'lab_name' : profile.lab_name if profile else '',
-
-        'owner_name': profile.owner_name if profile else '',
-
-        'contact_number': (profile.contact_number if profile else '') or user.phone_number or '',
-
-        'alt_contact_number': profile.alt_contact_number,
-
-        'lab_registration_number': profile.lab_registration_number,
-
-        'address': profile.address,
-
-        # 'city': profile.city,
-
-        # 'state': profile.state,
-
-        # 'lab_timing': profile.lab_timing,
-
-        'lab_timing': profile.lab_timing,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'pincode': profile.pincode,
-
-        'all_timings': all_timings,
-
-        # 'lab_timing': profile.lab_timing,
-
-        'services_selected': profile.services.all(),
-
-        'all_services': all_services,
-
-        'facilities_selected': profile.facilities.all(),
-
-        'all_facilities': all_facilities,
-
-        'lab_certificate_path': profile.lab_certificate_path or '',
-
-        'lab_certificate_filename': (
-
-            os.path.basename(str(profile.lab_certificate_path).replace("\\", "/"))
-
-            if profile.lab_certificate_path else ""
-
-        ),
-
-        'identity_proof_aadhar_number': profile.identity_proof_aadhar_number,
-
-        'identity_proof_aadhar_path': profile.identity_proof_aadhar_path or '',
-
-        'identity_proof_aadhar_filename': (
-
-            os.path.basename(str(profile.identity_proof_aadhar_path).replace("\\", "/"))
-
-            if profile.identity_proof_aadhar_path else ""
-
-        ),
-
-        'identity_proof_pan_number': profile.identity_proof_pan_number,
-
-        'identity_proof_pan_path': profile.identity_proof_pan_path or '',
-
-        'identity_proof_pan_filename': (
-
-            os.path.basename(str(profile.identity_proof_pan_path).replace("\\", "/"))
-
-            if profile.identity_proof_pan_path else ""
-
-        ),
-
-        'gov_license_number': profile.gov_license_number,
-
-        'gov_license_path': profile.gov_license_path or '',
-
-        'gov_license_filename': (
-
-            os.path.basename(str(profile.gov_license_path).replace("\\", "/"))
-
-            if profile.gov_license_path else ""
-
-        ),
-
-        'lab_photo_path': profile.lab_photo_path or '',
-
-        'lab_photo_filename': (
-
-            os.path.basename(str(profile.lab_photo_path).replace("\\", "/"))
-
-            if profile.lab_photo_path else ""
-
-        ),
-
-        'is_verified': profile.is_verified,
-
-        'verification_status': profile.verification_status,
-
-        'rejection_reason': profile.rejection_reason,
-
-        'verified_at': profile.verified_at,
-
-        'referral_code': profile.referral_code or '',
-
-    }
-
-    return data
-
-
-
-def handle_hospital_profile(user):
-
-    profile = HospitalProfile.objects.filter(user=user).first()
-    if not profile:
-        return {
-            "registration_certificate_path": "",
-            "aadhar_doc_path": "",
-            "pan_doc_path": "",
-            "hospital_photo_path": "",
-            "hospital_name": "",
-            "owner_name": "",
-            "contact_no": "",
-            "contact_number": user.phone_number or "",
-            "alternate_contact_no": "",
-            "alt_contact_number": "",
-            "address": "",
-            "country": "India",
-            "city": "",
-            "state": "",
-            "pincode": "",
-            "hospital_timing": None,
-            "home_visit": False,
-            "registration_no": "",
-            "aadhar_card_no": "",
-            "pan_card_no": "",
-            "hospital_logo_path": "",
-            "phone_for_otp": "",
-            "is_verified": False,
-            "verification_status": "pending",
-            "rejection_reason": "",
-            "verified_at": None,
-            "referral_code": "",
-            "country_options": CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
-            "state_options": [],
-            "city_options": [],
-        }
-
-    data = {
-
-        'registration_certificate_path': profile.registration_certificate_path if profile.registration_certificate_path else "",
-
-
-
-        'aadhar_doc_path': profile.aadhar_doc_path if profile.aadhar_doc_path else "",
-
-
-
-        'pan_doc_path': profile.pan_doc_path if profile.pan_doc_path else "",
-
-
-
-        'hospital_photo_path': profile.hospital_photo_path if profile.hospital_photo_path else "",
-
-        'hospital_name' : profile.hospital_name,
-
-        'owner_name': profile.owner_name,
-
-        'contact_no': profile.contact_no,
-
-        'contact_number': profile.contact_no,
-
-        'alternate_contact_no': profile.alternate_contact_no,
-
-        'alt_contact_number': profile.alternate_contact_no,
-
-        'address': profile.address,
-
-        # 'country': profile.country,
-
-        # 'city': profile.city,
-
-        # 'state': profile.state,
-
-        # 'pincode': profile.pincode,
-
-        # 'hospital_timing': profile.hospital_timing,
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'pincode': profile.pincode or "",
-
-        'country_options': CountryOption.objects.filter(is_active=True).order_by("name").values("id", "name"),
-
-        'state_options': State.objects.filter(is_active=True).order_by("name").values("id", "name"),
-
-        'city_options': (
-            City.objects.filter(state=profile.state, is_active=True).order_by("name").values("id", "name")
-            if profile.state_id else []
-        ),
-
-        'hospital_timing': profile.hospital_timing,
-
-        'home_visit': profile.home_visit,
-
-        'registration_no': profile.registration_no,
-
-        # 'registration_certificate_path': os.path.basename(profile.registration_certificate_path) if profile.registration_certificate_path else "",
-
-       'registration_certificate_path': profile.registration_certificate_path if profile.registration_certificate_path else "",
-
-        'aadhar_card_no': profile.aadhar_card_no,
-
-        # 'aadhar_doc_path': os.path.basename(profile.aadhar_doc_path) if profile.aadhar_doc_path else "",
-
-        'aadhar_doc_path': profile.aadhar_doc_path if profile.aadhar_doc_path else "",
-
-        'pan_card_no': profile.pan_card_no,
-
-        # 'pan_doc_path': os.path.basename(profile.pan_doc_path) if profile.pan_doc_path else "",
-
-        'pan_doc_path': profile.pan_doc_path if profile.pan_doc_path else "",
-
-        # 'hospital_logo_path': os.path.basename(profile.hospital_logo_path) if profile.hospital_logo_path else "",
-
-        'hospital_logo_path': profile.hospital_logo_path if profile.hospital_logo_path else "",
-
-        # 'hospital_photo_path': os.path.basename(profile.hospital_photo_path) if profile.hospital_photo_path else "",
-
-        'hospital_photo_path': profile.hospital_photo_path if profile.hospital_photo_path else "",
-
-        'phone_for_otp': profile.phone_for_otp,
-
-        'is_verified': profile.is_verified,
-
-        'verification_status': profile.verification_status,
-
-        'rejection_reason': profile.rejection_reason,
-
-        'verified_at': profile.verified_at,
-
-        'referral_code': profile.referral_code or '',
-
-    }
-
-    return data
-
-
-
-def handle_doctor_profile(user):
-
-    profile = DoctorProfile.objects.filter(user=user).first()
-
-    all_speciality = DoctorSpeciality.objects.filter(is_active=True)
-
-    all_education = DoctorEducation.objects.filter(is_active=True)
-
-    all_experience = DoctorExperience.objects.filter(is_active=True)
-
-    all_services = ServiceDescription.objects.select_related("category").order_by("name")
-
-    all_facilities = LabFacility.objects.filter(is_active=True)
-
-
-
-    # The Documents tab renders the stored file name, the virus-scan result and
-
-    # the review status for each document. `validate_and_save_file` stores the
-
-    # path as "<user_type>_docs/<subdir>/<file name>", so the display name is the
-
-    # last segment while the viewer needs the full relative path.
-
-    def doc_name(path):
-
-        if not path:
-
-            return ""
-
-        return str(path).replace("\\", "/").split("/")[-1]
-
-
-
-    # `validate_and_save_file` refreshes user.updated_on every upload, so it is
-
-    # the closest available "last edited" timestamp for the documents list.
-
-    last_edited = (
-
-        user.updated_at.strftime("%d %b %Y, %I:%M %p")
-
-        if user.updated_at else "Not yet uploaded"
-
-    )
-
-
-
-    def document_last_edited(path):
-
-        if not path:
-
-            return "Not uploaded"
-
-        try:
-
-            modified_at = default_storage.get_modified_time(path)
-
-            if timezone.is_naive(modified_at):
-
-                modified_at = timezone.make_aware(modified_at)
-
-            return timezone.localtime(modified_at).strftime("%d %b %Y, %I:%M %p")
-
-        except (OSError, NotImplementedError, ValueError):
-
-            return last_edited
-
-
-
-    # A doctor can reach Settings before the KYC profile has been created.
-
-    # Keep the page available in that state (like the pharmacy handler) instead
-
-    # of dereferencing a missing profile and returning a server error.
-
-    if not profile:
-
-        return {
-
-            'full_name': '', 'gender': '', 'age': None, 'specialty': None,
-
-            'all_speciality': all_speciality,
-
-            'education': None, 'all_education': all_education,
-
-            'experience': None, 'all_experience': all_experience,
-
-            'services_selected': ServiceDescription.objects.none(),
-
-            'all_services': all_services,
-
-            'facilities_selected': LabFacility.objects.none(),
-
-            'all_facilities': all_facilities,
-
-            'profile_photo_path': '',
-
-            'clinic_name': '', 'owner_name': '', 'contact_number': '',
-
-            'alt_contact_number': '', 'address': '', 'city': '', 'state': '',
-
-            'pincode': '', 'country': '',
-
-            'clinic_timing_from': '', 'clinic_timing_to': '',
-
-            'home_visit_available': False, 'registration_number': '',
-
-            'registration_certificate_path': '',
-
-            'registration_certificate_filename': '',
-
-            'registration_certificate_virus_scanned': False,
-
-            'registration_certificate_last_edited': 'Not uploaded',
-
-            'aadhar_number': '', 'aadhar_doc_path': '',
-
-            'aadhar_doc_filename': '', 'aadhar_doc_virus_scanned': False,
-
-            'aadhar_doc_last_edited': 'Not uploaded',
-
-            'pan_number': '', 'pan_doc_path': '',
-
-            'pan_doc_filename': '', 'pan_doc_virus_scanned': False,
-
-            'pan_doc_last_edited': 'Not uploaded',
-
-            'clinic_logo_path': '', 'clinic_logo_filename': '',
-
-            'clinic_logo_virus_scanned': False,
-
-            'clinic_photo_path': '', 'clinic_photo_filename': '',
-
-            'clinic_photo_virus_scanned': False,
-
-            'clinic_photo_last_edited': 'Not uploaded',
-
-            'doc_status': 'Pending', 'doc_status_is_approved': False,
-
-            'doc_last_edited': last_edited,
-
-            'is_verified': False, 'verification_status': 'pending',
-
-            'rejection_reason': None, 'verified_at': None,
-
-            'referral_code': '',
-
-        }
-
-
-
-    # A rejected document keeps the reviewer's reason, so show it instead of a
-
-    # generic label. `verification_status` is one of pending/approved/rejected.
-
-    status_label = (profile.verification_status or "pending").strip().lower()
-
-    if status_label == "approved":
-
-        doc_status = "Approved"
-
-    elif status_label == "rejected":
-
-        doc_status = profile.rejection_reason or "Rejected"
-
-    else:
-
-        doc_status = "Pending"
-
-
-
-    data = {
-
-        'full_name': profile.full_name,
-
-        'gender': profile.gender,
-
-        'age': profile.age,
-
-        'specialty': profile.specialty,
-
-        'all_speciality': all_speciality,
-
-        'education': profile.education,
-
-        'all_education': all_education,
-
-        'experience': profile.experience,
-
-        'all_experience': all_experience,
-
-        'services_selected': ServiceDescription.objects.filter(
-
-            id__in=DoctorServiceRate.objects.filter(
-
-                doctor=profile
-
-            ).values_list("service_id", flat=True)
-
-        ),
-
-        'all_services': all_services,
-
-        'facilities_selected': LabFacility.objects.none(),
-
-        'all_facilities': all_facilities,
-
-        'profile_photo_path': profile.profile_photo_path,
-
-        'clinic_name': profile.clinic_name,
-
-        'owner_name': profile.owner_name,
-
-        'contact_number': profile.contact_number,
-
-        'alt_contact_number': profile.alt_contact_number,
-
-        'address': profile.full_address,
-
-        # 'city': profile.city,
-
-        # 'state': profile.state,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'pincode': profile.pincode,
-
-        # Older records stored "1" for India, so show the country name like the
-
-        # other profile handlers do. The edit form prefills this value so saving
-
-        # no longer wipes the stored country.
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else ''),
-
-        'clinic_timing_from': profile.clinic_timing_from,
-
-        'clinic_timing_to': profile.clinic_timing_to,
-
-        'home_visit_available': profile.home_visit_available,
-
-        'registration_number': profile.registration_number,
-
-        'registration_certificate_path': profile.registration_certificate_path or "",
-
-        'registration_certificate_filename': doc_name(profile.registration_certificate_path),
-
-        'registration_certificate_virus_scanned': profile.registration_certificate_virus_scanned,
-
-        'registration_certificate_last_edited': document_last_edited(profile.registration_certificate_path),
-
-        'aadhar_number': profile.aadhar_number,
-
-        'aadhar_doc_path': profile.aadhar_doc_path or "",
-
-        'aadhar_doc_filename': doc_name(profile.aadhar_doc_path),
-
-        'aadhar_doc_virus_scanned': profile.aadhar_doc_virus_scanned,
-
-        'aadhar_doc_last_edited': document_last_edited(profile.aadhar_doc_path),
-
-        'pan_number': profile.pan_number,
-
-        'pan_doc_path': profile.pan_doc_path or "",
-
-        'pan_doc_filename': doc_name(profile.pan_doc_path),
-
-        'pan_doc_virus_scanned': profile.pan_doc_virus_scanned,
-
-        'pan_doc_last_edited': document_last_edited(profile.pan_doc_path),
-
-        'clinic_logo_path': profile.clinic_logo_path or "",
-
-        'clinic_logo_filename': doc_name(profile.clinic_logo_path),
-
-        'clinic_logo_virus_scanned': profile.clinic_logo_virus_scanned,
-
-        'clinic_photo_path': profile.clinic_photo_path or "",
-
-        'clinic_photo_filename': doc_name(profile.clinic_photo_path),
-
-        'clinic_photo_virus_scanned': profile.clinic_photo_virus_scanned,
-
-        'clinic_photo_last_edited': document_last_edited(profile.clinic_photo_path),
-
-        'doc_status': doc_status,
-
-        'doc_status_is_approved': status_label == "approved",
-
-        'doc_status_is_rejected': status_label == "rejected",
-
-        'doc_last_edited': last_edited,
-
-        'is_verified': profile.is_verified,
-
-        'verification_status': profile.verification_status,
-
-        'rejection_reason': profile.rejection_reason,
-
-        'verified_at': profile.verified_at,
-
-        'referral_code': profile.referral_code or '',
-
-    }
 
     return data
 
@@ -6598,4 +6511,3 @@ def verify_phone_otp(request):
             "message": "Invalid request data."
 
         }, status=400)
-

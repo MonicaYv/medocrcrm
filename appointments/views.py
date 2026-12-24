@@ -592,6 +592,23 @@ def appointment_view(request):
     context = get_common_context(request, user)
     context["theme_colors"] = get_theme_colors(user_type)
 
+    children_qs = SettingMenu.objects.filter(
+        is_active=True,
+        user_types__contains=[user_type],
+    ).order_by("order", "id")
+
+    context["sidebar_menu"] = (
+        SettingMenu.objects.filter(
+            is_active=True,
+            parent__isnull=True,
+            user_types__contains=[user_type],
+        )
+        .prefetch_related(
+            Prefetch("children", queryset=children_qs, to_attr="active_children")
+        )
+        .order_by("order", "id")
+    )
+
     stats = get_appointment_stats(user_type, user)
 
     context.update({
