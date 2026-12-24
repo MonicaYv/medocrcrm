@@ -166,6 +166,33 @@ def get_dashboard_appointment_date_range(request, today):
     return date_filter, start_date, end_date
 
 
+def get_hospital_request_metrics(request_queryset, start_date, end_date):
+    period_requests = request_queryset.filter(
+        created_at__date__range=(start_date, end_date)
+    )
+    return period_requests.aggregate(
+        total=Count("id"),
+        new=Count(
+            "id",
+            filter=(
+                Q(hospital_bid_status__isnull=True)
+                | Q(hospital_bid_status__in=[
+                    HospitalBidStatus.REJECTED,
+                    HospitalBidStatus.CANCELLED,
+                ])
+            ),
+        ),
+        drafts=Count(
+            "id",
+            filter=Q(hospital_bid_status=HospitalBidStatus.DRAFT),
+        ),
+        submitted=Count(
+            "id",
+            filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
+        ),
+    )
+
+
 def _group_hospital_bed_summaries(room_summaries):
     categories = {
         name: {
@@ -2321,26 +2348,10 @@ def dashboard_home(request):
                     Q(hospital_bid_status__isnull=True)
                     | ~Q(hospital_bid_status=HospitalBidStatus.ACCEPTED),
                 )
-                request_metrics = request_queryset.aggregate(
-                    total=Count("id"),
-                    new=Count(
-                        "id",
-                        filter=(
-                            Q(hospital_bid_status__isnull=True)
-                            | Q(hospital_bid_status__in=[
-                                HospitalBidStatus.REJECTED,
-                                HospitalBidStatus.CANCELLED,
-                            ])
-                        ),
-                    ),
-                    submitted=Count(
-                        "id",
-                        filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
-                    ),
-                    drafts=Count(
-                        "id",
-                        filter=Q(hospital_bid_status=HospitalBidStatus.DRAFT),
-                    ),
+                request_metrics = get_hospital_request_metrics(
+                    request_queryset,
+                    start_date,
+                    end_date,
                 )
                 labels = {
                     "today": "Today Bookings",
@@ -2698,30 +2709,14 @@ def dashboard_home(request):
             today_completed_count = today_metrics["completed"]
             total_appointments_today = today_metrics["total"]
 
-            request_metrics = request_queryset.aggregate(
-                total=Count("id"),
-                new=Count(
-                    "id",
-                    filter=(
-                        Q(hospital_bid_status__isnull=True)
-                        | Q(hospital_bid_status__in=[
-                            HospitalBidStatus.REJECTED,
-                            HospitalBidStatus.CANCELLED,
-                        ])
-                    ),
-                ),
-                draft=Count(
-                    "id",
-                    filter=Q(hospital_bid_status=HospitalBidStatus.DRAFT),
-                ),
-                submitted=Count(
-                    "id",
-                    filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
-                ),
+            request_metrics = get_hospital_request_metrics(
+                request_queryset,
+                start_date,
+                end_date,
             )
             request_count = request_metrics["total"]
             new_requests = request_metrics["new"]
-            draft_requests = request_metrics["draft"]
+            draft_requests = request_metrics["drafts"]
             submitted_requests = request_metrics["submitted"]
             emergency_request_count = request_queryset.filter(
                 service_mode__iexact="emergency"
