@@ -10,7 +10,7 @@
       Appointments
     </span>
     <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
-    <span class="cursro-pointer">
+    <span id="aptBreadcrumbTab" class="cursor-pointer">
       Today
     </span>
   </div>
@@ -43,28 +43,14 @@
           Upcoming
           <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">12</span>
         </button>
-        <button type="button" data-tab="pending" class="apt-tab px-4 pb-3 heading-14 font-bold flex items-center gap-2 border-b-2">
-          Pending
-          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">6</span>
-        </button>
         <button type="button" data-tab="completed" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
           Completed
           <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">11</span>
         </button>
         <button type="button" data-tab="cancelled" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
-          Cancelled
-          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">7</span>
+          Cancelled / Missed
+          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">11</span>
         </button>
-        <button type="button" data-tab="missed" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
-          Missed
-          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">4</span>
-        </button>
-      </div>
-
-      <!-- Pending tab info banner -->
-      <div id="aptPendingNote" class="mt-4 rounded-md border border-blue-300 bg-blue-100 text-shazam-blue text-[14px] px-3 py-2 hidden">
-        Submitting a bid records an offer. It does not confirm an appointment
-        until the patient accepts.
       </div>
 
       <!-- View toggle row -->
@@ -81,10 +67,6 @@
           <button id="aptViewTable" type="button" data-view="table"
             class="apt-view relative z-10 rounded-full px-5 py-2 text-[14px] font-semibold text-east-bay whitespace-nowrap transition-colors duration-300 cursor-pointer text-center">Table View</button>
         </div>
-      </div>
-
-      <div id="aptDaily" class="hidden">
-        <div id="aptSlots" class="flex gap-3 overflow-x-auto pb-2 mt-4"></div>
       </div>
 
       <div id="aptSearchRow" class="hidden flex flex-wrap items-center justify-between gap-3 mt-5">
@@ -287,47 +269,23 @@
   </div>
 </div>
 <!-- 3. Completed Consultation (view details with tabs) -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-details"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[860px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-2">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-details">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5 border border-[#E2E8F0CC]">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-2">
       <div>
-        <h3 id="dt-title" class="text-[24px] font-bold text-slate-900">
+        <h3 id="dt-title" class="heading-24 font-bold text-dark-black">
           Completed Consultation
         </h3>
-        <p id="dt-sub" class="text-[16px] text-ashy-blue mt-1"></p>
+        <p id="dt-sub" class="heading-14 font-medium text-ashy-blue mt-1"></p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-details"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-details">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div
-      class="flex gap-[26px] border-b border-ashy-blue px-7 overflow-x-auto"
-      id="dtTabs"
-    ></div>
+    <div class="flex gap-6.5 px-7 overflow-x-auto" id="dtTabs"></div>
     <div class="px-7 py-5 text-[16px]" id="dtBody"></div>
-    <div
-      class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue flex-wrap"
-      id="dtFoot"
-    ></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-[#E2E8F0] flex-wrap" id="dtFoot"></div>
   </div>
 </div>
 
@@ -443,53 +401,32 @@
 </div>
 
 <!-- 6. Write Prescription -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-rx"
-  data-guard="1"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[760px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-rx" data-guard="1">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-230">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Write Prescription</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Write Prescription</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-rx"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-rx">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="rxForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="rxForm">
       <div id="rxPatient"></div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-semibold"
-        >Clinician-recorded diagnosis
-        <i class="not-italic text-red-500">*</i></label
-      >
+      <label class="block heading-14 text-black-3 mb-1.5 font-bold">Clinician-recorded diagnosis
+        <i class="not-italic text-red-500">*</i></label>
       <textarea
         id="rx-dx"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       ></textarea>
-      <h4 class="text-[18px] font-semibold mt-5 mb-2">Medicines</h4>
+      <h4 class="heading-18 font-bold text-dark-black mt-5 mb-2">Medicines</h4>
       <div
-        class="grid grid-cols-[2fr_1fr_1fr_1fr_40px] gap-3 text-[14px] text-slate-700 mb-1"
+        class="grid grid-cols-[2fr_1fr_1fr_1fr_40px] gap-3 heading-14 font-medium text-popup-label mb-1"
       >
         <span>Medicine name</span><span>Dose</span><span>Frequency</span
         ><span>Duration</span><span></span>
@@ -498,44 +435,44 @@
       <button
         type="button"
         id="rxAddMed"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50 flex items-center gap-2 mt-3"
+        class="heading-14 font-semibold px-4.5 py-2.25 rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50 flex items-center gap-2 mt-3"
       >
         + Add Medicine
       </button>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-semibold mt-5"
+      <label class="block heading-14 text-black-3 mb-1.5 font-bold mt-5"
         >Instructions / follow-up
         <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="rx-instr"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none"
       ></textarea>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium mt-4"
+      <label class="block heading-14 text-black-3 mb-1.5 font-bold mt-4"
         >Prescribing clinician <i class="not-italic text-red-500">*</i></label
       >
       <input
         id="rx-clin"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
         value="Dr. Aarav Shah"
       />
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+      class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 px-4 py-3 rounded-xl mt-[18px]"
       >
         Enter clinician-approved information. This prototype does not suggest
         medicines or dosages.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50"
         id="rxSaveDraft"
       >
         Save Draft</button
       ><button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="rxReviewBtn"
       >
         Review &amp; Finalize
@@ -545,58 +482,31 @@
 </div>
 
 <!-- 7. Prescription Preview -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1010]"
-  id="m-rxpreview"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[860px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-rxpreview">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-4xl">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Prescription Preview</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Prescription Preview</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-rxpreview"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-rxpreview">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div
-      class="px-7 pt-4 pb-5 border-t border-ashy-blue text-[16px]"
-      id="rxPreviewBody"
-    ></div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="px-7 pt-4 pb-5 border-t border-white2 text-[16px]" id="rxPreviewBody"></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white-2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-rxpreview"
-      >
-        Close</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors bg-shazam-blue text-white hover:bg-blue-50"
         id="rxEditDraft"
       >
         Edit Draft</button
       ><button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="rxFinalize"
       >
         Finalize Prescription
@@ -606,42 +516,23 @@
 </div>
 
 <!-- 8. Complete Consultation -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-complete"
-  data-guard="1"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[860px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-complete" data-guard="1">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-230">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Complete Consultation</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Complete Consultation</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
-      <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-complete"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+       <button
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-complete">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="completeForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="completeForm">
       <div id="cpPatient"></div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-semibold"
+      <label class="block heading-14 text-black-3 mb-1.5 font-medium"
         >Actual duration (minutes)
         <i class="not-italic text-red-500">*</i></label
       >
@@ -649,43 +540,37 @@
         id="cp-dur"
         type="number"
         min="1"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 heading-16 text-black-3 bg-white outline-none"
       />
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-semibold mt-4"
+      <label class="block heading-14 text-black-3 mb-1.5 font-medium mt-4"
         >Consultation summary <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="cp-summary"
         rows="4"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 heading-16 text-black-3 bg-white outline-none"
       ></textarea>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium mt-4"
+      <label class="block heading-14 text-black-3 mb-1.5 font-medium mt-4"
         >Prescription status</label
       >
       <select
         id="cp-rx"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#CBD5E1] rounded-xl px-3.5 py-2.5 heading-16 text-black-3 bg-white outline-none"
       >
         <option>Not required / Create Later</option>
         <option>Create now</option>
       </select>
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+      class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl mt-4.5"
       >
         Completing the consultation records its status. It does not create a
         prescription automatically.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-complete"
-      >
-        Cancel</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="cpReviewBtn"
       >
         Review Completion
@@ -750,49 +635,25 @@
 </div>
 
 <!-- 9. Start Appointment -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-start"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[860px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-start">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-230">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Start Appointment</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Start Appointment</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-start"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-start">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue text-[16px]" id="startBody"></div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="px-7 pt-4 pb-5 border-t border-white2 text-[16px]" id="startBody"></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-start"
-      >
-        Cancel</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="startConfirmBtn"
       >
         Start Appointment
@@ -802,51 +663,27 @@
 </div>
 
 <!-- 10. Join Video Call -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-call"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[860px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-call">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-230">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 id="callTitle" class="text-[24px] font-bold text-slate-900">
+        <h3 id="callTitle" class="heading-24 font-bold text-dark-black">
           Join Video Call
         </h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-call"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-call">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue text-[16px]" id="callBody"></div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
-      <button
+    <div class="px-7 pt-4 pb-5 border-t border-white2 text-[16px]" id="callBody"></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
+     <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-call"
-      >
-        Cancel</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="callEnterBtn"
       >
         Enter Demo
@@ -856,76 +693,57 @@
 </div>
 
 <!-- 11. Reschedule Appointment -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-resch"
-  data-guard="1"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[760px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-resch" data-guard="1">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Reschedule Appointment</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Reschedule Appointment</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-resch"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-resch">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="reschForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="reschForm">
       <div id="rsPatient"></div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+          <label class="block heading-14 font-semibold text-popup-label mb-1.5"
             >New date <i class="not-italic text-red-500">*</i></label
           ><input
             id="rs-date"
             type="date"
-            class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+            class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-16 font-medium text-black-3 bg-white outline-none"
           />
         </div>
         <div>
-          <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+          <label class="block heading-14 font-semibold text-popup-label mb-1.5"
             >New start time <i class="not-italic text-red-500">*</i></label
           ><input
             id="rs-time"
             type="time"
-            class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+            class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-16 font-medium text-black-3 bg-white outline-none"
           />
         </div>
         <div>
-          <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+          <label class="block heading-14 font-semibold text-popup-label mb-1.5"
             >Duration (minutes) <i class="not-italic text-red-500">*</i></label
           ><input
             id="rs-dur"
             type="number"
             min="5"
-            class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+            class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-16 font-medium text-black-3 bg-white outline-none"
           />
         </div>
         <div>
-          <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+          <label class="block heading-14 font-semibold text-popup-label mb-1.5"
             >Consultation mode</label
           ><select
             id="rs-mode"
-            class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+            class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-16 font-medium text-black-3 bg-white outline-none"
           >
             <option>Clinic Visit</option>
             <option>Hospital Visit</option>
@@ -935,195 +753,145 @@
           </select>
         </div>
       </div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium mt-4"
+      <label class="block heading-14 font-semibold text-popup-label mb-1.5 mt-4"
         >Rescheduling reason <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="rs-reason"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-16 text-black-3 font-medium bg-white outline-none"
       ></textarea>
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+        class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl mt-[18px]"
       >
         Missed records remain in history. Rescheduling a missed appointment
         creates a linked replacement.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
-      <button
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
+    <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-resch"
-      >
-        Cancel</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="rsReviewBtn"
       >
-        Review Reschedule
+        Submit
       </button>
     </div>
   </div>
 </div>
 
 <!-- 12. Mark Appointment as Missed -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-miss"
-  data-guard="1"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[760px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-miss" data-guard="1">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">
+        <h3 class="heading-24 font-bold text-dark-black">
           Mark Appointment as Missed
         </h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-miss"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-miss">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="missForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="missForm">
       <div id="msPatient"></div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+      <label class="block heading-14 text-popup-label mb-1.5 font-semibold"
         >No-show classification <i class="not-italic text-red-500">*</i></label
       >
       <select
         id="ms-class"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       >
         <option>Patient did not attend</option>
         <option>Patient unreachable</option>
         <option>Patient arrived too late</option>
         <option>Other</option>
       </select>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium mt-4"
+      <label class="block heading-14 text-popup-label mb-1.5 font-semibold mt-4"
         >Recorded reason <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="ms-reason"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       ></textarea>
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+        class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl mt-4.5"
       >
         Record the attendance outcome after the scheduled time. No automatic
         rating deductions are applied.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
-        data-close="m-miss"
-      >
-        Cancel</button
-      ><button
-        type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="msReviewBtn"
+        type="button"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
       >
-        Review No-Show
+        Submit
       </button>
     </div>
   </div>
 </div>
 
 <!-- 13. Cancel Appointment -->
-<div
-  data-modal
-  class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[1000]"
-  id="m-cancel"
-  data-guard="1"
->
-  <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[760px]"
-  >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+<div data-modal class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50" id="m-cancel" data-guard="1">
+  <div class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Cancel Appointment</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Cancel Appointment</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
-        type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
-        data-close="m-cancel"
-      >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        type="button" class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0" data-close="m-cancel">
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="cancelForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="cancelForm">
       <div id="cnPatient"></div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+      <label class="block heading-14 text-popup-label mb-1.5 font-semibold"
         >Cancellation reason</label
       >
       <select
         id="cn-reason"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       >
         <option>Schedule conflict</option>
         <option>Doctor unavailable</option>
         <option>Patient request</option>
         <option>Other</option>
       </select>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium mt-4"
+      <label class="block heading-14 text-popup-label mb-1.5 font-semibold mt-4"
         >Explanation <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="cn-expl"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       ></textarea>
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+        class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl mt-4.5"
       >
         Refund status is reported by the payment provider. This CRM does not
         hold funds or execute refunds.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50"
         data-close="m-cancel"
       >
         Keep Appointment</button
       ><button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-[#ff3b3b] bg-[#ff3b3b] text-white hover:bg-[#e62e2e]"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-[#ff3b3b] bg-[#ff3b3b] text-white hover:bg-[#e62e2e]"
         id="cnReviewBtn"
       >
         Review Cancellation
@@ -1139,43 +907,34 @@
   id="m-confirm"
 >
   <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[640px]"
+    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-[640px] border border-[#E2E8F0CC]"
   >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 id="cfTitle" class="text-[24px] font-bold text-slate-900">Review</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 id="cfTitle" class="heading-24 font-bold text-dark-black">Review</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
         type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
+        class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0"
         data-close="m-confirm"
       >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue text-[16px]" id="cfBody"></div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="px-7 pt-4 pb-5 border-t border-white2 text-[16px]" id="cfBody"></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
         data-close="m-confirm"
       >
         Back</button
       ><button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="cfOkBtn"
       >
         Confirm
@@ -1412,37 +1171,28 @@
   id="m-cdet"
 >
   <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]"
+    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5 border border-[#E2E8F0CC]"
   >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">Cancellation Details</h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <h3 class="heading-24 font-bold text-dark-black">Cancellation Details</h3>
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
         type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
+        class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0"
         data-close="m-cdet"
       >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue text-[16px]" id="cdetBody"></div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="px-7 pt-4 pb-5 border-t border-white2 text-[16px]" id="cdetBody"></div>
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
         data-close="m-cdet"
       >
         Close
@@ -1459,60 +1209,51 @@
   data-guard="1"
 >
   <div
-    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar shadow-[0_20px_50px_rgba(15,23,42,.25)] max-w-[700px]"
+    class="bg-white rounded-2xl w-full max-h-[92vh] overflow-y-auto no-scrollbar max-w-222.5 border border-[#E2E8F0CC]"
   >
-    <div class="flex justify-between items-start px-7 pt-[22px] pb-3.5">
+    <div class="flex justify-between items-start px-7 pt-5.5 pb-3.5">
       <div>
-        <h3 class="text-[24px] font-bold text-slate-900">
+        <h3 class="heading-24 font-bold text-dark-black">
           Record Patient Follow-up
         </h3>
-        <p class="text-[16px] text-ashy-blue mt-1">
+        <p class="heading-14 font-medium text-ashy-blue mt-1">
           Sunrise Multispeciality Hospital · Andheri East
         </p>
       </div>
       <button
         type="button"
-        class="w-[26px] h-[26px] rounded-full border-2 border-slate-900 flex items-center justify-center bg-white cursor-pointer shrink-0"
+        class="w-6 h-6 rounded-full border border-black flex items-center justify-center bg-white cursor-pointer shrink-0"
         data-close="m-follow"
       >
-        <svg
-          width="10"
-          height="10"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-          fill="none"
-        >
-          <path d="M5 5l14 14M19 5L5 19" />
-        </svg>
+        <span class="material-symbols-outlined">close_small</span>
       </button>
     </div>
-    <div class="px-7 pt-4 pb-5 border-t border-ashy-blue" id="followForm">
+    <div class="px-7 pt-4 pb-5 border-t border-white2" id="followForm">
       <div id="fwPatient"></div>
-      <label class="block text-[14px] text-slate-700 mb-1.5 font-medium"
+      <label class="block heading-14 text-popup-label mb-1.5 font-semibold"
         >Follow-up note <i class="not-italic text-red-500">*</i></label
       >
       <textarea
         id="fw-note"
         rows="3"
-        class="w-full border border-report-e2e8f0e5 rounded-lg px-3.5 py-2.5 text-[16px] text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100"
+        class="w-full border border-[#E2E8F0] rounded-lg px-3.5 py-2.5 heading-14 text-black-3 bg-white outline-none"
       ></textarea>
       <div
-        class="bg-blue-50 border border-blue-100 text-shazam-blue text-[13px] px-4 py-3 rounded-[10px] mt-[18px]"
+        class="bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl mt-4.5"
       >
         This records a local note. No email, SMS, or call is sent.
       </div>
     </div>
-    <div class="flex justify-end gap-3 px-7 py-4 border-t border-ashy-blue">
+    <div class="flex justify-end gap-3 px-7 py-4 border-t border-white2">
       <button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-gray-400 text-gray-500 bg-white hover:bg-gray-100"
         data-close="m-follow"
       >
         Cancel</button
       ><button
         type="button"
-        class="text-[14px] font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
+        class="heading-12 font-bold w-full max-w-37.75 h-9 rounded-lg border cursor-pointer transition-colors border-shazam-blue bg-shazam-blue text-white hover:opacity-90"
         id="fwSaveBtn"
       >
         Save Note

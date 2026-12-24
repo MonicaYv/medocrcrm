@@ -56,7 +56,7 @@
 
     /* ---- Tailwind class tokens (full literals so the Tailwind scanner can see them; shazam-blue comes from your theme) ---- */
     var BTN =
-      "text-sm font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors ";
+      "text-sm font-semibold w-full max-w-[151px] h-[36px] rounded-lg border cursor-pointer transition-colors ";
     var B = {
       def:
         BTN + "border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50",
@@ -68,11 +68,11 @@
       dangero: BTN + "border-[#ff3b3b] text-[#ff3b3b] bg-white hover:bg-red-50",
     };
     var INPUT =
-      "w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100";
+      "w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-sm text-black-3 bg-white outline-none";
     var NOTE =
-      "bg-blue-50 border border-blue-100 text-shazam-blue text-[16px] px-4 py-3 rounded-[10px]";
+    "bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl";
     var PCARD =
-      "flex items-center gap-3.5 bg-slate-50 border border-slate-200 rounded-xl px-[18px] py-3.5 mb-[18px]";
+      "flex items-center gap-3.5 bg-[#F8FAFCB2] border border-[#E2E8F0] rounded-xl px-[18px] py-3.5 mb-[18px]";
     var AV =
       "rounded-full bg-shazam-blue text-white font-semibold flex items-center justify-center shrink-0";
    var SLOT =
@@ -80,13 +80,13 @@
     var LI =
       "relative mb-[18px] before:content-[''] before:absolute before:-left-[29px] before:top-1 before:w-2.5 before:h-2.5 before:rounded-full before:bg-shazam-blue";
     var TAB_BASE = "heading-14 py-3 border-b-2 whitespace-nowrap";
-    var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
+    var TAB_ON = "text-shazam-blue border-shazam-blue font-bold";
     var TAB_OFF = "text-east-bay border-transparent font-semibold";
     var MAIN_ON = "text-facebook-blue border-shazam-blue font-bold";
     var MAIN_OFF = "text-east-bay border-transparent font-semibold";
     var PILL = {
       completed: "bg-green-50 text-green-700 border-green-200",
-      confirmed: "bg-green-50 text-green-500 border-green-100",
+      confirmed: "bg-info-blue text-shazam-blue border-transparent",
       progress: "bg-amber-50 text-yellow-500 border-yellow-200",
       pending: "bg-orange-50 text-orange-600 border-orange-200",
       awaiting: "bg-amber-50 text-yellow-500 border-yellow-100",
@@ -96,10 +96,17 @@
       missed: "bg-cyan-50 text-cyan-500 border-cyan-100",
       draft: "bg-gray-200 text-gray-500 border-transparent",
     };
+    var MODE_PILL = {
+      "Clinic Visit": "border-kyc-green text-kyc-green",
+      "Home Visit": "border-shazam-blue text-shazam-blue",
+      "Video Call": "border-bright-cyan text-bright-cyan",
+      "Voice Call": "border-fuchsia-pink text-fuchsia-pink",
+      "Hospital Visit": "border-primary-blue1 text-primary-blue1",
+    };
     var SLOT_TXT = {
       completed: "text-green-700",
       progress: "text-yellow-500",
-      confirmed: "text-green-500",
+      confirmed: "text-shazam-blue",
       pending: "text-orange-600",
       cancelled: "text-gray-500",
       missed: "text-cyan-500",
@@ -989,6 +996,22 @@
         "</span>"
       );
     }
+    function modeCell(a) {
+      var cls = MODE_PILL[a.mode] || "border-ashy-blue text-ashy-blue";
+      var h =
+        '<span class="inline-flex items-center leading-none rounded-full border bg-white font-medium whitespace-nowrap text-xs px-3 py-1 ' +
+        cls +
+        '">' +
+        esc(a.mode) +
+        "</span>";
+      if (a.mode === "Home Visit") {
+        h +=
+          '<div class="text-xs text-ashy-blue mt-1">' +
+          esc(a.dist || "12 km away") +
+          "</div>";
+      }
+      return h;
+    }
     function byId(id) {
       return S.rows.filter(function (a) {
         return a.id === id;
@@ -1015,7 +1038,11 @@
         t.classList.add("hidden");
       }, 2400);
     }
-    function pcard(a, st) {
+    function pcard(a, st, label) {
+      if (!label && (!st || st === "confirmed") && a.status === "confirmed" && a.date > TODAY) {
+        st = "confirmed";
+        label = "Upcoming";
+      }
       st = st || a.status;
       return (
         '<div class="' +
@@ -1027,7 +1054,7 @@
         '</span><div><div class="flex items-center gap-2"><b class="text-base">' +
         esc(a.name) +
         "</b>" +
-        pill(st) +
+        pill(st, label) +
         '</div><div class="text-xs text-slate-500 mt-0.5">' +
         a.id +
         " · " +
@@ -1037,14 +1064,14 @@
     }
     function kv(pairs) {
       return (
-        '<dl class="grid grid-cols-2 gap-x-7 gap-y-[18px] mb-3">' +
+        '<dl class="grid grid-cols-2 gap-x-7 gap-y-4.5 mb-3">' +
         pairs
           .map(function (p) {
             return (
-              '<div><dt class="text-[14px] text-slate-400 mb-[3px]">' +
+              '<div><dt class="heading-12 font-semibold text-ashy-blue mb-0.75">' +
               p[0] +
-              '</dt><dd class="text-sm text-slate-900 font-medium">' +
-              esc(p[1]) +
+              '</dt><dd class="heading-16 text-dark-black font-semibold">' +
+              (p[2] ? p[1] : esc(p[1])) +
               "</dd></div>"
             );
           })
@@ -1063,14 +1090,14 @@
       if (t === "today" && ((S.view !== "calendar" && a.date !== S.date) || isReq(a.status))) return false;
       if (t === "upcoming" && !(a.status === "confirmed" && a.date > TODAY))
         return false;
-      if (t === "pending" && PENDING.indexOf(a.status) < 0) return false;
       if (
         t === "cancelled" &&
         a.status !== "cancelled" &&
-        a.status !== "declined"
+        a.status !== "declined" &&
+        a.status !== "missed"
       )
         return false;
-      if ((t === "completed" || t === "missed") && a.status !== t) return false;
+      if (t === "completed" && a.status !== "completed") return false;
       var q = S.q.toLowerCase();
       if (
         q &&
@@ -1089,53 +1116,47 @@
       return true;
     }
     function actions(a) {
-      var s = a.status,
-        h =
-          '<button type="button" data-act="view" title="View details">' +
-          I.eye +
-          "</button>";
-      if (s === "completed") {
-        if (a.rx && a.rx.final)
-          h +=
-            '<button type="button" data-act="dl" title="Download prescription">' +
-            I.dl +
-            "</button>";
-        else
-          h +=
-            '<button type="button" data-act="rx" title="Write prescription">' +
-            I.doc +
-            "</button>";
-      } else if (s === "progress")
-        h +=
-          '<button type="button" data-act="complete" title="Complete consultation">' +
-          I.check +
-          "</button>";
-      else if (s === "confirmed") {
-        if (a.mode === "Video Call" || a.mode === "Voice Call")
+      var h =
+        '<button type="button" data-act="view" title="View details">' +
+        I.eye +
+        "</button>";
+      if (S.tab === "upcoming") {
+        if (a.mode === "Video Call" || a.mode === "Voice Call") {
           h +=
             '<button type="button" data-act="call" title="Join call">' +
             I.cam +
             "</button>";
-        else
+        } else {
           h +=
             '<button type="button" data-act="start" title="Start appointment">' +
             I.go +
             "</button>";
-      } else if (s === "awaiting")
-        h +=
-          '<button type="button" data-act="bid" class="text-[14px] font-bold text-green-600">Submit Bid</button>';
-      else if (s === "bidsent")
-        h += '<span class="text-[14px] text-slate-500">Bid sent</span>';
-      else if (s === "missed")
-        h +=
-          '<button type="button" data-act="resch" title="Reschedule">' +
-          I.resch +
-          "</button>";
-      else if (s === "cancelled")
-        h +=
-          '<button type="button" data-act="cdet" title="Cancellation details">' +
-          I.cdoc +
-          "</button>";
+        }
+      } else if (S.tab === "completed") {
+        if (a.rx && a.rx.final) {
+          h +=
+            '<button type="button" data-act="dl" title="Download prescription">' +
+            I.dl +
+            "</button>";
+        } else {
+          h +=
+            '<button type="button" data-act="rx" title="Write prescription">' +
+            I.doc +
+            "</button>";
+        }
+      } else if (S.tab === "cancelled") {
+        if (a.status === "missed") {
+          h +=
+            '<button type="button" data-act="resch" title="Reschedule">' +
+            I.resch +
+            "</button>";
+        } else {
+          h +=
+            '<button type="button" data-act="cdet" title="Cancellation details">' +
+            I.cdoc +
+            "</button>";
+        }
+      }
       return (
         '<div class="flex items-center justify-center gap-3">' + h + "</div>"
       );
@@ -1144,34 +1165,41 @@
       var c = {
           today: 0,
           upcoming: 0,
-          pending: 0,
           completed: 0,
           cancelled: 0,
-          missed: 0,
         },
         fees = 0;
       S.rows.forEach(function (a) {
         if (a.date === TODAY && !isReq(a.status)) c.today++;
         if (a.status === "confirmed" && a.date > TODAY) c.upcoming++;
-        if (PENDING.indexOf(a.status) > -1) c.pending++;
         if (a.status === "completed") {
           c.completed++;
           fees += +a.fee || 0;
         }
-        if (a.status === "cancelled" || a.status === "declined") c.cancelled++;
-        if (a.status === "missed") c.missed++;
+        if (
+          a.status === "cancelled" ||
+          a.status === "declined" ||
+          a.status === "missed"
+        )
+          c.cancelled++;
       });
       $$(".apt-tab").forEach(function (b) {
-        b.querySelector(".apt-cnt").textContent = c[b.dataset.tab];
+        var cntEl = b.querySelector(".apt-cnt");
+        if (cntEl) cntEl.textContent = c[b.dataset.tab] || 0;
       });
       var pad = function (n) {
         return n < 10 ? "0" + n : "" + n;
       };
-      $("#aptStatToday").textContent = c.today;
-      $("#aptStatUpcoming").textContent = c.upcoming;
-      $("#aptStatPending").textContent = pad(c.pending);
-      $("#aptStatCompleted").textContent = pad(c.completed);
-      $("#aptFees").textContent = "₹" + fees.toLocaleString("en-IN");
+      var statMap = {
+        "#aptStatToday": c.today,
+        "#aptStatUpcoming": c.upcoming,
+        "#aptStatCompleted": pad(c.completed),
+        "#aptFees": "₹" + fees.toLocaleString("en-IN"),
+      };
+      Object.keys(statMap).forEach(function (sel) {
+        var el = $(sel);
+        if (el) el.textContent = statMap[sel];
+      });
     }
     function render() {
       var list = S.rows.filter(match);
@@ -1211,8 +1239,8 @@
                 " · " +
                 a.dur +
                 " min</div></td>" +
-                '<td class="px-3 py-3 text-center text-[14px]">' +
-                a.mode +
+                '<td class="px-3 py-3 text-center">' +
+                modeCell(a) +
                 "</td>" +
                 '<td class="px-3 py-3 text-center text-[14px]">₹' +
                 a.fee +
@@ -1247,40 +1275,17 @@
         var on = b.dataset.tab === S.tab;
         setCls(b, on, MAIN_ON, MAIN_OFF);
       });
-      var slots = S.rows
-        .filter(function (a) {
-          return a.date === S.date && !isReq(a.status);
-        })
-        .sort(function (x, y) {
-          return x.time < y.time ? -1 : 1;
-        });
-      $("#aptSlots").innerHTML = slots.length
-        ? slots
-            .map(function (a) {
-              var col = SLOT_TXT[a.status];
-              return (
-                '<button type="button" class="apt-slot ' +
-                SLOT +
-                '" data-id="' +
-                a.id +
-                '"><div class="text-[14px] font-semibold">' +
-                fmtTime(a.time) +
-                '</div><div class="text-[14px] font-semibold">' +
-                esc(a.name) +
-                '</div><div class="flex justify-between gap-3 text-[14px]"><span class="text-slate-500">' +
-                a.mode +
-                '</span><span class="' +
-                col +
-                '">' +
-                STATUS[a.status] +
-                "</span></div></button>"
-              );
-            })
-            .join("")
-        : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
-      $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
+      var bc = $("#aptBreadcrumbTab");
+      if (bc) {
+        bc.textContent =
+          {
+            today: "Today",
+            upcoming: "Upcoming",
+            completed: "Completed",
+            cancelled: "Cancelled / Missed",
+          }[S.tab] || "Today";
+      }
       applyView();
-      $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
       saveRows();
     }
@@ -1838,7 +1843,13 @@ document.addEventListener("click", function (e) {
       var a = byId(b.closest("tr").dataset.id);
       S.cur = a;
       ({
-        view: openDetails,
+        view: function (x) {
+          if (S.tab === "today" && S.view === "table" && x.status === "progress") {
+            openComplete(x);
+            return;
+          }
+          openDetails(x);
+        },
         rx: openRx,
         complete: openComplete,
         start: openStart,
@@ -1848,10 +1859,6 @@ document.addEventListener("click", function (e) {
         dl: downloadRx,
         cdet: openCancelDetails,
       })[b.dataset.act](a);
-    });
-    $("#aptSlots").addEventListener("click", function (e) {
-      var b = e.target.closest(".apt-slot");
-      if (b) openDetails(byId(b.dataset.id));
     });
 
     $("#aptExportBtn").addEventListener("click", function () {
@@ -1901,36 +1908,40 @@ document.addEventListener("click", function (e) {
         return;
       }
       var done = a.status === "completed",
-        st = a.status;
-      var tabs = done
+        st = a.status,
+        asDetails =
+          done || (S.tab === "today" && S.view === "table" && st === "confirmed");
+      var tabs = asDetails
         ? [
             ["overview", "Overview"],
             ["summary", "Consultation Summary"],
             ["rx", "Prescription"],
-            ["invoice", "Invoice"],
             ["activity", "Activity"],
           ]
-        : st === "cancelled"
+        : st === "cancelled" || st === "declined"
           ? [
               ["overview", "Overview"],
-              ["cancellation", "Cancellation"],
               ["payment", "Payment Status"],
               ["activity", "Activity"],
             ]
           : st === "missed"
             ? [
                 ["overview", "Overview"],
-                ["noshow", "No-Show Details"],
                 ["activity", "Activity"],
               ]
-            : [
-                ["overview", "Overview"],
-                ["records", "Patient Records"],
-                ["activity", "Activity"],
-              ];
-      $("#dt-title").textContent = done
+            : S.tab === "upcoming"
+              ? [
+                  ["overview", "Overview"],
+                  ["activity", "Activity"],
+                ]
+              : [
+                  ["overview", "Overview"],
+                  ["records", "Patient Records"],
+                  ["activity", "Activity"],
+                ];
+      $("#dt-title").textContent = asDetails
         ? "Completed Consultation"
-        : st === "cancelled"
+        : st === "cancelled" || st === "declined"
           ? "Cancelled Appointment"
           : st === "missed"
             ? "Missed Appointment"
@@ -1954,7 +1965,7 @@ document.addEventListener("click", function (e) {
         })
         .join("");
       var f;
-      if (done)
+      if (asDetails)
         f =
           '<button type="button" class="' +
           B.def +
@@ -1980,11 +1991,9 @@ document.addEventListener("click", function (e) {
       else if (a.status === "missed")
         f =
           '<button type="button" class="' +
-          B.def +
-          '" data-ft="follow">Record Follow-Up</button><button type="button" class="' +
           B.primary +
           '" data-ft="resch">Reschedule</button>';
-      else if (a.status === "cancelled")
+      else if (a.status === "cancelled" || a.status === "declined")
         f =
           '<button type="button" class="' +
           B.gray +
@@ -2065,22 +2074,78 @@ document.addEventListener("click", function (e) {
       var a = S.cur,
         h = "";
       if (p === "overview") {
+        var ovPairs = [
+          ["Patient ID", a.pid],
+          ["Age / Gender", a.age + " / " + a.gender],
+          ["Appointment ID", a.id],
+          ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
+          ["Duration", a.dur + " minutes"],
+          ["Consultation mode", a.mode],
+          ["Health issue", a.issue],
+          [
+            "Urgency",
+            S.tab === "today" &&
+            S.view === "table" &&
+            (a.status === "completed" || a.status === "confirmed")
+              ? a.urgency === "Priority"
+                ? '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-red-50 text-red-500">Priority</span>'
+                : '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-info-blue text-shazam-blue">Regular Service</span>'
+              : esc(a.urgency),
+            true,
+          ],
+          [
+            a.status === "cancelled" || a.status === "declined"
+              ? "Original fee"
+              : "Fee",
+            "₹" + a.fee,
+          ],
+          ["Location", a.loc],
+          ["Status", STATUS[a.status]],
+          ["Payment", paymentText(a)],
+        ];
+        var extraNote = "";
+        if (a.status === "cancelled" || a.status === "declined") {
+          var ci = a.cancel || cancelInfo("Other", a.date);
+          ovPairs.push(
+            ["Cancelled by", ci.by],
+            ["Cancelled on", ci.on],
+            ["Reason", ci.reason],
+            ["Provider refund status", ci.refund],
+          );
+        } else if (a.status === "missed") {
+          var ns = a.noshow || {
+            cls: "Patient no-show",
+            reason: "Patient did not attend",
+          };
+          ovPairs.push(
+            ["Classification", ns.cls],
+            ["Reason", ns.reason],
+            ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
+            ["Replacement", a.replacedBy || "Not rescheduled"],
+          );
+          if (a.penaltyApplied) {
+            ovPairs.push(
+              ["Penalty Charged", "Yes"],
+              [
+                "Penalty Amount",
+                "₹" + Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY),
+              ],
+            );
+          }
+          extraNote =
+            '<div class="' +
+            NOTE +
+            ' mt-2">No automatic rating deduction is applied.</div>';
+        }
         h =
-          pcard(a, a.status === "completed" ? "confirmed" : a.status) +
-          kv([
-            ["Patient ID", a.pid],
-            ["Age / Gender", a.age + " / " + a.gender],
-            ["Appointment ID", a.id],
-            ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
-            ["Duration", a.dur + " minutes"],
-            ["Consultation mode", a.mode],
-            ["Health issue", a.issue],
-            ["Urgency", a.urgency],
-            ["Fee", "₹" + a.fee],
-            ["Location", a.loc],
-            ["Status", STATUS[a.status]],
-            ["Payment", paymentText(a)],
-          ]) +
+          pcard(
+            a,
+            a.status === "completed" && S.tab !== "completed"
+              ? "confirmed"
+              : a.status,
+          ) +
+          kv(ovPairs) +
+          extraNote +
           penaltyNotice(a);
       } else if (p === "records") {
         var prev = S.rows.filter(function (x) {
@@ -2110,7 +2175,7 @@ document.addEventListener("click", function (e) {
             : '<p class="text-[14px] text-slate-500">No earlier records for this patient.</p>');
       } else if (p === "summary") {
         h =
-          '<h4 class="text-[17px] font-bold">Consultation summary</h4><p class="text-[15px] mb-5">' +
+          '<h4 class="heading-18 font-bold text-dark-black">Consultation summary</h4><p class="heading-16 pt-1 font-normal text-dark-black mb-5">' +
           (a.summary ? esc(a.summary) : "No consultation notes recorded.") +
           "</p>" +
           kv([
@@ -2122,15 +2187,12 @@ document.addEventListener("click", function (e) {
             ],
             ["Duration", a.dur + " minutes (sample)"],
             ["Rating", a.rating || "-"],
-          ]) +
-          '<button type="button" class="' +
-          B.def +
-          '" id="dtViewSummary">View Summary</button>';
+          ])
       } else if (p === "rx") {
         var fin = a.rx && a.rx.final;
         h =
           pill(fin ? "completed" : "draft", fin ? "Final" : "Draft", true) +
-          '<h4 class="text-[18px] mt-2 mb-5">Prescription for ' +
+          '<h4 class="heading-18 font-normal mt-2 mb-5 text-dark-black">Prescription for ' +
           esc(a.name) +
           " · " +
           a.id +
@@ -2141,9 +2203,7 @@ document.addEventListener("click", function (e) {
             ? '<button type="button" class="' +
               B.def +
               '" id="dtDlRx">Download</button>'
-            : '<button type="button" class="' +
-              B.def +
-              '" id="dtEditRx">Write / Edit Rx</button>') +
+            : "") +
           "</div>";
       } else if (p === "cancellation") {
         h = cancelKv(a);
@@ -2400,8 +2460,8 @@ document.addEventListener("click", function (e) {
     function openPreview(r) {
       var a = S.cur;
       $("#rxPreviewBody").innerHTML =
-        '<div class="border border-slate-200 rounded-xl p-6"><h4 class="text-[18px] font-semibold text-shazam-blue">MedOCR · Prescription</h4>' +
-        '<p class="text-[14px] text-slate-400 mt-1 mb-4">ILLUSTRATIVE SAMPLE DATA · NOT A CLINICAL DOCUMENT</p>' +
+        '<div class="border border-[#E2E8F0] rounded-xl p-6"><h4 class="heading-20 font-bold text-shazam-blue">MedOCR · Prescription</h4>' +
+        '<p class="heading-12 font-semibold text-ashy-blue mt-1 mb-4">ILLUSTRATIVE SAMPLE DATA · NOT A CLINICAL DOCUMENT</p>' +
         pcard(a) +
         kv([
           ["Date", fmtDate(a.date)],
@@ -2409,7 +2469,7 @@ document.addEventListener("click", function (e) {
           ["Diagnosis", r.dx || "—"],
           ["Status", r.final ? "Final" : "Draft"],
         ]) +
-        '<h4 class="text-[16px] font-bold mt-4 mb-2">Recorded medicines</h4><div class="border border-slate-200 rounded-lg overflow-hidden"><table class="w-full text-[14px]"><thead class="bg-slate-50 text-slate-500 uppercase text-[14px]"><tr><th class="text-left p-3">Medicine</th><th class="text-left p-3">Dose</th><th class="text-left p-3">Frequency</th><th class="text-left p-3">Duration</th></tr></thead><tbody>' +
+        '<h4 class="heading-18 text-dark-black font-bold mt-4 mb-2">Recorded medicines</h4><div class="border border-white2 rounded-lg overflow-hidden"><table class="w-full text-[14px]"><thead class="bg-[#F8FAFCCC] text-ashy-blue uppercase text-[10px]"><tr><th class="text-left p-3">Medicine</th><th class="text-left p-3">Dose</th><th class="text-left p-3">Frequency</th><th class="text-left p-3">Duration</th></tr></thead><tbody>' +
         (r.meds.length
           ? r.meds
               .map(function (m) {
@@ -2427,7 +2487,7 @@ document.addEventListener("click", function (e) {
               })
               .join("")
           : '<tr><td colspan="4" class="p-5 text-center italic text-slate-400">No active medications transcribed yet</td></tr>') +
-        '</tbody></table></div><h4 class="text-[16px] font-bold mt-5">Instructions</h4><p class="text-[14px] mt-1 min-h-[24px]">' +
+        '</tbody></table></div><h4 class="heading-18 text-dark-black font-bold mt-5">Instructions</h4><p class="text-[14px] mt-1 min-h-[24px]">' +
         esc(r.instr) +
         "</p></div>";
       $("#rxEditDraft").classList.toggle("hidden", !!r.final);
