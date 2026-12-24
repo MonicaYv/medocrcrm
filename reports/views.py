@@ -50,6 +50,7 @@ from orders.models import OrderStatusChoices, PurchaseMedicine, UserPurchase
 from registration.models import (
     DoctorProfile,
     DoctorSpeciality,
+    LabProfile,
     PharmacyProfile,
     UserProfile,
 )
@@ -1065,7 +1066,7 @@ def reports(request):
     # Lab Reports
     elif user.user_type == 'lab':
 
-        current_lab = getattr(user, "lab_profile", None)
+        current_lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
         transactions = []
 
         if current_lab:
@@ -3281,7 +3282,7 @@ def lab_report_data(request):
     filter_type = request.GET.get("filter", "today").strip().lower()
     visit_type = request.GET.get("visit_type", "").strip().lower()
     user = request.user_obj
-    current_lab = getattr(user, "lab_profile", None)
+    current_lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
 
     # Early exit if the user profile doesn't map to a lab
     if not current_lab:

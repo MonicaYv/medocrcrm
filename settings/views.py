@@ -2061,7 +2061,9 @@ def get_lab_sorted_country_codes():
 
 def handle_lab_profile(user):
 
-    profile = LabProfile.objects.filter(user=user).first()
+    # Older deployments may not yet have the optional coordinate columns.
+    # They are not needed by the settings form, so keep them out of this query.
+    profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
 
     all_timings = LabTiming.objects.filter(is_active=True)
 
