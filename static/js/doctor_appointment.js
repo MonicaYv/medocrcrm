@@ -914,14 +914,16 @@
       } catch (e) {}
     }
 
+    var initialTab = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
+    var allowedTabs = ["today", "upcoming", "pending", "completed", "cancelled", "missed"];
     var S = {
       rows: loadRows(),
-      tab: "today",
+      tab: allowedTabs.indexOf(initialTab) > -1 ? initialTab : "today",
       q: "",
       page: 1,
       size: 8,
       date: TODAY,
-      view: "calendar",
+      view: allowedTabs.indexOf(initialTab) > -1 ? "list" : "calendar",
       cm: "month",
       cd: TODAY,
       calSelected: null,
@@ -935,6 +937,8 @@
       rxFrom: null,
       discardFor: null,
     };
+
+
 
     var OPTS = {
       mode: [
