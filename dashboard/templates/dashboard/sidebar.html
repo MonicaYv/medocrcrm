@@ -51,8 +51,7 @@
   <nav class="h-[calc(100%-160px)] py-4 overflow-y-auto no-scrollbar pb-8">
     <ul class="flex flex-col gap-2">
       {% for menu in sidebar_menu %}
-        {% if user.user_type == 'hospital' and menu.name|lower == 'rewards' %}
-        {% elif menu.active_children %}
+        {% if menu.active_children %}
           <li class="px-2">
             <button
               type="button"
