@@ -20,14 +20,30 @@ USER_TYPE_CHOICES = [
 
 class SettingMenu(models.Model):
     name = models.CharField(max_length=64)
-    url = models.CharField(max_length=255)
-    icon = models.CharField(max_length=64)
+    url = models.CharField(max_length=255, blank=True, default="")
+    icon = models.CharField(max_length=64, blank=True, default="")
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        related_name="children",
+        on_delete=models.CASCADE,
+    )
+    tab_key = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        help_text="Optional tab identifier matching hospital_settings_tab / doctor_settings_tab",
+    )
     order = models.PositiveIntegerField(default=0)
     user_types = ArrayField(
         models.CharField(max_length=32, choices=USER_TYPE_CHOICES),
         help_text="Show this menu to these user types",
     )
     is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "id"]
 
 class CouponPerformance(models.Model):
     date = models.DateField(auto_now_add=True)

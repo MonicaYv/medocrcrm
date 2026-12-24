@@ -1,25 +1,37 @@
+from django.db.models import Prefetch
+
 from .models import SettingMenu
-from registration.models import User
 from support.models import ChatSupport
 
+
 def sidebar_menu(request):
-    user_type = None
-    if not user_type and hasattr(request, "user_obj"):
-        user_type = getattr(request.user_obj, "user_type", None)
+    user_obj = getattr(request, "user_obj", None)
+    user_type = getattr(user_obj, "user_type", None)
+    user_id = getattr(user_obj, "pk", None)
 
     context = {}
     if user_type:
-        context['sidebar_menu'] = SettingMenu.objects.filter(
+        children_qs = SettingMenu.objects.filter(
             is_active=True,
-            user_types__contains=[user_type]
-        ).order_by('order')
+            user_types__contains=[user_type],
+        ).order_by("order", "id")
 
-    user_id = getattr(getattr(request, "user_obj", None), "pk", None)
+        context["sidebar_menu"] = (
+            SettingMenu.objects.filter(
+                is_active=True,
+                parent__isnull=True,
+                user_types__contains=[user_type],
+            )
+            .prefetch_related(
+                Prefetch("children", queryset=children_qs, to_attr="active_children")
+            )
+            .order_by("order", "id")
+        )
+
     if user_id:
-        context['unread_message_count'] = (
-            ChatSupport.objects
-            .filter(user_id=user_id, is_read=False)
-            .exclude(sender_type='user')
+        context["unread_message_count"] = (
+            ChatSupport.objects.filter(user_id=user_id, is_read=False)
+            .exclude(sender_type="user")
             .count()
         )
 

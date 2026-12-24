@@ -862,6 +862,17 @@ def appointment_details(request, appointment_id):
         # profile. Keep the details endpoint usable for those records too.
         profile = getattr(appointment.user, "userprofile", None)
         address = appointment.address
+        doctor_profile = DoctorProfile.objects.filter(user=user).first()
+        own_bid = (
+            DoctorBidding.objects.filter(
+                appointment=appointment,
+                doctor=doctor_profile,
+                is_active=True,
+            )
+            .order_by("-created_at")
+            .first()
+            if doctor_profile else None
+        )
 
         full_address = ""
 
@@ -901,6 +912,13 @@ def appointment_details(request, appointment_id):
                 ),
                 "details": appointment.description or "",
                 "budget": float(appointment.budget or 0),
+                "status": appointment.status or "",
+                "your_bid": ({
+                    "amount": float(own_bid.total_bid_amount),
+                    "status": own_bid.bid_status,
+                    "remarks": own_bid.remarks or "",
+                    "updated_at": own_bid.updated_at.strftime("%d/%m/%Y, %I:%M %p"),
+                } if own_bid else None),
                 "order_id": f"DOC-{appointment.id}",
                 "profile_photo": profile.profile_photo_path or "" if profile else "",
             }

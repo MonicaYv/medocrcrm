@@ -1286,6 +1286,10 @@
                 </div>
             </div>
 
+            <div class="flex justify-end pt-2">
+                <button type="button" class="st-btn st-btn-primary action-save-settings">Save Changes</button>
+            </div>
+
         </div>
     </div>
 
@@ -2697,5 +2701,5 @@
 
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="{% static 'js/lab_settings.js' %}"></script>
+<script src="{% static 'js/lab_settings.js' %}?v=20261224-lab-notification-save"></script>
 {% endblock %}

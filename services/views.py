@@ -172,7 +172,7 @@ def services(request):
         return render(request, 'pharmacy/services.html', context)
     
     elif user.user_type == 'lab':
-        lab_profile = LabProfile.objects.get(user=user)
+        lab_profile = LabProfile.objects.defer("latitude", "longitude").get(user=user)
 
         sub = SellerSubscription.objects.filter(
             seller_type="lab",
