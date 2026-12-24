@@ -5,7 +5,7 @@ import zipfile
 from xml.sax.saxutils import escape as xml_escape
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-from collections import Counter
+from collections import Counter, defaultdict
 
 from django.http import HttpResponse, JsonResponse
 from django.db.models import Sum, Avg, Count, Q
