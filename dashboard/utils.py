@@ -26,6 +26,7 @@ from registration.models import (
     UserProfile,
 )
 from django.core.files.storage import default_storage
+from django.db.models import Prefetch
 
 POINTS_ACTION_ALIASES = {
     "Donate": ["Donate", "Donation"],
@@ -134,10 +135,22 @@ def resolve_admin_profile_photo_path(
 def get_common_context(request, user, include_points=True):
     user = request.user_obj
     user_type = user.user_type
-    menu_items = SettingMenu.objects.filter(
-        is_active=True, user_types__contains=[user_type]
-    ).order_by("order")
+    children_qs = SettingMenu.objects.filter(
+        is_active=True,
+        user_types__contains=[user_type],
+    ).order_by("order", "id")
 
+    menu_items = (
+        SettingMenu.objects.filter(
+            is_active=True,
+            parent__isnull=True,
+            user_types__contains=[user_type],
+        )
+        .prefetch_related(
+            Prefetch("children", queryset=children_qs, to_attr="active_children")
+        )
+        .order_by("order", "id")
+    )
     # Badge calculation
     if user_type == "ngo":
         chart_action_types = ["Map", "Referral", "Post"]
