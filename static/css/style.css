@@ -6116,3 +6116,629 @@ body,
         cursor: pointer;
     }
 
+.rw {
+  --blue: #007bff;
+  --text: #1f1f1f;
+  --text2: #484848;
+  --muted: #697586;
+  --tile: rgb(0 123 255/0.35);
+  --soft: rgb(0 123 255/0.15);
+  --head: rgb(0 123 255/0.2);
+  color: var(--text);
+}
+.rw,
+.rw *:not(.material-symbols-outlined) {
+  font-family: Nunito, sans-serif;
+}
+.rw > * {
+  flex-shrink: 0;
+}
+.rw h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.rw-crumb {
+  font-size: 11px;
+  color: var(--muted);
+}
+.rw-crumb b {
+  font-weight: 500;
+}
+.rw-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  margin-top: 10px;
+}
+.rw-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+.rw-tabs {
+  display: flex;
+  overflow-x: auto;
+  white-space: nowrap;
+  margin-top: 14px;
+}
+.rw-tabs button {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.rw-tabs button.rw-on {
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.rw-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+}
+.rw-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.rw-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rw-icon span {
+  font-size: 18px;
+}
+.rw-menu {
+  position: absolute;
+  right: 0;
+  z-index: 20;
+  width: 176px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 14px #0003;
+  font-size: 13px;
+}
+.rw-menu > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.rw-menu > div:hover {
+  background: var(--blue);
+  color: #fff;
+}
+.rw-picker {
+  position: absolute;
+  right: 0;
+  z-index: 30;
+}
+.rw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  font-size: 13px;
+}
+.rw-legend label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.rw-legend input {
+  width: 14px;
+  height: 14px;
+  accent-color: #1e4d92;
+}
+.rw-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.rw-chart {
+  position: relative;
+  height: 220px;
+  margin: 8px 0 16px;
+}
+.rw-total {
+  position: relative;
+  text-align: center;
+  background: var(--tile);
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: 0 2px 6px #0002;
+}
+.rw-total > span {
+  position: absolute;
+  right: 10%;
+  top: 22px;
+  font-size: 40px;
+  color: var(--blue);
+  font-variation-settings: "FILL" 1;
+}
+.rw-total p,
+.rw-stats p {
+  font-weight: 700;
+  font-size: 14px;
+}
+.rw-total strong,
+.rw-stats strong {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--blue);
+  letter-spacing: 4px;
+}
+.rw-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+  text-align: center;
+}
+.rw-stats > div {
+  background: var(--tile);
+  border-radius: 8px;
+  padding: 8px;
+  box-shadow: 0 2px 6px #0002;
+}
+.rw-benefits {
+  background: var(--soft);
+  border-radius: 8px;
+  padding: 14px;
+  margin-top: 18px;
+}
+.rw-benefits > h2 {
+  font-weight: 600;
+}
+.rw-badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 18px;
+}
+.rw-badge img {
+  width: 70px;
+  height: 70px;
+  object-fit: contain;
+}
+.rw-badge-body {
+  flex: 1;
+  min-width: 220px;
+}
+.rw-badge h3,
+.rw-range {
+  color: var(--blue);
+  font-weight: 800;
+  font-size: 13px;
+}
+.rw-badge h3 {
+  letter-spacing: 1px;
+}
+.rw-badge ul {
+  list-style: none;
+  font-size: 12px;
+}
+.rw-badge li::before {
+  content: "- ";
+}
+.rw-note {
+  font-size: 12px;
+  margin-top: 16px;
+}
+.rw-note ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+.rw-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 260px;
+  max-width: 100%;
+  padding: 0 8px;
+  background: #f3f4f6;
+  border-radius: 6px;
+}
+.rw-search span {
+  font-size: 18px;
+  color: var(--muted);
+}
+.rw-search input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  padding: 7px 0;
+  outline: 0;
+  box-shadow: none;
+}
+.rw-table {
+  overflow-x: auto;
+  padding-top: 14px;
+}
+.rw .rw-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: 13px;
+  border: 0;
+}
+.rw .rw-table thead,
+.rw .rw-table thead tr,
+.rw .rw-table th {
+  background: var(--head);
+  color: var(--navy);
+}
+.rw .rw-table th {
+  padding: 14px;
+  font-weight: 700;
+  border: 0;
+}
+.rw .rw-table td {
+  padding: 16px;
+  background: #fff;
+  border: 0;
+  text-align: center;
+}
+/* hides the Code cell only when the partial still sends 5 columns */
+.rw #claimedCouponsBody td:nth-child(4):nth-last-child(2) {
+  display: none;
+}
+.rw-pages,
+.rw-pages > div {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.rw-pages {
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.rw .rw-pages .bg-dodger-blue {
+  background: var(--blue);
+  color: #fff;
+}
+.rw-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 24px;
+  margin-top: 12px;
+  font-size: 13px;
+  align-items: start;
+}
+.rw-form .full {
+  grid-column: 1/-1;
+}
+.rw-form input:not([type="radio"]):not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.rw-form small {
+  display: block;
+  text-align: right;
+  color: var(--muted);
+  font-size: 10px;
+}
+.rw-type {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-top: 8px;
+  font-size: 11px;
+}
+.rw-type input {
+  appearance: auto;
+  border-radius: 2px;
+}
+.rw-form fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.rw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 14px;
+}
+.rw-actions button {
+  min-width: 90px;
+  padding: 6px 16px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  color: var(--blue);
+  cursor: pointer;
+}
+.rw-actions button[type="submit"] {
+  background: var(--blue);
+  color: #fff;
+}
+.rw button:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .rw-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Figma type and colour values ===== */
+.rw h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+}
+.rw .rw-crumb {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+}
+.rw-crumb ol {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+}
+.rw-crumb li + li::before {
+  content: "\203A";
+  margin-right: 6px;
+}
+.rw-crumb a {
+  color: inherit;
+}
+.rw-crumb a:hover {
+  color: var(--blue);
+}
+.rw .rw-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  letter-spacing: -0.6px;
+  color: #0f172a;
+}
+.rw .rw-sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.rw .rw-tabs button {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #475569;
+}
+.rw .rw-tabs button.rw-on {
+  font-weight: 700;
+  color: #08f;
+  border-color: #08f;
+}
+.rw .rw-legend {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text2);
+}
+.rw .rw-total p {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rw .rw-stats p {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.rw .rw-total strong,
+.rw .rw-stats strong {
+  display: block;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.17em;
+  color: var(--blue);
+}
+.rw .rw-benefits {
+  border-radius: 10px;
+  padding: 20px 14px 14px;
+  box-shadow: 4px 4px 10px 4px rgb(0 0 0/0.2);
+  margin: 18px 8px 8px 0;
+}
+.rw .rw-benefits > h2 {
+  font-size: 20px;
+  font-weight: 600;
+}
+.rw .rw-badge h3,
+.rw .rw-range {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--blue);
+}
+.rw .rw-badge ul {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rw .rw-note {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.rw .rw-table th {
+  height: 68px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #4b4b4b;
+}
+.rw .rw-table td {
+  height: 80px;
+  padding: 20px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text2);
+}
+.rw #pointsTable td:last-child > * {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 120px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ebf9f1;
+  color: #28a745;
+}
+.rw .coupon-description {
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.2;
+  color: var(--text2);
+}
+.rw .claim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 20px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+.rw .rw-form label,
+.rw .rw-form legend {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0.5px;
+  color: var(--text2);
+}
+.rw .create-coupon h2 {
+  color: #000;
+}
+.rw .rw-type label {
+  font-size: 14px;
+}
+.rw .rw-actions button {
+  width: 160px;
+  height: 48px;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Light page background with a white content card, like the other dashboard pages */
+.rw {
+  background: #f9fafb !important;
+}
+.rw.p-4 {
+  padding: 20px 24px;
+}
+.rw-card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 4px 16px 20px;
+  margin-top: 16px;
+}
+.rw .rw-tabs {
+  margin-top: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Chart legend: solid navy checkbox, blue dot, label */
+.rw .rw-legend {
+  gap: 28px;
+  padding-left: 10px;
+}
+.rw .rw-legend label {
+  gap: 0;
+}
+.rw .rw-legend input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 18px 0 0;
+  padding: 0;
+  border: 2px solid #1e4d92;
+  border-radius: 2px;
+  background: #fff none;
+  box-shadow: none;
+  cursor: pointer;
+}
+.rw .rw-legend input[type="checkbox"]:checked {
+  background: #1e4d92 none;
+}
+.rw .rw-legend i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  background: #007bff;
+}
+.rw .rw-chart {
+  height: 250px;
+}
+
+/* Spacing: no divider under the tabs, more room between tabs, legend and chart */
+.rw .rw-card {
+  padding: 16px 20px 24px;
+}
+.rw .rw-tabs {
+  border-bottom: 0;
+  gap: 8px;
+}
+.rw .rw-tabs button {
+  padding: 8px 16px 12px;
+}
+.rw .tab-content.points > .rw-row {
+  padding-top: 28px;
+}
+.rw .rw-chart {
+  height: 270px;
+  margin: 20px 0 24px;
+}
+
+/* Rewards Claimed pagination */
+.rw #claimed-pagination-container button {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: var(--text2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.rw #claimed-pagination-container button.is-active {
+  background: var(--blue);
+  color: #fff;
+}
+.rw #claimed-pagination-container button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
