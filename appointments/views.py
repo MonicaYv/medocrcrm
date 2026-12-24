@@ -589,14 +589,8 @@ def appointment_view(request):
     user = request.user_obj
     user_type = user.user_type
 
-    menu_items = SettingMenu.objects.filter(
-        is_active=True,
-        user_types__contains=[user_type]
-    ).order_by("order")
-
     context = get_common_context(request, user)
     context["theme_colors"] = get_theme_colors(user_type)
-    context["sidebar_menu"] = menu_items
 
     stats = get_appointment_stats(user_type, user)
 
