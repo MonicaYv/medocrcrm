@@ -45,6 +45,7 @@ from django.urls import re_path
 from settings import views as settings_views
 urlpatterns += [
     path('team-permission/', settings_views.hospital_team_permission, name='hospital_team_permission'),
+    path('doctor/team-permission/', settings_views.doctor_team_permission, name='doctor_team_permission'),
     re_path(r'^document/(?P<path>.+)$', settings_views.serve_document, name='serve_document'),
 ]
 

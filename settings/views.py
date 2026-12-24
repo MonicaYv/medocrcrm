@@ -1426,6 +1426,14 @@ def settings_section(request, section_key="profile"):
 def hospital_team_permission(request):
     """Render the Hospital Team & Permission page."""
     user = request.user_obj
+    if user.user_type == "doctor":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
+        context["doctor_team_email"] = user.email or "Not provided"
+        context["doctor_team_page"] = True
+        return render(request, "settings/hospital/team_permission.html", context)
     if user.user_type != "hospital":
         return redirect("settings_page")
 
@@ -1433,6 +1441,22 @@ def hospital_team_permission(request):
     context.update(get_base_context(user))
     context.update(handle_hospital_profile(user))
     context["sidebar_active"] = "team_permission"
+    return render(request, "settings/hospital/team_permission.html", context)
+
+
+@dashboard_login_required
+def doctor_team_permission(request):
+    """Render the Doctor Team & Permission page for the signed-in account."""
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return redirect("settings_page")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context["sidebar_active"] = "team & permission"
+    context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
+    context["doctor_team_email"] = user.email or "Not provided"
+    context["doctor_team_page"] = True
     return render(request, "settings/hospital/team_permission.html", context)
 
 
@@ -1607,6 +1631,62 @@ def _get_hospital_policies_payload(hospital, stored):
 @require_http_methods(["GET", "POST"])
 def hospital_settings_api(request):
     user = request.user_obj
+    if user.user_type == "doctor":
+        # HospitalSettings is a shared JSON preference store. Reserve a high
+        # key range for Doctor accounts so their team data cannot overlap a
+        # normal HospitalProfile primary key.
+        doctor_settings_key = 1_000_000_000_000 + user.pk
+        record = HospitalSettings.objects.filter(hospital_id=doctor_settings_key).first()
+        stored = record.data if record and isinstance(record.data, dict) else {}
+        owner_profile = UserProfile.objects.filter(user=user).first()
+        owner_name = " ".join(filter(None, [
+            getattr(owner_profile, "first_name", ""),
+            getattr(owner_profile, "last_name", ""),
+        ])) or user.email or "Doctor account"
+        owner_member = {
+            "id": "owner",
+            "name": owner_name,
+            "email": user.email or "",
+            "role": "Doctor Owner",
+            "branch": "All locations",
+            "status": "Active",
+            "lastActive": "Owner",
+            "owner": True,
+        }
+        if request.method == "GET":
+            payload = dict(stored)
+            team = payload.get("team") if isinstance(payload.get("team"), list) else [owner_member]
+            roles = payload.get("roles") if isinstance(payload.get("roles"), list) else [dict(owner_member)]
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in team):
+                team.insert(0, owner_member)
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in roles):
+                roles.insert(0, dict(owner_member))
+            payload.update({"team": team, "roles": roles})
+            return JsonResponse({"success": True, "settings": payload})
+
+        try:
+            payload = json.loads(request.body or "{}")
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+        section = payload.get("section")
+        value = payload.get("data")
+        if section in {"team", "roles"}:
+            if not isinstance(value, list) or len(value) > 200:
+                return JsonResponse({"success": False, "message": "Invalid team data."}, status=400)
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in value):
+                return JsonResponse({"success": False, "message": "The Doctor owner must remain in the team."}, status=400)
+        elif section == "role_permissions":
+            if not isinstance(value, dict):
+                return JsonResponse({"success": False, "message": "Invalid permissions."}, status=400)
+        else:
+            return JsonResponse({"success": False, "message": "Unknown team settings section."}, status=400)
+        stored[section] = value
+        HospitalSettings.objects.update_or_create(
+            hospital_id=doctor_settings_key,
+            defaults={"data": stored},
+        )
+        return JsonResponse({"success": True, "message": "Team settings saved."})
+
     if user.user_type != "hospital":
         return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
 

@@ -1,6 +1,7 @@
 from django.db.models import Prefetch
 
 from .models import SettingMenu
+from .utils import ensure_doctor_team_permission_menu
 from support.models import ChatSupport
 
 
@@ -16,7 +17,7 @@ def sidebar_menu(request):
             user_types__contains=[user_type],
         ).order_by("order", "id")
 
-        context["sidebar_menu"] = (
+        menu_items = (
             SettingMenu.objects.filter(
                 is_active=True,
                 parent__isnull=True,
@@ -26,6 +27,10 @@ def sidebar_menu(request):
                 Prefetch("children", queryset=children_qs, to_attr="active_children")
             )
             .order_by("order", "id")
+        )
+        context["sidebar_menu"] = (
+            ensure_doctor_team_permission_menu(menu_items)
+            if user_type == "doctor" else menu_items
         )
 
     if user_id:

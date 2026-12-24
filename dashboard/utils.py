@@ -132,6 +132,42 @@ def resolve_admin_profile_photo_path(
     return ""
 
 
+def ensure_doctor_team_permission_menu(menu_items):
+    """Point any stored Doctor Team & Permission menu item to its page."""
+    items = list(menu_items)
+    target_url = "/team-permission/"
+    found = False
+
+    def get_value(item, key, default=None):
+        return item.get(key, default) if isinstance(item, dict) else getattr(item, key, default)
+
+    def set_value(item, key, value):
+        if isinstance(item, dict):
+            item[key] = value
+        else:
+            setattr(item, key, value)
+
+    for item in items:
+        if str(get_value(item, "name", "")).strip().casefold() == "team & permission":
+            set_value(item, "url", target_url)
+            found = True
+        children = get_value(item, "active_children", []) or []
+        for child in children:
+            if str(get_value(child, "name", "")).strip().casefold() == "team & permission":
+                set_value(child, "url", target_url)
+                found = True
+
+    if not found:
+        items.append({
+            "id": "doctor-team-permission",
+            "name": "Team & Permission",
+            "url": target_url,
+            "icon": "groups",
+            "active_children": [],
+        })
+    return items
+
+
 def get_common_context(request, user, include_points=True):
     user = request.user_obj
     user_type = user.user_type
@@ -151,6 +187,8 @@ def get_common_context(request, user, include_points=True):
         )
         .order_by("order", "id")
     )
+    if user_type == "doctor":
+        menu_items = ensure_doctor_team_permission_menu(menu_items)
     # Badge calculation
     if user_type == "ngo":
         chart_action_types = ["Map", "Referral", "Post"]
