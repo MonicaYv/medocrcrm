@@ -30,9 +30,7 @@
             <div data-range="custom"><span class="material-symbols-outlined tick">check</span>Custom<span class="material-symbols-outlined" style="margin-left:auto;font-size:18px">calendar_today</span></div>
           </div>
           <div class="dr-menu dr-sub hidden" id="departmentMenu">
-            <div data-dept="neuro"><span class="material-symbols-outlined tick">check</span>Neurology</div>
-            <div data-dept="cardio"><span class="material-symbols-outlined tick">check</span>Cardiology</div>
-            <div data-dept="etc"><span class="material-symbols-outlined tick">check</span>Etc</div>
+            <div class="muted">Loading specialties…</div>
           </div>
           <div id="calendar" class="hidden"></div>
         </div>
@@ -69,8 +67,10 @@
 
       <div class="dr-box"><h3><span class="material-symbols-outlined">medical_services</span>Professional Details</h3>
         <div class="dr-fields three">
-          <label class="dr-label">Specialty<span class="dr-input"><span class="material-symbols-outlined">stethoscope</span><select id="f-specialty"><option value="">Select</option><option>Neurologist</option><option>Dermatologist</option><option>Orthopedic</option><option>ENT Specialist</option><option>Cardiologist</option></select></span></label>
-          <label class="dr-label">Education<span class="dr-input"><span class="material-symbols-outlined">school</span><select id="f-education"><option value="">Select</option><option>MBBS</option><option>MBBS, MD</option><option>MBBS, DM in neurology</option><option>MS Ortho</option><option>BHMS</option><option>MD General Medicine</option><option>BUMS</option></select></span></label>
+          <label class="dr-label">Specialty<span class="dr-input"><span class="material-symbols-outlined">stethoscope</span><input id="f-specialty" list="doctor-specialty-options" placeholder="Choose or enter specialty"></span></label>
+          <datalist id="doctor-specialty-options">{% for specialty in doctor_specialties %}<option value="{{ specialty.name }}">{% endfor %}</datalist>
+          <label class="dr-label">Education<span class="dr-input"><span class="material-symbols-outlined">school</span><input id="f-education" list="doctor-education-options" placeholder="Choose or enter education"></span></label>
+          <datalist id="doctor-education-options">{% for education in doctor_educations %}<option value="{{ education.name }}">{% endfor %}</datalist>
           <div class="dr-label">Experience<div class="dr-step"><button type="button" data-step="-1">−</button><span id="f-experience">0</span><button type="button" data-step="1">+</button></div></div>
         </div>
       </div>
@@ -122,9 +122,22 @@
       <div class="dr-box p-4 flex flex-col gap-4 overflow-y-auto" style="height:270px" id="historyList"></div>
     </div>
   </div>
+
+  <div class="dr-overlay hidden" id="deleteDoctorPopup" role="dialog" aria-modal="true" aria-labelledby="deleteDoctorTitle">
+    <div class="dr-modal dr-delete-modal">
+      <button type="button" class="dr-delete-close close" aria-label="Close delete confirmation"><span class="material-symbols-outlined">close</span></button>
+      <div class="dr-delete-icon"><span class="material-symbols-outlined">person_remove</span></div>
+      <h2 id="deleteDoctorTitle">Remove doctor?</h2>
+      <p><strong id="deleteDoctorName">This doctor</strong> will be removed from your active hospital list. Their saved records will remain available.</p>
+      <div class="dr-delete-actions">
+        <button type="button" class="dr-delete-cancel close">Keep doctor</button>
+        <button type="button" class="dr-delete-confirm" id="confirmDeleteDoctor"><span class="material-symbols-outlined">delete</span>Remove doctor</button>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctors.js' %}"></script>
+<script src="{% static 'js/doctors.js' %}?v=20261224-doctor-delete-popup-2"></script>
 {% endblock %}

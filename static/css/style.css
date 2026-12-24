@@ -5580,6 +5580,70 @@ body,
     flex-direction: column;
     gap: 14px;
   }
+  .dr-delete-modal {
+    position: relative;
+    width: 460px;
+    gap: 0;
+    align-items: center;
+    padding: 30px 30px 24px;
+    border: 1px solid #fee2e2;
+    border-radius: 22px;
+    box-shadow: 0 24px 70px #0f172a33;
+    text-align: center;
+    animation: dr-delete-enter .18s ease-out;
+  }
+  .dr-delete-modal .dr-delete-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 50%;
+    color: #64748b;
+    background: #f1f5f9;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .dr-delete-modal .dr-delete-close:hover { color: #0f172a; background: #e2e8f0; }
+  .dr-delete-icon {
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 20px;
+    color: #dc2626;
+    background: linear-gradient(145deg, #fff1f2, #fee2e2);
+    box-shadow: inset 0 0 0 1px #fecdd3;
+  }
+  .dr-delete-icon .material-symbols-outlined { font-size: 31px; }
+  .dr-delete-modal h2 { margin: 18px 0 7px; color: #0f172a; font-size: 21px; font-weight: 800; }
+  .dr-delete-modal > p { max-width: 350px; margin: 0; color: #64748b; font-size: 14px; line-height: 1.65; }
+  .dr-delete-modal > p strong { color: #334155; }
+  .dr-delete-actions { display: flex; width: 100%; gap: 12px; margin-top: 26px; }
+  .dr-delete-actions button {
+    min-height: 44px;
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .dr-delete-actions button:hover { transform: translateY(-1px); }
+  .dr-delete-cancel { border: 1px solid #cbd5e1; color: #334155; background: #fff; }
+  .dr-delete-cancel:hover { background: #f8fafc; }
+  .dr-delete-confirm { border: 1px solid #dc2626; color: #fff; background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 6px 14px #dc262633; }
+  .dr-delete-confirm:hover { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+  .dr-delete-confirm:disabled { opacity: .65; cursor: wait; transform: none; }
+  .dr-delete-confirm .material-symbols-outlined { font-size: 18px; }
+  @keyframes dr-delete-enter { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @media (max-width: 520px) { .dr-delete-modal { padding: 26px 20px 20px; } .dr-delete-actions { flex-direction: column-reverse; } }
   /* Hide the right-side scrollbar in popups (scrolling still works) */
   .dr-modal,
   .dr-modal * {

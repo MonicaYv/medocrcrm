@@ -11,7 +11,7 @@ from registration.models import (
 )
 from staff.models import DoctorsProfile, DoctorAvailability
 import os
-from datetime import date
+from datetime import date, timedelta
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
 from django.http import JsonResponse
@@ -105,6 +105,8 @@ def staffs(request):
         return render(request, 'lab/technicians.html', context)
 
     elif user.user_type == "hospital":
+        context["doctor_specialties"] = DoctorSpeciality.objects.filter(is_active=True).order_by("name")
+        context["doctor_educations"] = DoctorEducation.objects.filter(is_active=True).order_by("name")
         return render(request, 'hospital/doctors.html', context)
     
 @dashboard_login_required
@@ -142,7 +144,13 @@ def save_hospital_doctor(request):
     last_name = name_parts[1] if len(name_parts) > 1 else ""
 
     specialty, _ = DoctorSpeciality.objects.get_or_create(name=specialty_name)
+    if not specialty.is_active:
+        specialty.is_active = True
+        specialty.save(update_fields=["is_active"])
     education, _ = DoctorEducation.objects.get_or_create(name=education_name)
+    if not education.is_active:
+        education.is_active = True
+        education.save(update_fields=["is_active"])
     experience, _ = DoctorExperience.objects.get_or_create(
         years=int(experience_years or 0)
     )
@@ -164,10 +172,6 @@ def save_hospital_doctor(request):
         doctor = DoctorsProfile.objects.filter(
             id=doctor_id, user=request.user_obj, is_active=True
         ).defer("attendance_details").first()
-        if not doctor:
-            doctor = DoctorsProfile.objects.filter(
-                id=doctor_id, is_active=True
-            ).defer("attendance_details").first()
         if not doctor:
             return JsonResponse({"success": False, "error": "Doctor not found"}, status=404)
         doctor.first_name, doctor.last_name = first_name, last_name
@@ -220,6 +224,22 @@ def save_hospital_doctor(request):
             "image": _doctor_image_url(doctor.profile_pic_path),
         }
     })
+
+
+@dashboard_login_required
+@require_POST
+def delete_hospital_doctor(request, doctor_id):
+    if request.user_obj.user_type != "hospital":
+        return JsonResponse({"success": False, "error": "Unauthorized"}, status=403)
+    deleted_count = DoctorsProfile.objects.filter(
+        id=doctor_id,
+        user=request.user_obj,
+        created_by_hospital=True,
+        is_active=True,
+    ).update(is_active=False)
+    if not deleted_count:
+        return JsonResponse({"success": False, "error": "Doctor not found"}, status=404)
+    return JsonResponse({"success": True})
 
 # @dashboard_login_required
 # def get_hospital_doctors(request):
@@ -453,9 +473,14 @@ def get_hospital_doctors(request):
             if start > end:
                 start, end = end, start
 
+            available_days = {
+                (start + timedelta(days=offset)).strftime("%A")
+                for offset in range((end - start).days + 1)
+            }
             doctors = doctors.filter(
-                created_at__date__range=(start, end)
-            )
+                availability__is_available=True,
+                availability__day_of_week__in=available_days,
+            ).distinct()
 
         except ValueError:
             return JsonResponse(

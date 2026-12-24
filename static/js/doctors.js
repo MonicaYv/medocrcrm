@@ -6,15 +6,21 @@ $(function () {
   const PER_PAGE = 8;
   const SHOW_RATING = false; // true = show the ★ badge used on some Figma screens
 
-  let doctors = [], page = 1, selected = null, editingId = null;
+  let doctors = [], page = 1, selected = null, editingId = null, pendingDeleteId = null;
   let department = "", range = { start: "", end: "" }, rangeStart = null;
   let slots = {}, openDay = null;
 
   const esc = (v) => $("<div>").text(v == null ? "" : v).html().replace(/"/g, "&quot;");
   const iso = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
   const fee = (v) => (v === null || v === undefined || v === "" ? "₹—" : `₹${v}`);
-  const csrf = () => decodeURIComponent((document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "");
-  const fail = (xhr) => toastr.error(xhr.responseJSON?.error || "Something went wrong");
+  const csrf = () => decodeURIComponent(
+    (document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] ||
+    $("meta[name='csrf-token']").attr("content") || ""
+  );
+  const fail = (xhr) => toastr.error(
+    xhr.responseJSON?.error || xhr.responseJSON?.message ||
+    (xhr.status ? `Request failed (${xhr.status})` : "Something went wrong")
+  );
   const post = (url, data, extra = {}) =>
     $.ajax({ url, method: "POST", headers: { "X-CSRFToken": csrf() }, data, ...extra }).fail(fail);
 
@@ -39,15 +45,23 @@ $(function () {
       .done((res) => {
         if (!res.success) return toastr.error(res.error || "Failed to load doctors");
         doctors = res.doctors || [];
+        renderDepartmentOptions();
         render();
       })
       .fail(fail);
   }
 
+  function renderDepartmentOptions() {
+    const values = [...new Set(doctors.map((doctor) => String(doctor.specialty || "").trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    $("#departmentMenu").html(values.map((name) =>
+      `<div data-dept="${esc(name.toLowerCase())}"><span class="material-symbols-outlined tick">check</span>${esc(name)}</div>`
+    ).join("") || '<div class="muted">No specialties yet</div>');
+  }
+
   function matchesDepartment(d) {
     const s = (d.specialty || "").toLowerCase();
     if (!department) return true;
-    if (department === "etc") return !/neuro|cardio/.test(s);
     return s.includes(department);
   }
 
@@ -111,7 +125,7 @@ $(function () {
       return toastr.info("Select the start date, then the end date");
     }
     const start = new Date();
-    start.setDate(start.getDate() - Number(value));
+    start.setDate(start.getDate() - Math.max(0, Number(value) - 1));
     range = { start: iso(start), end: iso(new Date()) };
     closeMenus();
     load();
@@ -132,7 +146,7 @@ $(function () {
     },
   });
 
-  $("#departmentMenu > div").on("click", function () {
+  $("#departmentMenu").on("click", "> div[data-dept]", function () {
     const on = !$(this).hasClass("on");
     tick($(this));
     if (!on) $(this).removeClass("on");
@@ -202,8 +216,12 @@ $(function () {
   // ---------- Add / Edit ----------
   function setSelect(id, value) {
     const $s = $(id);
-    if (value && !$s.find("option").filter((_, o) => o.value === value).length) $s.append(new Option(value, value));
-    $s.val(value || "");
+    if ($s.is("select")) {
+      if (value && !$s.find("option").filter((_, o) => o.value === value).length) $s.append(new Option(value, value));
+      $s.val(value || "");
+    } else {
+      $s.val(value || "");
+    }
   }
 
   function openForm(d) {
@@ -324,13 +342,23 @@ $(function () {
     })
     .on("click", ".card-delete", function (e) {
       e.stopPropagation();
-      const id = $(this).closest(".dr-card").data("id");
-      if (!window.confirm("Delete this doctor?")) return;
-      post(`${BASE}${id}/delete/`).done((res) => {
+      pendingDeleteId = $(this).closest(".dr-card").data("id");
+      const doctor = doctors.find((item) => String(item.id) === String(pendingDeleteId));
+      $("#deleteDoctorName").text(doctor?.name || "this doctor");
+      $("#deleteDoctorPopup").removeClass("hidden");
+      $("#confirmDeleteDoctor").trigger("focus");
+    });
+
+  $("#confirmDeleteDoctor").on("click", function () {
+      if (!pendingDeleteId) return;
+      const $button = $(this).prop("disabled", true);
+      post(`${BASE}${pendingDeleteId}/delete/`).done((res) => {
         if (!res.success) return toastr.error(res.error || "Unable to delete");
+        $("#deleteDoctorPopup").addClass("hidden");
         toastr.success("Doctor deleted");
+        pendingDeleteId = null;
         load();
-      });
+      }).always(() => $button.prop("disabled", false));
     });
 
   $(".edit-doctor").on("click", () => openForm(selected));
@@ -379,6 +407,18 @@ $(function () {
     $("#infoPopup").removeClass("hidden");
   });
   $(".close").on("click", function () { $(this).closest(".dr-overlay").addClass("hidden"); });
+  $("#deleteDoctorPopup").on("click", function (event) {
+    if (event.target === this) {
+      $(this).addClass("hidden");
+      pendingDeleteId = null;
+    }
+  });
+  $(document).on("keydown", function (event) {
+    if (event.key === "Escape" && !$("#deleteDoctorPopup").hasClass("hidden")) {
+      $("#deleteDoctorPopup").addClass("hidden");
+      pendingDeleteId = null;
+    }
+  });
 
   window.refreshHospitalDoctorsList = load;
   load();
