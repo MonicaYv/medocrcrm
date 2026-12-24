@@ -2640,9 +2640,122 @@ if ($(".attachmentPopup").length) {
   });
 }
 
-$(document).on("click", ".place-bid-btn", function () {
+$(document).on("click", ".doctor-request-actions-toggle", function (event) {
+  event.stopPropagation();
+  const toggle = this;
+  const menu = toggle.parentElement.querySelector(".doctor-request-actions-menu");
+  const wasOpen = toggle.getAttribute("aria-expanded") === "true";
+  document.querySelectorAll(".doctor-request-actions-menu").forEach((item) => item.classList.add("hidden"));
+  document.querySelectorAll(".doctor-request-actions-toggle").forEach((item) => item.setAttribute("aria-expanded", "false"));
+  if (!wasOpen && menu) {
+    menu.classList.remove("hidden");
+    toggle.setAttribute("aria-expanded", "true");
+  }
+});
+
+$(document).on("click", function (event) {
+  if ($(event.target).closest(".doctor-request-actions-toggle, .doctor-request-actions-menu").length) return;
+  $(".doctor-request-actions-menu").addClass("hidden");
+  $(".doctor-request-actions-toggle").attr("aria-expanded", "false");
+});
+
+function closeDoctorRequestDetails() {
+  const modal = document.getElementById("doctor-request-detail-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+$(document).on("keydown", function (event) {
+  if (event.key === "Escape") {
+    $(".doctor-request-actions-menu").addClass("hidden");
+    $(".doctor-request-actions-toggle").attr("aria-expanded", "false");
+    closeDoctorRequestDetails();
+  }
+});
+
+$(document).on("click", ".doctor-request-detail-close", closeDoctorRequestDetails);
+$(document).on("click", "#doctor-request-detail-modal", function (event) {
+  if (event.target === this) closeDoctorRequestDetails();
+});
+
+$(document).on("click", ".doctor-view-request-btn", async function () {
   const appointmentId = $(this).data("id");
-  const row = $(this).closest(".appointment-row");
+  $(".doctor-request-actions-menu").addClass("hidden");
+  $(".doctor-request-actions-toggle").attr("aria-expanded", "false");
+  const modal = document.getElementById("doctor-request-detail-modal");
+  const content = document.getElementById("doctor-request-detail-content");
+  const submitButton = document.getElementById("doctor-request-detail-submit");
+  if (!modal || !content || !submitButton || !appointmentId) return;
+
+  content.textContent = "Loading appointment details…";
+  submitButton.dataset.id = appointmentId;
+  submitButton.disabled = true;
+  submitButton.classList.add("opacity-50", "cursor-not-allowed");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  modal.setAttribute("aria-hidden", "false");
+
+  try {
+    const response = await fetch(`/appointment/appointment-details/${encodeURIComponent(appointmentId)}/`, {
+      headers: { "Accept": "application/json", "X-Requested-With": "XMLHttpRequest" },
+    });
+    const payload = await response.json();
+    if (!response.ok || !payload.success || !payload.appointment) {
+      throw new Error(payload.message || "Unable to load appointment details.");
+    }
+    const appointment = payload.appointment;
+    const fields = [
+      ["Patient", appointment.patient_name],
+      ["Requested date", appointment.appointment_date],
+      ["Consultation mode", appointment.consultation_type],
+      ["Health issue", appointment.details],
+      ["Patient budget", appointment.budget == null ? "" : `₹${appointment.budget}`],
+      ["Request status", appointment.status],
+    ];
+    if (appointment.your_bid) {
+      fields.push(["Your bid", `₹${appointment.your_bid.amount} · ${appointment.your_bid.status}`]);
+      if (appointment.your_bid.remarks) fields.push(["Bid details", appointment.your_bid.remarks]);
+    }
+    content.replaceChildren(...fields.map(([label, value]) => {
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-[minmax(7rem,0.7fr)_1.3fr] gap-3 border-b border-[#F1F5F9] pb-2 last:border-0";
+      const name = document.createElement("span");
+      name.className = "text-[#64748B]";
+      name.textContent = label;
+      const text = document.createElement("span");
+      text.className = "font-medium text-[#1E293B]";
+      text.textContent = value || "—";
+      row.append(name, text);
+      return row;
+    }));
+    const canSubmit = String(appointment.status || "").toLowerCase() === "pending" &&
+      (!appointment.your_bid || !["pending", "accepted"].includes(String(appointment.your_bid.status || "").toLowerCase()));
+    submitButton.hidden = !canSubmit;
+    submitButton.disabled = !canSubmit;
+    submitButton.classList.toggle("opacity-50", !canSubmit);
+    submitButton.classList.toggle("cursor-not-allowed", !canSubmit);
+  } catch (error) {
+    content.textContent = error.message || "Unable to load appointment details.";
+    submitButton.hidden = true;
+    if (window.toastr) window.toastr.error(content.textContent);
+  }
+});
+
+$(document).on("click", "#doctor-request-detail-submit", function () {
+  const appointmentId = $(this).data("id");
+  const row = $(`#appointment-row-${appointmentId}`);
+  closeDoctorRequestDetails();
+  if (row.length) row.find(".place-bid-btn").first().trigger("click");
+});
+
+$(document).on("click", ".place-bid-btn", function () {
+  const button = $(this);
+  const appointmentId = button.data("id");
+  const row = button.closest(".appointment-row");
+  if (!appointmentId || button.prop("disabled")) return;
+  button.prop("disabled", true).addClass("opacity-50 cursor-not-allowed");
 
   $.ajax({
     url: "/appointment/place-bid/",
@@ -2667,11 +2780,13 @@ $(document).on("click", ".place-bid-btn", function () {
         });
       } else {
         toastr.error(resp.message || "Unable to place bid");
+        button.prop("disabled", false).removeClass("opacity-50 cursor-not-allowed");
       }
     },
 
     error: function (xhr) {
       toastr.error(xhr.responseJSON?.message || "Something went wrong");
+      button.prop("disabled", false).removeClass("opacity-50 cursor-not-allowed");
     },
   });
 });
