@@ -56,20 +56,6 @@
       {% if user.user_type == 'hospital' and menu.name|lower == 'rewards' %}
       {% elif user.user_type == 'hospital' and menu.name|lower == 'settings' %}
       {% url 'points:hospital_rewards' as rewards_url %}
-      <li>
-        <a
-          href="{{ rewards_url }}"
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
-                        {% if request.path == rewards_url or sidebar_active == 'rewards' %}
-                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
-                        {% else %}
-                            hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="material-symbols-outlined material-filled">emoji_events</span>
-          <p>Rewards</p>
-        </a>
-      </li>
       {% url 'hospital_settings_profile' as h_profile_url %}
       {% url 'hospital_settings_document_preference' as h_doc_pref_url %}
       {% url 'hospital_settings_notifications' as h_notif_url %}
@@ -168,21 +154,6 @@
             </a>
           </li>
         </ul>
-      </li>
-      {% url 'hospital_team_permission' as team_permission_url %}
-      <li>
-        <a
-          href="{{ team_permission_url }}"
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
-                        {% if request.path == team_permission_url or sidebar_active == 'team_permission' %}
-                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
-                        {% else %}
-                            hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="material-symbols-outlined">groups</span>
-          <p>Team &amp; Permission</p>
-        </a>
       </li>
       {% elif user.user_type == 'doctor' and menu.name|lower == 'settings' %}
       {% url 'doctor_settings_profile' as d_profile_url %}
