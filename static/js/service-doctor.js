@@ -24,12 +24,11 @@ let pendingDeleteTarget = null;
 function populateDropdown(dropdown, items) {
   const menu = dropdown.find('.dropdown-menu');
   menu.empty();
-  items.forEach(item => {
-    menu.append(`
-      <li class="dropdown-item px-3 py-2 hover:bg-premium-light-blue cursor-pointer" data-id="${item.id}">
-        ${item.name}
-      </li>
-    `);
+  (items || []).forEach(item => {
+    $('<li>', {
+      class: 'dropdown-item px-3 py-2 hover:bg-premium-light-blue cursor-pointer',
+      text: item.name
+    }).attr('data-id', item.id).appendTo(menu);
   });
 }
 
@@ -787,7 +786,8 @@ function dsRenderSaved(type, rows) {
   const $grids = $(`.ds-grid[data-kind="${type}"], .premium-section [data-type="${key}"] .grid, .services-without-subscription [data-type="${key}"] .grid`);
   $grids.empty();
   rows.forEach(r => $grids.each(function () {
-    $(this).append(dsCard(type === 'visit' ? r.visit_type : r.service, r.price, { ...r, type, saved: true }));
+    const title = type === 'visit' ? r.visit_type : `${r.service} · ${r.category}`;
+    $(this).append(dsCard(title, r.price, { ...r, type, saved: true }));
   }));
   dsToggleHome();
 }
@@ -806,6 +806,11 @@ $('.home-section').parent().prepend(`<nav class="ds-crumb" aria-label="Breadcrum
 function dsToggleHome() {
   const type = $dsTabs.find('.tab-btn.active').data('type') === 'visit-charges-home' ? 'visit' : 'service';
   const has = (type === 'visit' ? doctorSavedVisitRows : doctorSavedServiceRows).length > 0;
+  const label = type === 'visit' ? 'visit charges' : 'services';
+  $dsEmpty.find('span.text-sm, span.text-base').last().text(
+    has ? '' : `No ${label} added yet. Add ${label} to show them here.`
+  );
+  $dsEmpty.find('.home-add-service').text(type === 'visit' ? 'Add Visit Charge' : 'Add Service');
   $('.ds-grid[data-kind]').hide();
   $(`.ds-grid[data-kind="${type}"]`).css('display', has ? '' : 'none');
   $dsEmpty.toggleClass('hidden', has);

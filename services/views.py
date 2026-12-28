@@ -218,9 +218,15 @@ def services(request):
         return render(request, 'lab/services.html', context)
     
     elif user.user_type == 'doctor':
-        context["service_categories"] = ServiceCategory.objects.all()
-        context["service_descriptions"] = ServiceDescription.objects.select_related("category")
-        context["visit_types"] = VisitType.objects.all()
+        context["doctor_data"] = {
+            "categories": list(ServiceCategory.objects.order_by("name").values("id", "name")),
+            "services": list(
+                ServiceDescription.objects.select_related("category")
+                .order_by("name")
+                .values("id", "name", "category_id")
+            ),
+            "visit_types": list(VisitType.objects.order_by("name").values("id", "name")),
+        }
         return render(request, 'doctor/services.html', context)
 
     elif user.user_type == 'hospital':
