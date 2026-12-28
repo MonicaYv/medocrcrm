@@ -1802,6 +1802,7 @@ def _get_doctor_extra_profile(doctor_id):
             "gst_number": str(doc.get("gst_number") or ""),
             "documents": doc.get("documents") if isinstance(doc.get("documents"), dict) else {},
             "notifications": doc.get("notifications") if isinstance(doc.get("notifications"), dict) else {},
+            "practice_locations": doc.get("practice_locations") if isinstance(doc.get("practice_locations"), list) else [],
         }
     except Exception:
         return {}
@@ -1862,6 +1863,85 @@ def _build_doctor_documents_payload(doctor, extra_doc=None):
             "virus_scanned": virus_scanned,
         }
     return result
+
+
+def _validate_hhmm(value, default="09:00"):
+    s = str(value or default).strip()
+    m = re.fullmatch(r"(\d{2}):(\d{2})", s)
+    if not m:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return f"{hh:02d}:{mm:02d}"
+
+
+def _normalize_doctor_practice_locations(raw_locations, require_pin=True):
+    if not isinstance(raw_locations, list):
+        return None, "Practice locations must be a list."
+
+    normalized = []
+    for idx, item in enumerate(raw_locations):
+        if not isinstance(item, dict):
+            return None, "Each practice location must be an object."
+        name = str(item.get("name") or "").strip()[:160]
+        address = str(item.get("address") or "").strip()[:300]
+        pin = str(item.get("pin") or "").strip()
+        full_address = str(item.get("fullAddress") or "").strip()[:500]
+        if not name or not address:
+            return None, "Location name and address are required."
+        if require_pin:
+            if not re.fullmatch(r"\d{6}", pin):
+                return None, "Please enter a valid 6-digit PIN code."
+        elif pin and not re.fullmatch(r"\d{6}", pin):
+            return None, "Please enter a valid 6-digit PIN code."
+
+        raw_hours = item.get("hours") if isinstance(item.get("hours"), dict) else {}
+        wd_open = bool(raw_hours.get("wdOpen", True))
+        sun_open = bool(raw_hours.get("sunOpen", False))
+        wd_s1_from = _validate_hhmm(raw_hours.get("wdSlot1From"), "09:00")
+        wd_s1_to = _validate_hhmm(raw_hours.get("wdSlot1To"), "13:00")
+        wd_s2_from = _validate_hhmm(raw_hours.get("wdSlot2From"), "16:00")
+        wd_s2_to = _validate_hhmm(raw_hours.get("wdSlot2To"), "20:00")
+        sun_from = _validate_hhmm(raw_hours.get("sunFrom"), "09:00")
+        sun_to = _validate_hhmm(raw_hours.get("sunTo"), "13:00")
+
+        if None in (wd_s1_from, wd_s1_to, wd_s2_from, wd_s2_to, sun_from, sun_to):
+            return None, "Operating hours must be in HH:MM format."
+        if wd_open and (wd_s1_from >= wd_s1_to or wd_s2_from >= wd_s2_to):
+            return None, "Weekday start time must be before end time."
+        if sun_open and sun_from >= sun_to:
+            return None, "Sunday start time must be before end time."
+
+        loc_id = str(item.get("id") or "").strip()[:64] or f"loc-{idx + 1}"
+        normalized.append({
+            "id": loc_id,
+            "name": name,
+            "address": address,
+            "pin": pin,
+            "fullAddress": full_address,
+            "badge": "Primary" if idx == 0 else "Secondary",
+            "hours": {
+                "wdOpen": wd_open,
+                "wdSlot1From": wd_s1_from,
+                "wdSlot1To": wd_s1_to,
+                "wdSlot2From": wd_s2_from,
+                "wdSlot2To": wd_s2_to,
+                "sunOpen": sun_open,
+                "sunFrom": sun_from,
+                "sunTo": sun_to,
+            },
+        })
+    return normalized, None
+
+
+def _build_doctor_practice_locations_payload(extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else {}
+    raw = extra.get("practice_locations")
+    if not isinstance(raw, list):
+        return []
+    normalized, err = _normalize_doctor_practice_locations(raw, require_pin=False)
+    return normalized if not err and normalized is not None else []
 
 
 def _build_doctor_notifications_payload(user, extra_doc=None):
@@ -1942,6 +2022,7 @@ def doctor_settings_api(request):
             "profile": _build_doctor_profile_payload(user, doctor, extra_doc),
             "documents": _build_doctor_documents_payload(doctor, extra_doc),
             "notifications": _build_doctor_notifications_payload(user, extra_doc),
+            "practice_locations": _build_doctor_practice_locations_payload(extra_doc),
             "policies": _get_doctor_policies_payload(),
         })
 
@@ -2096,6 +2177,24 @@ def doctor_settings_api(request):
             "success": True,
             "message": "Notification preferences saved successfully!",
             "notifications": _build_doctor_notifications_payload(user, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "practice_locations":
+        incoming = payload.get("data")
+        if isinstance(incoming, dict):
+            incoming = incoming.get("locations")
+        normalized_locations, loc_err = _normalize_doctor_practice_locations(incoming)
+        if loc_err:
+            return JsonResponse({"success": False, "message": loc_err}, status=400)
+        settings.MONGO_DB["doctor_profile_settings"].update_one(
+            {"doctor_id": int(doctor.pk)},
+            {"$set": {"doctor_id": int(doctor.pk), "practice_locations": normalized_locations, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+        return JsonResponse({
+            "success": True,
+            "message": "Practice locations saved successfully!",
+            "practice_locations": normalized_locations,
         })
 
     if not isinstance(payload, dict) or payload.get("section") != "profile" or not isinstance(payload.get("data"), dict):
