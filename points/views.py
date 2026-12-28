@@ -48,7 +48,54 @@ def hospital_rewards(request):
         return render(request, "ngo_points.html", context)
     context = get_common_context(request, user)
     context["sidebar_active"] = "rewards"
+    available_coupons = list(
+        Coupon.objects.select_related("category", "brand_name")
+        .filter(validity__gte=timezone.localdate())
+        .order_by("-created_at")[:12]
+    )
+
+    def reward_item(coupon):
+        return {
+            "id": coupon.id,
+            "title": coupon.title,
+            "description": coupon.description,
+            "category": coupon.category.name if coupon.category else "",
+            "brand": coupon.brand_name.name if coupon.brand_name else "",
+            "code": coupon.code,
+            "copy_count": coupon.copy_count,
+        }
+
+    context["new_coupons"] = [reward_item(coupon) for coupon in available_coupons[:9]]
+    context["popular_coupons"] = [
+        reward_item(coupon)
+        for coupon in sorted(available_coupons, key=lambda item: (-item.redeemed_count, -item.copy_count))[:6]
+    ]
     return render(request, "hospital_rewards.html", context)
+
+
+@require_POST
+@dashboard_login_required
+def record_coupon_copy(request):
+    try:
+        payload = json.loads(request.body or "{}")
+        coupon_id = payload.get("coupon_id")
+        if not coupon_id:
+            return JsonResponse({"error": "Coupon ID is required."}, status=400)
+
+        with transaction.atomic():
+            coupon = Coupon.objects.select_for_update().filter(
+                pk=coupon_id,
+                validity__gte=timezone.localdate(),
+            ).first()
+            if coupon is None:
+                return JsonResponse({"error": "This coupon is unavailable or expired."}, status=404)
+            coupon.copy_count = F("copy_count") + 1
+            coupon.save(update_fields=["copy_count"])
+            coupon.refresh_from_db(fields=["copy_count"])
+
+        return JsonResponse({"coupon_id": coupon.id, "copy_count": coupon.copy_count})
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid coupon copy request."}, status=400)
 
 @dashboard_login_required
 def get_coupon_data(request, is_popular=False):
