@@ -142,7 +142,8 @@
                                                             <span class="material-symbols-outlined">edit</span>
                                                             Edit
                                                         </button>
-                                                        <button type="button" class="change-hospital-service-status w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold cursor-pointer" data-rate-id="{{ card.id }}" data-status="{% if card.is_active %}active{% else %}inactive{% endif %}">
+                                                        <button type="button" class="change-hospital-service-status w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer" data-rate-id="{{ card.id }}" data-status="{% if card.is_active %}active{% else %}inactive{% endif %}">
+                                                            <span class="material-symbols-outlined">sync_alt</span>
                                                             Change Status
                                                         </button>
                                                         <button class="delete-hospital-service w-full text-left py-2.5 text-sm sm:text-base text-ebony font-semibold flex items-center gap-4 cursor-pointer"

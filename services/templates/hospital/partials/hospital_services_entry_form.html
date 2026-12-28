@@ -105,9 +105,9 @@
 
                 <button type="button" class="legacy-add-service border border-dodger-blue text-dodger-blue text-sm rounded-lg w-full max-w-[182px] h-[40px]">+ Add More Services</button>
 
-                <div class="file-upload-wrapper flex flex-col sm:flex-row sm:items-center gap-3" data-csv-type="hospital">
+                <div class="file-upload-wrapper flex flex-col sm:flex-row sm:items-center gap-3" data-csv-type="hospital-services">
                     <!-- Hidden File Input -->
-                    <input type="file" class="file-input hidden" accept=".csv,image/*">
+                    <input type="file" class="file-input hidden" accept=".csv,text/csv">
 
                     <!-- Upload Box -->
                     <div class="upload-box flex-1 border border-dashed border-dodger-blue rounded-lg px-3 py-2 flex justify-between items-center cursor-pointer">
@@ -131,6 +131,7 @@
                         Submit
                     </button>
                 </div>
+                <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Service, Price</p>
 
                 <div class="flex items-center justify-end gap-5">
                     <button id="legacy-cancel-steps" type="button" class="step-btn w-full max-w-[270px] border border-strong-red text-strong-red py-3 rounded-lg text-sm font-normal cursor-pointer">
@@ -255,9 +256,9 @@
 
                 <button type="button" class="add-service-bed border border-dodger-blue text-dodger-blue text-xs sm:text-sm font-semibold rounded-lg w-full max-w-[182px] h-[40px]">+ Add More Rooms</button>
 
-                <div class="file-upload-wrapper flex flex-col sm:flex-row sm:items-center gap-3" data-csv-type="hospital">
+                <div class="file-upload-wrapper flex flex-col sm:flex-row sm:items-center gap-3" data-csv-type="hospital-rooms">
                     <!-- Hidden File Input -->
-                    <input type="file" class="file-input hidden" accept=".csv,image/*">
+                    <input type="file" class="file-input hidden" accept=".csv,text/csv">
 
                     <!-- Upload Box -->
                     <div class="upload-box flex-1 border border-dashed border-dodger-blue rounded-lg px-3 py-2 flex justify-between items-center cursor-pointer">
@@ -281,6 +282,7 @@
                         Submit
                     </button>
                 </div>
+                <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Bed No (optional), Days, AC, Price</p>
                 
                 <div class="flex items-center justify-end gap-5">
                     <button type="button" class="step-btn w-full max-w-[270px] border border-strong-red text-strong-red py-3 rounded-lg text-sm font-normal cursor-pointer" data-target="2">
