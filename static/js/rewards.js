@@ -70,13 +70,50 @@
   document.querySelectorAll('[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
       const label = button.querySelector('[data-label]');
+      const originalLabel = label.textContent;
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+        || document.querySelector('[name="csrfmiddlewaretoken"]')?.value
+        || '';
+      button.disabled = true;
       try {
-        await navigator.clipboard.writeText(button.dataset.copy);
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(button.dataset.copy);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = button.dataset.copy;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('Could not copy the coupon code.');
+        }
+
+        if (button.dataset.copyId && button.dataset.copyUrl) {
+          const response = await fetch(button.dataset.copyUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+            body: JSON.stringify({ coupon_id: button.dataset.copyId }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Could not update the copy count.');
+          document.querySelectorAll(`.rw-copy-count[data-coupon-id="${result.coupon_id}"]`)
+            .forEach((count) => { count.textContent = result.copy_count; });
+        }
+
         label.textContent = 'Copied';
+        if (window.toastr) window.toastr.success('Coupon code copied.');
+        else if (typeof window.showToaster === 'function') window.showToaster('success', 'Coupon code copied.');
       } catch (error) {
-        label.textContent = 'Copy failed';
+        label.textContent = originalLabel;
+        if (window.toastr) window.toastr.error(error.message || 'Could not copy the coupon code.');
+        else if (typeof window.showToaster === 'function') window.showToaster('error', error.message || 'Could not copy the coupon code.');
+      } finally {
+        button.disabled = false;
       }
-      setTimeout(() => { label.textContent = button.dataset.copy; }, 1500);
+      setTimeout(() => { label.textContent = originalLabel; }, 1500);
     });
   });
 
