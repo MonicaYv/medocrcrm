@@ -670,6 +670,9 @@
   .\!top-10 {
     top: calc(var(--spacing) * 10) !important;
   }
+  .-top-0 {
+    top: calc(var(--spacing) * -0);
+  }
   .-top-0\.5 {
     top: calc(var(--spacing) * -0.5);
   }
@@ -1198,6 +1201,9 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .my-0 {
+    margin-block: calc(var(--spacing) * 0);
+  }
   .my-0\.5 {
     margin-block: calc(var(--spacing) * 0.5);
   }
@@ -1515,6 +1521,9 @@
   }
   .\!h-\[44px\] {
     height: 44px !important;
+  }
+  .h-0 {
+    height: calc(var(--spacing) * 0);
   }
   .h-0\.5 {
     height: calc(var(--spacing) * 0.5);
@@ -1960,6 +1969,9 @@
   .max-h-96 {
     max-height: calc(var(--spacing) * 96);
   }
+  .max-h-195 {
+    max-height: calc(var(--spacing) * 195);
+  }
   .max-h-195\.25 {
     max-height: calc(var(--spacing) * 195.25);
   }
@@ -2044,8 +2056,14 @@
   .min-h-11 {
     min-height: calc(var(--spacing) * 11);
   }
+  .min-h-12 {
+    min-height: calc(var(--spacing) * 12);
+  }
   .min-h-12\.5 {
     min-height: calc(var(--spacing) * 12.5);
+  }
+  .min-h-18 {
+    min-height: calc(var(--spacing) * 18);
   }
   .min-h-18\.5 {
     min-height: calc(var(--spacing) * 18.5);
@@ -2056,6 +2074,9 @@
   .min-h-24 {
     min-height: calc(var(--spacing) * 24);
   }
+  .min-h-27 {
+    min-height: calc(var(--spacing) * 27);
+  }
   .min-h-27\.5 {
     min-height: calc(var(--spacing) * 27.5);
   }
@@ -2064,6 +2085,9 @@
   }
   .min-h-52 {
     min-height: calc(var(--spacing) * 52);
+  }
+  .min-h-62 {
+    min-height: calc(var(--spacing) * 62);
   }
   .min-h-62\.5 {
     min-height: calc(var(--spacing) * 62.5);
@@ -2158,6 +2182,9 @@
   .w-0\.5 {
     width: calc(var(--spacing) * 0.5);
   }
+  .w-1 {
+    width: calc(var(--spacing) * 1);
+  }
   .w-1\.5 {
     width: calc(var(--spacing) * 1.5);
   }
@@ -2229,6 +2256,9 @@
   }
   .w-16 {
     width: calc(var(--spacing) * 16);
+  }
+  .w-17 {
+    width: calc(var(--spacing) * 17);
   }
   .w-17\.5 {
     width: calc(var(--spacing) * 17.5);
@@ -2719,14 +2749,23 @@
   .max-w-65 {
     max-width: calc(var(--spacing) * 65);
   }
+  .max-w-72 {
+    max-width: calc(var(--spacing) * 72);
+  }
   .max-w-72\.25 {
     max-width: calc(var(--spacing) * 72.25);
   }
   .max-w-95 {
     max-width: calc(var(--spacing) * 95);
   }
+  .max-w-107 {
+    max-width: calc(var(--spacing) * 107);
+  }
   .max-w-107\.5 {
     max-width: calc(var(--spacing) * 107.5);
+  }
+  .max-w-123 {
+    max-width: calc(var(--spacing) * 123);
   }
   .max-w-123\.5 {
     max-width: calc(var(--spacing) * 123.5);
@@ -2743,6 +2782,9 @@
   .max-w-148 {
     max-width: calc(var(--spacing) * 148);
   }
+  .max-w-162 {
+    max-width: calc(var(--spacing) * 162);
+  }
   .max-w-162\.75 {
     max-width: calc(var(--spacing) * 162.75);
   }
@@ -2751,6 +2793,9 @@
   }
   .max-w-200 {
     max-width: calc(var(--spacing) * 200);
+  }
+  .max-w-222 {
+    max-width: calc(var(--spacing) * 222);
   }
   .max-w-222\.5 {
     max-width: calc(var(--spacing) * 222.5);
@@ -3163,6 +3208,10 @@
   .border-collapse {
     border-collapse: collapse;
   }
+  .-translate-x-1 {
+    --tw-translate-x: calc(var(--spacing) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
   .-translate-x-1\/2 {
     --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -3173,6 +3222,10 @@
   }
   .translate-x-0 {
     --tw-translate-x: calc(var(--spacing) * 0);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .-translate-y-1 {
+    --tw-translate-y: calc(var(--spacing) * -1);
     translate: var(--tw-translate-x) var(--tw-translate-y);
   }
   .-translate-y-1\/2 {
@@ -4009,9 +4062,6 @@
   .border-\[\#111c2e\] {
     border-color: #111c2e;
   }
-  .border-\[\#0785f9\] {
-    border-color: #0785f9;
-  }
   .border-\[\#1683ff\] {
     border-color: #1683ff;
   }
@@ -4509,9 +4559,6 @@
   }
   .\!bg-Dark-Cornflower-Blue {
     background-color: var(--color-Dark-Cornflower-Blue) !important;
-  }
-  .\!bg-\[\#0785f9\] {
-    background-color: #0785f9 !important;
   }
   .\!bg-\[\#1685FF\] {
     background-color: #1685FF !important;
@@ -7751,6 +7798,9 @@
   }
   .ring-red-400 {
     --tw-ring-color: var(--color-red-400);
+  }
+  .ring-rose-50 {
+    --tw-ring-color: var(--color-rose-50);
   }
   .ring-rose-50\/70 {
     --tw-ring-color: color-mix(in srgb, oklch(96.9% 0.015 12.422) 70%, transparent);
