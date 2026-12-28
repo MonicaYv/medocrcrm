@@ -456,6 +456,9 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(payload.message || "Unable to load offers and bids.");
       }
       state.data = payload;
+      document.dispatchEvent(new CustomEvent("medocr:doctor-offers-loaded", {
+        detail: { requests: payload.requests || [] },
+      }));
       renderAll();
       $("#autobid-toggle").checked = payload.auto_bid_enabled;
       $("#autobid-label").textContent = `Auto Bid: ${payload.auto_bid_enabled ? "On" : "Off"}`;

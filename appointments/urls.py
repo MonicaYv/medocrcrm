@@ -7,6 +7,8 @@ from appointments import autobid_utils
 urlpatterns = [
     path('', views.appointment_view, name='appointment'),
     path("ajax/appointments/", views.ajax_appointments, name="ajax-appointments"),
+    path("doctor/appointments/data/", views.doctor_appointments_data, name="doctor-appointments-data"),
+    path("doctor/appointments/status/", views.update_doctor_appointment_status, name="doctor-appointment-status"),
     path("hospital-bookings/", views.hospital_bookings_api, name="hospital-bookings-api"),
     path("appointment-details/<int:appointment_id>/", views.appointment_details, name="appointment_details"),
     path("place-bid/", views.place_bid, name="place_bid"),

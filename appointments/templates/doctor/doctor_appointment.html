@@ -2,7 +2,7 @@
 {% block title %}Appointments{% endblock%} 
 {% block content %}
 
-<div id="appointmentsPage" class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div id="appointmentsPage" data-data-url="{% url 'doctor-appointments-data' %}" data-status-url="{% url 'doctor-appointment-status' %}" class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
 
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
@@ -23,7 +23,7 @@
           <span>Appointments</span>
       </h1>
       <p class="heading-14 text-ashy-blue font-medium">Manage your patient appointments and consultation records.</p>
-      <p class="heading-14 text-ashy-blue font-medium mt-1"> Dr. Aarav Shah · New Delhi · IST </p>
+      <p id="aptDoctorSummary" class="heading-14 text-ashy-blue font-medium mt-1">Loading doctor details...</p>
     </div>
     <button id="aptExportBtn" type="button" class="w-full max-w-78.25 h-9 heading-12 font-bold rounded-lg border cursor-pointer transition-colors border-shazam-blue text-shazam-blue flex items-center justify-center gap-2">
       <span class="material-symbols-outlined">download</span>
@@ -43,9 +43,21 @@
           Upcoming
           <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">12</span>
         </button>
+        <button type="button" data-tab="pending" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
+          Pending
+          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">0</span>
+        </button>
+        <button type="button" data-tab="in_progress" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
+          In Progress
+          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">0</span>
+        </button>
         <button type="button" data-tab="completed" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
           Completed
           <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">11</span>
+        </button>
+        <button type="button" data-tab="past_due" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
+          Past Due
+          <span class="apt-cnt bg-popup-blue text-facebook-blue font-bold rounded-full px-1.5 heading-12">0</span>
         </button>
         <button type="button" data-tab="cancelled" class="apt-tab px-4 pb-3 heading-14 flex items-center gap-2 border-b-2">
           Cancelled / Missed
@@ -57,7 +69,7 @@
       <div id="aptViewControls" class="flex flex-wrap items-center justify-between gap-3 mt-5">
         <div id="aptDateWrap" class="flex items-center gap-4">
           <span class="heading-16 font-extrabold text-dark-black whitespace-nowrap">Daily schedule</span>
-          <input id="aptDate" type="date" value="2026-10-12" class="w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-sm text-black-3 font-semibold bg-white outline-none text-[14px]!"/>
+          <input id="aptDate" type="date" class="w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-sm text-black-3 font-semibold bg-white outline-none text-[14px]!"/>
         </div>
         <div class="relative inline-grid grid-cols-2 items-center border border-[#E2E8F0CC] bg-white rounded-2xl p-1.5 w-full sm:w-auto">
           <span id="aptViewPill" aria-hidden="true"
@@ -200,12 +212,7 @@
     </div>
   </div>
 
-  <div class="flex justify-between heading-14 font-normal text-ashy-blue mt-4 pb-4">
-    <span>Sample data · Changes saved on this device</span>
-    <button id="aptResetData" type="button" class="text-black-3 font-medium">
-      Reset Sample Data
-    </button>
-  </div>
+  <div id="aptDataMessage" class="hidden heading-14 font-normal text-ashy-blue mt-4 pb-4" role="status"></div>
 </div>
 
 <div id="aptToast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-[13px] px-4.5 py-2.5 rounded-[10px] z-1100 hidden"></div>
@@ -1265,6 +1272,6 @@
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
-<script src="/static/js/doctor_appointment.js"></script>
+<script src="/static/js/doctor_appointment.js?v=20261228-live-doctor-appointments"></script>
 
  {% endblock %}

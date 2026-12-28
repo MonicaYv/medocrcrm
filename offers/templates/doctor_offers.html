@@ -409,23 +409,6 @@
               <div class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                 <div>
                   <label
-                    for="autoBidServiceRadius"
-                    class="mb-2 block text-sm font-medium text-east-bay"
-                    >Service radius (km)
-                    <span class="text-strong-red" aria-hidden="true">*</span></label
-                  >
-                  <input
-                    id="autoBidServiceRadius"
-                    type="number"
-                    name="serviceRadius"
-                    value="10"
-                    min="1"
-                    required
-                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
-                  />
-                </div>
-                <div>
-                  <label
                     for="autoBidMinimumBudget"
                     class="mb-2 block text-sm font-medium text-east-bay"
                     >Minimum patient budget (₹)
@@ -567,7 +550,7 @@
               </h3>
               <div class="space-y-2 text-sm text-east-bay">
                 <p>1. Set your preferred mode and rate card</p>
-                <p>2. Test which sample requests match</p>
+                <p>2. Test which open requests match</p>
                 <p>3. Review each offer before submission</p>
               </div>
               <div
@@ -622,7 +605,7 @@
             </div>
             <div class="p-4">
               <p class="mb-3 text-xs font-semibold text-dark-gray">
-                <span id="matchCount">0</span> matching sample requests
+                <span id="matchCount">0</span> matching open requests
               </p>
               <div id="requestList"></div>
               <div
