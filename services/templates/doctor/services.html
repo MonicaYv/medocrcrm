@@ -383,24 +383,9 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ doctor_data|json_script:"doctor-service-data" }}
 <script>
-window.DOCTOR_DATA = {
-  categories: [
-    {% for c in service_categories %}
-      { id: {{ c.id }}, name: "{{ c.name }}" },
-    {% endfor %}
-  ],
-  services: [
-    {% for s in service_descriptions %}
-      { id: {{ s.id }}, name: "{{ s.name }}", category_id: {{ s.category_id }} },
-    {% endfor %}
-  ],
-  visit_types: [
-    {% for v in visit_types %}
-      { id: {{ v.id }}, name: "{{ v.name }}" },
-    {% endfor %}
-  ]
-};
+window.DOCTOR_DATA = JSON.parse(document.getElementById('doctor-service-data').textContent);
 </script>
 
 <script src="/static/js/tabs.js"></script>
