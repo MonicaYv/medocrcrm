@@ -11,6 +11,7 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
@@ -47,6 +48,8 @@ STATUS_COLORS = {
     HospitalAppointmentStatus.NO_SHOW: "#ef4444",
 }
 
+DEMO_COMMISSION_RATE = Decimal("0.12")
+
 
 @dashboard_login_required
 def payout_view(request):
@@ -62,6 +65,11 @@ def payout_view(request):
             doctor = None
         context["doctor_name"] = (
             doctor.full_name if doctor and doctor.full_name else "Doctor"
+        )
+        context["clinic_name"] = (
+            doctor.clinic_name
+            if doctor and doctor.clinic_name
+            else "Independent practice"
         )
         return render(request, "doctor_payout.html", context)
     if user.user_type == "hospital":
@@ -840,6 +848,77 @@ def _doctor_patient_name(appointment):
     return name or f"Patient #{appointment.user_id}"
 
 
+def _doctor_pdf_response(
+    filename,
+    title,
+    subtitle,
+    rows,
+    headers,
+    landscape_page=False,
+):
+    from html import escape
+
+    from reportlab.lib import colors
+    from reportlab.lib.enums import TA_LEFT
+    from reportlab.lib.pagesizes import A4, landscape
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import mm
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    buffer = io.BytesIO()
+    page_size = landscape(A4) if landscape_page else A4
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=page_size,
+        rightMargin=14 * mm,
+        leftMargin=14 * mm,
+        topMargin=14 * mm,
+        bottomMargin=14 * mm,
+    )
+    styles = getSampleStyleSheet()
+    cell_style = ParagraphStyle(
+        "DoctorStatementCell",
+        parent=styles["BodyText"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        alignment=TA_LEFT,
+    )
+    table_data = [
+        [Paragraph(escape(str(value)), cell_style) for value in headers]
+    ] + [
+        [Paragraph(escape(str(value)), cell_style) for value in row]
+        for row in rows
+    ]
+    table = Table(table_data, repeatRows=1, hAlign="LEFT")
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaf2ff")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#172b4d")),
+                ("GRID", (0, 0), (-1, -1), 0.35, colors.HexColor("#d5dce7")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+        )
+    )
+    story = [
+        Paragraph(escape(title), styles["Title"]),
+        Paragraph(escape(subtitle), styles["Normal"]),
+        Spacer(1, 8 * mm),
+        table,
+    ]
+    document.build(story)
+
+    response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 def _doctor_transaction(bid):
     appointment = bid.appointment
     local_updated = (
@@ -847,9 +926,25 @@ def _doctor_transaction(bid):
         if timezone.is_aware(bid.updated_at)
         else bid.updated_at
     )
+    appointment_status = (
+        str(getattr(appointment, "status", "") or "")
+        .strip()
+        .lower()
+        .replace("_", " ")
+        .replace("-", " ")
+    )
+    is_demo = str(getattr(appointment, "description", "") or "").startswith(
+        "[PAYOUT-DEMO:"
+    )
     status = (
-        "Completed"
+        "Settled"
+        if is_demo and bid.bid_status == DoctorBidStatus.COMPLETED
+        else "Completed"
         if bid.bid_status == DoctorBidStatus.COMPLETED
+        else "Missed"
+        if appointment_status == "no show"
+        else "Accepted"
+        if bid.bid_status == DoctorBidStatus.ACCEPTED
         else "Cancelled"
         if bid.bid_status in {
             DoctorBidStatus.CANCELLED,
@@ -859,22 +954,32 @@ def _doctor_transaction(bid):
         else "Pending"
     )
     amount = (
-        bid.total_bid_amount
+        bid.total_bid_amount or Decimal("0")
         if bid.bid_status == DoctorBidStatus.COMPLETED
         else Decimal("0")
+    )
+    commission = (
+        (amount * DEMO_COMMISSION_RATE).quantize(Decimal("0.01"))
+        if is_demo
+        else None
     )
     return {
         "id": f"TXN-DOC-{bid.pk:06d}",
         "appointmentId": f"APT-{appointment.pk:06d}",
         "ts": local_updated.isoformat(),
         "date": local_updated.strftime("%d %b %Y"),
+        "dateShort": local_updated.strftime("%d %b"),
         "patient": _doctor_patient_name(appointment),
         "mode": _doctor_mode_label(appointment.consultation_type),
         "gross": float(amount),
-        "commission": None,
-        "net": None,
+        "commission": float(commission) if commission is not None else None,
+        "net": float(amount - commission) if commission is not None else None,
+        "isDemo": is_demo,
         "status": status,
         "booking": f"BK-DOC-{appointment.pk:06d}",
+        "receiptUrl": reverse(
+            "doctor_earnings_receipt", kwargs={"bid_id": bid.pk}
+        ),
     }
 
 
@@ -1090,7 +1195,52 @@ def doctor_earnings_export(request):
     except ValueError as error:
         return JsonResponse({"error": str(error)}, status=400)
 
+    file_format = request.GET.get("format", "csv").strip().lower()
+    if file_format not in {"csv", "pdf"}:
+        return JsonResponse({"error": "Choose PDF or CSV."}, status=400)
+
     data = _doctor_earnings_data(doctor, start_date, end_date, range_label)
+    filename = (
+        f"doctor-earnings-{start_date.isoformat()}-{end_date.isoformat()}"
+    )
+    if file_format == "pdf":
+        rows = [
+            [
+                transaction["id"],
+                transaction["appointmentId"],
+                transaction["date"],
+                transaction["patient"],
+                transaction["mode"],
+                f"INR {transaction['gross']:,.2f}",
+                "Not tracked"
+                if transaction["commission"] is None
+                else f"INR {transaction['commission']:,.2f}",
+                "Not tracked"
+                if transaction["net"] is None
+                else f"INR {transaction['net']:,.2f}",
+                transaction["status"],
+            ]
+            for transaction in data["transactions"]
+        ]
+        return _doctor_pdf_response(
+            filename=f"{filename}.pdf",
+            title="Doctor Earnings Statement",
+            subtitle=f"{data['doctorName']} · {data['range']['label']}",
+            headers=[
+                "Transaction",
+                "Appointment",
+                "Date",
+                "Patient",
+                "Mode",
+                "Gross",
+                "Commission",
+                "Net",
+                "Status",
+            ],
+            rows=rows,
+            landscape_page=True,
+        )
+
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(
@@ -1109,6 +1259,8 @@ def doctor_earnings_export(request):
             "Patient",
             "Mode",
             "Gross",
+            "Commission",
+            "Net",
             "Status",
         ]
     )
@@ -1121,6 +1273,12 @@ def doctor_earnings_export(request):
                 transaction["patient"],
                 transaction["mode"],
                 transaction["gross"],
+                transaction["commission"]
+                if transaction["commission"] is not None
+                else "Not tracked",
+                transaction["net"]
+                if transaction["net"] is not None
+                else "Not tracked",
                 transaction["status"],
             ]
         )
@@ -1129,10 +1287,55 @@ def doctor_earnings_export(request):
         content_type="text/csv; charset=utf-8",
     )
     response["Content-Disposition"] = (
-        f'attachment; filename="doctor-earnings-{start_date.isoformat()}-{end_date.isoformat()}.csv"'
+        f'attachment; filename="{filename}.csv"'
     )
     response["Cache-Control"] = "no-store"
     return response
+
+
+@dashboard_login_required
+@require_http_methods(["GET"])
+def doctor_earnings_receipt(request, bid_id):
+    doctor = _doctor_for_request(request)
+    if not doctor:
+        return JsonResponse({"error": "An active doctor account is required."}, status=403)
+
+    bid = get_object_or_404(
+        DoctorBidding.objects.select_related("appointment__user__userprofile"),
+        pk=bid_id,
+        doctor=doctor,
+    )
+    receipt = _doctor_transaction(bid)
+    doctor_name = doctor.full_name or "Doctor"
+    rows = [
+        ["Doctor", doctor_name],
+        ["Transaction", receipt["id"]],
+        ["Appointment", receipt["appointmentId"]],
+        ["Patient", receipt["patient"]],
+        ["Date", receipt["date"]],
+        ["Appointment mode", receipt["mode"]],
+        ["Gross amount", f"INR {receipt['gross']:,.2f}"],
+        [
+            "Platform commission",
+            "Not tracked"
+            if receipt["commission"] is None
+            else f"INR {receipt['commission']:,.2f}",
+        ],
+        [
+            "Net earnings",
+            "Not tracked"
+            if receipt["net"] is None
+            else f"INR {receipt['net']:,.2f}",
+        ],
+        ["Status", receipt["status"]],
+    ]
+    return _doctor_pdf_response(
+        filename="receipt.pdf",
+        title="Receipt",
+        subtitle=f"{doctor_name} · {receipt['id']} · {receipt['date']}",
+        headers=["Detail", "Value"],
+        rows=rows,
+    )
 
 
 @dashboard_login_required

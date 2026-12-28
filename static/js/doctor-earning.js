@@ -635,9 +635,13 @@
   };
 
   var STATUS_CLASSES = {
+    Settled: "bg-emerald-50 text-emerald-700",
     Completed: "bg-emerald-50 text-emerald-700",
+    Accepted: "bg-blue-50 text-blue-700",
     Pending: "bg-amber-50 text-amber-700",
-    Cancelled: "bg-slate-100 text-slate-600"
+    Cancelled: "bg-slate-100 text-slate-600",
+    Missed: "bg-slate-100 text-slate-600",
+    "No Show": "bg-red-50 text-red-700"
   };
 
   var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
@@ -821,10 +825,9 @@
 
     closeMenus();
 
-    if (button.dataset.export === "csv") {
-      window.location.href =
-        exportUrl + "?range=" + encodeURIComponent(state.period);
-    }
+    window.location.href =
+      exportUrl + "?range=" + encodeURIComponent(state.period) +
+      "&format=" + encodeURIComponent(button.dataset.export);
   });
 
   document.addEventListener("click", function (event) {
@@ -1083,6 +1086,7 @@
       var haystack = [
         transaction.id,
         transaction.appointmentId,
+        transaction.booking,
         transaction.patient,
         transaction.mode
       ].join(" ").toLowerCase();
@@ -1123,7 +1127,7 @@
             '<td class="px-3 text-shazam-blue">' +
             esc(transaction.appointmentId) + "</td>" +
             '<td class="px-3 text-slate-700">' +
-            esc(transaction.date) + "</td>" +
+            esc(transaction.dateShort) + "</td>" +
             '<td class="px-3"><span class="flex items-center gap-2">' +
             '<span class="w-7 h-7 rounded-full bg-shazam-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
             esc(initials(transaction.patient)) +
@@ -1133,10 +1137,12 @@
             '<td class="px-3 text-center">' +
             inr(transaction.gross) + "</td>" +
             
-            '<td class="px-3 text-center font-semibold text-slate-700">' +
-            (transaction.status === "Completed"
-              ? inr(transaction.gross)
-              : "—") +
+            '<td class="px-3 text-center font-semibold ' +
+            (transaction.net === null ? "text-slate-500" : "text-kyc-green") +
+            '">' +
+            (transaction.net === null
+              ? "Not tracked"
+              : inr(transaction.net)) +
             "</td>" +
             '<td class="px-3 text-center">' +
             chip(STATUS_CLASSES, transaction.status) + "</td>" +
@@ -1187,17 +1193,20 @@
     $("#tx-id").textContent = transaction.id;
 
     $("#tx-net-head").textContent =
-      transaction.status === "Completed"
-        ? inr(transaction.gross)
-        : "Not tracked";
+      transaction.net === null
+        ? "Not tracked"
+        : inr(transaction.net);
 
     $("#tx-gross").textContent = inr(transaction.gross);
-    $("#tx-comm").textContent = "Not tracked";
+    $("#tx-comm").textContent =
+      transaction.commission === null
+        ? "Not tracked"
+        : inr(transaction.commission);
 
     $("#tx-net").textContent =
-      transaction.status === "Completed"
-        ? inr(transaction.gross)
-        : "Not tracked";
+      transaction.net === null
+        ? "Not tracked"
+        : inr(transaction.net);
 
     $("#tx-appt").textContent = transaction.appointmentId;
     $("#tx-patient").textContent = transaction.patient;
@@ -1224,16 +1233,19 @@
       })?.bank || "No payout method saved";
 
     $("#txTimeline").innerHTML =
+      (transaction.status === "Completed" || transaction.status === "Settled"
+        ? '<li class="flex items-center gap-2.5">' +
+          '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
+          '<b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
+        : "") +
       '<li class="flex items-center gap-2.5">' +
       '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
       '<b class="font-semibold text-dark-inky-blue">Transaction recorded</b>' +
       '<span class="text-slate-400 text-[13px]">· ' +
       esc(transaction.date) +
       "</span></li>" +
-      (transaction.status === "Completed"
-        ? '<li class="flex items-center gap-2.5">' +
-          '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
-          '<b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
+      (transaction.isDemo && transaction.status === "Settled"
+        ? '<li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span><b class="font-semibold text-dark-inky-blue">Demo payout processed</b></li><li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span><b class="font-semibold text-dark-inky-blue">Illustrative settlement to bank</b></li>'
         : "");
 
     openModal("m-txn");
@@ -1265,27 +1277,7 @@
 
     if (!transaction) return;
 
-    var lines = [
-      "Transaction: " + transaction.id,
-      "Appointment: " + transaction.appointmentId,
-      "Patient: " + transaction.patient,
-      "Date: " + transaction.date,
-      "Gross: " + inr(transaction.gross),
-      "Status: " + transaction.status
-    ];
-
-    var anchor = document.createElement("a");
-
-    anchor.href = URL.createObjectURL(
-      new Blob([lines.join("\n")], {
-        type: "text/plain"
-      })
-    );
-
-    anchor.download = "receipt-" + transaction.id + ".txt";
-    anchor.click();
-
-    URL.revokeObjectURL(anchor.href);
+    window.location.href = transaction.receiptUrl;
   });
 
   document.addEventListener("click", function (event) {
