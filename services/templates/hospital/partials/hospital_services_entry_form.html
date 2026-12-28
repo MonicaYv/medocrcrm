@@ -131,7 +131,12 @@
                         Submit
                     </button>
                 </div>
-                <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Service, Price</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Service, Price. Add your rows below the header.</p>
+                    <button type="button" data-hospital-csv-template="hospital-services" class="inline-flex items-center gap-1 text-xs font-semibold text-dodger-blue hover:underline">
+                        <span class="material-symbols-outlined !text-base">download</span>Download sample CSV
+                    </button>
+                </div>
 
                 <div class="flex items-center justify-end gap-5">
                     <button id="legacy-cancel-steps" type="button" class="step-btn w-full max-w-[270px] border border-strong-red text-strong-red py-3 rounded-lg text-sm font-normal cursor-pointer">
@@ -282,7 +287,12 @@
                         Submit
                     </button>
                 </div>
-                <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Bed No (optional), Days, AC, Price</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-xs text-grayish-blue-slate">CSV columns: Category, Bed No (optional), Days, AC, Price. Add your rows below the header.</p>
+                    <button type="button" data-hospital-csv-template="hospital-rooms" class="inline-flex items-center gap-1 text-xs font-semibold text-dodger-blue hover:underline">
+                        <span class="material-symbols-outlined !text-base">download</span>Download sample CSV
+                    </button>
+                </div>
                 
                 <div class="flex items-center justify-end gap-5">
                     <button type="button" class="step-btn w-full max-w-[270px] border border-strong-red text-strong-red py-3 rounded-lg text-sm font-normal cursor-pointer" data-target="2">

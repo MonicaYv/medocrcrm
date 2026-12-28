@@ -447,6 +447,34 @@ function populateHospitalCsvCards(csvType, rows) {
     cards.forEach((card) => $(list).append(card));
 }
 
+function downloadHospitalCsvTemplate(csvType) {
+    const templates = {
+        "hospital-services": {
+            filename: "hospital-services-sample.csv",
+            headers: ["Category", "Service", "Price"]
+        },
+        "hospital-rooms": {
+            filename: "hospital-rooms-sample.csv",
+            headers: ["Category", "Bed No", "Days", "AC", "Price"]
+        }
+    };
+    const template = templates[csvType];
+    if (!template) {
+        alert("This CSV template is unavailable.");
+        return;
+    }
+
+    const csv = "\ufeff" + template.headers.join(",") + "\r\n";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = template.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderSummary() {
     const services = collectServices();
     const rooms = collectRooms();
@@ -534,6 +562,10 @@ $(document).ready(function () {
     }
 
     showStep(1);
+});
+
+$(document).on("click", "[data-hospital-csv-template]", function () {
+    downloadHospitalCsvTemplate(this.dataset.hospitalCsvTemplate);
 });
 
 $(document).on(
