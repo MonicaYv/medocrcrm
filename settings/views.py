@@ -1433,7 +1433,7 @@ def hospital_team_permission(request):
         context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
         context["doctor_team_email"] = user.email or "Not provided"
         context["doctor_team_page"] = True
-        return render(request, "settings/hospital/team_permission.html", context)
+        return render(request, "settings/doctor/team_permission.html", context)
     if user.user_type != "hospital":
         return redirect("settings_page")
 
@@ -1457,7 +1457,7 @@ def doctor_team_permission(request):
     context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
     context["doctor_team_email"] = user.email or "Not provided"
     context["doctor_team_page"] = True
-    return render(request, "settings/hospital/team_permission.html", context)
+    return render(request, "settings/doctor/team_permission.html", context)
 
 
 def get_base_context(user):
