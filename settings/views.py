@@ -1424,7 +1424,7 @@ def settings_section(request, section_key="profile"):
 
 @dashboard_login_required
 def hospital_team_permission(request):
-    """Render the Hospital Team & Permission page."""
+    """Render the Team & Permission page for supported workspace owners."""
     user = request.user_obj
     if user.user_type == "doctor":
         context = get_common_context(request, user)
@@ -1434,6 +1434,22 @@ def hospital_team_permission(request):
         context["doctor_team_email"] = user.email or "Not provided"
         context["doctor_team_page"] = True
         return render(request, "settings/doctor/team_permission.html", context)
+    if user.user_type == "lab":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["lab_team_name"] = context.get("user_display_name") or context.get("email") or "Lab account"
+        context["lab_team_email"] = user.email or "Not provided"
+        context["lab_team_page"] = True
+        return render(request, "settings/lab/team_permission.html", context)
+    if user.user_type == "pharmacy":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["pharmacy_team_name"] = context.get("user_display_name") or context.get("email") or "Pharmacy account"
+        context["pharmacy_team_email"] = user.email or "Not provided"
+        context["pharmacy_team_page"] = True
+        return render(request, "settings/pharmacy/team_permission.html", context)
     if user.user_type != "hospital":
         return redirect("settings_page")
 
@@ -2546,23 +2562,37 @@ def doctor_settings_document(request, path):
 @require_http_methods(["GET", "POST"])
 def hospital_settings_api(request):
     user = request.user_obj
-    if user.user_type == "doctor":
-        # HospitalSettings is a shared JSON preference store. Reserve a high
-        # key range for Doctor accounts so their team data cannot overlap a
-        # normal HospitalProfile primary key.
-        doctor_settings_key = 1_000_000_000_000 + user.pk
-        record = HospitalSettings.objects.filter(hospital_id=doctor_settings_key).first()
+    if user.user_type in {"doctor", "lab", "pharmacy"}:
+        # Reserve separate key ranges so non-hospital team settings do not
+        # overlap HospitalProfile records or each other.
+        owner_offset = {
+            "doctor": 1_000_000_000_000,
+            "lab": 2_000_000_000_000,
+            "pharmacy": 3_000_000_000_000,
+        }[user.user_type]
+        owner_settings_key = owner_offset + user.pk
+        owner_role = {
+            "doctor": "Doctor Owner",
+            "lab": "Lab Owner",
+            "pharmacy": "Pharmacy Owner",
+        }[user.user_type]
+        owner_label = {
+            "doctor": "Doctor account",
+            "lab": "Lab account",
+            "pharmacy": "Pharmacy account",
+        }[user.user_type]
+        record = HospitalSettings.objects.filter(hospital_id=owner_settings_key).first()
         stored = record.data if record and isinstance(record.data, dict) else {}
         owner_profile = UserProfile.objects.filter(user=user).first()
         owner_name = " ".join(filter(None, [
             getattr(owner_profile, "first_name", ""),
             getattr(owner_profile, "last_name", ""),
-        ])) or user.email or "Doctor account"
+        ])) or user.email or owner_label
         owner_member = {
             "id": "owner",
             "name": owner_name,
             "email": user.email or "",
-            "role": "Doctor Owner",
+            "role": owner_role,
             "branch": "All locations",
             "status": "Active",
             "lastActive": "Owner",
@@ -2589,7 +2619,7 @@ def hospital_settings_api(request):
             if not isinstance(value, list) or len(value) > 200:
                 return JsonResponse({"success": False, "message": "Invalid team data."}, status=400)
             if not any(isinstance(member, dict) and member.get("owner") is True for member in value):
-                return JsonResponse({"success": False, "message": "The Doctor owner must remain in the team."}, status=400)
+                return JsonResponse({"success": False, "message": "The workspace owner must remain in the team."}, status=400)
         elif section == "role_permissions":
             if not isinstance(value, dict):
                 return JsonResponse({"success": False, "message": "Invalid permissions."}, status=400)
@@ -2597,7 +2627,7 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Unknown team settings section."}, status=400)
         stored[section] = value
         HospitalSettings.objects.update_or_create(
-            hospital_id=doctor_settings_key,
+            hospital_id=owner_settings_key,
             defaults={"data": stored},
         )
         return JsonResponse({"success": True, "message": "Team settings saved."})

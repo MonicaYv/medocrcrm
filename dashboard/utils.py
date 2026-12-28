@@ -171,6 +171,50 @@ def ensure_doctor_team_permission_menu(menu_items):
     return items
 
 
+def ensure_lab_team_permission_menu(menu_items):
+    """Add the Lab Team & Permission page to the Lab sidebar."""
+    items = list(menu_items)
+    target_url = "/team-permission/"
+    for item in items:
+        name = item.get("name", "") if isinstance(item, dict) else getattr(item, "name", "")
+        if str(name).strip().casefold() == "team & permission":
+            if isinstance(item, dict):
+                item["url"] = target_url
+            else:
+                item.url = target_url
+            return items
+    items.append({
+        "id": "lab-team-permission",
+        "name": "Team & Permission",
+        "url": target_url,
+        "icon": "groups",
+        "active_children": [],
+    })
+    return items
+
+
+def ensure_pharmacy_team_permission_menu(menu_items):
+    """Add the Pharmacy Team & Permission page to the Pharmacy sidebar."""
+    items = list(menu_items)
+    target_url = "/team-permission/"
+    for item in items:
+        name = item.get("name", "") if isinstance(item, dict) else getattr(item, "name", "")
+        if str(name).strip().casefold() == "team & permission":
+            if isinstance(item, dict):
+                item["url"] = target_url
+            else:
+                item.url = target_url
+            return items
+    items.append({
+        "id": "pharmacy-team-permission",
+        "name": "Team & Permission",
+        "url": target_url,
+        "icon": "groups",
+        "active_children": [],
+    })
+    return items
+
+
 def get_common_context(request, user, include_points=True):
     user = request.user_obj
     user_type = user.user_type
@@ -192,6 +236,10 @@ def get_common_context(request, user, include_points=True):
     )
     if user_type == "doctor":
         menu_items = ensure_doctor_team_permission_menu(menu_items)
+    elif user_type == "lab":
+        menu_items = ensure_lab_team_permission_menu(menu_items)
+    elif user_type == "pharmacy":
+        menu_items = ensure_pharmacy_team_permission_menu(menu_items)
     if user_type in {"doctor", "hospital"}:
         shared_tab_urls = {
             "profile": reverse("settings_profile"),
