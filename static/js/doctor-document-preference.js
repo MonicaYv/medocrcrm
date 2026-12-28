@@ -8,37 +8,18 @@
 
     var MAX_FILE_BYTES = 1 * 1024 * 1024; // 1 MB
     var ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
-    var STORAGE_KEY = 'doctor_settings_ui_v1';
-
-    function readLocalStore() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
-    function writeLocalStore(next) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next || {}));
-        } catch (e) {}
-    }
-
-    function readFileAsDataUrl(file) {
-        return new Promise(function (resolve, reject) {
-            var reader = new FileReader();
-            reader.onload = function () { resolve(reader.result || ''); };
-            reader.onerror = function () { reject(new Error('Could not read file.')); };
-            reader.readAsDataURL(file);
-        });
-    }
+    var rootEl = document.querySelector('.main-content[data-settings-api]') || document.querySelector('.main-content');
+    var settingsApi = (rootEl && rootEl.getAttribute('data-settings-api')) || '/settings/api/doctor-settings/';
+    var settingsUploadApi = (rootEl && rootEl.getAttribute('data-settings-upload-api')) || '/settings/api/doctor-settings/upload/';
+    var documentPreviewTemplate = (rootEl && rootEl.getAttribute('data-document-preview-template')) || '/settings/api/doctor-settings/document/__PATH__';
 
     var activeRow = null;
     var activePdfUrl = null;
+    var pendingDeleteKey = null;
     var serverDocuments = {};
     var serverPreferences = {};
     var isSavingDocs = false;
+    var isDeletingDoc = false;
     var isSavingPrefs = false;
 
     function getCsrfToken() {
@@ -48,10 +29,33 @@
         return (meta && meta.content) || '';
     }
 
-    function fileUrl(path) {
+    function requestJson(url, options) {
+        var config = options || {};
+        config.credentials = 'same-origin';
+        config.headers = config.headers || {};
+        var token = getCsrfToken();
+        if (token && !config.headers['X-CSRFToken']) {
+            config.headers['X-CSRFToken'] = token;
+        }
+        return fetch(url, config).then(function (response) {
+            return response.text().then(function (text) {
+                var data;
+                try { data = text ? JSON.parse(text) : {}; }
+                catch (e) { throw new Error('Server returned an unreadable response.'); }
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.message || data.error || ('Request failed (' + response.status + ')'));
+                }
+                return data;
+            });
+        });
+    }
+
+    function fileUrl(path, asDownload) {
         if (!path) { return ''; }
         if (/^(https?:|data:|blob:)/i.test(path)) { return path; }
-        return String(path);
+        var clean = String(path).replace(/\\/g, '/').replace(/^\/+/, '');
+        var url = documentPreviewTemplate.replace('__PATH__', encodeURI(clean));
+        return asDownload ? (url + '?download=1') : url;
     }
 
     function notify(message, isError) {
@@ -179,22 +183,28 @@
         }
     }
 
+    var deleteModal = document.getElementById('dp-modal-delete-doc');
+    var deleteDocNameEl = document.getElementById('dp-delete-doc-name');
+    var confirmDeleteBtn = document.getElementById('dp-confirm-delete-btn');
+    var cancelDeleteBtn = document.getElementById('dp-cancel-delete-btn');
+    var closeDeleteModalBtn = document.getElementById('dp-close-delete-modal');
+
     function openPreviewSection(row) {
         if (!previewSection || !listView || !row) { return; }
         activeRow = row;
+        var docKey = row.getAttribute('data-doc-row');
         var titleEl = row.querySelector('[data-doc-view]');
-        var title = (titleEl && titleEl.getAttribute('data-doc-title')) || 'Hospital Document';
+        var title = (titleEl && titleEl.getAttribute('data-doc-title')) || 'Doctor Document';
         if (previewTitle) { previewTitle.textContent = title; }
         syncPreviewBadge(row);
 
         var fileInput = row.querySelector('[data-doc-input]');
         var file = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+        var docMeta = serverDocuments[docKey] || {};
         if (file) {
             renderPreviewFile(file);
         } else {
-            var docKey = row.getAttribute('data-doc-row');
-            var docMeta = serverDocuments[docKey] || {};
-            renderPreviewUrl(fileUrl(docMeta.path), docMeta.filename || docMeta.path);
+            renderPreviewUrl(fileUrl(docMeta.path, false), docMeta.filename || docMeta.path);
         }
 
         listView.classList.add('hidden');
@@ -337,6 +347,15 @@
             var row = uploadBtn.closest('[data-doc-row]');
             var input = row ? row.querySelector('[data-doc-input]') : null;
             if (input) { input.click(); }
+            return;
+        }
+
+        var deleteBtn = e.target.closest('[data-doc-delete]');
+        if (deleteBtn) {
+            var delRow = deleteBtn.closest('[data-doc-row]');
+            if (delRow) {
+                openDeleteModal(delRow.getAttribute('data-doc-row'));
+            }
         }
     });
 
@@ -385,27 +404,45 @@
 
     function hydrateDocuments(documents) {
         serverDocuments = documents || {};
+        var rejectionBox = document.getElementById('dp-rejection-box');
+        var rejectionText = document.getElementById('dp-rejection-text');
+        var reason = String(serverDocuments.rejection_reason || '').trim();
+        if (rejectionBox && rejectionText) {
+            rejectionText.textContent = reason;
+            rejectionBox.classList.toggle('hidden', !reason);
+            rejectionBox.classList.toggle('flex', !!reason);
+        }
         document.querySelectorAll('[data-doc-row]').forEach(function (row) {
             var key = row.getAttribute('data-doc-row');
-            var meta = serverDocuments[key];
-            if (!meta) { return; }
+            var meta = serverDocuments[key] || {};
+            var hasFile = !!meta.path;
             var nameBox = row.querySelector('[data-doc-filename]');
-            if (nameBox && (meta.filename || meta.path)) {
-                nameBox.textContent = meta.filename || String(meta.path).split('/').pop();
+            if (nameBox) {
+                nameBox.textContent = hasFile ? (meta.filename || String(meta.path).split('/').pop()) : 'Not added';
             }
-            var numEl = row.querySelector('p.heading-18');
-            if (numEl && meta.number) {
-                numEl.textContent = meta.number;
+            var numEl = row.querySelector('[data-doc-number]');
+            if (numEl) {
+                var num = String(meta.number || '').trim();
+                numEl.textContent = num;
+                numEl.classList.toggle('hidden', !num);
             }
             var statusBox = row.querySelector('[data-doc-status]');
-            if (statusBox && meta.path) {
-                if (meta.status === 'rejected') {
+            if (statusBox) {
+                if (!hasFile) {
+                    statusBox.className = 'inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap';
+                    statusBox.innerHTML = '<span>Not added</span>';
+                } else if (meta.status === 'rejected') {
                     statusBox.className = 'inline-flex items-center gap-1.5 text-strong-red heading-12 font-normal whitespace-nowrap';
                     statusBox.innerHTML = '<span class="material-symbols-outlined material-filled text-strong-red">disabled_by_default</span><span>Blurry, Unclear</span>';
                 } else {
                     statusBox.className = 'inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap';
                     statusBox.innerHTML = '<span class="material-symbols-outlined material-filled text-bright-green">check_box</span><span>Virus scan</span>';
                 }
+            }
+            var deleteBtn = row.querySelector('[data-doc-delete]');
+            if (deleteBtn) {
+                deleteBtn.classList.toggle('hidden', !hasFile);
+                deleteBtn.classList.toggle('inline-flex', hasFile);
             }
         });
     }
@@ -447,15 +484,50 @@
         };
     }
 
+    function openDeleteModal(docKey) {
+        if (!docKey || !deleteModal) { return; }
+        pendingDeleteKey = docKey;
+        var row = document.querySelector('[data-doc-row="' + docKey + '"]');
+        var titleEl = row ? row.querySelector('[data-doc-view]') : null;
+        if (deleteDocNameEl) {
+            deleteDocNameEl.textContent = (titleEl && titleEl.getAttribute('data-doc-title')) || 'this document';
+        }
+        deleteModal.classList.remove('hidden');
+        deleteModal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+        if (!deleteModal) { return; }
+        deleteModal.classList.add('hidden');
+        deleteModal.classList.remove('flex');
+        pendingDeleteKey = null;
+    }
+
     function loadDocuments() {
-        var store = readLocalStore();
-        hydrateDocuments(store.documents || {});
-        hydratePreferences(store.document_preferences || (store.settings && store.settings.document_preferences) || {});
-        return Promise.resolve(store);
+        return requestJson(settingsApi, { method: 'GET' }).then(function (data) {
+            hydrateDocuments(data.documents || {});
+            hydratePreferences(data.document_preferences || {});
+            return data;
+        });
     }
 
     function saveAllDocuments(triggerBtn) {
         if (isSavingDocs) { return; }
+        var pendingUploads = [];
+        document.querySelectorAll('[data-doc-row]').forEach(function (row) {
+            var key = row.getAttribute('data-doc-row');
+            var input = row.querySelector('[data-doc-input]');
+            var file = input && input.files && input.files[0] ? input.files[0] : null;
+            if (key && file) {
+                pendingUploads.push({ key: key, file: file, input: input });
+            }
+        });
+
+        if (!pendingUploads.length) {
+            notify('No new document selected to upload.', false);
+            return;
+        }
+
         isSavingDocs = true;
         var origText = triggerBtn ? triggerBtn.textContent : '';
         if (triggerBtn) {
@@ -463,48 +535,23 @@
             triggerBtn.textContent = 'Saving...';
         }
 
-        var pendingUploads = [];
-        var docsPayload = {};
-
-        document.querySelectorAll('[data-doc-row]').forEach(function (row) {
-            var key = row.getAttribute('data-doc-row');
-            if (!key) { return; }
-            var input = row.querySelector('[data-doc-input]');
-            var file = input && input.files && input.files[0] ? input.files[0] : null;
-            var nameBox = row.querySelector('[data-doc-filename]');
-            var statusBox = row.querySelector('[data-doc-status]');
-            var isRejected = statusBox && statusBox.classList.contains('text-strong-red');
-            var prev = serverDocuments[key] || {};
-
-            var entry = {
-                path: prev.path || '',
-                filename: file ? file.name : (prev.filename || (nameBox ? nameBox.textContent.trim() : '')),
-                status: file ? 'uploaded' : (isRejected ? 'rejected' : (prev.status || 'uploaded')),
-                virus_scanned: file ? true : !isRejected,
-                number: prev.number || ''
-            };
-            docsPayload[key] = entry;
-            if (file) {
-                pendingUploads.push({ key: key, file: file, input: input });
-            }
-        });
-
         Promise.all(pendingUploads.map(function (item) {
-            return readFileAsDataUrl(item.file).then(function (dataUrl) {
-                docsPayload[item.key] = Object.assign({}, docsPayload[item.key], {
-                    path: dataUrl,
-                    filename: item.file.name,
-                    status: 'uploaded',
-                    virus_scanned: true
-                });
+            var fd = new FormData();
+            fd.append('file', item.file);
+            fd.append('upload_type', 'doctor_document');
+            fd.append('doc_type', item.key);
+            return requestJson(settingsUploadApi, { method: 'POST', body: fd }).then(function (res) {
                 item.input.value = '';
+                return res;
             });
-        })).then(function () {
-            var store = readLocalStore();
-            serverDocuments = Object.assign({}, serverDocuments, docsPayload);
-            store.documents = serverDocuments;
-            writeLocalStore(store);
-            hydrateDocuments(serverDocuments);
+        })).then(function (results) {
+            var last = results[results.length - 1];
+            if (last && last.documents) {
+                hydrateDocuments(last.documents);
+            } else {
+                return loadDocuments();
+            }
+        }).then(function () {
             notify('Changes saved successfully!', false);
         }).catch(function (err) {
             notify((err && err.message) || 'Failed to save document changes.', true);
@@ -516,6 +563,43 @@
             }
         });
     }
+
+    function deleteDocument(docKey) {
+        if (!docKey || isDeletingDoc) { return; }
+        isDeletingDoc = true;
+        if (confirmDeleteBtn) {
+            confirmDeleteBtn.disabled = true;
+            confirmDeleteBtn.textContent = 'Deleting...';
+        }
+        requestJson(settingsApi, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'delete_document', doc_type: docKey })
+        }).then(function (res) {
+            closeDeleteModal();
+            if (activeRow && activeRow.getAttribute('data-doc-row') === docKey) {
+                closePreviewSection();
+            }
+            hydrateDocuments(res.documents || {});
+            notify('Document deleted successfully.', false);
+        }).catch(function (err) {
+            notify((err && err.message) || 'Failed to delete document.', true);
+        }).finally(function () {
+            isDeletingDoc = false;
+            if (confirmDeleteBtn) {
+                confirmDeleteBtn.disabled = false;
+                confirmDeleteBtn.textContent = 'Delete';
+            }
+        });
+    }
+
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', function () {
+            if (pendingDeleteKey) { deleteDocument(pendingDeleteKey); }
+        });
+    }
+    if (cancelDeleteBtn) { cancelDeleteBtn.addEventListener('click', closeDeleteModal); }
+    if (closeDeleteModalBtn) { closeDeleteModalBtn.addEventListener('click', closeDeleteModal); }
 
     var saveDocsBtn = document.getElementById('dp-save-documents-btn');
     if (saveDocsBtn) {
@@ -533,11 +617,6 @@
             triggerBtn.textContent = 'Saving...';
         }
         var payload = readPreferencesPayload();
-        var store = readLocalStore();
-        store.document_preferences = payload;
-        store.settings = store.settings || {};
-        store.settings.document_preferences = payload;
-        writeLocalStore(store);
         hydratePreferences(payload);
         notify('Preferences saved successfully!', false);
         isSavingPrefs = false;

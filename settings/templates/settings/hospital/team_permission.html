@@ -1,7 +1,7 @@
 {% extends 'dashboard/layout.html' %}
 {% load static %}
 
-{% block title %}Team &amp; Permission - Hospital{% endblock %}
+{% block title %}Team &amp; Permission - {% if doctor_team_page %}Doctor{% else %}Hospital{% endif %}{% endblock %}
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4" id="hospitalTeamPermission" data-settings-api-url="{% url 'hospital_settings_api' %}">
@@ -25,7 +25,7 @@
                 <span class="material-symbols-outlined">groups</span>
                 <span>Team &amp; Permission</span>
             </h1>
-            <p class="heading-14 text-ashy-blue font-medium">Manage hospital team members, roles, and access permissions.</p>
+            <p class="heading-14 text-ashy-blue font-medium">{% if doctor_team_page %}Manage your doctor workspace team, roles, and access permissions.{% else %}Manage hospital team members, roles, and access permissions.{% endif %}</p>
         </div>
 
         <button type="button" id="tpInviteMemberBtn"
@@ -83,6 +83,13 @@
                         <span>All Roles</span>
                         <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
                     </button>
+                    {% if doctor_team_page %}
+                    <button type="button" data-role-value="Doctor Owner"
+                        class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Doctor Owner</span>
+                        <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+                    {% endif %}
                     <button type="button" data-role-value="Hospital Admin"
                         class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                         <span>Hospital Admin</span>
@@ -156,6 +163,17 @@
                     </tr>
                 </thead>
                 <tbody id="tpTeamTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                    {% if doctor_team_page %}
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors" data-name="{{ doctor_team_name }}" data-email="{{ doctor_team_email }}" data-role="Doctor Owner" data-status="Active">
+                        <td class="py-4 px-5 text-center whitespace-nowrap"><div class="flex items-center gap-3"><span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">{{ doctor_team_name|slice:":2"|upper }}</span><span class="font-semibold text-dark-black">{{ doctor_team_name }}</span></div></td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">{{ doctor_team_email }}</td>
+                        <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Doctor Owner</span></td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All locations</td>
+                        <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span></td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">{{ updated_at|default:"Owner" }}</td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
+                    </tr>
+                    {% else %}
                     <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
                         data-name="Dr. Rohan Mehta" data-email="rohan@apollocityhospital.example" data-role="Hospital Admin" data-status="Active">
                         <td class="py-4 px-5 text-center whitespace-nowrap">
@@ -281,6 +299,7 @@
                             </button>
                         </td>
                     </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>
@@ -305,6 +324,17 @@
                     </tr>
                 </thead>
                 <tbody id="tpRolesTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
+                    {% if doctor_team_page %}
+                    <tr class="tp-data-row hover:bg-slate-50/70 transition-colors" data-name="{{ doctor_team_name }}" data-email="{{ doctor_team_email }}" data-role="Doctor Owner" data-status="Active">
+                        <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Doctor Owner</td>
+                        <td class="py-4 px-4 whitespace-nowrap"><div class="inline-flex items-center gap-3"><span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">{{ doctor_team_name|slice:":2"|upper }}</span><span class="font-semibold text-dark-black">{{ doctor_team_name }}</span></div></td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">{{ doctor_team_email }}</td>
+                        <td class="py-4 px-4 text-dark-black whitespace-nowrap">All locations</td>
+                        <td class="py-4 px-4 whitespace-nowrap"><span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span></td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
+                    </tr>
+                    {% else %}
                     <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
                         data-name="Rohan Mehta" data-email="rohan@sunrisediagnostics.example" data-role="Hospital Admin" data-status="Active">
                         <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Hospital Admin</td>
@@ -438,6 +468,7 @@
                             </div>
                         </td>
                     </tr>
+                    {% endif %}
                 </tbody>
             </table>
         </div>

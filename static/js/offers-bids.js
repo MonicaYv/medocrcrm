@@ -6,7 +6,9 @@
   const tabs = $$(".ob-tab");
   const panels = $$(".ob-panel");
   const controls = $("#list-controls");
+  const emergencyResponseWindowMs = 15 * 60 * 1000;
   let currentTab = "new-requests";
+  let showEmergencyRequestsDueSoonOnly = false;
 
   function showTab(name) {
     currentTab = name;
@@ -24,7 +26,20 @@
     resetFilters();
   }
   tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
-  $$("[data-tab-jump]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabJump)));
+  $$("[data-tab-jump]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const tab = button.dataset.tabJump;
+      showTab(tab);
+      if (tab === "new-requests") {
+        showEmergencyRequestsDueSoonOnly = true;
+        applyFilters();
+        $("#tab-new-requests table")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+    });
+  });
 
   /* =====================  FILTERS  ===================== */
   const searchInput = $("#ob-search");
@@ -71,6 +86,17 @@
       if (F.to && d.date > F.to) ok = false;
       if (F.min !== "" && +d.price < +F.min) ok = false;
       if (F.max !== "" && +d.price > +F.max) ok = false;
+      if (currentTab === "new-requests" && showEmergencyRequestsDueSoonOnly) {
+        const deadline = Number(d.emergencyResponseDeadline);
+        const remaining = deadline - Date.now();
+        if (
+          !deadline ||
+          remaining <= 0 ||
+          remaining > emergencyResponseWindowMs
+        ) {
+          ok = false;
+        }
+      }
       if (ok) matches.push(tr);
     });
     const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 5 });
@@ -121,6 +147,7 @@
 
   function resetFilters() {
     F = { ...DEFAULTS };
+    showEmergencyRequestsDueSoonOnly = false;
     if (pageState[currentTab]) pageState[currentTab].page = 1;
     searchInput.value = "";
     $$("[data-dd]").forEach((dd) => {
@@ -1197,13 +1224,73 @@ loadMyBids();
     return `${escapeHtml(formatDate(record.date))}<br>${escapeHtml(record.time || "Time not set")}`;
   }
 
+  function emergencyResponseDeadline(record) {
+    if (
+      String(record.service_mode || "").trim().toLowerCase() !== "emergency" ||
+      !record.created_at
+    ) return "";
+
+    const createdAt = new Date(record.created_at);
+    if (Number.isNaN(createdAt.getTime())) return "";
+
+    return String(createdAt.getTime() + emergencyResponseWindowMs);
+  }
+
+  function emergencyTimeLeftCell(deadline) {
+    if (!deadline) {
+      return `<td class="py-4 px-5 text-center text-popup-label text-sm">No deadline</td>`;
+    }
+
+    return `<td class="py-4 px-5 text-center text-sm font-semibold text-[#B45309]">
+      <span data-emergency-deadline="${escapeHtml(deadline)}"></span>
+    </td>`;
+  }
+
+  function updateEmergencyCountdowns() {
+    let dueSoonCount = 0;
+    let expiredUrgentRequest = false;
+    $$("[data-emergency-deadline]").forEach((timer) => {
+      const deadline = Number(timer.dataset.emergencyDeadline);
+      const remainingSeconds = Math.ceil((deadline - Date.now()) / 1000);
+      if (remainingSeconds <= 0) {
+        if (timer.textContent !== "Expired") {
+          expiredUrgentRequest = true;
+        }
+        timer.textContent = "Expired";
+        timer.classList.remove("text-[#B45309]");
+        timer.classList.add("text-[#B91C1C]");
+        return;
+      }
+
+      if (remainingSeconds * 1000 <= emergencyResponseWindowMs) {
+        dueSoonCount += 1;
+      }
+      const minutes = Math.floor(remainingSeconds / 60);
+      const seconds = remainingSeconds % 60;
+      timer.textContent = `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+    });
+
+    const warning = $("[data-expiry-warning]")?.closest(".mx-4");
+    const message = $("[data-expiry-message]");
+    if (warning) warning.classList.toggle("hidden", dueSoonCount === 0);
+    if (message) {
+      message.textContent =
+        `${dueSoonCount} request${dueSoonCount === 1 ? "" : "s"} ` +
+        "expire within 15 minutes.";
+    }
+    if (expiredUrgentRequest && showEmergencyRequestsDueSoonOnly) {
+      applyFilters();
+    }
+  }
+
   function newRequestRow(record) {
     const key = keyFor(record);
-    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
+    const deadline = emergencyResponseDeadline(record);
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-emergency-response-deadline="${escapeHtml(deadline)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
       ${customerCell(record)}<td class="py-4 px-5 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
       <td class="py-4 px-5 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-4 px-5 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
       <td class="py-4 px-5 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
-      <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td><td class="py-4 px-5 text-center text-popup-label text-sm">${escapeHtml(record.time_left || "No deadline")}</td>
+      <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td>${emergencyTimeLeftCell(deadline)}
       <td class="py-4 px-5 text-center">${statusPill("New")}</td>
       <td class="relative py-4 px-5 text-center">
         <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
@@ -1753,9 +1840,6 @@ loadMyBids();
     setText($("[data-hospital-name]"), data.hospital_name);
     const today = new Date(`${data.today}T00:00:00`);
     setText($("[data-page-date]"), today.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }));
-    const warning = $("[data-expiry-warning]")?.closest(".mx-4");
-    if (warning) warning.classList.toggle("hidden", data.stats.new_requests === 0);
-    setText($("[data-expiry-message]"), `${data.stats.new_requests} request${data.stats.new_requests === 1 ? "" : "s"} waiting for your response.`);
   }
 
   function bindPagination() {
@@ -1825,6 +1909,7 @@ loadMyBids();
     renderRows("accepted", data.accepted || [], acceptedRow);
     renderRows("completed", data.completed || [], completedRow);
     updateStats(data);
+    updateEmergencyCountdowns();
     initializeAutoSettings(data.settings || {});
     populateFilterOptions([
       ...(data.new_requests || []),
@@ -1881,6 +1966,7 @@ loadMyBids();
     bindPagination();
     bindAutoSettings();
     clearInitialRows();
+    window.setInterval(updateEmergencyCountdowns, 1000);
     refreshOffers().catch((error) => {
       ["new-requests", "my-bids", "accepted", "completed"].forEach((tab) => {
         const empty = $(`#tab-${tab} tbody tr[data-empty] td`);

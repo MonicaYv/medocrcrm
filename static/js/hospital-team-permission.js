@@ -244,6 +244,11 @@
        INVITE MEMBER MODAL
     ========================= */
     const ROLE_PERMISSIONS = {
+        "Doctor Owner": [
+            "Full access to doctor workspace settings",
+            "Manage team members, roles & practice details",
+            "View appointments, reports & workspace activity"
+        ],
         "Hospital Admin": [
             "Full access to hospital settings & billing",
             "Manage team members, roles & branches",

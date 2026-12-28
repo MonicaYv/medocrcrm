@@ -3,17 +3,16 @@
 <aside
   class="sidebar w-60 h-full transition-all transform duration-300 ease-in-out flex flex-col bg-white pb-2 border-r border-sidebar-border shadow-sidebar-2"
   id="sidebar"
-  data-profile-user="{{ user.id }}"
+  data-profile-user="{{ request.user_obj.id|default:user.id }}"
 >
   <!-- Profile Section (fixed) -->
   <div class="relative px-2 pt-6 pb-4 border-b border-header-border shrink-0">
     <div
       class="menu-toggle absolute -right-3 top-12 h-7 w-7 bg-white border border-gray-200 shadow-sm flex items-center justify-center rounded-full cursor-pointer z-10"
     >
-      <span
-        class="material-symbols-outlined text-gray-600 text-[18px] leading-none"
-        >chevron_left</span
-      >
+      <span class="material-symbols-outlined text-gray-600 text-[18px] leading-none">
+        chevron_left
+      </span>
     </div>
 
     <div class="flex flex-col items-center gap-2">
@@ -27,16 +26,15 @@
           class="w-full h-full object-cover {% if not admin_profile_photo_url %}hidden{% endif %}"
           onerror="
             this.classList.add('hidden');
-            document
-              .getElementById('sidebar-profile-initials')
-              .classList.remove('hidden');
+            document.getElementById('sidebar-profile-initials').classList.remove('hidden');
           "
         />
         <span
           id="sidebar-profile-initials"
           class="text-2xl font-bold text-pharmaceutical-green {% if admin_profile_photo_url %}hidden{% endif %}"
-          >{{ user_display_name|default:user.email|slice:":2"|upper }}</span
         >
+          {{ user_display_name|default:user.email|slice:":2"|upper }}
+        </span>
       </div>
       <span
         class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-pastel-mint text-pharmaceutical-green text-xs font-medium"
@@ -53,279 +51,95 @@
   <nav class="h-[calc(100%-160px)] py-4 overflow-y-auto no-scrollbar pb-8">
     <ul class="flex flex-col gap-2">
       {% for menu in sidebar_menu %}
-      {% if user.user_type == 'hospital' and menu.name|lower == 'rewards' %}
-      {% elif user.user_type == 'hospital' and menu.name|lower == 'settings' %}
-      {% url 'points:hospital_rewards' as rewards_url %}
-      <li>
-        <a
-          href="{{ rewards_url }}"
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
-                        {% if request.path == rewards_url or sidebar_active == 'rewards' %}
-                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
-                        {% else %}
-                            hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="material-symbols-outlined material-filled">emoji_events</span>
-          <p>Rewards</p>
-        </a>
-      </li>
-      {% url 'hospital_settings_profile' as h_profile_url %}
-      {% url 'hospital_settings_document_preference' as h_doc_pref_url %}
-      {% url 'hospital_settings_notifications' as h_notif_url %}
-      {% url 'hospital_settings_subscription' as h_sub_url %}
-      {% url 'hospital_settings_branches_hours' as h_branches_url %}
-      {% url 'hospital_settings_payments_method' as h_payments_url %}
-      {% url 'hospital_settings_policies' as h_policies_url %}
-      <li class="px-2">
-        <button
-          type="button"
-          id="hospital-settings-toggle"
-          aria-expanded="{% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}true{% else %}false{% endif %}"
-          aria-controls="hospital-settings-submenu"
-          class="flex items-center justify-between gap-3 px-4 py-3 w-full text-left transition-colors cursor-pointer rounded-md
-                        {% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}
-                            bg-primary-blue text-white font-semibold active-menu border-r-2 border-sidebar-border-2
-                        {% else %}
-                            text-slate-700 hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="flex items-center gap-3">
-            <span class="material-symbols-outlined">{{ menu.icon|default:'settings' }}</span>
-            <span>{{ menu.name }}</span>
-          </span>
-          <span id="hospital-settings-chevron" class="material-symbols-outlined text-[20px] leading-none">
-            {% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}keyboard_arrow_up{% else %}keyboard_arrow_down{% endif %}
-          </span>
-        </button>
+        {% if menu.active_children %}
+          <li class="px-2">
+            <button
+              type="button"
+              id="menu-toggle-{{ menu.id }}"
+              aria-expanded="{% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}true{% else %}false{% endif %}"
+              aria-controls="submenu-{{ menu.id }}"
+              data-submenu-toggle="submenu-{{ menu.id }}"
+              class="flex items-center justify-between gap-3 px-4 py-3 w-full text-left transition-colors cursor-pointer rounded-md
+                {% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}
+                  bg-primary-blue text-white font-semibold active-menu border-r-2 border-sidebar-border-2
+                {% else %}
+                  text-slate-700 hover:bg-gray-100
+                {% endif %}"
+            >
+              <span class="flex items-center gap-3">
+                <span class="material-symbols-outlined">{{ menu.icon|default:'settings' }}</span>
+                <span>{{ menu.name }}</span>
+              </span>
+              <span class="material-symbols-outlined text-[20px] leading-none submenu-chevron">
+                {% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}keyboard_arrow_up{% else %}keyboard_arrow_down{% endif %}
+              </span>
+            </button>
 
-        <ul
-          id="hospital-settings-submenu"
-          class="relative mt-2 ml-6 flex flex-col gap-1 {% if request.path|slice:':9' != '/settings' and sidebar_active != 'settings' %}hidden{% endif %}"
-        >
-          <span aria-hidden="true" class="pointer-events-none absolute left-[4px] top-0 bottom-3.5 w-px bg-slate-200"></span>
+            <ul
+              id="submenu-{{ menu.id }}"
+              class="relative mt-2 ml-6 flex flex-col gap-1 {% if request.path|slice:':9' != '/settings' and sidebar_active != menu.name|lower %}hidden{% endif %}"
+            >
+              <span
+                aria-hidden="true"
+                class="pointer-events-none absolute left-[4px] top-0 bottom-3.5 w-px bg-slate-200"
+              ></span>
+              {% for child in menu.active_children %}
+                <li>
+                  <a
+                    href="{{ child.url }}"
+                    class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors
+                      {% if request.path == child.url or child.tab_key and hospital_settings_tab == child.tab_key or child.tab_key and doctor_settings_tab == child.tab_key %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
+                  >
+                    <span
+                      class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white
+                        {% if request.path == child.url or child.tab_key and hospital_settings_tab == child.tab_key or child.tab_key and doctor_settings_tab == child.tab_key %}bg-primary-blue{% else %}bg-slate-300{% endif %}"
+                    ></span>
+                    <span>
+                      {% if child.name == 'Document & Preference' %}
+                        Document<br>& Preference
+                      {% else %}
+                        {{ child.name }}
+                      {% endif %}
+                    </span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          </li>
+        {% else %}
           <li>
             <a
-              href="{{ h_profile_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_profile_url or request.path == '/settings/' or hospital_settings_tab == 'profile' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
+              href="{{ menu.url }}"
+              {% if menu.name == 'Support' %}target="_blank" rel="noopener noreferrer"{% endif %}
+              class="flex items-center gap-3 px-6 py-3 w-full transition-colors
+                {% if request.path == menu.url or sidebar_active == menu.name|lower %}
+                  bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
+                {% else %}
+                  hover:bg-gray-100
+                {% endif %}"
             >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_profile_url or request.path == '/settings/' or hospital_settings_tab == 'profile' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Profile</span>
+              {% if menu.icon %}
+                <span class="material-symbols-outlined {% if menu.icon == 'emoji_events' %}material-filled{% endif %}">
+                  {{ menu.icon }}
+                </span>
+              {% endif %}
+              <p>{{ menu.name }}</p>
             </a>
           </li>
-          <li>
-            <a
-              href="{{ h_doc_pref_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_doc_pref_url or hospital_settings_tab == 'document_preference' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_doc_pref_url or hospital_settings_tab == 'document_preference' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Document<br>&amp; Preference</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ h_notif_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_notif_url or hospital_settings_tab == 'notifications' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_notif_url or hospital_settings_tab == 'notifications' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Notification Settings</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ h_sub_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_sub_url or hospital_settings_tab == 'subscription' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_sub_url or hospital_settings_tab == 'subscription' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Subscription</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ h_branches_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_branches_url or hospital_settings_tab == 'branches_hours' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_branches_url or hospital_settings_tab == 'branches_hours' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Branches &amp; Hours</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ h_payments_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_payments_url or hospital_settings_tab == 'payments_method' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_payments_url or hospital_settings_tab == 'payments_method' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Payments Method</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ h_policies_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == h_policies_url or hospital_settings_tab == 'policies' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == h_policies_url or hospital_settings_tab == 'policies' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Policies</span>
-            </a>
-          </li>
-        </ul>
-      </li>
-      {% url 'hospital_team_permission' as team_permission_url %}
-      <li>
-        <a
-          href="{{ team_permission_url }}"
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
-                        {% if request.path == team_permission_url or sidebar_active == 'team_permission' %}
-                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
-                        {% else %}
-                            hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="material-symbols-outlined">groups</span>
-          <p>Team &amp; Permission</p>
-        </a>
-      </li>
-      {% elif user.user_type == 'doctor' and menu.name|lower == 'settings' %}
-      {% url 'doctor_settings_profile' as d_profile_url %}
-      {% url 'doctor_settings_document_preference' as d_doc_pref_url %}
-      {% url 'doctor_settings_notifications' as d_notif_url %}
-      {% url 'doctor_settings_subscription' as d_sub_url %}
-      {% url 'doctor_settings_branches_hours' as d_branches_url %}
-      {% url 'doctor_settings_payments_method' as d_payments_url %}
-      {% url 'doctor_settings_policies' as d_policies_url %}
-      <li class="px-2">
-        <button
-          type="button"
-          id="doctor-settings-toggle"
-          aria-expanded="{% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}true{% else %}false{% endif %}"
-          aria-controls="doctor-settings-submenu"
-          class="flex items-center justify-between gap-3 px-4 py-3 w-full text-left transition-colors cursor-pointer rounded-md
-                        {% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}
-                            bg-primary-blue text-white font-semibold active-menu border-r-2 border-sidebar-border-2
-                        {% else %}
-                            text-slate-700 hover:bg-gray-100
-                        {% endif %}"
-        >
-          <span class="flex items-center gap-3">
-            <span class="material-symbols-outlined">{{ menu.icon|default:'settings' }}</span>
-            <span>{{ menu.name }}</span>
-          </span>
-          <span id="doctor-settings-chevron" class="material-symbols-outlined text-[20px] leading-none">
-            {% if request.path|slice:':9' == '/settings' or sidebar_active == 'settings' %}keyboard_arrow_up{% else %}keyboard_arrow_down{% endif %}
-          </span>
-        </button>
-
-        <ul
-          id="doctor-settings-submenu"
-          class="relative mt-2 ml-6 flex flex-col gap-1 {% if request.path|slice:':9' != '/settings' and sidebar_active != 'settings' %}hidden{% endif %}"
-        >
-          <span aria-hidden="true" class="pointer-events-none absolute left-[4px] top-0 bottom-3.5 w-px bg-slate-200"></span>
-          <li>
-            <a
-              href="{{ d_profile_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_profile_url or request.path == '/settings/' or doctor_settings_tab == 'profile' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_profile_url or request.path == '/settings/' or doctor_settings_tab == 'profile' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Profile</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_doc_pref_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_doc_pref_url or doctor_settings_tab == 'document_preference' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_doc_pref_url or doctor_settings_tab == 'document_preference' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Document</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_notif_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_notif_url or doctor_settings_tab == 'notifications' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_notif_url or doctor_settings_tab == 'notifications' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Notification Settings</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_sub_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_sub_url or doctor_settings_tab == 'subscription' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_sub_url or doctor_settings_tab == 'subscription' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Subscription</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_branches_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_branches_url or doctor_settings_tab == 'branches_hours' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_branches_url or doctor_settings_tab == 'branches_hours' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Practice Location &amp; Hours</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_payments_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_payments_url or doctor_settings_tab == 'payments_method' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_payments_url or doctor_settings_tab == 'payments_method' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Payments Method</span>
-            </a>
-          </li>
-          <li>
-            <a
-              href="{{ d_policies_url }}"
-              class="sidebar-sublink relative flex items-center gap-3 py-2 pr-3 rounded-md text-[14px] leading-snug transition-colors {% if request.path == d_policies_url or doctor_settings_tab == 'policies' %}text-primary-blue font-semibold{% else %}text-slate-600 hover:text-primary-blue{% endif %}"
-            >
-              <span class="relative z-10 w-[9px] h-[9px] rounded-full shrink-0 ring-[5px] ring-white {% if request.path == d_policies_url or doctor_settings_tab == 'policies' %}bg-primary-blue{% else %}bg-slate-300{% endif %}"></span>
-              <span>Policies</span>
-            </a>
-          </li>
-        </ul>
-      </li>
-      {% else %}
-      <li>
-        <a
-          href="{{ menu.url }}"
-          {% if menu.name == 'Support' %}target="_blank" rel="noopener noreferrer"{% endif %}
-          class="flex items-center gap-3 px-6 py-3 w-full transition-colors
-                        {% if request.path == menu.url or sidebar_active == menu.name|lower %}
-                            bg-primary-blue text-white font-semibold active-menu pr-5 border-r-2 border-sidebar-border-2 rounded-md
-                        {% else %}
-                            hover:bg-gray-100
-                        {% endif %}"
-        >
-          {% if menu.icon %}
-          <span
-            class="material-symbols-outlined {% if menu.icon == 'emoji_events' %}material-filled{% endif %}"
-          >
-            {{ menu.icon }}
-          </span>
-          {% endif %}
-          <p>{{ menu.name }}</p>
-        </a>
-      </li>
-      {% endif %}
+        {% endif %}
       {% endfor %}
     </ul>
+
     <div class="mx-3 mt-4 w-auto bg-blue-600 rounded-3xl p-4 shadow-xl">
-      <!-- Icon -->
       <div class="text-white mb-2">
         <span class="material-symbols-outlined text-[32px]">redeem</span>
       </div>
-
-      <!-- Title -->
       <h2 class="text-white text-xl font-bold mb-1 tracking-wide">
-        Refer &amp; Earn
+        Refer & Earn
       </h2>
-
-      <!-- Description -->
       <p class="text-white text-sm font-medium leading-snug mb-2">
         Invite colleagues and earn cashbacks
       </p>
-
-      <!-- Button -->
       <button
         id="refer-earn-invite-button"
         type="button"
@@ -337,3 +151,22 @@
     </div>
   </nav>
 </aside>
+
+<script>
+document.addEventListener("click", (e) => {
+  const toggle = e.target.closest("[data-submenu-toggle]");
+  if (!toggle) return;
+
+  const submenu = document.getElementById(toggle.getAttribute("data-submenu-toggle"));
+  if (!submenu) return;
+
+  const nextExpanded = toggle.getAttribute("aria-expanded") !== "true";
+  toggle.setAttribute("aria-expanded", String(nextExpanded));
+  submenu.classList.toggle("hidden", !nextExpanded);
+
+  const chevron = toggle.querySelector(".submenu-chevron");
+  if (chevron) {
+    chevron.textContent = nextExpanded ? "keyboard_arrow_up" : "keyboard_arrow_down";
+  }
+});
+</script>

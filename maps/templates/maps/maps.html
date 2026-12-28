@@ -9,20 +9,33 @@
   crossorigin="anonymous"
   referrerpolicy="no-referrer"
 />
-<!-- Leaflet CSS -->
-<link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css"
-/>
 <!-- Leaflet Routing Machine CSS -->
 <link
   rel="stylesheet"
   href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css"
 />
+<style>
+  .leaflet-container img.leaflet-tile,
+  .leaflet-container img.leaflet-marker-icon,
+  .leaflet-container img.leaflet-marker-shadow {
+    max-width: none !important;
+    max-height: none !important;
+  }
+  .crm-main-area {
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+  }
+  #map {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+  }
+</style>
 {% endblock %} {% block content %}
 <!-- Main Content -->
 <div
-  class="bg-snow-gray relative transition-all duration-300 text-dark-gray main-content h-full flex-1 flex flex-col gap-8 overflow-y-auto scroll"
+  class="bg-snow-gray relative transition-all duration-300 text-dark-gray main-content h-full w-full flex-1 flex flex-col overflow-y-auto scroll"
 >
   <div
     class="show-sidebar-toggle hidden fixed top-24 left-0 z-[60] h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer"
@@ -32,14 +45,8 @@
     </span>
   </div>
   <!-- Map View -->
-  <!-- <div class="relative map-view mt-4 mx-4 z-0"> -->
-  <div class="relative map-view mt-4 mx-4 z-0 flex-1 min-h-0">
-    <!-- <div id="map" class="rounded-lg" style="height: 82vh;"></div> -->
-    <div
-      id="map"
-      class="rounded-lg"
-      style="height: 100%; min-height: calc(100vh - 180px)"
-    ></div>
+  <div class="relative map-view w-full h-full z-0 flex-1 min-h-0">
+    <div id="map" class="w-full h-full"></div>
     <div class="absolute top-5 z-1000 flex flex-wrap gap-8 ml-14">
       <div
         class="bg-frosted-sky backdrop-blur-sm shadow-[4px_4px_10px_2px_#00000026] rounded-md flex p-2 px-4 h-[44px]"
@@ -379,7 +386,6 @@
   referrerpolicy="no-referrer"
 ></script>
 <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
-<script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
-<script src="{% static 'js/new-maps.js' %}?v=20261215-phone-validation"></script>
+<script src="{% static 'js/new-maps.js' %}?v=20261224-map-fix"></script>
 
 {% endblock %}

@@ -191,6 +191,69 @@ $(document).ready(function () {
             console.error("Failed to fetch subscription status");
         }
     });
+
+    loadAutobidStatus();
+});
+
+/* =========================
+   AUTO BID TOGGLE
+========================= */
+function loadAutobidStatus() {
+    const $toggles = $(".autobid-toggle");
+    if (!$toggles.length) return;
+
+    $toggles.prop("disabled", true);
+    $.ajax({
+        url: "/appointment/autobid-toggle",
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        success: function (res) {
+            $toggles.prop("checked", Boolean(res && res.autobid_enabled));
+        },
+        error: function () {
+            $toggles.prop("checked", false);
+        },
+        complete: function () {
+            $toggles.prop("disabled", false);
+        }
+    });
+}
+
+$(document).on("change", ".autobid-toggle", function () {
+    const $toggles = $(".autobid-toggle");
+    const enable = $(this).is(":checked");
+    $toggles.prop("disabled", true);
+
+    $.ajax({
+        url: "/appointment/autobid-toggle",
+        type: "POST",
+        contentType: "application/json",
+        headers: {
+            "Accept": "application/json",
+            "X-CSRFToken": getCSRFToken()
+        },
+        data: JSON.stringify({ enable: enable }),
+        success: function (res) {
+            const enabled = Boolean(res && res.autobid_enabled);
+            $toggles.prop("checked", enabled);
+            if (window.toastr) {
+                window.toastr.success((res && res.message) || (enabled ? "Autobid enabled" : "Autobid disabled"), "Autobid");
+            }
+        },
+        error: function (xhr) {
+            $toggles.prop("checked", !enable);
+            const res = xhr.responseJSON || {};
+            const msg = res.detail || "Unable to update Autobid";
+            if (window.toastr) {
+                window.toastr.error(msg, "Autobid");
+            } else {
+                window.alert(msg);
+            }
+        },
+        complete: function () {
+            $toggles.prop("disabled", false);
+        }
+    });
 });
 
 /* =========================
@@ -229,6 +292,12 @@ $(document).on("click", ".pay-now-btn", function () {
             updatePayNowAvailability(false);
             if (res.points_earned !== undefined) {
                 $(".subscription-points-earned").text(res.points_earned);
+            }
+            if (typeof window.reloadDoctorSubscriptionHistory === "function") {
+                window.reloadDoctorSubscriptionHistory();
+            }
+            if (typeof window.reloadHospitalSubscriptionHistory === "function") {
+                window.reloadHospitalSubscriptionHistory();
             }
             $(".paymentDetailsPopup").addClass("hidden");
             $(".free-plan-section").addClass("hidden");

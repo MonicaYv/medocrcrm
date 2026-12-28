@@ -4,7 +4,11 @@
 {% block title %}Document &amp; Preference - Doctor Settings{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
+     data-settings-api="{% url 'doctor_settings_api' %}"
+     data-settings-upload-api="{% url 'doctor_settings_upload_api' %}"
+     data-document-preview-template="/settings/api/doctor-settings/document/__PATH__">
+  {% csrf_token %}
 
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
@@ -35,21 +39,20 @@
       <div data-doc-row="hospital_license" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
           <p class="heading-20 font-semibold text-jet-black">Medical License Number &amp; Document</p>
-          <p class="heading-18 text-medium-gray font-normal mt-2">MH/C/2022/123456</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
-          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
-            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
-            <span>Virus scan</span>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
           </div>
           <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
-            Image.png
+            Not added
           </div>
           <button
             type="button"
             data-doc-view
-            data-doc-title="Hospital Registration Certificate"
-            aria-label="View Hospital License Document"
+            data-doc-title="Medical License Document"
+            aria-label="View Medical License Document"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">visibility</span>
@@ -57,34 +60,41 @@
           <button
             type="button"
             data-doc-upload
-            aria-label="Upload Hospital License Document"
+            aria-label="Upload Medical License Document"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete Medical License Document"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
           </button>
           <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
         </div>
       </div>
 
-      <!-- Row 2: Admin Identify Proof -->
+      <!-- Row 2: Identity Proof -->
       <div data-doc-row="admin_identity" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
-          <p class="heading-20 font-semibold text-jet-black">Admin Identify Proof</p>
-          <p class="heading-18 text-medium-gray font-normal mt-2">MUMA12345B</p>
+          <p class="heading-20 font-semibold text-jet-black">Identity Proof</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
-          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
-            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
-            <span>Virus scan</span>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
           </div>
           <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
-            Image.png
+            Not added
           </div>
           <button
             type="button"
             data-doc-view
-            data-doc-title="Admin Identify Proof"
-            aria-label="View Admin Identify Proof"
+            data-doc-title="Identity Proof"
+            aria-label="View Identity Proof"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">visibility</span>
@@ -92,10 +102,18 @@
           <button
             type="button"
             data-doc-upload
-            aria-label="Upload Admin Identify Proof"
+            aria-label="Upload Identity Proof"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete Identity Proof"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
           </button>
           <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
         </div>
@@ -105,15 +123,14 @@
       <div data-doc-row="gst_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
           <p class="heading-20 font-semibold text-jet-black">GST Number &amp; Document</p>
-          <p class="heading-18 text-medium-gray font-normal mt-2">27AABCM1234F125</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
-          <div data-doc-status class="inline-flex items-center gap-1.5 text-strong-red heading-12 font-normal whitespace-nowrap">
-            <span class="material-symbols-outlined material-filled text-strong-red">disabled_by_default</span>
-            <span>Blurry, Unclear</span>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
           </div>
           <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
-            Image.png
+            Not added
           </div>
           <button
             type="button"
@@ -132,6 +149,14 @@
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
           </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete GST Document"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
+          </button>
           <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
         </div>
       </div>
@@ -140,15 +165,14 @@
       <div data-doc-row="pan_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
           <p class="heading-20 font-semibold text-jet-black">PAN Number &amp; Document</p>
-          <p class="heading-18 text-medium-gray font-normal mt-2">AABCM1234F</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
-          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
-            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
-            <span>Virus scan</span>
-          </div>  
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
+          </div>
           <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
-            Image.png
+            Not added
           </div>
           <button
             type="button"
@@ -167,6 +191,14 @@
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
           </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete PAN Document"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
+          </button>
           <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
         </div>
       </div>
@@ -175,14 +207,14 @@
       <div data-doc-row="hospital_image" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
           <p class="heading-20 font-semibold text-jet-black">Clinic Image</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
-        <div class="flex flex-wrap items-center gap-5 self-start md:self-auto">
-          <div data-doc-status class="inline-flex items-center gap-1.5 text-bright-green heading-12 font-normal whitespace-nowrap">
-            <span class="material-symbols-outlined material-filled text-bright-green">check_box</span>
-            <span>Virus scan</span>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
           </div>
           <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
-            Image.png
+            Not added
           </div>
           <button
             type="button"
@@ -201,17 +233,23 @@
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
           </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete Clinic Image"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
+          </button>
           <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
         </div>
       </div>
     </div>
 
-    <!-- Rejection explanation -->
-    <div class="rounded-lg bg-light-blue-2 p-5 flex flex-col gap-3">
+    <!-- Rejection explanation (only shown when backend reports rejection_reason) -->
+    <div id="dp-rejection-box" class="hidden rounded-lg bg-light-blue-2 p-5 flex-col gap-3">
       <h4 class="heading-18 font-semibold text-primary-blue">Rejection explanation:</h4>
-      <p class="heading-16 font-normal text-black leading-relaxed">
-        Blurry, unclear - The uploaded file is not clear. Please ensure the text and details are fully visible.
-      </p>
+      <p id="dp-rejection-text" class="heading-16 font-normal text-black leading-relaxed"></p>
     </div>
 
     <!-- Action buttons -->
@@ -298,6 +336,25 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Document Confirmation Modal -->
+<div id="dp-modal-delete-doc" class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-md border border-slate-200 shadow-xl overflow-hidden">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+      <h3 class="text-[18px] font-bold text-slate-900">Delete Document?</h3>
+      <button type="button" id="dp-close-delete-modal" aria-label="Close" class="text-slate-500 hover:text-slate-800 cursor-pointer">
+        <span class="material-symbols-outlined text-[22px]">close</span>
+      </button>
+    </div>
+    <div class="px-5 py-4">
+      <p class="text-sm text-slate-600">Are you sure you want to remove <strong id="dp-delete-doc-name" class="text-slate-900">this document</strong>? You can upload a replacement anytime.</p>
+    </div>
+    <div class="flex items-center justify-end gap-3 px-5 py-3.5 bg-slate-50 border-t border-slate-200">
+      <button type="button" id="dp-cancel-delete-btn" class="px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Cancel</button>
+      <button type="button" id="dp-confirm-delete-btn" class="px-4 py-2 rounded-lg bg-rose-600 text-sm font-semibold text-white hover:bg-rose-700 cursor-pointer">Delete</button>
     </div>
   </div>
 </div>

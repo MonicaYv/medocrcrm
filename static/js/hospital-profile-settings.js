@@ -178,6 +178,7 @@
     var csrfMeta = $('meta[name="csrf-token"]');
     var csrfToken = (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || '';
     var serverState = null;
+    var isSavingLogo = false;
 
     function requestJson(url, options) {
         var config = options || {};
@@ -860,18 +861,44 @@
 
         // --- logo save / remove
         if (t.closest('#btn-save-logo')) {
+            if (isSavingLogo) { return; }
             if (!pendingLogo) { showFileError('logo-error', 'Choose an image first.'); return; }
+            var saveLogoBtn = $('#btn-save-logo');
+            var originalLogoBtnText = saveLogoBtn ? saveLogoBtn.textContent : 'Save Logo';
+            isSavingLogo = true;
+            if (saveLogoBtn) {
+                saveLogoBtn.disabled = true;
+                saveLogoBtn.textContent = 'Saving...';
+            }
             var logoForm = new FormData();
             logoForm.append('file', pendingLogo);
             logoForm.append('upload_type', 'hospital_document');
             logoForm.append('doc_type', 'hospital_logo');
-            requestJson(settingsUploadApi, { method: 'POST', body: logoForm }).then(function () {
-                return loadSettings();
-            }).then(function () {
+            requestJson(settingsUploadApi, { method: 'POST', body: logoForm }).then(function (result) {
+                var newLogoPath = (result && (result.hospital_logo_path || result.path)) || '';
+                if (newLogoPath) {
+                    currentLogo = newLogoPath;
+                    if (serverState && serverState.profile) {
+                        serverState.profile.hospital_logo_path = newLogoPath;
+                    }
+                    paintAvatar($('#logo-avatar'), currentLogo, nameForProfile());
+                    paintAvatar($('#identity-avatar'), currentLogo, nameForProfile());
+                    syncSidebarLogo(currentLogo, nameForProfile());
+                }
                 closeModal('modal-upload-logo');
                 pendingLogo = null;
+                var logoInput = $('#logo-file-input');
+                if (logoInput) { logoInput.value = ''; }
                 toast('Hospital logo saved.');
-            }).catch(function (error) { toast(error.message, 'error'); });
+            }).catch(function (error) {
+                toast(error.message, 'error');
+            }).then(function () {
+                isSavingLogo = false;
+                if (saveLogoBtn) {
+                    saveLogoBtn.disabled = false;
+                    saveLogoBtn.textContent = originalLogoBtnText;
+                }
+            });
             return;
         }
         if (t.closest('#btn-confirm-remove-logo')) {

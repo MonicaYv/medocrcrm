@@ -419,8 +419,12 @@
         });
     }
 
+    let inFlightHistoryPromise = null;
     function loadHistory() {
-        fetch("/settings/subscription/history/", {
+        if (inFlightHistoryPromise) {
+            return inFlightHistoryPromise;
+        }
+        inFlightHistoryPromise = fetch("/settings/subscription/history/", {
             credentials: "same-origin",
             headers: { "X-Requested-With": "XMLHttpRequest" }
         })
@@ -429,12 +433,19 @@
                 const items = Array.isArray(data && data.history) ? data.history : [];
                 state.allRows = items.map(mapBackendRow);
                 applyDateFilter();
+                return state.allRows;
             })
             .catch(() => {
                 state.allRows = [];
                 applyDateFilter();
+                return [];
+            })
+            .finally(() => {
+                inFlightHistoryPromise = null;
             });
+        return inFlightHistoryPromise;
     }
 
+    window.reloadDoctorSubscriptionHistory = loadHistory;
     loadHistory();
 })();

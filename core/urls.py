@@ -13,7 +13,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('user/', include('registration.urls')),
     path('dashboard', dashboard_views.dashboard_home, name='dashboard'),
-    path('logout', dashboard_views.logout_view, name='logout'),
+    path('logout/', dashboard_views.logout_view, name='logout'),
     path('map/', include('maps.urls')),
     path('help/', include('support.urls')),
     path('settings/', include('settings.urls')),
@@ -45,6 +45,7 @@ from django.urls import re_path
 from settings import views as settings_views
 urlpatterns += [
     path('team-permission/', settings_views.hospital_team_permission, name='hospital_team_permission'),
+    path('doctor/team-permission/', settings_views.doctor_team_permission, name='doctor_team_permission'),
     re_path(r'^document/(?P<path>.+)$', settings_views.serve_document, name='serve_document'),
 ]
 

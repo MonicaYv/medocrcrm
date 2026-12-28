@@ -1817,7 +1817,7 @@ function validateDocumentFile(file) {
 
         // --- sign out (header icon)
         if (t.closest('#btn-confirm-signout')) {
-            window.location.assign(root.getAttribute('data-logout-url') || '/logout');
+            window.location.assign(root.getAttribute('data-logout-url') || '/logout/');
             return;
         }
 

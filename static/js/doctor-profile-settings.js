@@ -179,23 +179,6 @@
     var csrfToken = (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.content) || '';
     var serverState = null;
 
-    var STORAGE_KEY = 'doctor_settings_ui_v1';
-
-    function readLocalStore() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            return raw ? JSON.parse(raw) : {};
-        } catch (e) {
-            return {};
-        }
-    }
-
-    function writeLocalStore(next) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next || {}));
-        } catch (e) {}
-    }
-
     function readFormFileAsDataUrl(file) {
         return new Promise(function (resolve, reject) {
             if (!file) { resolve(''); return; }
@@ -226,48 +209,22 @@
 
     function requestJson(url, options) {
         var config = options || {};
-        var method = String(config.method || 'GET').toUpperCase();
-        var store = Object.assign(buildDefaultState(), readLocalStore());
-
-        if (url === settingsUploadApi && config.body instanceof FormData) {
-            var uploadFile = config.body.get('file');
-            var docType = config.body.get('doc_type') || 'hospital_logo';
-            return readFormFileAsDataUrl(uploadFile).then(function (dataUrl) {
-                if (docType === 'hospital_logo') {
-                    store.profile = Object.assign({}, store.profile, { hospital_logo_path: dataUrl });
-                } else {
-                    store.documents = Object.assign({}, store.documents);
-                    store.documents[docType] = {
-                        path: dataUrl,
-                        filename: (uploadFile && uploadFile.name) || docType,
-                        status: 'uploaded',
-                        virus_scanned: true
-                    };
+        config.credentials = 'same-origin';
+        config.headers = config.headers || {};
+        if (csrfToken && !config.headers['X-CSRFToken']) {
+            config.headers['X-CSRFToken'] = csrfToken;
+        }
+        return fetch(url, config).then(function (response) {
+            return response.text().then(function (text) {
+                var data;
+                try { data = text ? JSON.parse(text) : {}; }
+                catch (e) { throw new Error('Server returned an unreadable response.'); }
+                if (!response.ok || data.success === false) {
+                    throw new Error(data.message || data.error || ('Request failed (' + response.status + ')'));
                 }
-                writeLocalStore(store);
-                return { success: true, path: dataUrl, doc_type: docType, status: 'uploaded', virus_scanned: true };
+                return data;
             });
-        }
-
-        if (method === 'GET') {
-            return Promise.resolve(store);
-        }
-
-        var payload = {};
-        try { payload = config.body ? JSON.parse(config.body) : {}; } catch (e) { payload = {}; }
-        if (payload.action === 'remove_logo') {
-            return Promise.reject(new Error('Doctor logo is required and cannot be removed.'));
-        }
-        var section = payload.section;
-        if (section === 'profile') {
-            store.profile = Object.assign({}, store.profile, payload.data || {});
-        } else if (section) {
-            store[section] = payload.data;
-            store.settings = store.settings || {};
-            store.settings[section] = payload.data;
-        }
-        writeLocalStore(store);
-        return Promise.resolve({ success: true, message: 'Settings saved.' });
+        });
     }
 
     function saveSection(section, data) {
@@ -350,9 +307,12 @@
     function renderProfile(profile) {
         if (!profile) { return; }
         [
+            'full_name', 'clinic_name', 'qualification', 'gender', 'date_of_birth',
+            'registration_number', 'year_est', 'doctor_phone', 'doctor_email',
+            'hospital_website', 'bussiness_registration_number', 'specialization',
             'hospital_public_name', 'hospital_display_name', 'hospital_email',
-            'hospital_phone', 'legal_business_name', 'hospital_website',
-            'hospital_year', 'hospital_short_desc', 'hospital_description',
+            'hospital_phone', 'legal_business_name', 'hospital_year',
+            'hospital_short_desc', 'hospital_description',
             'address_line1', 'address_line2', 'address_area', 'address_pin'
         ].forEach(function (id) {
             var el = document.getElementById(id);
@@ -373,11 +333,14 @@
                 profile.address_city || ''
             );
         }
-        syncDisplayName($('#hospital_public_name'));
+        updateCounter();
         currentLogo = profile.hospital_logo_path || null;
-        paintAvatar($('#logo-avatar'), currentLogo, profile.hospital_public_name);
-        paintAvatar($('#identity-avatar'), currentLogo, profile.hospital_public_name);
-        syncSidebarLogo(currentLogo, profile.hospital_public_name);
+        var displayLabel = profile.hospital_public_name || profile.full_name || 'Doctor';
+        paintAvatar($('#logo-avatar'), currentLogo, displayLabel);
+        paintAvatar($('#identity-avatar'), currentLogo, displayLabel);
+        var removeLogoBtn = $('#btn-remove-logo');
+        if (removeLogoBtn) { removeLogoBtn.classList.toggle('hidden', !currentLogo); }
+        syncSidebarLogo(currentLogo, displayLabel);
         applyNameToUi();
         var identityLocation = $('#identity-location');
         if (identityLocation) {
@@ -396,7 +359,7 @@
         var identityMeta = $('#identity-hospital-meta');
         var identityBadge = $('#identity-verification-badge');
         if (identityName) {
-            identityName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Doctor';
+            identityName.textContent = profile.hospital_public_name || profile.full_name || profile.hospital_display_name || 'Doctor';
         }
         if (identityMeta) {
             var identityLocation = [
@@ -405,9 +368,10 @@
                 profile.address_state
             ].filter(Boolean).join(', ');
             identityMeta.textContent = [
-                identityLocation,
-                profile.owner_name
-            ].filter(Boolean).join(' · ') || 'Hospital Admin';
+                profile.specialization,
+                profile.registration_number,
+                identityLocation
+            ].filter(Boolean).join(' · ') || 'Doctor Profile';
         }
         if (identityBadge) {
             identityBadge.textContent = verified ? 'Verified'
@@ -485,10 +449,10 @@
         var previewDesc = $('#preview-description');
         var previewServices = $('#preview-services');
         var previewHours = $('#preview-hours');
-        if (previewName) { previewName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Doctor'; }
+        if (previewName) { previewName.textContent = profile.hospital_public_name || profile.full_name || 'Doctor'; }
         if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
-        if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
-        if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
+        if (previewPhone) { previewPhone.textContent = profile.doctor_phone || ''; }
+        if (previewEmail) { previewEmail.textContent = profile.doctor_email || ''; }
         if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
         if (previewServices) { renderPreviewServices(profile); }
@@ -663,9 +627,9 @@
     }
 
     function applyNameToUi() {
-        var name = ($('#hospital_public_name') || {}).value || '';
+        var name = ($('#full_name') || $('#clinic_name') || {}).value || '';
         if (!name.trim()) { return; }
-        var identity = $('#identity-name');
+        var identity = $('#identity-hospital-name') || $('#identity-name');
         var preview = $('#preview-name');
         if (identity) { identity.textContent = name; }
         if (preview) { preview.textContent = name; }
@@ -679,7 +643,7 @@
     var currentLogo = null;
 
     function nameForProfile() {
-        return ($('#hospital_public_name') || {}).value || 'Doctor';
+        return ($('#full_name') || $('#clinic_name') || {}).value || 'Doctor';
     }
 
     function paintAvatar(el, dataUrl, name) {
@@ -697,6 +661,10 @@
     }
 
     function syncSidebarLogo(path, name) {
+        var resolvedUrl = path ? fileUrl(path) : '';
+        $$('.header-profile-photo').forEach(function (img) {
+            if (resolvedUrl) { img.src = resolvedUrl; }
+        });
         var image = $('#sidebar-profile-photo');
         var initials = $('#sidebar-profile-initials');
         if (!image || !initials) { return; }
@@ -709,7 +677,7 @@
         }
         initials.classList.add('hidden');
         image.classList.remove('hidden');
-        image.src = fileUrl(path);
+        image.src = resolvedUrl;
     }
 
     function showFileError(elId, message) {
@@ -847,17 +815,25 @@
                 }
             }
             if (modalId === 'modal-account-verification') {
-                var phoneField = $('#hospital_phone') || $('#contact_phone');
-                var emailField = $('#hospital_email') || $('#contact_email');
+                var phoneField = $('#doctor_phone');
+                var emailField = $('#doctor_email');
                 var verMobile = $('#verification-mobile');
                 var verEmail = $('#verification-email');
-                if (verMobile && phoneField && phoneField.value.trim()) {
-                    var digits = phoneField.value.trim().replace(/\s+/g, '');
-                    var tail = digits.slice(-5);
-                    verMobile.textContent = '+91 ........' + tail + ' Verified';
+                var isVerified = Boolean(serverState && serverState.profile && serverState.profile.is_verified === true);
+                var statusSuffix = isVerified ? 'Verified' : 'Pending';
+                if (verMobile) {
+                    var rawPhone = (phoneField && phoneField.value.trim()) || (serverState && serverState.profile && serverState.profile.doctor_phone) || '';
+                    if (rawPhone) {
+                        var digits = rawPhone.replace(/\s+/g, '');
+                        var tail = digits.slice(-5);
+                        verMobile.textContent = '........' + tail + ' (' + statusSuffix + ')';
+                    } else {
+                        verMobile.textContent = 'Not available';
+                    }
                 }
-                if (verEmail && emailField && emailField.value.trim()) {
-                    verEmail.textContent = 'Verified';
+                if (verEmail) {
+                    var rawEmail = (emailField && emailField.value.trim()) || (serverState && serverState.profile && serverState.profile.doctor_email) || '';
+                    verEmail.textContent = rawEmail ? (rawEmail + ' (' + statusSuffix + ')') : 'Not available';
                 }
             }
             openModal(modalId);
@@ -932,33 +908,50 @@
         }
 
         // --- logo save / remove
-        if (t.closest('#btn-save-logo')) {
+        var saveLogoBtn = t.closest('#btn-save-logo');
+        if (saveLogoBtn) {
             if (!pendingLogo) { showFileError('logo-error', 'Choose an image first.'); return; }
+            if (saveLogoBtn.disabled) { return; }
+            var origLogoText = saveLogoBtn.textContent;
+            saveLogoBtn.disabled = true;
+            saveLogoBtn.textContent = 'Saving...';
             var logoForm = new FormData();
             logoForm.append('file', pendingLogo);
-            logoForm.append('upload_type', 'hospital_document');
-            logoForm.append('doc_type', 'hospital_logo');
+            logoForm.append('upload_type', 'doctor_photo');
+            logoForm.append('doc_type', 'profile_photo');
             requestJson(settingsUploadApi, { method: 'POST', body: logoForm }).then(function () {
                 return loadSettings();
             }).then(function () {
                 closeModal('modal-upload-logo');
                 pendingLogo = null;
-                toast('Doctor logo saved.');
-            }).catch(function (error) { toast(error.message, 'error'); });
+                toast('Doctor profile photo saved.');
+            }).catch(function (error) {
+                showFileError('logo-error', error.message);
+                toast(error.message, 'error');
+            }).finally(function () {
+                saveLogoBtn.disabled = false;
+                saveLogoBtn.textContent = origLogoText;
+            });
             return;
         }
-        if (t.closest('#btn-confirm-remove-logo')) {
+        var removeLogoConfirmBtn = t.closest('#btn-confirm-remove-logo');
+        if (removeLogoConfirmBtn) {
+            if (removeLogoConfirmBtn.disabled) { return; }
+            removeLogoConfirmBtn.disabled = true;
             requestJson(settingsApi, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'remove_logo' })
             }).then(function () {
-                currentLogo = null;
-                paintAvatar($('#logo-avatar'), null, nameForProfile());
-                syncSidebarLogo(null, nameForProfile());
+                return loadSettings();
+            }).then(function () {
                 closeModal('modal-remove-logo');
-                toast('Doctor logo removed.', 'info');
-            }).catch(function (error) { toast(error.message, 'error'); });
+                toast('Doctor profile photo removed.', 'info');
+            }).catch(function (error) {
+                toast(error.message, 'error');
+            }).finally(function () {
+                removeLogoConfirmBtn.disabled = false;
+            });
             return;
         }
 
@@ -1027,6 +1020,7 @@
         // --- save profile
         var saveBtn = t.closest('.action-save-settings');
         if (saveBtn) {
+            if (saveBtn.dataset.saving === 'true') { return; }
             var screen = saveBtn.closest('.sub-view-screen') || profilePanel;
             var invalid = screen ? validateWithin(screen) : null;
             if (invalid) {
@@ -1034,14 +1028,23 @@
                 toast('Please fix the highlighted fields.', 'error');
                 return;
             }
+            var originalSaveText = saveBtn.textContent;
+            saveBtn.dataset.saving = 'true';
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
             var sectionData = readControls(profilePanel);
             saveSection('profile', sectionData).then(function () {
                 return loadSettings();
             }).then(function () {
+                lockAllCards();
                 applyNameToUi();
                 toast('Settings saved successfully.');
             }).catch(function (error) {
                 toast(error.message, 'error');
+            }).then(function () {
+                saveBtn.dataset.saving = 'false';
+                saveBtn.disabled = false;
+                saveBtn.textContent = originalSaveText;
             });
         }
     });

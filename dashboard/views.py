@@ -14,6 +14,7 @@ from django.http import JsonResponse
 from django.utils.timezone import now
 from django.core.paginator import Paginator
 from django.shortcuts import render, redirect
+from django.urls import reverse
 from datetime import date, datetime, timedelta
 from django.db.models.functions import Coalesce, TruncDate
 from django.template.loader import render_to_string
@@ -166,6 +167,33 @@ def get_dashboard_appointment_date_range(request, today):
     return date_filter, start_date, end_date
 
 
+def get_hospital_request_metrics(request_queryset, start_date, end_date):
+    period_requests = request_queryset.filter(
+        created_at__date__range=(start_date, end_date)
+    )
+    return period_requests.aggregate(
+        total=Count("id"),
+        new=Count(
+            "id",
+            filter=(
+                Q(hospital_bid_status__isnull=True)
+                | Q(hospital_bid_status__in=[
+                    HospitalBidStatus.REJECTED,
+                    HospitalBidStatus.CANCELLED,
+                ])
+            ),
+        ),
+        drafts=Count(
+            "id",
+            filter=Q(hospital_bid_status=HospitalBidStatus.DRAFT),
+        ),
+        submitted=Count(
+            "id",
+            filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
+        ),
+    )
+
+
 def _group_hospital_bed_summaries(room_summaries):
     categories = {
         name: {
@@ -286,6 +314,14 @@ def get_hospital_overview_metrics(hospital_profile, start_date, end_date):
                 preferred_date_from__gte=current_time,
             ),
         ),
+        progress=Count(
+            "id",
+            filter=Q(
+                status=HospitalAppointmentStatus.ACCEPTED,
+                preferred_date_from__lte=current_time,
+                preferred_date_to__gte=current_time,
+            ),
+        ),
         completed=Count(
             "id",
             filter=Q(status=HospitalAppointmentStatus.COMPLETED),
@@ -295,6 +331,9 @@ def get_hospital_overview_metrics(hospital_profile, start_date, end_date):
             filter=Q(
                 status=HospitalAppointmentStatus.ACCEPTED,
                 preferred_date_from__lt=current_time,
+            ) & (
+                Q(preferred_date_to__lt=current_time)
+                | Q(preferred_date_to__isnull=True)
             ),
         ),
         total=Count("id"),
@@ -704,6 +743,11 @@ def upload_admin_profile_photo(request):
         if hospital_profile:
             hospital_profile.hospital_logo_path = file_path
             hospital_profile.save(update_fields=["hospital_logo_path"])
+    elif user.user_type == "doctor":
+        doctor_profile = DoctorProfile.objects.filter(user=user).first()
+        if doctor_profile:
+            doctor_profile.profile_photo_path = file_path
+            doctor_profile.save(update_fields=["profile_photo_path"])
 
     return JsonResponse({
         "success": True,
@@ -731,13 +775,34 @@ def dashboard_home(request):
             admin_user_profile.profile_photo_path if admin_user_profile else "",
             hospital_identity_profile.hospital_logo_path if hospital_identity_profile else "",
         )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(profile_photo_path) if profile_photo_path else ""
+        )
+    elif user_type == "doctor":
+        doctor_identity_profile = DoctorProfile.objects.filter(user=user).first()
+        doctor_photo_path = doctor_identity_profile.profile_photo_path if doctor_identity_profile else ""
+        profile_photo_path = resolve_admin_profile_photo_path(
+            user_type,
+            admin_user_profile.profile_photo_path if admin_user_profile else "",
+            None,
+            doctor_photo_path,
+        )
+        if doctor_photo_path and profile_photo_path == doctor_photo_path:
+            context["admin_profile_photo_url"] = reverse(
+                "doctor_settings_document",
+                kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")},
+            )
+        else:
+            context["admin_profile_photo_url"] = (
+                build_image_media_url(profile_photo_path) if profile_photo_path else ""
+            )
     else:
         profile_photo_path = (
             admin_user_profile.profile_photo_path if admin_user_profile else ""
         )
-    context["admin_profile_photo_url"] = (
-        build_image_media_url(profile_photo_path) if profile_photo_path else ""
-    )
+        context["admin_profile_photo_url"] = (
+            build_image_media_url(profile_photo_path) if profile_photo_path else ""
+        )
     
     # -------------------------------
     # Wallet Balance (All users)
@@ -2015,27 +2080,6 @@ def dashboard_home(request):
                 doctor=doctor_profile
             )
 
-            total_appointments_today = filter_appointments_between_dates(
-                doctor_appointments, "doctor", start_date, end_date
-            ).count()
-
-            confirmed_count = filter_appointments_between_dates(
-                doctor_appointments, "doctor", start_date, end_date
-            ).filter(status="Accepted").count()
-
-            pending_count = filter_appointments_between_dates(
-                doctor_appointments, "doctor", start_date, end_date
-            ).filter(status="Pending").count()
-
-            pending_requests_count = DoctorAppointment.objects.filter(
-               status="Pending"
-            ).count()
-
-            contact_person = ContactPerson.objects.filter(
-                profile_type="doctor",
-                profile=user
-            ).order_by('-id').first()
-
             appointment_requests = DoctorAppointment.objects.filter(
                 status="Pending"
             ).exclude(
@@ -2048,42 +2092,70 @@ def dashboard_home(request):
                 "user__userprofile"
             ).order_by("-created_at")
 
+            overview_appointments = filter_appointments_between_dates(
+                doctor_appointments, "doctor", start_date, end_date
+            )
+            overview_requests = appointment_requests.filter(
+                created_at__date__range=(start_date, end_date)
+            )
+            overview_bids = DoctorBidding.objects.filter(
+                doctor=doctor_profile,
+                created_at__date__range=(start_date, end_date),
+            )
+            overview_total = overview_appointments.count()
+            overview_accepted = overview_appointments.filter(status="Accepted").count()
+            overview_pending = overview_appointments.filter(status="Pending").count()
+            overview_completed = overview_appointments.filter(status="Completed").count()
+            overview_no_shows = overview_appointments.filter(
+                Q(status__iexact="No_Show") | Q(status__iexact="No Show")
+            ).count()
+            overview_answered_bids = overview_bids.exclude(
+                bid_status=DoctorBidStatus.PENDING
+            ).count()
+
+            if request.GET.get("overview_ajax") == "1":
+                return JsonResponse({
+                    "date_filter": date_filter,
+                    "label": {
+                        "today": "Today",
+                        "week": "Last 7 Days",
+                        "month": "This Month",
+                        "custom": "Selected Dates",
+                    }.get(date_filter, "Selected Dates"),
+                    "total_appointments": overview_total,
+                    "confirmed_count": overview_accepted,
+                    "pending_count": overview_pending,
+                    "completed_count": overview_completed,
+                    "no_shows": overview_no_shows,
+                    "pending_requests": overview_requests.count(),
+                    "ongoing_orders": overview_accepted,
+                    "bids_answered": overview_answered_bids,
+                    "appointments_sub": (
+                        f"{overview_accepted} Confirmed · {overview_pending} Pending · "
+                        f"{overview_completed} Completed"
+                    ),
+                })
+
+            total_appointments_today = filter_appointments_between_dates(
+                doctor_appointments, "doctor", start_date, end_date
+            ).count()
+
+            confirmed_count = filter_appointments_between_dates(
+                doctor_appointments, "doctor", start_date, end_date
+            ).filter(status="Accepted").count()
+
+            pending_count = filter_appointments_between_dates(
+                doctor_appointments, "doctor", start_date, end_date
+            ).filter(status="Pending").count()
+
+            pending_requests_count = overview_requests.count()
+
+            contact_person = ContactPerson.objects.filter(
+                profile_type="doctor",
+                profile=user
+            ).order_by('-id').first()
+
             appointment_requests_count = appointment_requests.count()
-            print("DOCTOR PROFILE =", doctor_profile.id)
-            print(
-                "TOTAL APPOINTMENTS TABLE =",
-                DoctorAppointment.objects.count()
-            )
-
-            for a in DoctorAppointment.objects.all()[:20]:
-                print(
-                   "ID =", a.id,
-                   "DOCTOR =", a.doctor_id,
-                    "STATUS =", a.status
-                )
-
-            print(
-                "ALL DOCTOR APPOINTMENTS =",
-                DoctorAppointment.objects.filter(
-                doctor=doctor_profile
-            ).count()
-            )
-
-            print(
-                "ACCEPTED APPOINTMENTS =",
-                DoctorAppointment.objects.filter(
-                doctor=doctor_profile,
-                status="Accepted"
-            ).count()
-            )
-
-            print(
-               "PENDING APPOINTMENTS =",
-                DoctorAppointment.objects.filter(
-                doctor=doctor_profile,
-                status="Pending"
-            ).count()
-            )
             
             # scheduled_appointments = DoctorAppointment.objects.filter(
             #     doctor=doctor_profile,
@@ -2098,24 +2170,12 @@ def dashboard_home(request):
             # ).order_by("-created_at")[:3]
             scheduled_appointments = DoctorAppointment.objects.filter(
                 doctor=doctor_profile,
-                status="Accepted"
+                status="Accepted",
+                preferred_date_time__date=today,
             ).select_related(
                 "user__userprofile",
                 "doctor"
-            ).order_by("-preferred_date_time")[:3]
-            for a in scheduled_appointments:
-                print(
-                    "SCHEDULED =>",
-                    a.id,
-                    a.doctor_id,
-                    a.status
-                )
-            for a in scheduled_appointments:
-                print(
-                    "ID =", a.id,
-                    "DOCTOR =", a.doctor_id,
-                    "STATUS =", a.status
-                )
+            ).order_by("preferred_date_time")[:3]
 
             doctor_bids = DoctorBidding.objects.filter(
                 doctor=doctor_profile
@@ -2137,7 +2197,7 @@ def dashboard_home(request):
             ).count()
 
         # Weekly date range
-            display_week_start = date.today()
+            display_week_start = today - timedelta(days=today.weekday())
             display_week_end = display_week_start + timedelta(days=6)
 
             display_week_range = (
@@ -2162,12 +2222,14 @@ def dashboard_home(request):
             status="Accepted"
             ).count()
 
-            bids_answered = weekly_bids.count()
+            bids_answered = weekly_bids.exclude(
+                bid_status=DoctorBidStatus.PENDING
+            ).count()
 
         # Bid conversion rate
-            total_bids = doctor_bids.count()
+            total_bids = weekly_bids.count()
 
-            accepted_bids = doctor_bids.filter(
+            accepted_bids = weekly_bids.filter(
             bid_status__in=[
                 DoctorBidStatus.ACCEPTED,
                 DoctorBidStatus.COMPLETED
@@ -2187,8 +2249,8 @@ def dashboard_home(request):
             )["average"] or 0
 
         # Most-used consultation mode
-            top_mode_data = DoctorAppointment.objects.filter(
-            doctor=doctor_profile
+            top_mode_data = weekly_appointments.filter(
+            status="Accepted"
             ).values(
             "consultation_type"
             ).annotate(
@@ -2197,13 +2259,13 @@ def dashboard_home(request):
 
             top_mode = (
             top_mode_data["consultation_type"]
-            if top_mode_data else "N/A"
+            if top_mode_data else "No accepted consultations"
             )
 
         # Average bid response time in minutes
             response_times = []
 
-            for bid in doctor_bids.select_related("appointment"):
+            for bid in weekly_bids.select_related("appointment"):
                 if bid.appointment.created_at:
                     response_times.append(
                     (
@@ -2297,11 +2359,38 @@ def dashboard_home(request):
                     start_date,
                     end_date,
                 )
+                request_queryset = HospitalAppointments.objects.filter(
+                    status=HospitalAppointmentStatus.PENDING,
+                    created_at__date__range=(start_date, end_date),
+                )
+                latest_hospital_bid = HospitalBidding.objects.filter(
+                    appointment=OuterRef("pk"),
+                    hospital=hospital_profile,
+                ).order_by("-created_at")
+                request_queryset = request_queryset.annotate(
+                    hospital_bid_status=Subquery(
+                        latest_hospital_bid.values("bid_status")[:1]
+                    )
+                ).filter(
+                    Q(hospital_bid_status__isnull=True)
+                    | ~Q(hospital_bid_status=HospitalBidStatus.ACCEPTED),
+                )
+                request_metrics = get_hospital_request_metrics(
+                    request_queryset,
+                    start_date,
+                    end_date,
+                )
                 labels = {
                     "today": "Today Bookings",
                     "week": "Bookings - Last 7 Days",
                     "month": "Bookings - This Month",
                     "custom": "Bookings - Selected",
+                }
+                request_labels = {
+                    "today": "Today Requests",
+                    "week": "Requests - Last 7 Days",
+                    "month": "Requests - This Month",
+                    "custom": "Requests - Selected",
                 }
                 return JsonResponse({
                     "date_filter": date_filter,
@@ -2309,7 +2398,16 @@ def dashboard_home(request):
                     "total": metrics["total"],
                     "upcoming": metrics["upcoming"],
                     "past": metrics["past"],
+                    "progress": metrics["progress"],
                     "completed": metrics["completed"],
+                    "request_label": request_labels.get(
+                        date_filter,
+                        "Requests - Selected",
+                    ),
+                    "request_total": request_metrics["total"],
+                    "request_new": request_metrics["new"],
+                    "request_drafts": request_metrics["drafts"],
+                    "request_submitted": request_metrics["submitted"],
                 })
 
             def mask_sensitive_identifier(value):
@@ -2455,7 +2553,7 @@ def dashboard_home(request):
                     "category",
                     "description",
                     "service_type",
-                ).order_by("-created_at")[:10]
+                ).order_by("-created_at")
             )
             for appointment in appointment_requests:
                 patient_profile = getattr(appointment.user, "userprofile", None)
@@ -2491,12 +2589,18 @@ def dashboard_home(request):
                 appointment.request_state = (
                     "submitted"
                     if appointment.hospital_bid_status == HospitalBidStatus.PENDING
+                    else "draft"
+                    if appointment.hospital_bid_status == HospitalBidStatus.DRAFT
                     else "new"
                 )
             request_tab_counts = {
                 "all": len(appointment_requests),
                 "new": sum(
                     appointment.request_state == "new"
+                    for appointment in appointment_requests
+                ),
+                "draft": sum(
+                    appointment.request_state == "draft"
                     for appointment in appointment_requests
                 ),
                 "submitted": sum(
@@ -2623,6 +2727,7 @@ def dashboard_home(request):
                 total=Count("id"),
             )
             upcoming_count = appointment_metrics["upcoming"]
+            progress_count = appointment_metrics["progress"]
             completed_count = appointment_metrics["completed"]
             past_count = appointment_metrics["past"]
             total_appointments = appointment_metrics["total"]
@@ -2631,25 +2736,14 @@ def dashboard_home(request):
             today_completed_count = today_metrics["completed"]
             total_appointments_today = today_metrics["total"]
 
-            request_metrics = request_queryset.aggregate(
-                total=Count("id"),
-                new=Count(
-                    "id",
-                    filter=(
-                        Q(hospital_bid_status__isnull=True)
-                        | Q(hospital_bid_status__in=[
-                            HospitalBidStatus.REJECTED,
-                            HospitalBidStatus.CANCELLED,
-                        ])
-                    ),
-                ),
-                submitted=Count(
-                    "id",
-                    filter=Q(hospital_bid_status=HospitalBidStatus.PENDING),
-                ),
+            request_metrics = get_hospital_request_metrics(
+                request_queryset,
+                start_date,
+                end_date,
             )
             request_count = request_metrics["total"]
             new_requests = request_metrics["new"]
+            draft_requests = request_metrics["drafts"]
             submitted_requests = request_metrics["submitted"]
             emergency_request_count = request_queryset.filter(
                 service_mode__iexact="emergency"
@@ -2797,6 +2891,7 @@ def dashboard_home(request):
                 'overview_appointment_count': total_appointments,
                 'upcoming_count': upcoming_count,
                 'past_count': past_count,
+                'progress_count': progress_count,
                 'completed_count': completed_count,
                 'today_upcoming_count': today_upcoming_count,
                 'today_past_count': today_past_count,
@@ -2804,6 +2899,7 @@ def dashboard_home(request):
                 'schedule_tab_counts': schedule_tab_counts,
                 'new_requests': new_requests,
                 'request_count': request_count,
+                'draft_requests': draft_requests,
                 'submitted_requests': submitted_requests,
                 'emergency_request_count': emergency_request_count,
                 'attention_count': new_requests + submitted_requests,
