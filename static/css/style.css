@@ -26,11 +26,15 @@
   --color-frosted-cloud: #f8fafc;
   --color-powder-cyan: #f7ffff;
   --color-strong-red: #b00020;
+  --color-strong-red1: #FF383C;
   --color-mint-cream: #ebf9f1;
   --color-green: #28a745;
   --color-peach: #fef2e5;
+  --color-peach1: #FFFAD7;
   --color-burnt-orange: #cd6200;
+  --color-burnt-orange1: #AC7F5E;
   --color-soft-pink: #fbe7e8;
+  --color-soft-pink1: #FFE2E2;
   --color-charcoal-black: #1c1b1f;
   --color-dark-gray: #484848;
    --color-dark-gray1: #4B4B4B;
@@ -136,6 +140,7 @@
   --color-soft-light-gray: #d9d9d9;
   --color-bright-orange: #f79e1b99;
   --color-soft-peach: #fff5e7;
+  --color-soft-peach1: #FFFFF0;
   --color-light-cloud: #f6f5f5;
   --color-light-gray4: #12345608;
   --color-transparent-dark-gray: #4848484d;
@@ -153,6 +158,7 @@
   --color-dark-desaturated-blue: #1234560d;
   --color-alice-blue: #f7fbff;
   --color-alice-blue1: #F2F6FE ;
+  --color-alice-blue2: #CAEAFF ;
   --color-emerald-green: #22c55f;
  --color-black-light :#17202A;
   --color-azure-blue: #3586fc;
@@ -248,6 +254,7 @@
   --color-kyc-black: #18243c;
   --color-kyc-light-gray: #646464;
   --color-kyc-green: #34c759;
+  --color-kyc-green1: #065F46;
   --color-kyc-medium-gray: #e2e8f0;
   --color-pharmaceutical-green:#15803D;
   --color-cloud-burst: #374151;

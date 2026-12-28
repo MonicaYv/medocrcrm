@@ -115,6 +115,11 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     panels.forEach((panel) => panel.classList.toggle("hidden", panel.id !== `tab-${name}`));
     $("#list-controls").classList.toggle("hidden", name === "auto-bid");
+    const tabsSection = $("#offers-tabs-section");
+    if (tabsSection) {
+      tabsSection.classList.toggle("pb-6", name !== "auto-bid");
+      tabsSection.classList.toggle("pb-5", name === "auto-bid");
+    }
     applyFilters();
   }
 
@@ -154,13 +159,9 @@ document.addEventListener("DOMContentLoaded", () => {
     return `<tr><td colspan="${colspan}" class="px-4 py-10 text-center text-sm text-ashy-blue">${escapeHtml(message)}</td></tr>`;
   }
 
-  const rowMenuParents = new WeakMap();
   function closeRowMenu(menu) {
     if (!menu) return;
     menu.classList.add("hidden");
-    menu.removeAttribute("style");
-    const parent = rowMenuParents.get(menu);
-    if (parent && menu.parentElement === document.body) parent.appendChild(menu);
   }
   function closeAllRowMenus(except = null) {
     $$("[data-row-menu]").forEach((menu) => {
@@ -175,26 +176,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const isOpening = menu.classList.contains("hidden");
     closeAllRowMenus();
     if (!isOpening) return;
-    if (!rowMenuParents.has(menu)) rowMenuParents.set(menu, menu.parentElement);
-    document.body.appendChild(menu);
     menu.classList.remove("hidden");
-    const rect = trigger.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
-    const menuWidth = menuRect.width || 160;
-    const menuHeight = menuRect.height || 92;
-    const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
-    const left = Math.min(maxLeft, Math.max(12, rect.right - menuWidth));
-    let top = rect.bottom + 4;
-    if (top + menuHeight > window.innerHeight - 12) {
-      top = Math.max(12, rect.top - menuHeight - 4);
-    }
-    menu.style.position = "fixed";
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
-    menu.style.right = "auto";
-    menu.style.bottom = "auto";
-    menu.style.margin = "0";
-    menu.style.zIndex = "100";
     trigger.setAttribute("aria-expanded", "true");
   }
 
@@ -212,31 +194,51 @@ document.addEventListener("DOMContentLoaded", () => {
       <button type="button" data-row-menu-trigger aria-expanded="false" aria-label="Row actions" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-east-bay hover:bg-alice-blue1 cursor-pointer">
         <span class="material-symbols-outlined text-xl">more_horiz</span>
       </button>
-      <div data-row-menu class="hidden w-40 rounded-xl border border-kyc-medium-gray bg-white p-1.5 shadow-lg">
+      <div data-row-menu class="hidden absolute right-0 top-full z-50 mt-1 w-40 rounded-xl border border-kyc-medium-gray bg-white p-1.5 text-left shadow-lg">
         ${buttons}
       </div>
     </div>`;
   }
 
   function patientCell(name, detail = "") {
-    const initials = String(name || "")
-      .trim()
+    const safeName = String(name || "").trim() || "Patient";
+    const initials = safeName
       .split(/\s+/)
       .slice(0, 2)
       .map((part) => part.charAt(0))
       .join("")
       .toUpperCase() || "?";
-    return `<div class="mx-auto flex w-48 items-center justify-center gap-2.5 text-center">
-      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">${escapeHtml(initials)}</span>
-      <span class="min-w-0"><span class="block truncate text-sm font-semibold leading-tight text-dark-black">${escapeHtml(name)}</span>${detail ? `<span class="block truncate text-xs text-ashy-blue">${escapeHtml(detail)}</span>` : ""}</span>
+    return `<div class="mx-auto flex w-40 max-w-full items-center gap-2.5 text-left">
+        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">${escapeHtml(initials)}</span>
+        <div class="min-w-0 flex-1 leading-snug">
+          <span class="block ${detail ? "line-clamp-1" : "line-clamp-2"} break-words text-sm font-semibold text-dark-black" title="${escapeHtml(safeName)}">${escapeHtml(safeName)}</span>
+          ${detail ? `<span class="block line-clamp-1 break-words text-xs text-ashy-blue" title="${escapeHtml(detail)}">${escapeHtml(detail)}</span>` : ""}
+        </div>
     </div>`;
+  }
+
+  function dateTimeCell(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return `<span class="text-dark-gray">Not specified</span>`;
+    const commaIdx = raw.indexOf(",");
+    if (commaIdx !== -1) {
+      const datePart = raw.slice(0, commaIdx).trim();
+      const timePart = raw.slice(commaIdx + 1).trim();
+      if (datePart && timePart) {
+        return `<div class="inline-flex flex-col items-center leading-snug">
+          <span class="whitespace-nowrap text-dark-black">${escapeHtml(datePart)}</span>
+          <span class="whitespace-nowrap text-xs text-ashy-blue">${escapeHtml(timePart)}</span>
+        </div>`;
+      }
+    }
+    return `<span class="mx-auto block max-w-36 line-clamp-2 leading-snug text-dark-gray">${escapeHtml(raw)}</span>`;
   }
 
   function visitTypeBadge(mode) {
     const label = titleCase(mode);
     const normalized = String(mode || "").toLowerCase();
     const color = normalized.includes("clinic")
-      ? "bg-mint-cream text-green-dark"
+      ? "bg-green-call text-green-dark"
       : normalized.includes("home")
         ? "bg-peach text-burnt-orange"
         : "bg-alice-blue1 text-shazam-blue";
@@ -246,14 +248,14 @@ document.addEventListener("DOMContentLoaded", () => {
   function statusBadge(status) {
     const normalized = String(status || "").toLowerCase();
     const colors = {
-      pending: "bg-peach text-burnt-orange",
-      new: "bg-peach text-burnt-orange",
-      accepted: "bg-light-mint-green text-kyc-green",
+      pending: "bg-peach1 text-golden-yellow",
+      new: "bg-soft-peach1 text-burnt-orange1",
+      accepted: "bg-green-call text-kyc-green1",
       won: "bg-light-mint-green text-kyc-green",
       completed: "bg-light-mint-green text-green-dark",
-      rejected: "bg-soft-pink text-strong-red",
-      cancelled: "bg-very-light-gray text-dark-gray",
-      expired: "bg-soft-pink text-strong-red",
+      rejected: "bg-soft-pink1 text-strong-red1",
+      cancelled: "bg-white2 text-cloud-burst-1",
+      expired: "bg-soft-pink1 text-strong-red1",
     };
     const color = colors[normalized] || "bg-very-light-gray text-dark-gray";
     return `<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}">${escapeHtml(titleCase(status))}</span>`;
@@ -303,17 +305,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const allRows = (state.data.requests || []).filter(rowMatches);
     const rows = paginateRows("new-requests", allRows);
     $("#requests-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.id}" class="hover:bg-frosted-cloud">
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
-        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
-        <td class="max-w-56 px-4 py-3 text-dark-black">${escapeHtml(item.health_issue)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.requested_at || "Not specified")}</td>
-        <td class="px-4 py-3">${visitTypeBadge(item.consultation_mode)}</td>
-        <td class="px-4 py-3">${serviceBadge(item.service_type)}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${money(item.budget)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(clockTime(item.scheduled_time))}</td>
-        <td class="px-4 py-3">${statusBadge(item.status === "Pending" ? "New" : item.status)}</td>
-        <td class="whitespace-nowrap px-4 py-3">
+      <tr data-id="${item.id}" class="h-16 hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-3 py-3 align-middle text-center">${patientCell(item.patient_name, item.health_issue || item.purpose)}</td>
+        <td class="px-3 py-3 align-middle"><span class="mx-auto block max-w-36 line-clamp-2 break-words leading-snug text-dark-black" title="${escapeHtml(item.health_issue)}">${escapeHtml(item.health_issue)}</span></td>
+        <td class="px-3 py-3 align-middle">${dateTimeCell(item.requested_at)}</td>
+        <td class="px-3 py-3 align-middle">${visitTypeBadge(item.consultation_mode)}</td>
+        <td class="px-3 py-3 align-middle">${serviceBadge(item.service_type)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-shazam-blue">${money(item.budget)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle text-dark-gray">${escapeHtml(clockTime(item.scheduled_time))}</td>
+        <td class="px-3 py-3 align-middle">${statusBadge(item.status === "Pending" ? "New" : item.status)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle">
           ${actionDropdown([
             { action: "view-request-bid", id: item.id, label: "View Bid" },
             { action: "open-submit-bid", id: item.id, label: "Submit Bid" },
@@ -326,16 +328,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const allRows = (state.data.my_bids || []).filter(rowMatches);
     const rows = paginateRows("my-bids", allRows);
     $("#my-bids-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
-        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
-        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.submitted_at)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-black">${money(item.budget)}</td>
-        <td class="px-4 py-3">${statusBadge(item.bid_status)}</td>
-        <td class="whitespace-nowrap px-4 py-3">
+      <tr data-id="${item.bid_id}" class="h-16 hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-3 py-3 align-middle text-center">${patientCell(item.patient_name, item.health_issue || item.purpose)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-3 py-3 align-middle">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="px-3 py-3 align-middle">${dateTimeCell(item.submitted_at)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle text-dark-black">${money(item.budget)}</td>
+        <td class="px-3 py-3 align-middle">${statusBadge(item.bid_status)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle">
           ${actionDropdown([
             { action: "view-bid", id: item.bid_id, label: "View Bid" },
             { action: "withdraw-bid", id: item.bid_id, label: "Withdraw Bid", danger: true, disabled: !item.is_editable },
@@ -348,14 +350,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const allRows = (state.data.accepted || []).filter(rowMatches);
     const rows = paginateRows("accepted", allRows);
     $("#accepted-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
-        <td class="px-4 py-3 text-center"><span class="block font-semibold text-dark-black">${escapeHtml(item.purpose)}</span><span class="block text-xs text-ashy-blue">${escapeHtml(item.patient_name)}</span></td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
-        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.budget)}</td>
-        <td class="px-4 py-3">${statusBadge(item.bid_status)}</td>
-        <td class="px-4 py-3">
+      <tr data-id="${item.bid_id}" class="h-16 hover:bg-frosted-cloud">
+        <td class="px-3 py-3 align-middle text-center"><div class="mx-auto max-w-44 leading-snug"><span class="block line-clamp-1 font-semibold text-dark-black" title="${escapeHtml(item.purpose)}">${escapeHtml(item.purpose)}</span><span class="block line-clamp-1 text-xs text-ashy-blue" title="${escapeHtml(item.patient_name)}">${escapeHtml(item.patient_name)}</span></div></td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-3 py-3 align-middle">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="px-3 py-3 align-middle">${dateTimeCell(item.proposed_at || item.scheduled_at)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${money(item.budget)}</td>
+        <td class="px-3 py-3 align-middle">${statusBadge(item.bid_status)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle">
           ${actionDropdown([
             { action: "view-accepted", id: item.bid_id, label: "View Details" },
             { action: "update-accepted-status", id: item.bid_id, label: "Update Status" },
@@ -368,16 +370,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const allRows = (state.data.rejected || []).filter(rowMatches);
     const rows = paginateRows("rejected", allRows);
     $("#rejected-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
-        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
-        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
-        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.submitted_at)}</td>
-        <td class="whitespace-nowrap px-4 py-3 text-dark-black">${money(item.budget)}</td>
-        <td class="px-4 py-3">${statusBadge("rejected")}</td>
-        <td class="whitespace-nowrap px-4 py-3">
+      <tr data-id="${item.bid_id}" class="h-16 hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-3 py-3 align-middle text-center">${patientCell(item.patient_name, item.health_issue || item.purpose)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-3 py-3 align-middle">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="px-3 py-3 align-middle">${dateTimeCell(item.submitted_at)}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle text-dark-black">${money(item.budget)}</td>
+        <td class="px-3 py-3 align-middle">${statusBadge("rejected")}</td>
+        <td class="whitespace-nowrap px-3 py-3 align-middle">
           ${actionDropdown([
             { action: "view-rejected-bid", id: item.bid_id, label: "View Bid" },
           ])}

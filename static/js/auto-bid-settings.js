@@ -54,11 +54,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function updateStatus() {
     if (enabledToggle.checked) {
-      status.textContent = "Auto Bid is active";
-      status.className = "rounded-full border border-kyc-green bg-light-mint-green px-3.5 py-1.5 text-xs font-semibold text-kyc-green";
+      status.textContent = "• Auto Bid is active";
+      status.className = "inline-flex items-center gap-1.5 rounded-full border border-kyc-green bg-light-mint-green px-3.5 py-1 text-xs font-semibold text-kyc-green";
     } else {
-      status.textContent = "Auto Bid is paused";
-      status.className = "rounded-full border border-pale-blue1 bg-alice-blue1 px-3.5 py-1.5 text-xs font-semibold text-shazam-blue";
+      status.textContent = "• Auto Bid is paused";
+      status.className = "inline-flex items-center gap-1.5 rounded-full border border-shazam-blue bg-white px-3.5 py-1 text-xs font-semibold text-shazam-blue";
     }
   }
 

@@ -67,11 +67,13 @@
       </div>
     </header>
 
-    <section
+   <section
+      id="offers-tabs-section"
       class="w-full rounded-2xl border border-kyc-medium-gray bg-white pb-6 shadow-sm"
     >
       <nav
-        class="flex gap-0 overflow-x-auto whitespace-nowrap no-scrollbar px-4 pt-4 border-b border-kyc-medium-gray"
+        id="offers-tabs-nav"
+        class="flex gap-0 overflow-x-auto whitespace-nowrap no-scrollbar px-4 pt-4"
         aria-label="Offers and bids"
       >
         <button
@@ -136,23 +138,29 @@
       <div id="list-controls" class="p-4 pt-6 space-y-3">
         <div
           id="offer-filter-panel"
-          class="hidden rounded-xl border border-kyc-medium-gray bg-frosted-cloud p-3"
+          class="hidden "
         >
           <div class="flex flex-wrap items-center gap-3">
-            <select
-              id="offer-mode-filter"
-              class="rounded-lg border border-kyc-medium-gray bg-white px-3 py-2 text-sm text-dark-gray outline-none focus:border-shazam-blue"
-            >
-              <option value="">All visit types</option>
-            </select>
-            <select
-              id="offer-urgency"
-              class="rounded-lg border border-kyc-medium-gray bg-white px-3 py-2 text-sm text-dark-gray outline-none focus:border-shazam-blue"
-            >
-              <option value="">All priorities</option>
-              <option value="Normal">Regular Service</option>
-              <option value="Emergency">Quick Service</option>
-            </select>
+            <div class="relative">
+              <select
+                id="offer-mode-filter"
+                class="appearance-none rounded-lg border border-kyc-medium-gray bg-white py-2 pl-3 pr-9 text-sm text-dark-gray outline-none focus:border-shazam-blue"
+              >
+                <option value="">All visit types</option>
+              </select>
+              <span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-base text-ashy-blue">keyboard_arrow_down</span>
+            </div>
+            <div class="relative">
+              <select
+                id="offer-urgency"
+                class="appearance-none rounded-lg border border-kyc-medium-gray bg-white py-2 pl-3 pr-9 text-sm text-dark-gray outline-none focus:border-shazam-blue"
+              >
+                <option value="">All priorities</option>
+                <option value="Normal">Regular Service</option>
+                <option value="Emergency">Quick Service</option>
+              </select>
+              <span aria-hidden="true" class="material-symbols-outlined pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-base text-ashy-blue">keyboard_arrow_down</span>
+            </div>
             <input
               id="offer-date-from"
               type="date"
@@ -215,7 +223,7 @@
 
       <!-- ============ NEW REQUESTS ============ -->
       <div id="tab-new-requests" class="ob-panel hidden">
-        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+        <div class="overflow-x-auto no-scrollbar  bg-white">
           <table class="w-full min-w-[1100px] bg-white text-center text-xs sm:text-sm">
             <thead>
               <tr class="bg-transparent-blue text-dark-gray1 text-xs sm:text-sm">
@@ -251,7 +259,7 @@
 
       <!-- ============ MY BIDS ============ -->
       <div id="tab-my-bids" class="ob-panel hidden">
-        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+        <div class="overflow-x-auto no-scrollbar  bg-white">
           <table class="w-full min-w-[1100px] bg-white text-center text-xs sm:text-sm">
             <thead>
               <tr class="bg-transparent-blue text-dark-gray1 text-xs sm:text-sm">
@@ -286,7 +294,7 @@
 
       <!-- ============ ACCEPTED ============ -->
       <div id="tab-accepted" class="ob-panel hidden">
-        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+        <div class="overflow-x-auto no-scrollbar  bg-white">
           <table class="w-full min-w-[1000px] bg-white text-center text-xs sm:text-sm">
             <thead>
               <tr class="bg-transparent-blue text-dark-gray1 text-xs sm:text-sm">
@@ -319,7 +327,7 @@
 
       <!-- ============ REJECTED ============ -->
       <div id="tab-rejected" class="ob-panel hidden">
-        <div class="overflow-x-auto no-scrollbar rounded-lg bg-white">
+        <div class="overflow-x-auto no-scrollbar  bg-white">
           <table class="w-full min-w-[1100px] bg-white text-center text-xs sm:text-sm">
             <thead>
               <tr class="bg-transparent-blue text-dark-gray1 text-xs sm:text-sm">
@@ -351,15 +359,16 @@
           </div>
         </div>
       </div>
+    </section>
 
       <!-- ============ AUTO BID SETTINGS ============ -->
-      <div id="tab-auto-bid" class="ob-panel hidden p-5 sm:p-6">
+      <div id="tab-auto-bid" class="ob-panel hidden space-y-6">
         <section
           id="auto-bid-settings"
-          class="w-full rounded-2xl border border-kyc-medium-gray bg-white p-6 sm:p-8 space-y-6"
+          class="w-full space-y-6"
         >
           <div
-            class="flex flex-wrap items-center justify-between gap-4 border-b border-kyc-medium-gray pb-5"
+            class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-kyc-medium-gray bg-white px-6 py-5 shadow-sm"
           >
             <div>
               <h2 class="text-lg sm:text-xl font-bold text-dark-black">
@@ -372,8 +381,8 @@
             <div class="flex items-center gap-3">
               <span
                 id="autoBidStatus"
-                class="rounded-full border border-pale-blue1 bg-alice-blue1 px-3.5 py-1.5 text-xs font-semibold text-shazam-blue"
-                >Auto Bid is paused</span
+                class="inline-flex items-center gap-1.5 rounded-full border border-shazam-blue bg-white px-3.5 py-1 text-xs font-semibold text-shazam-blue"
+                >• Auto Bid is paused</span
               >
               <label class="relative inline-flex cursor-pointer items-center">
                 <input
@@ -397,7 +406,7 @@
               <h3 class="mb-4 text-base font-bold text-dark-black">
                 Matching preference
               </h3>
-              <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+              <div class="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
                 <div>
                   <label
                     for="autoBidServiceRadius"
@@ -412,7 +421,7 @@
                     value="10"
                     min="1"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
                 <div>
@@ -429,7 +438,7 @@
                     value="200"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
                 <div>
@@ -446,7 +455,7 @@
                     value="10"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
               </div>
@@ -456,10 +465,10 @@
               <h3 class="mb-4 text-base font-bold text-dark-black">
                 Consultation mode &amp; rate card
               </h3>
-              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div class="rounded-xl border border-kyc-medium-gray p-4 sm:p-5">
+              <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                <div class="rounded-2xl border border-kyc-medium-gray bg-white p-5">
                   <label
-                    class="mb-3 flex items-center gap-2 text-sm font-semibold text-dark-black cursor-pointer"
+                    class="mb-3 flex items-center gap-2.5 text-sm font-semibold text-dark-black cursor-pointer"
                     ><input type="checkbox" name="modeClinic" checked class="h-4 w-4 accent-shazam-blue" />Clinic
                     Visit</label
                   >
@@ -476,12 +485,12 @@
                     value="10"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
-                <div class="rounded-xl border border-kyc-medium-gray p-4 sm:p-5">
+                <div class="rounded-2xl border border-kyc-medium-gray bg-white p-5">
                   <label
-                    class="mb-3 flex items-center gap-2 text-sm font-semibold text-dark-black cursor-pointer"
+                    class="mb-3 flex items-center gap-2.5 text-sm font-semibold text-dark-black cursor-pointer"
                     ><input type="checkbox" name="modeHome" class="h-4 w-4 accent-shazam-blue" />Home Visit</label
                   >
                   <label
@@ -497,12 +506,12 @@
                     value="700"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
-                <div class="rounded-xl border border-kyc-medium-gray p-4 sm:p-5">
+                <div class="rounded-2xl border border-kyc-medium-gray bg-white p-5">
                   <label
-                    class="mb-3 flex items-center gap-2 text-sm font-semibold text-dark-black cursor-pointer"
+                    class="mb-3 flex items-center gap-2.5 text-sm font-semibold text-dark-black cursor-pointer"
                     ><input type="checkbox" name="modeVideo" checked class="h-4 w-4 accent-shazam-blue" />Video
                     Call</label
                   >
@@ -519,12 +528,12 @@
                     value="300"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
-                <div class="rounded-xl border border-kyc-medium-gray p-4 sm:p-5">
+                <div class="rounded-2xl border border-kyc-medium-gray bg-white p-5">
                   <label
-                    class="mb-3 flex items-center gap-2 text-sm font-semibold text-dark-black cursor-pointer"
+                    class="mb-3 flex items-center gap-2.5 text-sm font-semibold text-dark-black cursor-pointer"
                     ><input type="checkbox" name="modeVoice" class="h-4 w-4 accent-shazam-blue" />Voice Call</label
                   >
                   <label
@@ -540,20 +549,20 @@
                     value="700"
                     min="0"
                     required
-                    class="w-full rounded-lg border border-kyc-medium-gray px-3.5 py-2.5 text-sm text-dark-black outline-none focus:border-shazam-blue"
+                    class="w-full rounded-xl border border-kyc-medium-gray bg-white px-4 py-3 text-sm text-dark-black outline-none focus:border-shazam-blue"
                   />
                 </div>
               </div>
             </div>
 
-            <div class="rounded-xl border border-kyc-medium-gray p-5">
+            <div class="rounded-2xl border border-kyc-medium-gray bg-white p-6">
               <span
-                class="inline-flex h-6 w-6 items-center justify-center rounded border border-shazam-blue text-shazam-blue"
+                class="inline-flex h-7 w-7 items-center justify-center rounded-md border border-shazam-blue text-shazam-blue"
                 aria-hidden="true"
               >
                 <span class="material-symbols-outlined text-base">check</span>
               </span>
-              <h3 class="mb-2 mt-2.5 text-sm font-bold text-dark-black">
+              <h3 class="mb-3 mt-3.5 text-base font-bold text-dark-black">
                 You stay in control
               </h3>
               <div class="space-y-2 text-sm text-east-bay">
@@ -562,18 +571,18 @@
                 <p>3. Review each offer before submission</p>
               </div>
               <div
-                class="mt-4 rounded-lg bg-alice-blue1 p-3.5 text-sm text-east-bay"
+                class="mt-4 rounded-xl bg-alice-blue1 px-4 py-3.5 text-sm text-east-bay"
               >
                 No wallet balance or funds are held in this preview
               </div>
             </div>
 
-            <label class="flex items-center gap-2.5 text-sm text-east-bay cursor-pointer">
+            <label class="flex items-center gap-2.5 text-sm font-medium text-dark-black cursor-pointer">
               <input type="checkbox" name="includePriority" class="h-4 w-4 accent-shazam-blue" />Include priority
               requests
             </label>
 
-            <div class="flex flex-wrap gap-3 pt-2">
+            <div class="flex flex-wrap gap-3 pt-1">
               <button
                 type="submit"
                 class="rounded-lg bg-shazam-blue px-5 py-2.5 text-sm font-semibold text-white cursor-pointer hover:opacity-90"
@@ -583,14 +592,14 @@
               <button
                 type="button"
                 id="testRules"
-                class="rounded-lg border border-kyc-medium-gray px-4 py-2.5 text-sm font-medium text-east-bay hover:bg-frosted-cloud cursor-pointer"
+                class="rounded-lg border border-kyc-medium-gray bg-white px-4 py-2.5 text-sm font-medium text-east-bay hover:bg-frosted-cloud cursor-pointer"
               >
                 Test Saved Rules
               </button>
               <button
                 type="button"
                 id="restoreDefaults"
-                class="rounded-lg border border-kyc-medium-gray px-4 py-2.5 text-sm font-medium text-east-bay hover:bg-frosted-cloud cursor-pointer"
+                class="rounded-lg border border-kyc-medium-gray bg-white px-4 py-2.5 text-sm font-medium text-east-bay hover:bg-frosted-cloud cursor-pointer"
               >
                 Restore defaults
               </button>
@@ -681,7 +690,6 @@
           class="fixed bottom-5 right-5 z-[1060] hidden rounded-lg bg-dark-black px-4 py-3 text-xs text-white"
         ></div>
       </div>
-    </section>
   </div>
 </div>
 </div>
