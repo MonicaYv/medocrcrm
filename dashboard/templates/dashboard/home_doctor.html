@@ -53,7 +53,7 @@
             <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-dark-inky-blue">home</span>
-                    <h1 class="text-[24px] font-semibold text-dark-inky-blue">Home</h1>
+                    <h1 class="text-[24px] font-bold text-dark-inky-blue">Home</h1>
                 </div>
                 <div id="date" class="font-normal text-sm text-ashy-blue"></div>
             </div>
@@ -122,7 +122,7 @@
                     role="tab"
                     data-filter="today"
                     aria-selected="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
-                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'today' or not date_filter %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                    class="overview-tab px-4 py-1.5 rounded-full text-[13px] font-regular transition-colors cursor-pointer {% if date_filter == 'today' or not date_filter %}bg-report-eef5ff text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
                 Today
             </button>
 
@@ -130,7 +130,7 @@
                     role="tab"
                     data-filter="week"
                     aria-selected="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
-                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'week' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                    class="overview-tab px-4 py-1.5 rounded-full text-[13px] font-regular transition-colors cursor-pointer {% if date_filter == 'week' %}bg-report-eef5ff text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
                 Last 7 Days
             </button>
 
@@ -138,7 +138,7 @@
                     role="tab"
                     data-filter="month"
                     aria-selected="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
-                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'month' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                    class="overview-tab px-4 py-1.5 rounded-full text-[13px] font-regular transition-colors cursor-pointer {% if date_filter == 'month' %}bg-report-eef5ff text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
                 This Month
             </button>
         </div>
@@ -147,8 +147,8 @@
     <div id="overview-cards-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
 
         {# Appointments #}
-        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div class="w-11 h-11 rounded-xl bg-[#EEF5FF] text-shazam-blue flex items-center justify-center shrink-0">
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-report-eef5ff text-shazam-blue flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined !text-[22px]">calendar_month</span>
             </div>
             <div class="flex flex-col gap-1 min-w-0 flex-1">
@@ -167,7 +167,7 @@
         </div>
 
         {# Pending bid requests #}
-        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined !text-[22px]">hourglass_empty</span>
             </div>
@@ -183,8 +183,8 @@
         </div>
 
         {# Ongoing orders #}
-        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-            <div class="w-11 h-11 rounded-xl bg-[#F2ECFF] text-[#7C5CFC] flex items-center justify-center shrink-0">
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#F2ECFF] text-dark-purple flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined !text-[22px]">deployed_code</span>
             </div>
             <div class="flex flex-col gap-1 min-w-0 flex-1">
@@ -199,7 +199,7 @@
         </div>
 
         {# Customer rating #}
-        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
             <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
                 <span class="material-symbols-outlined !text-[22px]">verified</span>
             </div>
@@ -219,10 +219,10 @@
 
             {# --- Today Schedule --- #}
             <div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col">
-                <div class="flex justify-between items-start gap-4 pb-3 border-b border-[#F1F5F9]">
+                <div class="flex justify-between items-start gap-4 pb-3 border-b border-white2">
                     <div class="min-w-0">
-                        <p class="font-semibold text-xl text-dark-inky-blue leading-snug">Today Schedule</p>
-                        <p class="text-xs text-[#94A3B8] mt-0.5">{{ schedule_subtitle }} · {{ scheduled_appointments|length }} bookings</p>
+                        <p class="font-semibold text-[16px] text-dark-inky-blue leading-snug">Today Schedule</p>
+                        <p class="text-xs text-darkk-gray mt-0.5">{{ schedule_subtitle }} · {{ scheduled_appointments|length }} bookings</p>
                     </div>
                     <a href="{% url 'appointment' %}" class="text-shazam-blue text-sm font-medium inline-flex items-center gap-1 shrink-0 hover:underline">
                         View All Bookings <span class="material-symbols-outlined !text-base">arrow_forward</span>
@@ -260,7 +260,7 @@
 
                         <div class="flex items-center gap-3 shrink-0">
                             <span class="rounded-full px-3 py-1 text-xs font-medium
-                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}bg-[#EEF5FF] text-shazam-blue
+                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}bg-report-eef5ff text-shazam-blue
                                 {% elif appointment.status == 'confirmed' or appointment.status == 'Confirmed' %}bg-[#DCFCE7] text-[#16A34A]
                                 {% elif appointment.status == 'cancelled' or appointment.status == 'Cancelled' %}bg-[#FEE2E2] text-[#DC2626]
                                 {% else %}bg-[#F1F5F9] text-[#475569]{% endif %}">
@@ -284,50 +284,56 @@
             </div>
 
             {# --- This week performance --- #}
-            <div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col gap-5">
-                <div class="flex justify-between items-center">
-                    <p class="font-semibold text-xl text-dark-inky-blue">This Week Performance</p>
-                    <span class="text-sm text-[#94A3B8]">{{ display_week_range|default:"" }}</span>
-                </div>
+<div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col gap-5">
+    <div class="flex justify-between items-center">
+        <p class="font-regular text-[16px] text-dark-inky-blue">This Week Performance</p>
+        <span class="text-[14px] text-grayish-blue-slate">{{ display_week_range|default:"Jul 21–27" }}</span>
+    </div>
 
-                <div class="grid grid-cols-2 border border-kyc-medium-gray rounded-lg overflow-hidden">
-                    <div class="py-4 text-center border-r border-b border-kyc-medium-gray">
-                        <p class="text-4xl leading-10 font-medium text-dark-inky-blue">{{ consults_won|default:"0" }}</p>
-                        <p class="text-sm text-ashy-blue mt-1">Consults Won</p>
-                    </div>
-                    <div class="py-4 text-center border-b border-kyc-medium-gray">
-                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ no_shows }}</p>
-                        <p class="text-sm text-ashy-blue mt-1">No Shows</p>
-                    </div>
-                    <div class="py-4 text-center border-r border-kyc-medium-gray">
-                        <p class="text-4xl leading-10 font-medium text-dark-inky-blue">{{ bids_answered|default:"0" }}</p>
-                        <p class="text-sm text-ashy-blue mt-1">Bid Answered</p>
-                    </div>
-                    <div class="py-4 text-center">
-                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ lost_bids }}</p>
-                        <p class="text-sm text-ashy-blue mt-1">Unsuccessful Bids</p>
-                    </div>
-                </div>
+    <div class="grid grid-cols-2 border border-kyc-medium-gray rounded-lg overflow-hidden">
+        <div class="py-4 text-center border-r border-b border-kyc-medium-gray">
+            <p class="text-4xl leading-10 font-medium text-dark-inky-blue">{{ consults_won|default:"0" }}</p>
+            <p class="text-sm text-ashy-blue mt-1">Consults Won</p>
+        </div>
+        <div class="py-4 text-center border-b border-kyc-medium-gray">
+            <p class="text-[32px] leading-10 font-medium text-reddd">{{ no_shows|default:"0" }}</p>
+            <p class="text-sm text-ashy-blue mt-1">No Shows</p>
+        </div>
+        <div class="py-4 text-center border-r border-kyc-medium-gray">
+            <p class="text-4xl leading-10 font-medium text-dark-inky-blue">{{ bids_answered|default:"0" }}</p>
+            <p class="text-sm text-ashy-blue mt-1">Bid Answered</p>
+        </div>
+        <div class="py-4 text-center">
+            <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ lost_bids|default:"0" }}</p>
+            <p class="text-sm text-ashy-blue mt-1">Lost Bid</p>
+        </div>
+    </div>
 
-                <div class="flex flex-col gap-4">
-                    <p class="text-sm font-extrabold leading-5 tracking-[-0.35px] uppercase text-[#1E293B]">Performance Metrics</p>
-                    <div>
-                        <div class="flex justify-between text-sm text-east-bay mb-2">
-                            <span>Average Bid Response Time</span>
-                            <span class="font-bold text-dark-inky-blue">{{ avg_response_time|floatformat:"0" }} min</span>
-                        </div>
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-sm text-east-bay mb-2">
-                            <span>Bid Conversion Rate</span>
-                            <span class="font-bold text-dark-inky-blue">{{ bid_conversion_rate|default:"0" }}%</span>
-                        </div>
-                        <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
-                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:"0" }}%"></div>
-                        </div>
-                    </div>
-                </div>
+    <div class="flex flex-col gap-4">
+        <p class="text-[14px] font-extrabold leading-5 tracking-[-0.35px] uppercase text-black-3">TARGET VS ACTUAL</p>
+        
+        <div>
+            <div class="flex justify-between text-sm text-east-bay mb-2">
+                <span>Median Start Delay</span>
+                <span class="font-bold text-dark-inky-blue">{{ median_start_delay|default:"0"|floatformat:"0" }} min</span>
             </div>
+            <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                {# Use a percentage variable from your view (e.g., median_start_delay_percent) #}
+                <div class="h-full rounded-full bg-shazam-blue" style="width: {{ median_start_delay_percent|default:"30" }}%"></div>
+            </div>
+        </div>
+
+        <div>
+            <div class="flex justify-between text-sm text-east-bay mb-2">
+                <span>Bid Conversion Rate</span>
+                <span class="font-bold text-dark-inky-blue">{{ bid_conversion_rate|default:"0" }}%</span>
+            </div>
+            <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
+                <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:"0" }}%"></div>
+            </div>
+        </div>
+    </div>
+</div>
         </div>
 
       {# ===================== TODAY APPOINTMENT TABLE ===================== #}
@@ -458,7 +464,7 @@
                             <td class="py-4 px-4 text-center whitespace-nowrap relative">
                                 <div class="relative inline-block text-left">
                                     <button type="button"
-                                            class="doctor-request-actions-toggle inline-flex items-center justify-center rounded-md p-1 text-[#64748B] hover:bg-[#EEF5FF] hover:text-dark-inky-blue focus:outline-none focus:ring-2 focus:ring-shazam-blue"
+                                            class="doctor-request-actions-toggle inline-flex items-center justify-center rounded-md p-1 text-[#64748B] hover:bg-report-eef5ff hover:text-dark-inky-blue focus:outline-none focus:ring-2 focus:ring-shazam-blue"
                                             aria-label="Actions for appointment {{ appointment.id }}"
                                             aria-haspopup="true"
                                             aria-expanded="false">
@@ -466,12 +472,12 @@
                                     </button>
                                     <div class="doctor-request-actions-menu hidden absolute right-0 top-full z-30 mt-1 w-28 rounded-lg border border-[#DCE6F2] bg-white p-1 text-left shadow-lg">
                                         <button type="button"
-                                                class="doctor-view-request-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-[#EEF5FF] hover:text-shazam-blue"
+                                                class="doctor-view-request-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-report-eef5ff hover:text-shazam-blue"
                                                 data-id="{{ appointment.id }}">
                                             View Bid
                                         </button>
                                         <button type="button"
-                                                class="place-bid-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-[#EEF5FF] hover:text-shazam-blue"
+                                                class="place-bid-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-report-eef5ff hover:text-shazam-blue"
                                                 data-id="{{ appointment.id }}">
                                             Submit Bid
                                         </button>
@@ -538,8 +544,11 @@
                         <p class="text-xs text-ashy-blue">Based on your consultation and bid activity this week</p>
                     </div>
                 </div>
-                <a href="{% url 'reports' %}" class="text-sm font-semibold text-shazam-blue">Reports →</a>
-            </div>
+               <a href="{% url 'reports' %}" class="inline-flex items-center justify-center px-5 py-2.5 text-[13px] font-medium text-blackk-darkk bg-white border border-gray-black rounded-lg transition-colors">
+    View Reports
+</a>
+
+            </div> 
 
             <ul class="flex flex-col gap-3 text-base font-medium leading-6 text-dark-inky-blue">
                 <li class="flex items-center gap-2">
@@ -556,10 +565,10 @@
                 </li>
             </ul>
 
-            <a href="{% url 'reports' %}"
+            {% comment %} <a href="{% url 'reports' %}"
                class="w-full rounded-lg bg-shazam-blue hover:bg-[#0077E6] text-white text-sm font-semibold py-3 flex items-center justify-center gap-1 transition-colors">
                 View Full Insights Report →
-            </a>
+            </a> {% endcomment %}
         </div>
 
 
@@ -602,7 +611,7 @@
     tabs.forEach((tab) => {
       const active = tab.dataset.filter === filter;
       tab.setAttribute("aria-selected", active ? "true" : "false");
-      tab.classList.toggle("bg-[#EEF5FF]", active);
+      tab.classList.toggle("bg-report-eef5ff", active);
       tab.classList.toggle("text-shazam-blue", active);
       tab.classList.toggle("text-east-bay", !active);
       tab.classList.toggle("hover:bg-alice-blue", !active);

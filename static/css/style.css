@@ -221,6 +221,35 @@
   --color-pastel-seafoam: #b9f8cf1a;
   --color-darkk-gray:#6B7280;
   --color-seafoam: #b9f8cf;
+  --color-bluee-light:#2475F5;
+  --color-dark-purple:#7C5CFC;
+  --color-reddd:#EF4444;
+  --color-gray-black:#DBE4EA;
+  --color-gray-lightt:#8893A5;
+  --color-blackk-darkk:#111827;
+  --color-grayish-black:#8994A5;
+  --color-grayyish-black:#8A95A5;
+  --color-dark-grayy:#8893A4;
+  --color-light-blackish:#202B3E;
+  --color-dark-orange:#9D7C25;
+  --color-border-orange:#FFE195;
+--color-light-border-orange:#FFF8DF;
+--color-light-red:#FFE8E3;
+--color-dark-red:#D25A56;
+--color-dark-green:#168256;
+--color-red-orange:#DC4E59;
+--color-gary-1:#F5F7FA;
+--color-gray-2:#8C97A8;
+--color-gray-4:#9DA9B9;
+--color-gray-5:#738298;
+--color-gray-6:#FAFBFD;
+--color-gray-7:#8794A7;
+--color-gray-8:#66778E;
+--color-gray-9:#728198;
+--color-green-darkk:#168C66;
+--color-orange-dark:#E69835;
+--color-greenish:#2D9A72;
+--color-blackk-grey:#445269;
   --color-leaf-green: #009966;
   --color-crimson-red: #fb2c36;
   --color-dark-navy: #101828;
@@ -8192,16 +8221,20 @@ body,
   z-index: 10;
   top: calc(100% + 6px);
   left: 0;
+  transform: translateY(-50%);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   width: 301px;
-  max-width: 100%;
-  padding: 13px;
+  max-width: calc(100vw - 32px);
+  padding: 16px;
   border: 1px solid #e6eaf0;
   border-radius: 14px;
   background: #fff;
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+#exportReportDialog .xp-pop[hidden] {
+  display: none !important;
 }
 #exportReportDialog .xp-pop label {
   display: block;
@@ -8221,6 +8254,7 @@ body,
   color: #0f172a;
   font: inherit;
 }
+
 #exportReportDialog .xp-checks {
   display: grid;
   gap: 10px;
