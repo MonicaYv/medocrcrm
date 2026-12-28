@@ -8,7 +8,11 @@ from pymongo import MongoClient
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.path.join(BASE_DIR, '.env'), override=True)
 SECRET_KEY = os.getenv('SECRET_KEY')
-DEBUG = os.getenv('DEBUG', 'False') == 'True'
+DJANGO_ENV = os.getenv('DJANGO_ENV', 'production').strip().lower()
+DEBUG = (
+    DJANGO_ENV in {'development', 'local'}
+    and os.getenv('DEBUG', 'False').strip().lower() in {'true', '1', 'yes'}
+)
 ALLOWED_HOSTS = [h.strip() for h in os.getenv('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 INSTALLED_APPS = [
@@ -103,8 +107,6 @@ TIME_ZONE = 'Asia/Kolkata'
 USE_I18N = True
 USE_TZ = True
 
-
-DJANGO_ENV = os.getenv('DJANGO_ENV', 'development')
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')

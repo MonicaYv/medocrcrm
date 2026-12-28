@@ -604,6 +604,32 @@ def handle_lab_profile(user):
 
 
 
+def hospital_verification_status_display(profile):
+    """Show submitted hospital KYC as under review while retaining its review state."""
+    status = str(profile.verification_status or "pending").strip().lower()
+    if profile.is_verified or status == "approved":
+        return "Verified"
+    if status == "rejected":
+        return "Rejected"
+
+    required_fields = (
+        profile.hospital_name,
+        profile.registration_no,
+        profile.registration_certificate_path,
+        profile.aadhar_card_no,
+        profile.aadhar_doc_path,
+        profile.pan_card_no,
+        profile.pan_doc_path,
+        profile.hospital_logo_path,
+        profile.hospital_photo_path,
+    )
+    contact_submitted = ContactPerson.objects.filter(
+        profile_id=profile.user_id,
+        profile_type="hospital",
+    ).exists()
+    return "Under Review" if all(required_fields) and contact_submitted else "Pending"
+
+
 def handle_hospital_profile(user):
 
     profile = HospitalProfile.objects.filter(user=user).first()
@@ -633,6 +659,7 @@ def handle_hospital_profile(user):
             "phone_for_otp": "",
             "is_verified": False,
             "verification_status": "pending",
+            "verification_status_display": "Pending",
             "rejection_reason": "",
             "verified_at": None,
             "referral_code": "",
@@ -733,6 +760,8 @@ def handle_hospital_profile(user):
         'is_verified': profile.is_verified,
 
         'verification_status': profile.verification_status,
+
+        'verification_status_display': hospital_verification_status_display(profile),
 
         'rejection_reason': profile.rejection_reason,
 
@@ -2834,6 +2863,7 @@ def hospital_settings_api(request):
                 "hospital_year": profile_data.get("hospital_year", ""),
                 "is_verified": hospital.is_verified,
                 "verification_status": hospital.verification_status,
+                "verification_status_display": hospital_verification_status_display(hospital),
                 "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
                 "hospital_service_tags": hospital_service_tags,

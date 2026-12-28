@@ -18,7 +18,7 @@ from django.http import JsonResponse
 from django.db.models import TextField
 from django.db.models.functions import Cast
 from django.utils import timezone
-from registration.models import LabProfile
+from registration.models import LabProfile, HospitalProfile
 from staff.models import LabTechnician
 from .models import LabSpecialization 
 
@@ -76,7 +76,7 @@ def _doctor_attendance_data(doctor, raw=None):
 def _doctor_image_url(path):
     path = str(path or "").replace("\\", "/").strip()
     if not path:
-        return "/static/images/coolen-Smith.jpg"
+        return "/static/images/avatar.svg"
     if path.startswith(("http://", "https://", "/")):
         return path
     return f"/document/{path.lstrip('/')}"
@@ -105,6 +105,12 @@ def staffs(request):
         return render(request, 'lab/technicians.html', context)
 
     elif user.user_type == "hospital":
+        hospital_profile = HospitalProfile.objects.filter(user=user).only("hospital_name").first()
+        context["hospital_name"] = (
+            str(getattr(hospital_profile, "hospital_name", "") or "").strip()
+            or str(context.get("user_display_name") or "").strip()
+            or "Hospital"
+        )
         context["doctor_specialties"] = DoctorSpeciality.objects.filter(is_active=True).order_by("name")
         context["doctor_educations"] = DoctorEducation.objects.filter(is_active=True).order_by("name")
         return render(request, 'hospital/doctors.html', context)
