@@ -6750,6 +6750,7 @@ body,
 }
 .rw #claimed-pagination-container button:disabled {
   opacity: 0.45;
+}
 /* ===== Create Coupon: paste at the END of your external CSS file ===== */
 .rw .rw-form input:not([type="radio"]):not([type="checkbox"]) {
   height: 48px;
