@@ -13,13 +13,28 @@ from django.db.models import Sum, Q, F, Count
 from django.core.paginator import Paginator
 from django.db import transaction
 from orders.models import UserPurchase
+from django.core.files.storage import default_storage
+
+
+def _points_dashboard_context(request, user):
+    context = get_common_context(request, user)
+    badges = list(context.get("all_badges", []))
+    current_points = context.get("total_points", 0)
+    context["next_badge"] = next(
+        (badge for badge in badges if badge.min_points > current_points), None
+    )
+    context["points_to_next_badge"] = (
+        max(0, context["next_badge"].min_points - current_points)
+        if context["next_badge"] else 0
+    )
+    context["current_badge"] = context.get("badge")
+    return context
 
 
 @dashboard_login_required
 def points_dashboard(request):
     user = request.user_obj
-
-    context = get_common_context(request, user)
+    context = _points_dashboard_context(request, user)
     return render(request, "ngo_points.html", context)
 
 
@@ -27,6 +42,10 @@ def points_dashboard(request):
 def hospital_rewards(request):
     """Render the dedicated Hospital Rewards page."""
     user = request.user_obj
+    if user.user_type != "hospital":
+        context = _points_dashboard_context(request, user)
+        context["sidebar_active"] = "rewards"
+        return render(request, "ngo_points.html", context)
     context = get_common_context(request, user)
     context["sidebar_active"] = "rewards"
     return render(request, "hospital_rewards.html", context)
@@ -43,7 +62,9 @@ def get_coupon_data(request, is_popular=False):
         limit = int(request.GET.get('limit', 4))  # default 4 per page
 
         now = timezone.now()
-        coupons = Coupon.objects.select_related('category', 'brand_name')
+        coupons = Coupon.objects.select_related('category', 'brand_name').filter(
+            validity__gte=timezone.localdate()
+        )
 
         if query:
             coupons = coupons.filter(
@@ -112,14 +133,18 @@ def get_coupon_data(request, is_popular=False):
                 "title": c.title[:20] if is_popular else c.title,
                 "id": c.id,
                 "description": c.description[:120] if is_popular else c.description,
-                "category": c.category.name if c.category else "CATEGORY",
-                "brand_name": c.brand_name.name if c.brand_name else "BRAND NAME",
+                "category": c.category.name if c.category else "",
+                "brand_name": c.brand_name.name if c.brand_name else "",
                 "code": c.code,
                 "redeemed_count": redeemed,
                 "max_redemptions": max_redemptions,
                 "percent_used": percent_used,
                 "is_claimed": c.id in claimed_ids,
                 "is_exhausted": redeemed >= max_redemptions,
+                "image_url": (
+                    default_storage.url(c.image)
+                    if c.image and default_storage.exists(c.image) else ""
+                ),
             }
             data_list.append(item)
 
@@ -243,9 +268,8 @@ def filter_points(request):
     history_data = [
         {
             'timestamp': h.timestamp.strftime('%d/%m/%y, %H:%M'),
-            'action_type': h.action_type.action_type.title() if h.action_type else 'Unknown',
+            'action_type': h.action_type.action_type.title(),
             'points': h.points,
-            'status': 'Completed'
         }
         for h in page_obj
     ]
@@ -272,7 +296,17 @@ def claim_coupon(request):
 
         with transaction.atomic():
             # Lock the coupon row to prevent concurrent race conditions
-            coupon = Coupon.objects.select_for_update().get(id=coupon_id)
+            coupon = Coupon.objects.select_for_update().filter(id=coupon_id).first()
+            if not coupon:
+                return JsonResponse(
+                    {'status': 'coupon_not_found', 'message': 'Coupon not found.'},
+                    status=404,
+                )
+            if coupon.validity < timezone.localdate():
+                return JsonResponse(
+                    {'status': 'expired', 'message': 'This coupon has expired.'},
+                    status=410,
+                )
             # current_redeemed = UserPurchase.objects.filter(
             #     coupon_code=coupon.code
             # ).count()

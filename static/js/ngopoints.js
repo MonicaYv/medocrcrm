@@ -291,8 +291,13 @@ function allrewards(search = '', dateRange = '', page = 1) {
     },
     method: 'GET',
     success: function (response) {
-      $('#featured-rewards').html(response.html);
-      setupPagination(response.pagination.num_pages, response.pagination.page);
+      if (response.error) {
+        $('#featured-rewards').empty().append($('<p>').addClass('rw-empty col-span-full').text(response.error));
+        $('#pagination-numbers1').empty();
+        return;
+      }
+      $('#featured-rewards').html(response.html || '<p class="rw-empty col-span-full">No active coupons match your search.</p>');
+      setupPagination(response.pagination?.num_pages || 1, response.pagination?.page || 1);
     },
     error: function () {
       toastr.error("Failed to load rewards.");
@@ -417,10 +422,15 @@ function truncateDescriptions() {
       },
       method: 'GET',
       success: function(response) {
+        if (response.error) {
+          $('#popular-coupons').empty().append($('<p>').addClass('rw-empty').text(response.error));
+          $('#pagination-numbers2').empty();
+          return;
+        }
         if (append) {
           $('#popular-coupons').append(response.html);
         } else {
-          $('#popular-coupons').html(response.html);
+          $('#popular-coupons').html(response.html || '<p class="rw-empty">No active coupons match your search.</p>');
         }
         truncateDescriptions();
         currentPopularPage = page;
@@ -854,41 +864,52 @@ window.loadPointsHistoryFilter = function(type) {
 //     });
 // });
 
-$(document).on("click", ".claim-btn", async function (e) {
-    e.preventDefault();
+$(document).on("click", ".claim-btn", async function (event) {
+  event.preventDefault();
+  const button = this;
+  const couponId = button.dataset.couponId;
+  if (!couponId || button.disabled || button.dataset.claiming === 'true') return;
 
-    const $button = $(this);
-    const code = $button.data('code') || '';
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+    || document.querySelector('[name="csrfmiddlewaretoken"]')?.value
+    || document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1]
+    || '';
+  button.dataset.claiming = 'true';
+  button.disabled = true;
+  const originalText = button.textContent.trim();
+  button.textContent = 'Claiming...';
 
-    if (!code) {
-        toastr.error('Coupon code not found.');
-        return;
+  try {
+    const response = await fetch('/points/claim-coupon/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+      body: JSON.stringify({ coupon_id: couponId })
+    });
+    const result = await response.json();
+    if (!response.ok || !['success', 'already_claimed'].includes(result.status)) {
+      throw new Error(result.message || 'Coupon could not be claimed.');
     }
 
-    try {
-        if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(code);
-        } else {
-            const textarea = document.createElement('textarea');
-            textarea.value = code;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-
-            const copied = document.execCommand('copy');
-            textarea.remove();
-
-            if (!copied) {
-                throw new Error('Copy failed');
-            }
-        }
-
-        toastr.success('Coupon code copied: ' + code);
-
-    } catch (error) {
-        toastr.error('Unable to copy coupon code.');
-    }
+    document.querySelectorAll(`.claim-btn[data-coupon-id="${couponId}"]`).forEach((item) => {
+      item.disabled = true;
+      item.dataset.claiming = 'false';
+      item.classList.add('bg-gray-400', 'cursor-not-allowed', 'opacity-75');
+      item.classList.remove('cursor-pointer');
+      item.replaceChildren(document.createTextNode(`${result.code || item.dataset.code} (Already Claimed) `));
+      const icon = document.createElement('span');
+      icon.className = 'material-symbols-outlined text-[18px]';
+      icon.textContent = 'check_circle';
+      item.appendChild(icon);
+    });
+    if (window.toastr) toastr.success(result.message || 'Coupon claimed successfully.');
+    if ($('.rewards-claimed').is(':visible')) rewardClaimed();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = originalText;
+    if (window.toastr) toastr.error(error.message || 'Coupon could not be claimed.');
+  } finally {
+    button.dataset.claiming = 'false';
+  }
 });
 
 
@@ -1236,27 +1257,4 @@ function observeCards(containerId, cardClass, callback) {
     $('#claimed-pagination-container').addClass('rw-pages').html(html);
   });
 
-  // Create coupon
-  $('#createCouponForm').on('submit', async function (e) {
-    e.preventDefault();
-    const data = new FormData(this);
-    if (data.get('end_date') < data.get('start_date')) return toastr.error('End date must be after start date.');
-    if (data.get('discount_type') === 'percentage' && Number(data.get('discount_value')) > 100) {
-      return toastr.error('Percentage cannot be more than 100.');
-    }
-    const $btn = $(this).find('[type=submit]').prop('disabled', true);
-    try {
-      const res = await fetch(this.action, {
-        method: 'POST', body: data,
-        headers: { 'X-CSRFToken': data.get('csrfmiddlewaretoken') }
-      });
-      if (!res.ok) throw new Error();
-      toastr.success('Coupon created.');
-      this.reset();
-    } catch (err) {
-      toastr.error('Could not create the coupon.');
-    } finally {
-      $btn.prop('disabled', false);
-    }
-  });
 })();
