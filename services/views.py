@@ -1693,6 +1693,7 @@ def _build_hospital_bed_data(hospital, request, collection):
             "rate_id": rate_card.id,
             "room_id": room_id,
             "category": category_name,
+            "bed_no": rate_card.bed_no,
             "type": bed_type,
             "wing": wing,
             "floor": floor,
@@ -1822,6 +1823,32 @@ def _bed_input_floor(data):
     return floor
 
 
+def _bed_input_days(data, default=1):
+    value = data.get("days", default)
+    if value in (None, ""):
+        value = default
+    try:
+        days = int(value)
+    except (TypeError, ValueError):
+        raise BedFacilitiesError("Days must be a positive whole number.")
+    if days < 1:
+        raise BedFacilitiesError("Days must be a positive whole number.")
+    return days
+
+
+def _bed_input_number(data):
+    field = "bed_no" if "bed_no" in data else "room"
+    value = _bed_input_text(data, field, maximum=50)
+    if not value:
+        return None
+    if not re.fullmatch(r"\d+", value):
+        raise BedFacilitiesError("Bed No must be a positive whole number.")
+    number = int(value)
+    if number < 1:
+        raise BedFacilitiesError("Bed No must be a positive whole number.")
+    return number
+
+
 def _bed_record_from_rate_card(rate_card, saved=None):
     saved = saved or {}
     timeline = saved.get("timeline", [])
@@ -1856,14 +1883,13 @@ def _new_timeline_entry(status, detail, timestamp):
     return {"c": color, "t": detail, "s": _bed_display_time(timestamp)}
 
 
-def _next_bed_number(hospital, bed_room, bed_label, room):
+def _next_bed_number(hospital, bed_label, room):
     for source in (room, bed_label):
         match = re.search(r"(\d+)$", str(source or ""))
         if match:
             return int(match.group(1))
     current_max = HospitalRoomRateCard.objects.filter(
-        hospital=hospital,
-        bed_room=bed_room,
+        hospital=hospital
     ).aggregate(max_bed_no=Max("bed_no"))["max_bed_no"]
     return (current_max or 0) + 1
 
@@ -1889,6 +1915,7 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         price = _bed_input_decimal(
             data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
         )
+        days = _bed_input_days(data)
         tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
         extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
         wing = _bed_input_text(data, "wing", maximum=100)
@@ -1896,6 +1923,12 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
             wing = ""
         floor = _bed_input_floor(data)
         room = _bed_input_text(data, "room", maximum=50)
+        requested_bed_no = _bed_input_number(data)
+        if requested_bed_no is not None and HospitalRoomRateCard.objects.filter(
+            hospital=hospital,
+            bed_no=requested_bed_no,
+        ).exists():
+            raise BedFacilitiesError("That bed number is already in use.")
         bed_type = _bed_input_text(data, "type", required=True, maximum=100)
         category_name = _bed_facility_category_name(bed_room.name)
         if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
@@ -1909,9 +1942,8 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         if any(bed["id"].lower() == bed_label.lower() for bed in existing_data["beds"]):
             raise BedFacilitiesError("A bed with this ID already exists.", status=409)
 
-        # Room numbering belongs to the room category and is allocated from
-        # existing room records, independently of the display bed ID.
-        bed_no = _next_bed_number(hospital, bed_room, "", room)
+        # Allocate an unused hospital-wide number when none was entered.
+        bed_no = requested_bed_no or _next_bed_number(hospital, "", "")
         timestamp = timezone.now()
         record = {
             "bed_id": bed_label,
@@ -1942,7 +1974,7 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
                 hospital=hospital,
                 bed_room=bed_room,
                 ac=False,
-                days=1,
+                days=days,
                 price=price,
                 bed_no=bed_no,
                 is_active=True,
@@ -2090,19 +2122,26 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         bed_room = HospitalBedRoom.objects.filter(id=category_id).first()
         if not bed_room:
             raise BedFacilitiesError("The selected bed category was not found.", status=404)
-        if current_bed["status"] == "Occupied" and (
-            bed_room.id != rate_card.bed_room_id
-            or str(data.get("room", "")).strip() != current_record["room"]
-        ):
-            raise BedFacilitiesError("The location of an occupied bed cannot be changed.", status=409)
         price = _bed_input_decimal(
             data, "tariff", minimum=Decimal("0.01"), maximum=Decimal("99999999.99")
         )
+        days = _bed_input_days(data, default=rate_card.days)
         tax = _bed_input_decimal(data, "tax", maximum=Decimal("100"))
         extra = _bed_input_decimal(data, "extra", maximum=Decimal("100"))
         wing = _bed_input_text(data, "wing", maximum=100)
         floor = _bed_input_floor(data)
-        room = _bed_input_text(data, "room", maximum=50)
+        bed_no_submitted = "bed_no" in data
+        room = current_record["room"] if bed_no_submitted else _bed_input_text(data, "room", maximum=50)
+        requested_bed_no = _bed_input_number(data)
+        if current_bed["status"] == "Occupied" and (
+            bed_room.id != rate_card.bed_room_id
+            or (
+                requested_bed_no is not None
+                and requested_bed_no != rate_card.bed_no
+            )
+            or (not bed_no_submitted and room != current_record["room"])
+        ):
+            raise BedFacilitiesError("The location of an occupied bed cannot be changed.", status=409)
         bed_type = _bed_input_text(data, "type", required=True, maximum=100)
         category_name = _bed_facility_category_name(bed_room.name)
         if category_name is None or bed_type not in BED_FACILITY_CATEGORIES[category_name]["types"]:
@@ -2112,14 +2151,22 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
             wing = ""
         record = _bed_record_from_rate_card(rate_card, saved)
         new_bed_no = rate_card.bed_no
-        if room != current_record["room"] or bed_room.id != rate_card.bed_room_id:
-            new_bed_no = _next_bed_number(hospital, bed_room, current_bed["id"], room)
+        if bed_no_submitted:
+            if requested_bed_no is not None:
+                new_bed_no = requested_bed_no
+        elif room != current_record["room"] or bed_room.id != rate_card.bed_room_id:
+            new_bed_no = _next_bed_number(hospital, current_bed["id"], room)
+        if new_bed_no != rate_card.bed_no and HospitalRoomRateCard.objects.filter(
+            hospital=hospital,
+            bed_no=new_bed_no,
+        ).exclude(id=rate_card.id).exists():
+            raise BedFacilitiesError("That bed number is already in use.")
         record.update({
             "bed_room_id": bed_room.id,
             "bed_no": new_bed_no,
             "wing": wing,
             "floor": floor,
-            "room": room or str(new_bed_no),
+            "room": room if bed_no_submitted else room or str(new_bed_no),
             "type": bed_type,
             "tax": float(tax),
             "extra": float(extra),
@@ -2137,9 +2184,10 @@ def _handle_hospital_bed_action(request, hospital, collection, data):
         )
         with transaction.atomic():
             rate_card.bed_room = bed_room
+            rate_card.days = days
             rate_card.price = price
             rate_card.bed_no = new_bed_no
-            rate_card.save(update_fields=["bed_room", "price", "bed_no", "updated_at"])
+            rate_card.save(update_fields=["bed_room", "days", "price", "bed_no", "updated_at"])
             try:
                 _persist_bed_updates(collection, hospital.id, {rate_card.id: record}, [activity])
             except PyMongoError:
@@ -2342,6 +2390,7 @@ def _build_hospital_bed_data_without_state(hospital, request):
             "rate_id": rate_card.id,
             "room_id": rate_card.bed_room_id,
             "category": category_name,
+            "bed_no": rate_card.bed_no,
             "type": category["types"][0],
             "wing": category["wing"],
             "floor": category["floor"],
@@ -2649,9 +2698,6 @@ def save_hospital_services(request):
                 continue
 
             rate_id = r.get("rate_id")
-            requested_bed_no = str(r.get("bed_no") or "").strip()
-            bed_no = _next_bed_number(hospital, bed_room, "", requested_bed_no)
-
             if rate_id:
                 existing = HospitalRoomRateCard.objects.filter(
                     id=rate_id,
@@ -2662,6 +2708,23 @@ def save_hospital_services(request):
                 # Each new room card represents a distinct bed. Reusing a rate
                 # card by category would collapse multiple beds into one record.
                 existing = None
+
+            requested_bed_no = str(r.get("bed_no") or "").strip()
+            bed_no = _next_bed_number(hospital, "", requested_bed_no)
+            duplicate_numbers = HospitalRoomRateCard.objects.filter(
+                hospital=hospital,
+                bed_no=bed_no,
+            )
+            if existing:
+                duplicate_numbers = duplicate_numbers.exclude(id=existing.id)
+            if (
+                (existing is None or existing.bed_no != bed_no)
+                and duplicate_numbers.exists()
+            ):
+                return JsonResponse(
+                    {"success": False, "error": "That bed number is already in use."},
+                    status=409,
+                )
 
             if existing:
                 existing.bed_room = bed_room
