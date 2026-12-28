@@ -7,12 +7,14 @@
 <link href="{% static 'css/doctor-reports-figma.css' %}?v=6" rel="stylesheet">
 <link href="{% static 'css/export-report.css' %}?v=3" rel="stylesheet">
 
-<main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}">
-<p class="doctor-reports-breadcrumb">Home &rsaquo; Reports</p>
+<main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}" data-home-url="{% url 'dashboard' %}">
+<p class="doctor-reports-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> &rsaquo; Reports</p>
 <header class="doctor-reports-header">
   <div>
     <h1 class="doctor-reports-title"><span class="material-symbols-outlined" style="color:#0088FF;font-size:22px;vertical-align:-3px">bar_chart</span> Reports</h1>
-    <p class="doctor-reports-subtitle">Track hospital performance, service demand, and capacity.</p>
+    <p class="doctor-reports-subtitle">Consultation revenue, appointment activity, and bid analytics</p>
+    <p id="doctorReportDoctor" class="doctor-reports-profile"></p>
+    <p id="doctorReportLocation" class="doctor-reports-profile-location"></p>
   </div>
   <div class="doctor-reports-header-controls">
     <div class="doctor-reports-dropdown">
@@ -22,21 +24,23 @@
         <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="week">Last 7 days</button>
         <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-filter="month">This month</button>
         <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="all">All time</button>
+        <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="false" data-doctor-report-option data-report-filter="custom">Custom date range</button>
+        <div id="doctorReportCustomRange" class="doctor-reports-custom-range hidden">
+          <label>From <input id="doctorReportStartDate" type="date"></label>
+          <label>To <input id="doctorReportEndDate" type="date"></label>
+          <p id="doctorReportDateError" role="alert"></p>
+          <button type="button" id="applyDoctorReportRange" class="doctor-reports-dropdown-option">Apply dates</button>
+        </div>
       </div>
     </div>
     <label class="doctor-reports-compare"><input id="doctorReportCompare" type="checkbox" checked>Compare with previous period</label>
     <button type="button" id="openExportReport" aria-haspopup="dialog" aria-controls="exportReportDialog" aria-expanded="false" class="doctor-reports-control doctor-reports-export"><span class="material-symbols-outlined">download</span>Export Report <span class="material-symbols-outlined">keyboard_arrow_down</span></button>
-    <button type="button" class="doctor-reports-control" aria-label="Refresh report" onclick="document.querySelector('[data-report-filter][aria-selected=true]').click()"><span class="material-symbols-outlined">refresh</span></button>
+    <button type="button" id="refreshDoctorReport" class="doctor-reports-control" aria-label="Refresh report"><span class="material-symbols-outlined">refresh</span></button>
   </div>
 </header>
 
 <div class="doctor-reports-filters">
-  <div class="doctor-reports-dropdown">
-    <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select branch" data-doctor-report-dropdown-toggle>Branch: <span id="doctorReportBranch" data-doctor-report-label>All clinics</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
-    <div id="doctorReportBranchOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Clinic options">
-      <button type="button" class="doctor-reports-dropdown-option" role="option" aria-selected="true" data-doctor-report-option data-report-branch="all">All clinics</button>
-    </div>
-  </div>
+  <p id="doctorReportError" class="doctor-reports-error hidden" role="alert"></p>
   <div class="doctor-reports-dropdown">
     <button type="button" class="doctor-reports-select-toggle" aria-haspopup="listbox" aria-expanded="false" aria-label="Select collection type" data-doctor-report-dropdown-toggle>Consultation mode: <span id="doctorReportCollection" data-doctor-report-label>All modes</span><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
     <div id="doctorReportCollectionOptions" class="doctor-reports-dropdown-menu hidden" role="listbox" aria-label="Consultation mode options">
@@ -101,8 +105,8 @@
     <header class="doctor-payouts-heading"><div><h2 id="doctorPayoutsTitle">Recent Consultation Activity</h2><p>Recent appointments and their recorded bid amounts or patient budgets</p></div><span class="doctor-reports-meta" data-report-stat="recent_activity_count">0 records</span></header>
     <div class="doctor-payouts-scroll">
       <table class="doctor-payouts-table">
-        <thead><tr><th>Date</th><th>Appointment ID</th><th>Patient Name</th><th>Consultation Type</th><th>Recorded Amount</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody id="doctorRecentActivity"><tr><td colspan="7">Loading appointment data…</td></tr></tbody>
+        <thead><tr><th>Date</th><th>Appointment ID</th><th>Patient Name</th><th>Consultation Type</th><th>Recorded Amount</th><th>Status</th></tr></thead>
+        <tbody id="doctorRecentActivity"><tr><td colspan="6">Loading appointment data…</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -137,10 +141,10 @@
     </article>
   </div>
   <article class="doctor-reports-card doctor-order-tat">
-  <div><h2>Turnaround Time</h2><p class="doctor-reports-card-description">Completed orders by report completion time</p></div>
+  <div><h2>Appointment Outcomes</h2><p class="doctor-reports-card-description">Appointment statuses in the selected period</p></div>
   <div id="doctorAppointmentOutcomeLegend" class="doctor-order-tat-chips"></div>
-  <div id="doctorAppointmentOutcomeBar" class="doctor-order-tat-bar" aria-label="Turnaround time distribution"></div>
-  <p class="doctor-order-tat-note">SLA target varies by test and package</p>
+  <div id="doctorAppointmentOutcomeBar" class="doctor-order-tat-bar" aria-label="Appointment status distribution"></div>
+  <p class="doctor-order-tat-note">Counts are based on appointments in the selected date range.</p>
 </article>
 </section>
 
@@ -183,7 +187,7 @@
   <section class="xp" role="dialog" aria-modal="true" aria-labelledby="exportReportTitle" tabindex="-1">
     <header class="xp-head"><p>Data Export</p><h2 id="exportReportTitle">Export report</h2></header>
     <div class="xp-body">
-      <p>Select the datasets and format for your demo export</p>
+      <p>Select report data and a date range to export.</p>
       <p id="doctorReportExportError" role="alert" class="xp-error hidden"></p>
       <div class="xp-range">
         <strong>Date Range</strong>
@@ -196,10 +200,10 @@
         </div>
       </div>
       <div class="xp-checks">
-        <label><input type="checkbox" data-export-section="appointments"><span>Transactions</span></label>
-        <label><input type="checkbox" data-export-section="revenue"><span>Payout History</span></label>
-        <label><input type="checkbox" data-export-section="bids"><span>Commission Invoices</span></label>
-        <label><input type="checkbox" data-export-section="overview"><span>Settlement Statement</span></label>
+        <label><input type="checkbox" data-export-section="appointments" checked><span>Appointments</span></label>
+        <label><input type="checkbox" data-export-section="revenue" checked><span>Revenue</span></label>
+        <label><input type="checkbox" data-export-section="bids" checked><span>Bids</span></label>
+        <label><input type="checkbox" data-export-section="overview" checked><span>Summary</span></label>
       </div>
       <button type="button" data-export-format="csv" aria-pressed="true" hidden></button>
       <p class="xp-note"><span class="material-symbols-outlined" aria-hidden="true">error</span>Make payout destinations is on by default</p>
@@ -214,6 +218,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/export-report.js' %}?v=2"></script>
-<script src="{% static 'js/doctor-reports-figma.js' %}?v=7"></script>
-<script src="{% static 'js/doctor-reports.js' %}?v=20261224-tabs"></script>
+<script src="{% static 'js/doctor-reports.js' %}?v=20261228-dynamic"></script>
 {% endblock %}

@@ -2794,7 +2794,7 @@ def doctor_report_data(request):
         "active_value": Decimal("0.00"),
     })
     for appointment in records:
-        created_date = timezone.localtime(appointment.created_at).date()
+        created_date = _doctor_report_local_datetime(appointment.created_at).date()
         week_start = created_date - timedelta(days=created_date.weekday())
         bucket = weekly_data[week_start]
         bucket["appointments"] += 1
@@ -2806,7 +2806,7 @@ def doctor_report_data(request):
         elif status_bucket == "Missed":
             bucket["missed"] += 1
     for bid in bids:
-        created_date = timezone.localtime(bid.appointment.created_at).date()
+        created_date = _doctor_report_local_datetime(bid.appointment.created_at).date()
         week_start = created_date - timedelta(days=created_date.weekday())
         if bid.bid_status == DoctorBidStatus.COMPLETED:
             weekly_data[week_start]["revenue"] += bid.total_bid_amount or Decimal("0.00")
@@ -2827,7 +2827,7 @@ def doctor_report_data(request):
 
     bid_weekly = defaultdict(lambda: {"submitted": 0, "accepted": 0})
     for bid in bids:
-        bid_date = timezone.localtime(bid.created_at).date()
+        bid_date = _doctor_report_local_datetime(bid.appointment.created_at).date()
         week_start = bid_date - timedelta(days=bid_date.weekday())
         bid_weekly[week_start]["submitted"] += 1
         if bid.bid_status in {DoctorBidStatus.ACCEPTED, DoctorBidStatus.COMPLETED}:
@@ -2846,7 +2846,7 @@ def doctor_report_data(request):
     for appointment in records[:10]:
         bid = latest_bid_by_appointment.get(appointment.id)
         recent_activity.append({
-            "date": timezone.localtime(appointment.created_at).strftime("%d %b %Y"),
+            "date": _doctor_report_local_datetime(appointment.created_at).strftime("%d %b %Y"),
             "appointment_id": f"APT-{appointment.id}",
             "patient": _doctor_report_patient_name(appointment),
             "purpose": (
@@ -2870,7 +2870,7 @@ def doctor_report_data(request):
     if range_start and range_end:
         range_label = f"{range_start:%d %b %Y} – {range_end:%d %b %Y}"
     elif records:
-        first_date = timezone.localtime(records[-1].created_at).date()
+        first_date = _doctor_report_local_datetime(records[-1].created_at).date()
         range_label = f"{first_date:%d %b %Y} – {today:%d %b %Y}"
     else:
         range_label = "All dates"
@@ -3080,6 +3080,8 @@ def doctor_report_export(request):
         return JsonResponse({"error": "Unsupported report format."}, status=400)
 
     report_type = (request.GET.get("report_type", "full") or "full").lower()
+    if report_type not in {"full", "revenue", "appointments", "issues"}:
+        return JsonResponse({"error": "Unsupported doctor report type."}, status=400)
     selected_sections = {
         section.strip()
         for section in (request.GET.get("sections", "") or "").split(",")
@@ -3111,6 +3113,12 @@ def doctor_report_export(request):
             created_at__date__gte=start_date,
             created_at__date__lte=end_date,
         )
+    visit_type = (request.GET.get("visit_type", "") or "").strip().lower()
+    appointments = apply_report_visit_type_filter(
+        appointments,
+        visit_type,
+        exact_unknown=True,
+    )
     appointment_records = list(appointments)
     appointment_ids = [appointment.id for appointment in appointment_records]
     bids = list(
