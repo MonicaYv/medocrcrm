@@ -49,16 +49,18 @@
 </div></template>
 <template id="bed-popup-edit"><div>
     <form data-dialog-body data-bed-edit-form>
-        <div class="mb-2 inline-flex rounded-full border px-3 py-1 text-sm font-semibold" data-edit-status></div>
-        <div class="flex items-center justify-between gap-3 py-3 text-base"><span class="text-grayish-blue-slate">Bed ID</span><b data-edit-id></b><label data-new-bed-id class="hidden text-sm font-semibold">Bed ID<input name="bed_id" class="mt-1 block w-48 rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-normal" placeholder="Enter bed ID" required></label></div>
-        <div>
-            <div class="py-2"><label class="block text-sm font-semibold">Category<span class="relative mt-1 block"><select name="category_id" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></div>
-            <div class="py-2"><label class="block text-sm font-semibold">Bed type<span class="relative mt-1 block"><select name="type" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></div>
-            <div class="grid grid-cols-2 gap-3 py-2"><label class="block text-sm font-semibold">Building / wing<input name="wing" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label><label class="block text-sm font-semibold">Floor<input name="floor" type="number" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal"></label></div>
-            <div class="py-2"><label class="block text-sm font-semibold">Room number<input name="room" class="mt-1 block w-full rounded-md border border-light-gray px-3 py-2.5 text-base font-normal" placeholder="Generated automatically"></label></div>
+        <div class="py-2"><label class="block text-sm font-semibold">Bed ID*<input name="bed_id" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-normal" placeholder="e.g. GEN-104" required></label></div>
+        <div class="py-2"><label class="block text-sm font-semibold">Select Category<span class="relative mt-1 block"><select name="category_id" class="w-full appearance-none rounded-md border border-light-gray bg-white px-3 py-2.5 pr-10 text-base font-normal"></select><span class="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xl text-grayish-blue-slate">keyboard_arrow_down</span></span></label></div>
+        <div class="grid grid-cols-2 gap-3 py-2">
+            <label class="block text-sm font-semibold">Bed No<input name="bed_no" inputmode="numeric" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-normal" placeholder="101"></label>
+            <label class="block text-sm font-semibold">Days<input name="days" type="number" min="1" step="1" value="1" required class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2.5 text-base font-normal"></label>
         </div>
-        <h4 class="mb-3 mt-5 text-lg font-bold">Pricing information</h4>
-        <div class="grid grid-cols-2 gap-3"><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Bed tariff / per day<input name="tariff" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Additional Charges (%)<input name="extra" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><label class="rounded-lg border border-light-gray bg-frosted-cloud p-3 text-sm font-semibold">Tax Configuration (%)<input name="tax" type="number" step="0.01" class="mt-1 block w-full rounded-md border border-light-gray bg-white px-3 py-2 text-base font-normal"></label><div class="rounded-lg border border-light-gray bg-frosted-cloud p-3"><p class="text-sm text-grayish-blue-slate">Last update</p><b data-edit-updated class="mt-1 block text-base"></b></div></div>
+        <label class="block py-2 text-sm font-semibold">Price<span class="relative mt-1 block"><span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-grayish-blue-slate">₹</span><input name="tariff" type="number" min="0.01" step="0.01" placeholder="0.00" required class="w-full rounded-md border border-light-gray bg-white py-2.5 pl-8 pr-3 text-base font-normal"></span></label>
+        <select name="type" class="hidden"></select>
+        <input type="hidden" name="wing">
+        <input type="hidden" name="floor">
+        <input type="hidden" name="extra">
+        <input type="hidden" name="tax">
     </form>
     <footer data-dialog-footer class="flex justify-end gap-2"></footer>
 </div></template>
@@ -112,8 +114,10 @@
             closeRowActionMenu();
             return;
         }
-        var menuWidth = rowActionMenu.offsetWidth || 160;
-        var menuHeight = rowActionMenu.offsetHeight || 168;
+        var zoom = parseFloat(window.getComputedStyle(document.body).zoom);
+        if (!zoom || !isFinite(zoom)) zoom = 1;
+        var menuWidth = (rowActionMenu.offsetWidth || 160) * zoom;
+        var menuHeight = (rowActionMenu.offsetHeight || 168) * zoom;
         var spaceBelow = window.innerHeight - rect.bottom - 8;
         var spaceAbove = rect.top - 8;
         var openUp = spaceBelow < menuHeight + 4 && spaceAbove > spaceBelow;
@@ -121,8 +125,8 @@
             ? Math.max(8, rect.top - menuHeight - 4)
             : Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 4);
         var left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8);
-        rowActionMenu.style.top = top + 'px';
-        rowActionMenu.style.left = left + 'px';
+        rowActionMenu.style.top = top / zoom + 'px';
+        rowActionMenu.style.left = left / zoom + 'px';
     }
     function openRowActionMenu(btn) {
         if (!rowActionMenu) return;
@@ -174,9 +178,8 @@
         var template = document.getElementById('bed-popup-details');
         var instance = template.content.firstElementChild.cloneNode(true);
         var bodyNode = instance.querySelector('[data-dialog-body]');
-        var rowsMarkup = [['Bed ID', bed.id], ['Category', bed.category], ['Bed type', bed.type],
-            ['Location', [bed.wing, bed.floor ? 'Floor ' + bed.floor : ''].filter(Boolean).join(' ') || '—'],
-            ['Room number', bed.room || '—'], ['Last update', bed.updated]];
+        var rowsMarkup = [['Bed ID', bed.id], ['Category', bed.category],
+            ['Bed number', bed.bed_no], ['Last update', bed.updated]];
         bodyNode.querySelector('[data-bed-rows]').innerHTML = rowsMarkup.map(function (row) {
             return '<div class="flex items-center justify-between gap-4 py-3 text-base"><span class="font-medium text-grayish-blue-slate">' + row[0] + '</span><b class="text-right font-semibold text-dark-inky-blue">' + esc(row[1]) + '</b></div>';
         }).join('');
@@ -198,20 +201,16 @@
         openTemplate(bed.id, 'details', actions, bed, instance);
     }
 
-    // Edit template mirrors the detail layout and keeps all editable values linked to the same rate card.
     function form(bed) {
         active = bed || null;
         var instance = document.getElementById('bed-popup-edit').content.firstElementChild.cloneNode(true);
         var formNode = instance.querySelector('[data-bed-edit-form]');
+        formNode.elements.tariff.addEventListener('wheel', function () {
+            this.blur();
+        });
         var category = categories.find(function (item) { return bed && String(item.id) === String(bed.room_id); }) ||
             categories.find(function (item) { return bed && String(item.name).toLowerCase() === String(bed.category).toLowerCase(); }) || categories[0];
         if (!category) { alert('No bed categories are configured yet.'); return; }
-        formNode.querySelector('[data-edit-status]').textContent = bed ? bed.status : 'Available';
-        formNode.querySelector('[data-edit-status]').classList.add.apply(formNode.querySelector('[data-edit-status]').classList, (colors[bed ? bed.status : 'Available'] || '').split(' '));
-        setValue(formNode, '[data-edit-id]', bed ? bed.id : '');
-        setValue(formNode, '[data-edit-updated]', bed ? bed.updated : 'New bed');
-        formNode.querySelector('[data-new-bed-id]').classList.toggle('hidden', Boolean(bed));
-        formNode.querySelector('[data-edit-id]').classList.toggle('hidden', !bed);
         var categorySelect = formNode.elements.category_id;
         categorySelect.innerHTML = categories.map(function (item) { return '<option value="' + item.id + '">' + esc(item.name) + '</option>'; }).join('');
         if (bed && !categories.some(function (item) { return String(item.id) === String(bed.room_id); })) {
@@ -219,9 +218,16 @@
         }
         categorySelect.value = bed ? String(bed.room_id) : String(category.id);
         var idInput = formNode.querySelector('[name="bed_id"]');
-        if (!bed) idInput.value = '';
-        formNode.elements.room.readOnly = !bed;
-        if (!bed) formNode.elements.room.placeholder = 'Generated automatically';
+        idInput.value = bed ? bed.id : '';
+        idInput.readOnly = Boolean(bed);
+        idInput.required = !bed;
+        formNode.elements.bed_no.type = bed ? 'text' : 'number';
+        formNode.elements.bed_no.min = bed ? '' : '1';
+        formNode.elements.bed_no.step = bed ? '' : '1';
+        if (!bed) {
+            formNode.elements.bed_no.value = '';
+            formNode.elements.bed_no.placeholder = '101';
+        }
         function setTypes(selected) {
             var chosen = categories.find(function (item) { return String(item.id) === String(categorySelect.value); }) || category;
             var typeSelect = formNode.querySelector('[name="type"]');
@@ -231,19 +237,32 @@
             typeSelect.value = selected || options[0];
         }
         setTypes(bed && bed.type);
-        ['wing', 'floor', 'room', 'tariff', 'tax', 'extra'].forEach(function (name) {
+        ['wing', 'floor', 'bed_no', 'days', 'tariff', 'tax', 'extra'].forEach(function (name) {
             var field = formNode.querySelector('[name="' + name + '"]');
-            field.value = bed ? (bed[name] == null ? '' : bed[name]) : (name === 'wing' ? category.wing || '' : name === 'floor' ? category.floor || '' : name === 'tariff' ? category.tariff || '' : '');
+            field.value = bed
+                ? (bed[name] == null ? '' : bed[name])
+                : (name === 'wing' ? category.wing || '' : name === 'floor' ? category.floor || '' : name === 'days' ? 1 : '');
         });
         openTemplate(bed ? 'Edit bed' : 'Add Bed', 'edit', actionButton('Cancel', 'close') + actionButton(bed ? 'Save changes' : 'Save', 'save', 'primary'), bed, instance);
-        body.querySelector('[name="category_id"]').addEventListener('change', function () { setTypes(); });
+        body.querySelector('[name="category_id"]').addEventListener('change', function () {
+            var selected = categories.find(function (item) { return String(item.id) === String(categorySelect.value); });
+            var keepBedDetails = bed && String(categorySelect.value) === String(bed.room_id);
+            setTypes(keepBedDetails ? bed.type : undefined);
+            formNode.elements.wing.value = keepBedDetails ? bed.wing || '' : selected ? selected.wing || '' : '';
+            formNode.elements.floor.value = keepBedDetails
+                ? (bed.floor == null ? '' : bed.floor)
+                : selected && selected.floor != null ? selected.floor : '';
+        });
     }
     function saveForm() {
         var formNode = body.querySelector('[data-bed-edit-form]');
+        if (!formNode.reportValidity()) return;
         var values = Object.fromEntries(new FormData(formNode).entries());
         values.action = active ? 'update' : 'create'; values.category_id = Number(values.category_id);
         if (!active && !String(values.bed_id || '').trim()) { alert('Enter a Bed ID.'); return; }
         values.bed_id = String(values.bed_id || '').trim().toUpperCase();
+        values.days = Number(values.days);
+        if (!Number.isInteger(values.days) || values.days < 1) { alert('Enter a valid number of days.'); return; }
         values.floor = values.floor === '' ? null : Number(values.floor);
         ['tariff', 'tax', 'extra'].forEach(function (key) { values[key] = Number(values[key] || 0); });
         if (active) values.rate_id = active.rate_id; else values.status = 'Available';

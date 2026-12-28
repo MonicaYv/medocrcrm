@@ -2,17 +2,18 @@
   <div class="w-[335px] min-h-[370px] rounded-xl overflow-hidden shadow-xl bg-white reward-card" data-coupon-id="{{ product.id }}">
     <img
       class="w-full h-44 object-cover"
-      src="/static/images/tablets.svg"
+      src="{% if product.image_url %}{{ product.image_url }}{% else %}/static/images/tablets.svg{% endif %}"
       alt="Image"
     />
     <div class="p-5">
       <!-- <p class="font-semibold text-sm text-{{ text }} tracking-[0.25em] uppercase truncate w-full">
         {{ product.category }} : {{ product.brand_name }}
       </p> -->
+      {% if product.category or product.brand_name %}
       <p class="font-bold text-[10px] text-dodger-blue tracking-[0.18em] uppercase">
-        {{ product.category|default:"CATEGORY" }} :
-        {{ product.brand_name|default:"BRAND NAME" }}
+        {% if product.category %}{{ product.category }}{% endif %}{% if product.category and product.brand_name %} : {% endif %}{% if product.brand_name %}{{ product.brand_name }}{% endif %}
       </p>
+      {% endif %}
       <!-- <p class="font-bold text-lg w-full">{{ product.title }}</p> -->
       <p class="font-semibold text-[18px] text-jet-black leading-6 line-clamp-2">
         {{ product.title }}
@@ -61,7 +62,18 @@
           {% endif %} -->
           <div class="pt-4">
 
-            {% if product.is_exhausted %}
+            {% if product.is_claimed %}
+
+              <button data-coupon-id="{{ product.id }}"
+                data-code="{{ product.code }}" disabled
+                class="bg-gray-400 h-10 w-full rounded-lg flex items-center justify-center gap-2 font-semibold text-sm text-white claim-btn cursor-not-allowed opacity-75">
+
+                #{{ product.code }} (Already Claimed)
+
+                <span class="material-symbols-outlined text-[18px]">check_circle</span>
+              </button>
+
+            {% elif product.is_exhausted %}
 
               <button data-coupon-id="{{ product.id }}"
                 data-code="{{ product.code }}" disabled

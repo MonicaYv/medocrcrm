@@ -41,7 +41,7 @@
       </div>
     </div>
     <span id="identity-verification-badge" class="{% if is_verified %}bg-veri text-shazam-blue{% else %}bg-slate-100 text-slate-500{% endif %} w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
-      {% if is_verified %}Verified{% elif verification_status %}{{ verification_status|title }}{% else %}Pending{% endif %}
+      {{ verification_status_display|default:verification_status|default:"Pending" }}
     </span>
   </div>
 
@@ -584,5 +584,5 @@
 {% block extra_js %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261223-live-gps-map-zoom"></script>
+<script src="{% static 'js/hospital-profile-settings.js' %}?v=20261228-kyc-review-status"></script>
 {% endblock %}

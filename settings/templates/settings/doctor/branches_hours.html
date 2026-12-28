@@ -26,69 +26,11 @@
       <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
   </div>
 
-  <div class="sub-view-screen flex flex-col gap-5" data-view-name="main">
+  <div class="sub-view-screen flex flex-col gap-5" data-view-name="main" data-api-url="{% url 'doctor_settings_api' %}">
       <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 sm:p-6 space-y-4">
           <div id="practice-location-list" class="space-y-4">
-              <!-- Location 1 -->
-              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-1">
-                  <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-start gap-3.5 min-w-0">
-                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
-                              <span class="material-symbols-outlined text-[20px]">location_on</span>
-                          </span>
-                          <div class="min-w-0">
-                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo City Clinic</h4>
-                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
-                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
-                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
-                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
-                              </p>
-                          </div>
-                      </div>
-                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Primary</span>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
-                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
-                          <span>Edit details</span>
-                      </button>
-                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
-                          <span class="material-symbols-outlined text-[18px]">schedule</span>
-                          <span>Operating hours</span>
-                      </button>
-                  </div>
-              </div>
-
-              <!-- Location 2 -->
-              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-2">
-                  <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-start gap-3.5 min-w-0">
-                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
-                              <span class="material-symbols-outlined text-[20px]">location_on</span>
-                          </span>
-                          <div class="min-w-0">
-                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo Wellness Center</h4>
-                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
-                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
-                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
-                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
-                              </p>
-                          </div>
-                      </div>
-                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Secondary</span>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
-                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
-                          <span>Edit details</span>
-                      </button>
-                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
-                          <span class="material-symbols-outlined text-[18px]">schedule</span>
-                          <span>Operating hours</span>
-                      </button>
-                  </div>
+              <div class="border border-kyc-medium-gray rounded-2xl p-6 text-center text-sm text-ashy-blue bg-white">
+                  Loading practice locations...
               </div>
           </div>
 

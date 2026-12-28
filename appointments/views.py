@@ -807,6 +807,223 @@ def ajax_appointments(request):
     })
 
 
+@require_GET
+@dashboard_login_required
+def doctor_appointments_data(request):
+    """Return this doctor's appointment records for the appointments page."""
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=403)
+
+    doctor = DoctorProfile.objects.filter(user=user).first()
+    if not doctor:
+        return JsonResponse(
+            {"success": False, "message": "Doctor profile not found"}, status=404
+        )
+
+    bids = list(
+        DoctorBidding.objects.select_related(
+            "appointment__user__userprofile",
+            "appointment__address__city",
+            "appointment__address__state",
+        )
+        .filter(doctor=doctor)
+        .order_by("appointment_id", "-created_at", "-id")
+    )
+    latest_by_appointment = {}
+    for bid in bids:
+        latest_by_appointment.setdefault(bid.appointment_id, bid)
+
+    today = timezone.localdate()
+    appointment_rows = []
+    issue_ids = {
+        issue_id
+        for bid in latest_by_appointment.values()
+        for issue_id in (bid.appointment.health_issue_ids or [])
+    }
+    issue_names_by_id = dict(
+        HealthIssue.objects.filter(id__in=issue_ids).values_list("id", "name")
+    )
+    for bid in latest_by_appointment.values():
+        appointment = bid.appointment
+        patient = getattr(appointment.user, "userprofile", None)
+        patient_name = (
+            f"{patient.first_name} {patient.last_name or ''}".strip()
+            if patient else "Patient"
+        )
+        scheduled = appointment.preferred_date_time
+        if scheduled and timezone.is_naive(scheduled):
+            scheduled = timezone.make_aware(scheduled, timezone.get_current_timezone())
+        local_scheduled = timezone.localtime(scheduled) if scheduled else None
+        appointment_status = (appointment.status or "").lower()
+        bid_status = (bid.bid_status or "").lower()
+
+        if bid_status == DoctorBidStatus.COMPLETED or appointment_status == "completed":
+            bucket, label = "completed", "Completed"
+        elif (
+            appointment_status == "cancelled"
+            or bid_status in {
+                DoctorBidStatus.REJECTED,
+                DoctorBidStatus.CANCELLED,
+                DoctorBidStatus.EXPIRED,
+            }
+        ):
+            bucket = "cancelled"
+            label = (
+                "Cancelled"
+                if appointment_status == "cancelled"
+                else bid.get_bid_status_display()
+            )
+        elif bid_status == DoctorBidStatus.ACCEPTED:
+            if appointment_status in {"on route", "arrived", "in progress"}:
+                bucket, label = "in_progress", appointment.status
+            elif local_scheduled and local_scheduled.date() < today:
+                bucket, label = "past_due", "Past due"
+            elif local_scheduled and local_scheduled.date() == today:
+                bucket = "today"
+                label = appointment.status if appointment_status in {
+                    "on route", "arrived", "in progress"
+                } else "Today"
+            else:
+                bucket = "upcoming"
+                label = appointment.status if appointment_status in {
+                    "on route", "arrived", "in progress"
+                } else "Upcoming"
+        else:
+            bucket, label = "pending", "Pending"
+
+        address = appointment.address
+        location = ", ".join(
+            value for value in (
+                address.address if address else "",
+                address.city.name if address and address.city else "",
+                address.state.name if address and address.state else "",
+            ) if value
+        )
+        issue_ids = appointment.health_issue_ids or []
+        issue_names = [issue_names_by_id[issue_id] for issue_id in issue_ids if issue_id in issue_names_by_id]
+        appointment_rows.append({
+            "id": appointment.id,
+            "appointment_id": f"APT-{appointment.id}",
+            "patient_name": patient_name,
+            "age": patient.age if patient and patient.age is not None else "",
+            "gender": patient.gender if patient else "",
+            "phone": "".join(filter(None, (
+                appointment.user.phone_country_code,
+                appointment.user.phone_number,
+            ))),
+            "email": appointment.user.email or "",
+            "issue": ", ".join(issue_names) or appointment.description or "Consultation",
+            "description": appointment.description or "",
+            "priority": appointment.service_type or "",
+            "date": local_scheduled.date().isoformat() if local_scheduled else "",
+            "time": local_scheduled.strftime("%H:%M") if local_scheduled else "",
+            "mode": appointment.consultation_type or "",
+            "budget": str(appointment.budget) if appointment.budget is not None else "",
+            "fee": str(bid.total_bid_amount),
+            "status": label,
+            "bucket": bucket,
+            "location": location,
+            "bid_status": bid_status,
+        })
+
+    appointment_rows.sort(key=lambda row: (row["date"], row["time"]), reverse=False)
+    counts = {key: 0 for key in ("today", "upcoming", "pending", "in_progress", "completed", "cancelled", "past_due")}
+    for row in appointment_rows:
+        counts[row["bucket"]] += 1
+
+    doctor_name = doctor.full_name or " ".join(
+        filter(None, (
+            getattr(getattr(user, "userprofile", None), "first_name", ""),
+            getattr(getattr(user, "userprofile", None), "last_name", ""),
+        ))
+    )
+    return JsonResponse({
+        "success": True,
+        "doctor_name": doctor_name,
+        "doctor_location": ", ".join(
+            value for value in (
+                doctor.city.name if doctor.city else "",
+                doctor.state.name if doctor.state else "",
+            ) if value
+        ),
+        "today": today.isoformat(),
+        "appointments": appointment_rows,
+        "counts": counts,
+    })
+
+
+@require_POST
+@dashboard_login_required
+def update_doctor_appointment_status(request):
+    """Persist the accepted doctor's visit progress without a schema change."""
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return JsonResponse({"success": False, "message": "Unauthorized"}, status=403)
+
+    doctor = DoctorProfile.objects.filter(user=user).first()
+    if not doctor:
+        return JsonResponse(
+            {"success": False, "message": "Doctor profile not found"}, status=404
+        )
+
+    try:
+        appointment_id = int(request.POST.get("appointment_id", ""))
+    except (TypeError, ValueError):
+        return JsonResponse(
+            {"success": False, "message": "A valid appointment is required"}, status=400
+        )
+
+    next_status = (request.POST.get("status") or "").strip().lower()
+    status_labels = {
+        "on route": "On Route",
+        "arrived": "Arrived",
+        "start consultation": "In Progress",
+        "in progress": "In Progress",
+    }
+    if next_status not in status_labels:
+        return JsonResponse(
+            {"success": False, "message": "Choose a valid appointment status"}, status=400
+        )
+
+    with transaction.atomic():
+        appointment = DoctorAppointment.objects.select_for_update().filter(
+            id=appointment_id
+        ).first()
+        accepted_bid = DoctorBidding.objects.select_for_update().filter(
+            appointment_id=appointment_id,
+            doctor=doctor,
+            bid_status=DoctorBidStatus.ACCEPTED,
+        ).order_by("-created_at", "-id").first()
+        if not appointment or not accepted_bid:
+            return JsonResponse(
+                {"success": False, "message": "Accepted appointment not found"},
+                status=404,
+            )
+
+        current = (appointment.status or "").strip().lower()
+        allowed_from = {
+            "on route": {"", "pending", "accepted", "on route"},
+            "arrived": {"on route", "arrived"},
+            "start consultation": {"arrived", "in progress"},
+            "in progress": {"arrived", "in progress"},
+        }
+        if current not in allowed_from[next_status]:
+            return JsonResponse({
+                "success": False,
+                "message": "Appointment statuses must move from On Route to Arrived to In Progress.",
+            }, status=409)
+
+        appointment.status = status_labels[next_status]
+        appointment.save(update_fields=["status"])
+
+    return JsonResponse({
+        "success": True,
+        "appointment_id": appointment.id,
+        "status": appointment.status,
+    })
+
+
 # ======================================================
 # UNIFIED APPOINTMENT DETAILS
 # ======================================================

@@ -772,6 +772,12 @@ def _serialize_doctor_bid(bid, issues, specialities, proposal=None):
         "total_bid_amount": str(bid.total_bid_amount),
         "remarks": bid.remarks or "",
         "bid_status": bid.bid_status,
+        "status": (
+            bid.get_bid_status_display()
+            if bid.bid_status == DoctorBidStatus.ACCEPTED
+            and (bid.appointment.status or "").lower() == "pending"
+            else bid.appointment.status or bid.get_bid_status_display()
+        ),
         "submitted_at": _doctor_format_datetime(bid.created_at)[0],
         "proposal_mode": (
             proposal.consultation_mode

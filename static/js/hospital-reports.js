@@ -535,17 +535,17 @@
       detail: { preset: S.preset, start: iso(r.start), end: iso(r.end), service: S.service, visit: S.visit, view: S.view }
     }));
   }
-  function render() {
+  function render(onlyView) {
     var M = lastM = calc();
     if (reportError) {
       var errorHtml = '<article class="hr-card"><h2 class="hr-h">Report unavailable</h2><p class="hr-sub">' + esc(reportError) + '</p><button id="hrReportRetry" type="button" class="hr-link">Try again</button></article>';
-      $('#hrViewBooking').innerHTML = errorHtml;
-      $('#hrViewBids').innerHTML = errorHtml;
-      $('#hrViewRevenue').innerHTML = errorHtml;
+      if (!onlyView || onlyView === 'booking') $('#hrViewBooking').innerHTML = errorHtml;
+      if (!onlyView || onlyView === 'bids') $('#hrViewBids').innerHTML = errorHtml;
+      if (!onlyView || onlyView === 'revenue') $('#hrViewRevenue').innerHTML = errorHtml;
     } else {
-      $('#hrViewBooking').innerHTML = bookingHtml(M);
-      $('#hrViewBids').innerHTML = bidsHtml(M);
-      $('#hrViewRevenue').innerHTML = revenueHtml(M);
+      if (!onlyView || onlyView === 'booking') $('#hrViewBooking').innerHTML = bookingHtml(M);
+      if (!onlyView || onlyView === 'bids') $('#hrViewBids').innerHTML = bidsHtml(M);
+      if (!onlyView || onlyView === 'revenue') $('#hrViewRevenue').innerHTML = revenueHtml(M);
     }
     $('#hrViewBooking').hidden = S.view !== 'booking';
     $('#hrViewBids').hidden = S.view !== 'bids';
@@ -667,14 +667,14 @@
   }
   fillMenu('hrServiceDd', SERVICE_OPTS, function () { return S.service; }, function (v) { S.service = v; changed(); });
   fillMenu('hrVisitDd', VISIT_OPTS, function () { return S.visit; }, function (v) { S.visit = v; changed(); });
-  fillMenu('hrViewDd', VIEW_OPTS, function () { return S.view; }, function (v) { S.view = v; changed(); });
+  fillMenu('hrViewDd', VIEW_OPTS, function () { return S.view; }, function (v) { setView(v); });
 
   function setView(v) {
     S.view = v;
     var o = VIEW_OPTS.filter(function (x) { return x[0] === v; })[0];
     $('#hrViewDd [data-label]').textContent = o[1];
     $$('#hrViewDd .hr-opt').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-v') === v); });
-    render();
+    render(v);
     notifyFilterChange();
   }
 

@@ -14,7 +14,7 @@
     <div>
       <div class="flex items-center gap-2" style="font-size:24px;font-weight:600"><span class="material-symbols-outlined">group</span>Doctors</div>
       <div style="font-size:14px;font-weight:500;color:#64748B">Manage Doctors attendance.</div>
-      <div style="font-size:14px;font-weight:700">{{ hospital_name|default:"Lifecare Multispeciality Hospital" }}</div>
+      <div style="font-size:14px;font-weight:700">{{ hospital_name|default:"Hospital" }}</div>
     </div>
 
     <div class="dr-top">
@@ -50,7 +50,7 @@
       </div>
 
       <label class="dr-box flex flex-col items-center gap-1 p-3 cursor-pointer" style="font-size:12px">
-        <img id="photoBox" src="/static/images/coolen-Smith.jpg" alt="Doctor photo">
+        <img id="photoBox" src="{% static 'images/avatar.svg' %}" alt="Doctor photo">
         <span class="material-symbols-outlined blue">cloud_upload</span>Upload clear face picture
         <span class="muted">JPG, PNG • Max 2MB</span>
         <input type="file" id="photo" accept="image/jpeg,image/png" class="hidden">
@@ -60,7 +60,7 @@
         <div class="dr-fields">
           <label class="dr-label">Name<span class="dr-input"><span class="material-symbols-outlined">person</span><input id="f-name" maxlength="30" placeholder="Type Here..."></span></label>
           <label class="dr-label">Gender<span class="dr-input"><span class="material-symbols-outlined">wc</span><select id="f-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></span></label>
-          <label class="dr-label">Phone No.<span class="dr-input"><span class="material-symbols-outlined">call</span><input id="f-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="Type Here..."></span></label>
+          <label class="dr-label">Phone No.<span class="dr-input"><span class="material-symbols-outlined">call</span><input id="f-phone" name="hospital_doctor_phone" type="tel" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="10" placeholder="Type Here..."></span></label>
           <label class="dr-label">Age<span class="dr-input"><span class="material-symbols-outlined">calendar_today</span><input id="f-age" inputmode="numeric" maxlength="3" placeholder="Type Here..."></span></label>
         </div>
       </div>
@@ -139,5 +139,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctors.js' %}?v=20261224-doctor-delete-popup-2"></script>
+<script src="{% static 'js/doctors.js' %}?v=20261228-doctor-form-fixes"></script>
 {% endblock %}

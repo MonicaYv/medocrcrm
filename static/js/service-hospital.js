@@ -257,6 +257,224 @@ function collectServices() {
 
     return services;
 }
+
+function parseHospitalCsvRows(csvText) {
+    const rows = [];
+    let row = [];
+    let value = "";
+    let inQuotes = false;
+
+    for (let index = 0; index < csvText.length; index += 1) {
+        const char = csvText[index];
+        const nextChar = csvText[index + 1];
+
+        if (char === '"' && inQuotes && nextChar === '"') {
+            value += '"';
+            index += 1;
+        } else if (char === '"') {
+            inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+            row.push(value.trim());
+            value = "";
+        } else if ((char === "\n" || char === "\r") && !inQuotes) {
+            if (char === "\r" && nextChar === "\n") index += 1;
+            row.push(value.trim());
+            if (row.some((cell) => cell)) rows.push(row);
+            row = [];
+            value = "";
+        } else {
+            value += char;
+        }
+    }
+
+    if (inQuotes) throw new Error("The CSV contains an unclosed quoted field.");
+    if (value || row.length) {
+        row.push(value.trim());
+        if (row.some((cell) => cell)) rows.push(row);
+    }
+    if (rows.length) rows[0][0] = rows[0][0].replace(/^\ufeff/, "");
+    return rows;
+}
+
+function normaliseHospitalCsvHeader(value) {
+    return String(value || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+}
+
+function normaliseHospitalCsvName(value) {
+    return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+}
+
+function hospitalCsvValue(row, aliases) {
+    for (const alias of aliases) {
+        if (row[alias] != null && String(row[alias]).trim()) return String(row[alias]).trim();
+    }
+    return "";
+}
+
+function parseHospitalImportRows(csvText, csvType) {
+    const rows = parseHospitalCsvRows(csvText);
+    if (!rows.length) throw new Error("The CSV file is empty.");
+
+    const isRooms = csvType === "hospital-rooms";
+    const aliases = isRooms
+        ? {
+            category: ["category", "bed_category", "room_category", "bed_room", "bed_room_name", "category_name"],
+            bed_no: ["bed_no", "bed_no_optional", "bed_number", "bednumber"],
+            days: ["days", "day"],
+            ac: ["ac", "air_conditioning", "airconditioned"],
+            price: ["price", "amount", "tariff", "price_per_day", "bed_tariff"]
+        }
+        : {
+            category: ["category", "service_category", "category_name"],
+            service: ["service", "service_name", "description", "name"],
+            price: ["price", "amount", "tariff"]
+        };
+    const supportedHeaders = Object.values(aliases).reduce((all, names) => all.concat(names), []);
+    const firstRowHeaders = rows[0].map(normaliseHospitalCsvHeader);
+    const hasHeader = firstRowHeaders.some((header) => supportedHeaders.includes(header));
+    let headers = firstRowHeaders;
+
+    if (hasHeader) {
+        const required = isRooms ? ["category", "price"] : ["category", "service", "price"];
+        const missing = required.filter((field) => !aliases[field].some((alias) => headers.includes(alias)));
+        if (missing.length) {
+            throw new Error("CSV columns are missing. Use the format shown below the upload control.");
+        }
+        rows.shift();
+    } else if (isRooms && rows[0].length === 4) {
+        headers = ["category", "days", "ac", "price"];
+    } else {
+        headers = isRooms
+            ? ["category", "bed_no", "days", "ac", "price"]
+            : ["category", "service", "price"];
+    }
+
+    const seenBedNumbers = new Set();
+    return rows.map((values, index) => {
+        const row = headers.reduce((result, header, column) => {
+            result[header] = values[column] || "";
+            return result;
+        }, {});
+        const csvRowNumber = index + (hasHeader ? 2 : 1);
+        const categoryName = hospitalCsvValue(row, aliases.category);
+        const categoryList = isRooms ? HOSPITAL_BED_ROOMS : HOSPITAL_CATEGORIES;
+        const category = categoryList.find(
+            (item) => normaliseHospitalCsvName(item.name) === normaliseHospitalCsvName(categoryName)
+        );
+        if (!category) throw new Error(`CSV row ${csvRowNumber}: category "${categoryName}" was not found.`);
+
+        const rawPrice = hospitalCsvValue(row, aliases.price).replace(/[₹,\s]/g, "");
+        const price = Number(rawPrice);
+        if (!rawPrice || !Number.isFinite(price) || price <= 0) {
+            throw new Error(`CSV row ${csvRowNumber}: enter a price greater than 0.`);
+        }
+
+        if (!isRooms) {
+            const serviceName = hospitalCsvValue(row, aliases.service);
+            const service = HOSPITAL_SERVICES.find(
+                (item) => normaliseHospitalCsvName(item.description) === normaliseHospitalCsvName(serviceName)
+            );
+            if (!service) throw new Error(`CSV row ${csvRowNumber}: service "${serviceName}" was not found.`);
+            return { category, service, price: String(price) };
+        }
+
+        const rawDays = hospitalCsvValue(row, aliases.days);
+        const days = rawDays ? Number(rawDays) : 1;
+        if (!Number.isInteger(days) || days < 1) {
+            throw new Error(`CSV row ${csvRowNumber}: Days must be a positive whole number.`);
+        }
+
+        const rawBedNo = hospitalCsvValue(row, aliases.bed_no);
+        let bedNo = "";
+        if (rawBedNo) {
+            if (!/^\d+$/.test(rawBedNo) || Number(rawBedNo) < 1) {
+                throw new Error(`CSV row ${csvRowNumber}: Bed No must be a positive whole number.`);
+            }
+            bedNo = String(Number(rawBedNo));
+            if (seenBedNumbers.has(bedNo)) {
+                throw new Error(`CSV row ${csvRowNumber}: Bed No ${bedNo} is repeated in this file.`);
+            }
+            seenBedNumbers.add(bedNo);
+        }
+
+        const rawAc = hospitalCsvValue(row, aliases.ac).toLowerCase();
+        let ac = false;
+        if (["true", "1", "yes", "y", "ac"].includes(rawAc)) ac = true;
+        else if (rawAc && !["false", "0", "no", "n", "non ac", "non-ac"].includes(rawAc)) {
+            throw new Error(`CSV row ${csvRowNumber}: AC must be Yes or No.`);
+        }
+
+        return { category, bedNo, days, ac, price: String(price) };
+    });
+}
+
+function populateHospitalCsvCards(csvType, rows) {
+    const isRooms = csvType === "hospital-rooms";
+    const stepSelector = isRooms ? "#legacy-step-2" : "#legacy-step-1";
+    const listSelector = isRooms ? ".bed-services-list" : ".services-list";
+    const templateId = isRooms ? "legacy-bed-room-card-template" : "legacy-service-card-template";
+    const list = document.querySelector(`${stepSelector} ${listSelector}`);
+    const template = document.getElementById(templateId);
+    if (!list || !template) throw new Error("The CSV upload form is unavailable.");
+
+    const cards = rows.map((row) => {
+        const card = template.content.firstElementChild.cloneNode(true);
+        const $card = $(card);
+        if (isRooms) {
+            resetRoomCard($card);
+            $card.find(".bed-room-id").val(row.category.id);
+            $card.find(".bed-room-dropdown-btn .selected-text").text(row.category.name);
+            $card.find(".bed-number-input").val(row.bedNo);
+            $card.find(".days-input").val(row.days);
+            $card.find(".ac-input").val(String(row.ac));
+            $card.find(".room-price-input").val(row.price);
+        } else {
+            resetServiceCard($card);
+            $card.find(".category-id").val(row.category.id);
+            $card.find(".category-dropdown-btn .selected-text").text(row.category.name);
+            $card.find(".service-id").val(row.service.id);
+            $card.find(".service-dropdown-btn .selected-text").text(row.service.description);
+            $card.find(".price-input").val(row.price);
+        }
+        return card;
+    });
+
+    $(list).empty();
+    cards.forEach((card) => $(list).append(card));
+}
+
+function downloadHospitalCsvTemplate(csvType) {
+    const templates = {
+        "hospital-services": {
+            filename: "hospital-services-sample.csv",
+            headers: ["Category", "Service", "Price"]
+        },
+        "hospital-rooms": {
+            filename: "hospital-rooms-sample.csv",
+            headers: ["Category", "Bed No", "Days", "AC", "Price"]
+        }
+    };
+    const template = templates[csvType];
+    if (!template) {
+        alert("This CSV template is unavailable.");
+        return;
+    }
+
+    const csv = "\ufeff" + template.headers.join(",") + "\r\n";
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = template.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderSummary() {
     const services = collectServices();
     const rooms = collectRooms();
@@ -345,6 +563,56 @@ $(document).ready(function () {
 
     showStep(1);
 });
+
+$(document).on("click", "[data-hospital-csv-template]", function () {
+    downloadHospitalCsvTemplate(this.dataset.hospitalCsvTemplate);
+});
+
+$(document).on(
+    "click",
+    '.file-upload-wrapper[data-csv-type="hospital-services"] .submit-btn, .file-upload-wrapper[data-csv-type="hospital-rooms"] .submit-btn',
+    function (event) {
+        event.preventDefault();
+        const $button = $(this);
+        const $wrapper = $button.closest(".file-upload-wrapper");
+        const csvType = $wrapper.data("csvType");
+        const file = $wrapper.find(".file-input")[0].files[0];
+        if (!file) {
+            alert("Please select a CSV file first.");
+            return;
+        }
+        if (!file.name.toLowerCase().endsWith(".csv")) {
+            alert("Please choose a CSV file.");
+            return;
+        }
+
+        const buttonLabel = $button.text().trim() || "Submit";
+        $button.prop("disabled", true).text("Importing...");
+        const reader = new FileReader();
+        reader.onload = function (loadEvent) {
+            try {
+                const importedRows = parseHospitalImportRows(
+                    String(loadEvent.target.result || ""),
+                    csvType
+                );
+                if (!importedRows.length) throw new Error("The CSV has no data rows.");
+                populateHospitalCsvCards(csvType, importedRows);
+                showToast(
+                    `Imported ${importedRows.length} ${csvType === "hospital-rooms" ? "bed/room" : "service"} row(s). Continue to Save to apply.`
+                );
+            } catch (error) {
+                alert(error.message || "Unable to import the selected CSV.");
+            } finally {
+                $button.prop("disabled", false).text(buttonLabel);
+            }
+        };
+        reader.onerror = function () {
+            alert("Unable to read the selected CSV file.");
+            $button.prop("disabled", false).text(buttonLabel);
+        };
+        reader.readAsText(file);
+    }
+);
 
 // =========================================================================
 // --- DROPDOWN ENGINE: TOGGLE OPEN/CLOSE VISIBILITY FOR ALL CARDS ---

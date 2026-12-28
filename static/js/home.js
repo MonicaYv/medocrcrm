@@ -613,54 +613,56 @@ $(document).ready(function () {
   // }
 
   //Date and Location of User on  Home Page of All Sections
-  const now = new Date();
-  const formattedDate = now.toLocaleDateString(undefined, {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  $("#date").text(`${formattedDate}`);
-  const hasProfileLocation = $("#location-text").data("profile-location") === true;
-  if (navigator.geolocation && !hasProfileLocation) {
-    navigator.geolocation.getCurrentPosition(
-      function (position) {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
+    const now = new Date();
+    const formattedDate = now.toLocaleDateString(undefined, {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    });
+    $("#date").text(formattedDate);
 
-        const apiKey = "0ea1953645414eb789b5329c020bc214";
-        const apiUrl = `https://api.opencagedata.com/geocode/v1/json?q=${lat}+${lng}&key=${apiKey}`;
+    const hasProfileLocation = $("#location-text").data("profile-location") === true;
 
-        $.get(apiUrl, function (data) {
-          if (data.results.length > 0) {
-            const components = data.results[0].components;
-            const city =
-              components.city ||
-              components.town ||
-              components.village ||
-              "New Delhi";
-            const state = components.state || "";
-            const country = components.country || "";
+    if (hasProfileLocation) {
+        console.log("Using profile location");
+    } else if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            function (position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                const apiKey = "YOUR_OPENCAGE_API_KEY";
+                const apiUrl = `https://api.opencagedata.com/geocode/v1/json?q=${lat}+${lng}&key=${apiKey}`;
 
-            const locationText = `${city}, ${country}`;
+                $.get(apiUrl, function (data) {
+                    if (data.results && data.results.length > 0) {
+                        const components = data.results[0].components;
+                        const city = components.city || components.town || components.village || components.county || "Unknown City";
+                        const country = components.country || "";
+                        const locationText = `${city}, ${country}`;
 
-            $("#location-text").text(locationText);
-            $("#user-location-text").text(locationText);
-          } else {
-            $("#location").text("Location not found.");
-          }
-        }).fail(function () {
-          $("#location").text("Failed to fetch city name.");
-        });
-      },
-      function () {
-        // $("#location").text("Unable to retrieve location.");
-        $("#location").text("");
-      },
-    );
-  } else {
-    $("#location").text("Geolocation is not supported.");
-  }
+                        $("#location-text").text(locationText);
+                        $("#user-location-text").text(locationText);
+                    } else {
+                        $("#location-text").text("Location not found.");
+                    }
+                }).fail(function () {
+                    $("#location-text").text("Failed to fetch city name.");
+                });
+            },
+            function (error) {
+                console.error("Geolocation error:", error.message);
+                $("#location-text").text("Unable to retrieve location.");
+            },
+            {
+                enableHighAccuracy: false,
+                timeout: 10000,
+                maximumAge: 300000
+            }
+        );
+    } else {
+        $("#location-text").text("Geolocation is not supported by your browser.");
+    }
 
   //End-customers Calendar
   function initCustomerCalendar() {

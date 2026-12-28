@@ -4,7 +4,6 @@
 
 {% block content %}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="{% static 'css/rewards.css' %}">
 
 <div class="rw h-full flex-1 flex flex-col overflow-y-auto scroll relative main-content transition-all duration-300 p-4">
   <div class="show-sidebar-toggle hidden absolute top-10 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer">
@@ -18,7 +17,7 @@
     </ol>
   </nav>
   <h1 class="rw-title"><span class="material-symbols-outlined">trophy</span>Rewards</h1>
-  <p class="rw-sub">Manage your hospital profile, operations, team, and account preferences.</p>
+  <p class="rw-sub">{% if user.user_type == 'doctor' %}Track points earned from your doctor account activity and explore available rewards.{% elif user.user_type == 'ngo' %}Track points earned through your organization activity and explore available rewards.{% elif user.user_type == 'pharmacy' %}Track points earned through your pharmacy activity and explore available rewards.{% elif user.user_type == 'lab' %}Track points earned through your laboratory activity and explore available rewards.{% else %}Track points earned through your account activity and explore available rewards.{% endif %}</p>
 
   <div class="rw-card">
   <div class="tabs-section rw-tabs no-scrollbar">
@@ -26,7 +25,7 @@
     <button class="{{ tab_class }} {% if active_tab == 'points-history' %}rw-on{% endif %}" data-tab="points-history">Points History</button>
     <button class="{{ tab_class }} {% if active_tab == 'all-rewards' %}rw-on{% endif %}" data-tab="all-rewards">All Rewards</button>
     <button class="{{ tab_class }} {% if active_tab == 'rewards-claimed' %}rw-on{% endif %}" data-tab="rewards-claimed">Rewards Claimed</button>
-    <button class="{{ tab_class }}" data-tab="create-coupon">Create Coupon</button>
+    <button class="{{ tab_class }} {% if active_tab == 'create-coupon' %}rw-on{% endif %}" data-tab="create-coupon">Create Coupon</button>
   </div>
 
   <!-- POINTS -->
@@ -64,6 +63,7 @@
 
     <section class="rw-benefits">
       <h2>Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
+      {% if not all_badges %}<p class="rw-empty">Badge tiers are not configured yet.</p>{% endif %}
       {% for badge in all_badges %}
       <div class="rw-badge">
         <img src="{% if badge.image_url %}{{ badge.image_url }}{% else %}{% static 'images/diamond-badge.svg' %}{% endif %}" alt="{{ badge.name }}">
@@ -85,7 +85,7 @@
       <p>✅ Important Note:</p>
       <ul>
         <li>Badges and User Types are for recognition and experience enhancement only, with no monetary value.</li>
-        <li>Points may expire due to inactivity and are non-transferable.</li>
+        <li>Points are calculated from the activity records associated with your account and cannot be transferred.</li>
         <li>Above Point classification, features and access levels may change anytime at the discretion of the company.</li>
         <li>The Badges or User types do not represent any type of securities, monetary value or contractual benefits.</li>
         <li>The platform does not offer any financial or medical products, it is only a technology platform.</li>
@@ -190,33 +190,53 @@
 
   <!-- CREATE COUPON -->
   <div class="tab-content create-coupon hidden">
-    <h2 class="pt-4">Create New Coupon</h2>
-    <form id="createCouponForm" class="rw-form" action="/points/create-coupon/" method="post">
+    <div class="rw-row"><h2>Create New Coupon</h2></div>
+    <form id="createCouponForm" class="rw-form" novalidate>
       {% csrf_token %}
-      <label class="full">Coupon Title
-        <input name="title" maxlength="20" placeholder="Eg:Summer Mega Offer" required>
+      <div class="full">
+        <label for="ccTitle">Coupon Title</label>
+        <input type="text" id="ccTitle" name="title" maxlength="20" placeholder="Eg.Summer Mega Offer">
         <small>*Title has a limit of 20 characters</small>
-      </label>
-      <label>Coupon Code<input name="code" placeholder="Auto generate"></label>
+      </div>
       <div>
-        <label>Discount Value<input type="number" name="discount_value" min="0" placeholder="0" required></label>
+        <label for="ccCode">Coupon Code</label>
+        <input type="text" id="ccCode" name="code" placeholder="Auto generate">
+      </div>
+      <div>
+        <label for="ccValue">Discount Value</label>
+        <div class="rw-field">
+          <input type="number" id="ccValue" name="discount_value" min="0" step="0.01" placeholder="0">
+          <span id="ccUnit">%</span>
+        </div>
         <div class="rw-type">
           <label><input type="radio" name="discount_type" value="percentage" checked> Percentage</label>
           <label><input type="radio" name="discount_type" value="fixed"> Fixed Amount</label>
         </div>
       </div>
-      <label>Usage Limit<input type="number" name="usage_limit" min="1" placeholder="0" required></label>
-      <fieldset>
-        <legend>Period *</legend>
-        <input type="date" name="start_date" aria-label="Start date" required>
-        <input type="date" name="end_date" aria-label="End date" required>
-      </fieldset>
-      <div class="full rw-actions">
+      <div>
+        <label for="ccLimit">Usage Limit</label>
+        <input type="number" id="ccLimit" name="usage_limit" min="1" step="1" placeholder="0">
+      </div>
+      <div>
+        <label for="ccStart">Period *</label>
+        <div class="rw-period">
+          <div class="rw-field">
+            <input type="text" id="ccStart" class="rw-date" placeholder="DD/MM/YY" aria-label="Start date" readonly>
+            <span class="material-symbols-outlined">calendar_month</span>
+          </div>
+          <div class="rw-field">
+            <input type="text" id="ccEnd" class="rw-date" placeholder="DD/MM/YY" aria-label="End date" readonly>
+            <span class="material-symbols-outlined">calendar_month</span>
+          </div>
+        </div>
+      </div>
+      <div class="rw-actions full">
         <button type="reset">Cancel</button>
         <button type="submit">Create</button>
       </div>
     </form>
   </div>
+
   </div>
 </div>
 
@@ -228,5 +248,5 @@
   <script src="{% static 'js/tabs.js' %}"></script>
   <script src="{% static 'js/table-pagination.js' %}"></script>
   <script src="{% static 'js/ngopoints.js' %}"></script>
-  <script src="{% static 'js/rewards-redesign.js' %}"></script>
+  <script src="{% static 'js/create-coupon.js' %}"></script>
 {% endblock %}
