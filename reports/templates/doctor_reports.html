@@ -4,7 +4,8 @@
 
 {% block content %}
 <link href="{% static 'css/doctor-reports.css' %}?v=2" rel="stylesheet">
-<link href="{% static 'css/doctor-reports-figma.css' %}?v=4" rel="stylesheet">
+<link href="{% static 'css/doctor-reports-figma.css' %}?v=6" rel="stylesheet">
+<link href="{% static 'css/export-report.css' %}?v=3" rel="stylesheet">
 
 <main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}">
 <p class="doctor-reports-breadcrumb">Home &rsaquo; Reports</p>
@@ -178,47 +179,41 @@
 </section>
 </main>
 
-<div class="doctor-report-export-overlay" id="exportReportDialog" hidden>
-  <section class="doctor-report-export-dialog" role="dialog" aria-modal="true" aria-labelledby="exportReportTitle" tabindex="-1">
-    <header class="doctor-report-export-header"><h2 id="exportReportTitle">Export Report</h2><button class="doctor-report-export-close" type="button" aria-label="Close export dialog" data-close-export><span class="material-symbols-outlined" aria-hidden="true">close</span></button></header>
-    <div class="doctor-report-export-body">
-      <p id="doctorReportExportError" class="hidden text-sm text-red-600" role="alert"></p>
-      <fieldset class="doctor-report-export-fieldset">
-        <legend>Select Report Types</legend>
-        <div class="doctor-report-type-list">
-          <button class="doctor-report-type-option doctor-report-type-option--full" type="button" aria-pressed="true" data-report-type="full"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">bar_chart</span></span><span><strong>Full Doctor Report</strong><small>Appointment, bid, and health-issue metrics</small></span></button>
-          <div class="doctor-report-type-group">
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="revenue"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">currency_rupee</span></span><span><strong>Consultation Revenue</strong><small>Completed bid amounts and active bid totals</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="appointments"><span class="doctor-report-option-icon doctor-report-option-icon--blue"><span class="material-symbols-outlined" aria-hidden="true">person_edit</span></span><span><strong>Appointment Activity</strong><small>Patient and consultation activity</small></span></button>
-            <button class="doctor-report-type-option" type="button" aria-pressed="false" data-report-type="issues"><span class="doctor-report-option-icon doctor-report-option-icon--orange"><span class="material-symbols-outlined" aria-hidden="true">medical_information</span></span><span><strong>Health Issue Summary</strong><small>Most frequently recorded appointment issues</small></span></button>
-          </div>
+<div id="exportReportDialog" hidden>
+  <section class="xp" role="dialog" aria-modal="true" aria-labelledby="exportReportTitle" tabindex="-1">
+    <header class="xp-head"><p>Data Export</p><h2 id="exportReportTitle">Export report</h2></header>
+    <div class="xp-body">
+      <p>Select the datasets and format for your demo export</p>
+      <p id="doctorReportExportError" role="alert" class="xp-error hidden"></p>
+      <div class="xp-range">
+        <strong>Date Range</strong>
+        <button type="button" id="exportRangeToggle" class="xp-field" aria-expanded="false" aria-controls="exportRangePopup"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span><span id="exportRangeText">Last 30 days</span><span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span></button>
+        <div id="exportRangePopup" class="xp-pop" hidden>
+          <label>From<input id="doctorReportExportStart" type="date"></label>
+          <label>To<input id="doctorReportExportEnd" type="date"></label>
+          <button type="button" class="xp-btn" data-range-cancel>Cancel</button>
+          <button type="button" class="xp-btn xp-primary" data-range-apply>Apply</button>
         </div>
-      </fieldset>
-      <fieldset class="doctor-report-export-fieldset">
-        <legend>Date Range</legend>
-        <div class="doctor-report-date-range"><label><span class="sr-only">Start date</span><input id="doctorReportExportStart" type="date"></label><label><span class="sr-only">End date</span><input id="doctorReportExportEnd" type="date"></label></div>
-      </fieldset>
-      <fieldset class="doctor-report-export-fieldset">
-        <legend class="doctor-report-export-subheading"><span class="material-symbols-outlined" aria-hidden="true">calculate</span>Appointment &amp; Bid Details</legend>
-        <div class="doctor-report-format-options" role="group" aria-label="Export format"><button type="button" data-export-format="pdf" aria-pressed="true" class="doctor-report-format-option doctor-report-format-option--selected">PDF</button><button type="button" data-export-format="xlsx" aria-pressed="false" class="doctor-report-format-option">Excel(xlsx)</button><button type="button" data-export-format="csv" aria-pressed="false" class="doctor-report-format-option">CSV</button></div>
-      </fieldset>
-      <fieldset class="doctor-report-export-fieldset">
-        <legend>Include Section</legend>
-        <div class="doctor-report-section-options">
-          <label><input type="checkbox" data-export-section="overview" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Overview &amp; KPI</span></label>
-          <label><input type="checkbox" data-export-section="revenue" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Completed revenue</span></label>
-          <label><input type="checkbox" data-export-section="appointments" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Consultation Log</span></label>
-          <label><input type="checkbox" data-export-section="patients" checked><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Patient activity</span></label>
-          <label><input type="checkbox" data-export-section="bids"><span class="doctor-report-checkbox" aria-hidden="true"><span class="material-symbols-outlined">check</span></span><span>Bid History</span></label>
-        </div>
-      </fieldset>
+      </div>
+      <div class="xp-checks">
+        <label><input type="checkbox" data-export-section="appointments"><span>Transactions</span></label>
+        <label><input type="checkbox" data-export-section="revenue"><span>Payout History</span></label>
+        <label><input type="checkbox" data-export-section="bids"><span>Commission Invoices</span></label>
+        <label><input type="checkbox" data-export-section="overview"><span>Settlement Statement</span></label>
+      </div>
+      <button type="button" data-export-format="csv" aria-pressed="true" hidden></button>
+      <p class="xp-note"><span class="material-symbols-outlined" aria-hidden="true">error</span>Make payout destinations is on by default</p>
     </div>
-    <footer class="doctor-report-export-footer"><button type="button" class="doctor-report-export-cancel" data-close-export>Close</button><button type="button" id="generateDoctorReportExport" class="doctor-report-export-submit"><span class="material-symbols-outlined" aria-hidden="true">download</span>Generate &amp; Download</button></footer>
+    <footer class="xp-foot">
+      <button type="button" class="xp-btn" data-close-export>Cancel</button>
+      <button type="button" class="xp-btn xp-primary" id="generateDoctorReportExport">Generate Export</button>
+    </footer>
   </section>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/doctor-reports-figma.js' %}?v=4"></script>
+<script src="{% static 'js/export-report.js' %}?v=2"></script>
+<script src="{% static 'js/doctor-reports-figma.js' %}?v=7"></script>
 <script src="{% static 'js/doctor-reports.js' %}?v=20261224-tabs"></script>
 {% endblock %}

@@ -1081,3 +1081,154 @@
     options: { scales: { x: { grid: noGrid }, y: { min: 0, max: 40, ticks: { stepSize: 10, callback: (v) => `${v}%` } } } },
   });
 })();
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const overlay = $("exportReportDialog");
+  const toggle = $("exportRangeToggle");
+  const popup = $("exportRangePopup");
+  const start = $("doctorReportExportStart");
+  const end = $("doctorReportExportEnd");
+  const generate = $("generateDoctorReportExport");
+  const error = $("doctorReportExportError");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let saved = [];
+
+  const iso = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const last30 = () => {
+    const to = new Date();
+    const from = new Date(to);
+    from.setDate(from.getDate() - 29);
+    return [iso(from), iso(to)];
+  };
+  const short = (v) => `${Number(v.slice(8))} ${months[Number(v.slice(5, 7)) - 1]}`;
+  const showError = (message) => {
+    error.textContent = message;
+    error.classList.toggle("hidden", !message);
+  };
+  const showLabel = () => {
+    const name = [start.value, end.value].join() === last30().join() ? "Last 30 days" : "Custom range";
+    $("exportRangeText").textContent = `${name} (${short(start.value)} - ${short(end.value)} ${end.value.slice(0, 4)})`;
+  };
+  const openPopup = (open) => {
+    popup.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+
+  $("openExportReport").addEventListener("click", () => {
+    if (!start.value || !end.value) [start.value, end.value] = last30();
+    saved = [start.value, end.value];
+    openPopup(false);
+    showError("");
+    showLabel();
+    setTimeout(() => toggle.focus());
+  });
+  toggle.addEventListener("click", () => {
+    if (popup.hidden) saved = [start.value, end.value];
+    else [start.value, end.value] = saved;
+    openPopup(popup.hidden);
+  });
+  popup.querySelector("[data-range-cancel]").addEventListener("click", () => {
+    [start.value, end.value] = saved;
+    showError("");
+    openPopup(false);
+    toggle.focus();
+  });
+  popup.querySelector("[data-range-apply]").addEventListener("click", () => {
+    if (!start.value || !end.value || start.value > end.value) return showError("Choose a From date on or before the To date.");
+    showError("");
+    showLabel();
+    openPopup(false);
+    toggle.focus();
+  });
+
+  // Registered before doctor-reports.js, so it can stop an invalid export
+  generate.addEventListener("click", (event) => {
+    if (!popup.hidden) {
+      event.stopImmediatePropagation();
+      return showError("Apply or cancel the date range first.");
+    }
+    if (overlay.querySelector("[data-export-section]:checked")) return showError("");
+    event.stopImmediatePropagation();
+    showError("Select at least one dataset.");
+  });
+  // doctor-reports.js rewrites the button text after an export
+  new MutationObserver(() => {
+    if (!/Generat(ing|e Export)/.test(generate.textContent)) generate.textContent = "Generate Export";
+  }).observe(generate, { childList: true });
+})();
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const overlay = $("exportReportDialog");
+  const toggle = $("exportRangeToggle");
+  const popup = $("exportRangePopup");
+  const start = $("doctorReportExportStart");
+  const end = $("doctorReportExportEnd");
+  const generate = $("generateDoctorReportExport");
+  const error = $("doctorReportExportError");
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let saved = [];
+
+  const iso = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const last30 = () => {
+    const to = new Date();
+    const from = new Date(to);
+    from.setDate(from.getDate() - 29);
+    return [iso(from), iso(to)];
+  };
+  const short = (v) => `${Number(v.slice(8))} ${months[Number(v.slice(5, 7)) - 1]}`;
+  const showError = (message) => {
+    error.textContent = message;
+    error.classList.toggle("hidden", !message);
+  };
+  const showLabel = () => {
+    const name = [start.value, end.value].join() === last30().join() ? "Last 30 days" : "Custom range";
+    $("exportRangeText").textContent = `${name} (${short(start.value)} - ${short(end.value)} ${end.value.slice(0, 4)})`;
+  };
+  const openPopup = (open) => {
+    popup.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+
+  $("openExportReport").addEventListener("click", () => {
+    if (!start.value || !end.value) [start.value, end.value] = last30();
+    saved = [start.value, end.value];
+    openPopup(false);
+    showError("");
+    showLabel();
+    setTimeout(() => toggle.focus());
+  });
+  toggle.addEventListener("click", () => {
+    if (popup.hidden) saved = [start.value, end.value];
+    else [start.value, end.value] = saved;
+    openPopup(popup.hidden);
+  });
+  popup.querySelector("[data-range-cancel]").addEventListener("click", () => {
+    [start.value, end.value] = saved;
+    showError("");
+    openPopup(false);
+    toggle.focus();
+  });
+  popup.querySelector("[data-range-apply]").addEventListener("click", () => {
+    if (!start.value || !end.value || start.value > end.value) return showError("Choose a From date on or before the To date.");
+    showError("");
+    showLabel();
+    openPopup(false);
+    toggle.focus();
+  });
+
+  // Registered before doctor-reports.js, so it can stop an invalid export
+  generate.addEventListener("click", (event) => {
+    if (!popup.hidden) {
+      event.stopImmediatePropagation();
+      return showError("Apply or cancel the date range first.");
+    }
+    if (overlay.querySelector("[data-export-section]:checked")) return showError("");
+    event.stopImmediatePropagation();
+    showError("Select at least one dataset.");
+  });
+  // doctor-reports.js rewrites the button text after an export
+  new MutationObserver(() => {
+    if (!/Generat(ing|e Export)/.test(generate.textContent)) generate.textContent = "Generate Export";
+  }).observe(generate, { childList: true });
+})();
