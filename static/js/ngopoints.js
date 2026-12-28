@@ -1258,3 +1258,71 @@ function observeCards(containerId, cardClass, callback) {
   });
 
 })();
+
+(function () {
+  const form = document.getElementById('createCouponForm');
+  if (!form) return;
+  const $start = $('#ccStart'), $end = $('#ccEnd');
+  const notify = (type, msg) => window.toastr ? window.toastr[type](msg) : alert(msg);
+
+  if ($.fn.datepicker) {
+    $('.rw-date').datepicker({
+      beforeShow: (input, inst) => inst.dpDiv.addClass('datepicker-container'),
+      dateFormat: 'dd/mm/y', minDate: 0, changeMonth: true, changeYear: true,
+      onSelect: function () {
+        if (this.id === 'ccStart') $end.datepicker('option', 'minDate', $start.datepicker('getDate'));
+      }
+    });
+  }
+
+  $(form).on('change', '[name="discount_type"]', function () {
+    $('#ccUnit').text(this.value === 'percentage' ? '%' : '₹');
+  });
+
+  form.addEventListener('reset', function () {
+    $('#ccUnit').text('%');
+    if ($.fn.datepicker) $end.datepicker('option', 'minDate', 0);
+  });
+
+  const iso = $el => {
+    const d = $el.datepicker('getDate');
+    return d ? $.datepicker.formatDate('yy-mm-dd', d) : '';
+  };
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    const token = data.csrfmiddlewaretoken;
+    delete data.csrfmiddlewaretoken;
+    data.title = data.title.trim();
+    data.code = data.code.trim();
+    data.start_date = iso($start);
+    data.end_date = iso($end);
+
+    const value = Number(data.discount_value), limit = Number(data.usage_limit);
+    if (!data.title) return notify('error', 'Enter a coupon title.');
+    if (!(value > 0)) return notify('error', 'Discount value must be more than 0.');
+    if (data.discount_type === 'percentage' && value > 100) return notify('error', 'Percentage cannot be more than 100.');
+    if (!Number.isInteger(limit) || limit < 1) return notify('error', 'Usage limit must be a whole number, 1 or more.');
+    if (!data.start_date || !data.end_date) return notify('error', 'Select the start and end dates.');
+    if (data.end_date < data.start_date) return notify('error', 'End date cannot be before the start date.');
+
+    const button = form.querySelector('[type="submit"]');
+    button.disabled = true;
+    try {
+      const response = await fetch('/points/create-coupon/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token },
+        body: JSON.stringify(data)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Coupon could not be created.');
+      form.reset();
+      notify('success', result.message || 'Coupon created.');
+    } catch (error) {
+      notify('error', error.message);
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();

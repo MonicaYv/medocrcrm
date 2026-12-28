@@ -6750,5 +6750,1353 @@ body,
 }
 .rw #claimed-pagination-container button:disabled {
   opacity: 0.45;
-  cursor: default;
+/* ===== Create Coupon: paste at the END of your external CSS file ===== */
+.rw .rw-form input:not([type="radio"]):not([type="checkbox"]) {
+  height: 48px;
+  background: #fff;
+}
+
+/* No dark border or ring when a box is clicked */
+.rw input:focus,
+.rw input:focus-visible,
+.rw .rw-form input:focus:not([type="radio"]):not([type="checkbox"]) {
+  outline: none;
+  box-shadow: none;
+  border-color: var(--blue);
+}
+
+.rw-field {
+  position: relative;
+}
+.rw-field > span {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  color: var(--text2);
+  pointer-events: none;
+}
+.rw .rw-form .rw-field input:not([type="radio"]):not([type="checkbox"]) {
+  padding-right: 40px;
+}
+.rw-period {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Percentage / Fixed Amount drawn as square boxes, as in Figma */
+.rw .rw-type label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.rw .rw-type input {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #64748b;
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+}
+.rw .rw-type input {
+  accent-color: var(--blue);
+}
+
+.rw .rw-type input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Total Points: centre the text and trophy vertically */
+.rw .rw-total {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.rw .rw-total > span {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Page and header */
+.doctor-reports-dashboard {
+  width: 100%;
+  margin: 0 auto;
+  padding: 24px;
+  color: #0f172a;
+  font-family: Nunito, sans-serif;
+}
+.doctor-reports-dashboard * {
+  box-sizing: border-box;
+}
+.doctor-reports-dashboard :is(p, h1, h2) {
+  margin: 0;
+}
+.doctor-reports-dashboard .material-symbols-outlined {
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 300,
+    "GRAD" 0,
+    "opsz" 24;
+}
+.doctor-reports-dashboard .doctor-reports-breadcrumb {
+  margin-bottom: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 16px;
+}
+.doctor-reports-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+.doctor-reports-dashboard .doctor-reports-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0f172a;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+.doctor-reports-subtitle {
+  color: #697586;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.doctor-reports-meta {
+  color: #697586;
+  font-size: 12px;
+  line-height: 18px;
+}
+.doctor-reports-header-controls,
+.doctor-reports-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Buttons and dropdowns */
+.doctor-reports-control,
+.doctor-reports-select-toggle {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid #e6eaf0;
+  border-radius: 8px;
+  background: #fff;
+  color: #334155;
+  font:
+    500 13px/18px Nunito,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.doctor-reports-dashboard
+  :is(.doctor-reports-control, .doctor-reports-select-toggle)
+  .material-symbols-outlined {
+  font-size: 16px;
+}
+.doctor-reports-export,
+.doctor-reports-select-toggle--view {
+  border-color: #0088ff;
+  background: #0088ff;
+  color: #fff;
+}
+.doctor-reports-control[aria-label="Refresh report"] {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+}
+.doctor-reports-dropdown {
+  position: relative;
+}
+.doctor-reports-dropdown.is-open {
+  z-index: 60;
+}
+.doctor-reports-dropdown-menu {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  padding: 4px;
+  border: 1px solid #e6eaf0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(30, 41, 59, 0.14);
+}
+.doctor-reports-dropdown-option {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #334155;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.doctor-reports-dropdown-option:hover,
+.doctor-reports-dropdown-option:focus-visible {
+  background: #f1f5f9;
+}
+.doctor-reports-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #697586;
+  font-size: 12px;
+}
+.doctor-reports-compare input {
+  accent-color: #0088ff;
+}
+
+/* KPI cards: icon + label on top, then value, note and change */
+.doctor-reports-summary,
+.doctor-order-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+.doctor-order-summary {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.doctor-reports-kpi {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+  align-content: start;
+  min-width: 0;
+  min-height: 168px;
+  padding: 20px;
+  border: 1px solid #e6eaf0;
+  border-radius: 12px;
+  background: #fff;
+}
+.doctor-reports-kpi-top {
+  display: contents;
+}
+.doctor-reports-kpi > p {
+  grid-column: 1 / -1;
+}
+.doctor-reports-kpi-icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+.doctor-reports-dashboard .doctor-reports-kpi-icon .material-symbols-outlined {
+  font-size: 22px;
+}
+.doctor-reports-kpi-icon--blue {
+  background: #eaf3ff;
+  color: #0088ff;
+}
+.doctor-reports-kpi-icon--green {
+  background: #e9faec;
+  color: #34c759;
+}
+.doctor-reports-kpi-icon--orange {
+  background: #fffbe6;
+  color: #ffcc00;
+}
+.doctor-reports-kpi-icon--red {
+  background: #fdecec;
+  color: #e5484d;
+}
+.doctor-reports-kpi-label {
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: right;
+}
+.doctor-reports-dashboard .doctor-reports-kpi-value {
+  margin-top: 8px;
+  color: #0f172a;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 40px;
+}
+.doctor-reports-kpi-foot {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.doctor-reports-kpi
+  :is(
+    .doctor-revenue-kpi-badge,
+    .doctor-bid-kpi-badge,
+    .doctor-order-kpi-badge
+  ) {
+  grid-column: 1 / -1;
+  order: 1;
+  margin-top: 4px;
+}
+.doctor-reports-kpi > [data-report-comparison] {
+  order: 2;
+}
+.doctor-reports-dashboard [data-order-kpi-badge="total"] {
+  display: none;
+}
+.doctor-revenue-kpi-badge,
+.doctor-bid-kpi-badge,
+.doctor-order-kpi-badge {
+  color: #0088ff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.doctor-revenue-kpi-badge--green,
+.doctor-bid-kpi-badge--green,
+.doctor-order-kpi-badge--green,
+.doctor-reports-positive {
+  color: #34c759;
+}
+.doctor-revenue-kpi-badge--orange,
+.doctor-bid-kpi-badge--orange,
+.doctor-order-kpi-badge--orange {
+  color: #b45f24;
+}
+.doctor-revenue-kpi-badge--red,
+.doctor-bid-kpi-badge--red,
+.doctor-order-kpi-badge--red {
+  color: #e5243b;
+}
+
+/* Figma icons that Material Symbols does not match */
+.doctor-reports-title .material-symbols-outlined,
+#openExportReport .material-symbols-outlined:first-child,
+.doctor-order-summary article:nth-child(1) .doctor-reports-kpi-icon span,
+.doctor-order-summary article:nth-child(4) .doctor-reports-kpi-icon span {
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
+  color: inherit;
+  text-indent: 3em;
+  white-space: nowrap;
+  background: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+.doctor-reports-title .material-symbols-outlined {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 20v-8M12 20V4M19 20V9'/%3E%3C/svg%3E");
+  font-size: 22px !important;
+  background: #0f172a !important;
+}
+#openExportReport .material-symbols-outlined:first-child {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+}
+#openExportReport .material-symbols-outlined:last-child {
+  display: none;
+}
+.doctor-order-summary article:nth-child(1) .doctor-reports-kpi-icon span {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 21V5a2 2 0 012-2h8a2 2 0 012 2v16M3 21h18M6 11H4a1 1 0 00-1 1v9M18 11h2a1 1 0 011 1v9M12 6v6M9 9h6M10 21v-4h4v4'/%3E%3C/svg%3E");
+}
+.doctor-order-summary article:nth-child(4) .doctor-reports-kpi-icon span {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='4'/%3E%3Cpath d='M2 21a7 7 0 0114 0M17 8l5 5M22 8l-5 5'/%3E%3C/svg%3E");
+}
+
+/* Imported Figma icon (Background_Border.svg): 5th Order View card */
+.doctor-order-summary article:nth-child(5) .doctor-reports-kpi-icon {
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg%20width%3D%2240%22%20height%3D%2240%22%20viewBox%3D%220%200%2040%2040%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%0A%3Crect%20x%3D%220.5%22%20y%3D%220.5%22%20width%3D%2239%22%20height%3D%2239%22%20rx%3D%227.5%22%20fill%3D%22%23EAF3FF%22/%3E%0A%3Crect%20x%3D%220.5%22%20y%3D%220.5%22%20width%3D%2239%22%20height%3D%2239%22%20rx%3D%227.5%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M18%2010H22%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M20%2022L23%2019%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3Cpath%20d%3D%22M28%2022C28%2026.4183%2024.4183%2030%2020%2030C15.5817%2030%2012%2026.4183%2012%2022C12%2017.5817%2015.5817%2014%2020%2014C24.4183%2014%2028%2017.5817%2028%2022Z%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke%3D%22%230088FF%22/%3E%0A%3C/svg%3E")
+    center / 40px 40px no-repeat;
+}
+.doctor-order-summary article:nth-child(5) .doctor-reports-kpi-icon span {
+  visibility: hidden;
+}
+
+/* Chart cards */
+.doctor-reports-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+#doctorRevenueViewContent .doctor-reports-grid {
+  grid-template-columns: minmax(0, 632fr) minmax(0, 546fr);
+}
+.doctor-reports-card {
+  min-width: 0;
+  min-height: 360px;
+  padding: 20px;
+  border: 1px solid #e6eaf0;
+  border-radius: 12px;
+  background: #fff;
+}
+.doctor-reports-card-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.doctor-reports-card h2 {
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.doctor-reports-card-description {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 16px;
+}
+/* Bar icon beside the trend chart titles */
+.doctor-reports-card:has(
+    #doctorConsultationRevenueChart,
+    #doctorConsultationVolumeOrderChart,
+    #doctorQuoteSubmissionChart
+  )
+  .doctor-reports-card-heading
+  > div:first-child {
+  position: relative;
+  padding-left: 30px;
+}
+.doctor-reports-card:has(
+    #doctorConsultationRevenueChart,
+    #doctorConsultationVolumeOrderChart,
+    #doctorQuoteSubmissionChart
+  )
+  .doctor-reports-card-heading
+  > div:first-child::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(#64748b, #64748b) 2px 100% / 2px 55% no-repeat,
+    linear-gradient(#64748b, #64748b) 8px 100% / 2px 100% no-repeat,
+    linear-gradient(#64748b, #64748b) 14px 100% / 2px 75% no-repeat;
+}
+.doctor-reports-chart-area,
+.doctor-order-chart-area {
+  position: relative;
+  height: 256px;
+  margin-top: 12px;
+}
+.doctor-reports-donut-layout,
+.doctor-order-donut-layout {
+  display: grid;
+  height: 256px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+}
+.doctor-reports-donut,
+.doctor-order-donut {
+  position: relative;
+  width: 100%;
+  max-width: 166px;
+  height: 166px;
+  justify-self: center;
+}
+.doctor-reports-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.doctor-reports-donut-center strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+.doctor-reports-donut-center span {
+  color: #475569;
+  font-size: 14px;
+}
+.doctor-reports-legend,
+.doctor-order-legend {
+  display: grid;
+  gap: 14px;
+  color: #475569;
+  font-size: 12px;
+}
+.doctor-reports-summary-line,
+.doctor-order-completion {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #334155;
+  font-size: 12px;
+}
+.doctor-reports-summary-line strong {
+  color: #0088ff;
+}
+.doctor-order-completion strong {
+  color: #34c759;
+}
+.doctor-reports-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #334155;
+  font-size: 10px;
+  font-weight: 700;
+}
+.doctor-reports-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.doctor-reports-chart-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #0088ff;
+}
+.doctor-reports-chart-key--purple {
+  background: #635bff;
+}
+.doctor-reports-chart-key--refund {
+  background: #94a3b8;
+}
+.doctor-reports-dashboard .doctor-reports-card-heading > span {
+  padding: 5px 10px !important;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #0088ff;
+  font-size: 11px !important;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Order and bid extras */
+.doctor-order-card {
+  display: flex;
+  flex-direction: column;
+}
+.doctor-order-card > :last-child:is(p) {
+  margin-top: auto;
+}
+.doctor-order-legend {
+  font-weight: 600;
+}
+.doctor-reports-dashboard .doctor-order-grid {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+.doctor-order-tat {
+  min-height: 0;
+  margin-top: 14px;
+  padding: 20px;
+}
+.doctor-order-tat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 11px;
+}
+.doctor-order-tat-chips span {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-weight: 700;
+}
+.doctor-order-tat-bar {
+  display: flex;
+  min-height: 60px;
+  overflow: hidden;
+  margin: 12px 0 8px;
+  border-radius: 8px;
+  color: #fff;
+}
+.doctor-order-tat-bar span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.doctor-order-tat-note {
+  color: #94a3b8;
+  font-size: 11px;
+}
+.doctor-bids-conversion-card {
+  min-height: 240px;
+  margin-top: 14px;
+}
+.doctor-bids-conversion-chart {
+  position: relative;
+  height: 160px;
+  margin-top: 8px;
+}
+
+/* Activity table */
+.doctor-payouts-card {
+  overflow: hidden;
+  margin-top: 24px;
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+.doctor-payouts-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+}
+.doctor-payouts-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.doctor-payouts-heading p {
+  color: #94a3b8;
+  font-size: 11px;
+  line-height: 16px;
+}
+.doctor-payouts-scroll {
+  overflow-x: auto;
+}
+.doctor-payouts-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.doctor-payouts-table thead {
+  background: #cfe6ff;
+  color: #64748b;
+}
+.doctor-payouts-table th {
+  padding: 12px 20px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.doctor-payouts-table td {
+  height: 72px;
+  padding: 0 20px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.doctor-payouts-table td:nth-child(-n + 3) {
+  color: #0f172a;
+  font-weight: 700;
+}
+.doctor-payouts-table td:nth-child(2) {
+  color: #0088ff;
+}
+.doctor-payouts-secondary {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 500;
+}
+.doctor-payouts-action {
+  color: #0088ff;
+}
+.figma-pill {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid #0088ff;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #0088ff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: capitalize;
+}
+.figma-pill.green {
+  border-color: #34c759;
+  background: #d6f4db;
+  color: #1f9d45;
+}
+.figma-pill.yellow {
+  border-color: #ffcc00;
+  background: #f7f4e5;
+  color: #a67c00;
+}
+.figma-pill.red {
+  border-color: #ff383c;
+  background: #f7e5e6;
+  color: #ff383c;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .doctor-reports-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .doctor-order-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .doctor-reports-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .doctor-reports-dashboard .doctor-reports-grid,
+  #doctorRevenueViewContent .doctor-reports-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .doctor-reports-dashboard {
+    padding: 12px;
+  }
+  .doctor-reports-summary,
+  .doctor-order-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .doctor-reports-kpi {
+    padding: 12px;
+  }
+  .doctor-reports-dashboard .doctor-reports-kpi-value {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
+
+/* Appointment outcome card, styled like Figma "Turnaround Time" */
+.doctor-reports-card.doctor-order-tat h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.doctor-order-tat h2::after,
+.doctor-order-tat-note::before {
+  --info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-5M12 8h.01'/%3E%3C/svg%3E");
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: #64748b;
+  -webkit-mask: var(--info) center / contain no-repeat;
+  mask: var(--info) center / contain no-repeat;
+}
+.doctor-order-tat-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.doctor-order-tat-chips {
+  gap: 10px;
+}
+.doctor-order-tat .doctor-order-tat-chips span {
+  margin: 0 !important;
+  background: color-mix(in srgb, currentColor 10%, #fff);
+}
+.doctor-order-tat .doctor-order-tat-bar span {
+  font-size: 11px;
+  line-height: 16px;
+}
+.doctor-order-tat .doctor-order-tat-bar span[style*="width: 0%"] {
+  display: none;
+}
+.doctor-order-tat-chips:empty::before {
+  content: "Outcome data has not loaded.";
+  color: #94a3b8;
+}
+.doctor-order-tat-bar:empty {
+  background: #f1f5f9;
+}
+/* Breadcrumb */
+.doctor-reports-dashboard .doctor-reports-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.doctor-reports-breadcrumb li + li::before {
+  content: "\203A";
+  margin-right: 6px;
+}
+.doctor-reports-breadcrumb a {
+  color: inherit;
+}
+.doctor-reports-breadcrumb a:hover,
+.doctor-reports-breadcrumb a:focus-visible {
+  color: #0088ff;
+}
+.doctor-reports-breadcrumb [aria-current] {
+  color: #475569;
+  font-weight: 600;
+}
+
+/* Static report notice */
+.doctor-reports-dashboard .doctor-reports-sample {
+  margin: -8px 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #ffcc00;
+  border-radius: 8px;
+  background: #fffbe6;
+  color: #7a5c00;
+  font-size: 13px;
+  font-weight: 600;
+}
+.doctor-reports-dashboard .doctor-reports-sample[hidden] {
+  display: none;
+}
+
+/* Header: divider, no compare checkbox */
+.doctor-reports-dashboard .doctor-reports-header {
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e6eaf0;
+}
+.doctor-reports-dashboard .doctor-reports-compare {
+  display: none;
+}
+.doctor-reports-dashboard .doctor-reports-filters {
+  gap: 20px;
+}
+
+/* Revenue view shows only Branch and View */
+.doctor-reports-dashboard:has(#doctorRevenueViewContent:not(.hidden))
+  .doctor-reports-filters
+  > :nth-child(2) {
+  display: none;
+}
+
+/* Compact revenue KPI cards: icon left, change top right */
+.doctor-reports-dashboard .doctor-revenue-kpi {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 16px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-icon {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  border: 0;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-label {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+  text-align: left;
+}
+.doctor-reports-dashboard
+  .doctor-revenue-kpi
+  > .doctor-reports-kpi-top
+  > .doctor-revenue-kpi-badge {
+  grid-column: 3;
+  grid-row: 1;
+  order: 0;
+  margin: 0;
+  font-size: 11px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > p {
+  grid-column: 2 / -1;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > .doctor-reports-kpi-value {
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+/* Order and bid KPI cards */
+.doctor-reports-dashboard :is(.doctor-order-kpi, .doctor-bid-kpi) {
+  padding: 16px;
+}
+.doctor-reports-dashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-value {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+/* Cards and column widths */
+.doctor-reports-dashboard .doctor-reports-grid {
+  gap: 16px;
+  margin-top: 20px;
+}
+.doctor-reports-dashboard .doctor-reports-card {
+  min-height: 340px;
+}
+.doctor-reports-dashboard .doctor-order-tat {
+  min-height: 0;
+}
+.doctor-reports-dashboard .doctor-bids-conversion-card {
+  min-height: 240px;
+}
+.doctor-reports-dashboard .doctor-reports-legend,
+.doctor-reports-dashboard .doctor-order-legend {
+  gap: 24px;
+}
+@media (min-width: 901px) {
+  #doctorRevenueViewContent .doctor-reports-grid {
+    grid-template-columns: minmax(0, 527fr) minmax(0, 455fr);
+  }
+  .doctor-reports-dashboard #doctorOrderViewContent .doctor-order-grid,
+  .doctor-reports-dashboard #doctorBidsViewContent .doctor-order-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+/* Header: divider, no compare checkbox */
+.doctor-reports-dashboard .doctor-reports-header {
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e6eaf0;
+}
+.doctor-reports-dashboard .doctor-reports-compare {
+  display: none;
+}
+.doctor-reports-dashboard .doctor-reports-filters {
+  gap: 20px;
+}
+
+/* Revenue view shows only Branch and View */
+.doctor-reports-dashboard:has(#doctorRevenueViewContent:not(.hidden))
+  .doctor-reports-filters
+  > :nth-child(2) {
+  display: none;
+}
+
+/* Compact revenue KPI cards: icon left, change top right */
+.doctor-reports-dashboard .doctor-revenue-kpi {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 16px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-icon {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  border: 0;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-label {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+  text-align: left;
+}
+.doctor-reports-dashboard
+  .doctor-revenue-kpi
+  > .doctor-reports-kpi-top
+  > .doctor-revenue-kpi-badge {
+  grid-column: 3;
+  grid-row: 1;
+  order: 0;
+  margin: 0;
+  font-size: 11px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > p {
+  grid-column: 2 / -1;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > .doctor-reports-kpi-value {
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+/* Order and bid KPI cards */
+.doctor-reports-dashboard :is(.doctor-order-kpi, .doctor-bid-kpi) {
+  padding: 16px;
+}
+.doctor-reports-dashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-value {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+/* Cards and column widths */
+.doctor-reports-dashboard .doctor-reports-grid {
+  gap: 16px;
+  margin-top: 20px;
+}
+.doctor-reports-dashboard .doctor-reports-card {
+  min-height: 340px;
+}
+.doctor-reports-dashboard .doctor-order-tat {
+  min-height: 0;
+}
+.doctor-reports-dashboard .doctor-bids-conversion-card {
+  min-height: 240px;
+}
+.doctor-reports-dashboard .doctor-reports-legend,
+.doctor-reports-dashboard .doctor-order-legend {
+  gap: 24px;
+}
+@media (min-width: 901px) {
+  #doctorRevenueViewContent .doctor-reports-grid {
+    grid-template-columns: minmax(0, 527fr) minmax(0, 455fr);
+  }
+  .doctor-reports-dashboard #doctorOrderViewContent .doctor-order-grid,
+  .doctor-reports-dashboard #doctorBidsViewContent .doctor-order-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Figma colours and labels */
+.doctor-reports-dashboard {
+  background: #f8f9fb;
+}
+.doctor-reports-dashboard .doctor-reports-breadcrumb li:nth-child(3) {
+  display: none;
+}
+.doctor-reports-dashboard:has(#doctorOrderViewContent:not(.hidden))
+  #doctorReportView {
+  font-size: 0;
+}
+.doctor-reports-dashboard:has(#doctorOrderViewContent:not(.hidden))
+  #doctorReportView::after {
+  content: "Appointment View";
+  font-size: 13px;
+}
+.doctor-reports-dashboard .figma-view-all {
+  color: #0a8dfb;
+  font-size: 12px;
+  font-weight: 700;
+}
+.doctor-reports-dashboard .figma-ledger {
+  color: #334155;
+  font-size: 13px;
+}
+
+/* Header: divider, no compare checkbox */
+.doctor-reports-dashboard .doctor-reports-header {
+  padding-bottom: 16px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e6eaf0;
+}
+.doctor-reports-dashboard .doctor-reports-compare {
+  display: none;
+}
+.doctor-reports-dashboard .doctor-reports-filters {
+  gap: 20px;
+}
+
+/* Revenue view shows only Branch and View */
+.doctor-reports-dashboard:has(#doctorRevenueViewContent:not(.hidden))
+  .doctor-reports-filters
+  > :nth-child(2) {
+  display: none;
+}
+
+/* Compact revenue KPI cards: icon left, change top right */
+.doctor-reports-dashboard .doctor-revenue-kpi {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  min-height: 0;
+  padding: 16px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-icon {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  border: 0;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi .doctor-reports-kpi-label {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 500;
+  text-align: left;
+}
+.doctor-reports-dashboard
+  .doctor-revenue-kpi
+  > .doctor-reports-kpi-top
+  > .doctor-revenue-kpi-badge {
+  grid-column: 3;
+  grid-row: 1;
+  order: 0;
+  margin: 0;
+  font-size: 11px;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > p {
+  grid-column: 2 / -1;
+}
+.doctor-reports-dashboard .doctor-revenue-kpi > .doctor-reports-kpi-value {
+  margin-top: 2px;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+/* Order and bid KPI cards */
+.doctor-reports-dashboard :is(.doctor-order-kpi, .doctor-bid-kpi) {
+  padding: 16px;
+}
+.doctor-reports-dashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-value {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+/* Cards and column widths */
+.doctor-reports-dashboard .doctor-reports-grid {
+  gap: 16px;
+  margin-top: 20px;
+}
+.doctor-reports-dashboard .doctor-reports-card {
+  min-height: 340px;
+}
+.doctor-reports-dashboard .doctor-order-tat {
+  min-height: 0;
+}
+.doctor-reports-dashboard .doctor-bids-conversion-card {
+  min-height: 240px;
+}
+.doctor-reports-dashboard .doctor-reports-legend,
+.doctor-reports-dashboard .doctor-order-legend {
+  gap: 24px;
+}
+@media (min-width: 901px) {
+  #doctorRevenueViewContent .doctor-reports-grid {
+    grid-template-columns: minmax(0, 527fr) minmax(0, 455fr);
+  }
+  .doctor-reports-dashboard #doctorOrderViewContent .doctor-order-grid,
+  .doctor-reports-dashboard #doctorBidsViewContent .doctor-order-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* Figma colours and labels */
+.doctor-reports-dashboard {
+  background: #f8f9fb;
+}
+.doctor-reports-dashboard .doctor-reports-breadcrumb li:nth-child(3) {
+  display: none;
+}
+.doctor-reports-dashboard .figma-view-all {
+  color: #0a8dfb;
+  font-size: 12px;
+  font-weight: 700;
+}
+.doctor-reports-dashboard .figma-ledger {
+  color: #334155;
+  font-size: 13px;
+}
+
+/* Type and colour values read from the Figma inspector */
+#doctorReportsDashboard {
+  font-family: Nunito, sans-serif;
+}
+#doctorReportsDashboard .doctor-reports-breadcrumb {
+  color: #8a94a3;
+  font:
+    400 12px/18px Nunito,
+    sans-serif;
+}
+#doctorReportsDashboard .doctor-reports-title {
+  color: #17243a;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 39px;
+  letter-spacing: -0.5px;
+}
+#doctorReportsDashboard .doctor-reports-subtitle {
+  color: #697586;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19.5px;
+}
+
+/* Dropdowns */
+#doctorReportsDashboard .doctor-reports-select-toggle {
+  height: 40px;
+  gap: 4px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+#doctorReportsDashboard
+  .doctor-reports-select-toggle:not(.doctor-reports-select-toggle--view) {
+  border-color: #e6eaf0;
+  color: #334155;
+}
+#doctorReportsDashboard .doctor-reports-select-toggle--view {
+  background: #0088ff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 17px;
+}
+
+/* KPI cards */
+#doctorReportsDashboard
+  :is(.doctor-reports-summary, .doctor-order-summary, .doctor-reports-grid) {
+  gap: 14px;
+}
+#doctorReportsDashboard .doctor-reports-kpi-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+#doctorReportsDashboard .doctor-revenue-kpi .doctor-reports-kpi-label {
+  color: #6b7280;
+}
+#doctorReportsDashboard .doctor-revenue-kpi > .doctor-reports-kpi-value {
+  color: #111827;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 30px;
+}
+#doctorReportsDashboard .doctor-revenue-kpi > .doctor-reports-kpi-foot {
+  color: #9ca3af;
+  font-weight: 400;
+  line-height: 16px;
+}
+#doctorReportsDashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-label {
+  color: #0f172a;
+}
+#doctorReportsDashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-value {
+  color: #0f172a;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 40px;
+}
+#doctorReportsDashboard
+  :is(.doctor-order-kpi, .doctor-bid-kpi)
+  .doctor-reports-kpi-foot {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+/* Chart cards */
+#doctorReportsDashboard .doctor-reports-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+#doctorReportsDashboard .doctor-reports-card h2 {
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+}
+#doctorReportsDashboard .doctor-reports-card-description {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+#doctorReportsDashboard
+  .doctor-reports-card:is(
+    .doctor-order-tat,
+    :has(
+      #doctorRevenueSpecialtiesChart,
+      #doctorPayoutRefundChart,
+      #doctorChiefComplaintsChart,
+      #doctorBidChiefComplaintsChart
+    )
+  )
+  h2 {
+  color: #475569;
+  font-size: 14px;
+  line-height: 15px;
+}
+#doctorReportsDashboard
+  .doctor-reports-card:is(
+    .doctor-order-tat,
+    :has(
+      #doctorRevenueSpecialtiesChart,
+      #doctorPayoutRefundChart,
+      #doctorChiefComplaintsChart,
+      #doctorBidChiefComplaintsChart
+    )
+  )
+  .doctor-reports-card-description {
+  color: #64748b;
+  line-height: 16px;
+}
+#doctorReportsDashboard .doctor-order-card > p.doctor-order-completion {
+  color: #334155;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 21px;
+}
+
+/* Payouts table */
+#doctorReportsDashboard .doctor-payouts-heading :is(h2, .figma-ledger) {
+  color: #0f172a;
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.5px;
+}
+#doctorReportsDashboard .doctor-payouts-heading h2 {
+  font-weight: 700;
+}
+#doctorReportsDashboard .doctor-payouts-heading .figma-ledger {
+  font-weight: 400;
+}
+#doctorReportsDashboard .doctor-payouts-table th {
+  color: #697586;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.6px;
+}
+#doctorReportsDashboard .doctor-payouts-table td {
+  height: 91px;
+  color: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+#doctorReportsDashboard .doctor-payouts-table td:nth-child(-n + 3) {
+  font-weight: 700;
+}
+#doctorReportsDashboard .doctor-payouts-table td:nth-child(2) {
+  color: #0088ff;
+}
+#doctorReportsDashboard .doctor-payouts-secondary {
+  margin-top: 8px;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+#doctorReportsDashboard .figma-pill {
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+#doctorReportsDashboard .figma-pill.red {
+  color: #ff383c;
+  border-color: #ff383c;
+}
+#doctorReportsDashboard .figma-pill.yellow {
+  background: #f7f4e5;
+  border-color: #ffcc00;
 }

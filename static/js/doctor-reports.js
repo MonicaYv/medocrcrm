@@ -705,3 +705,379 @@
   window.addEventListener("popstate", () => select(location.hash.slice(1)));
   document.addEventListener("DOMContentLoaded", () => select(location.hash.slice(1)));
 })();
+
+// Load BEFORE doctor-reports.js
+// DEMO CONTENT copied from Figma. Set to false to show real API data.
+(function () {
+  const USE_FIGMA_CONTENT = true;
+  const root = document.getElementById("doctorReportsDashboard");
+  // Button text: the internal value "Order View" is shown as "Appointment View"
+  const viewValue = document.getElementById("doctorReportView");
+  const viewText = document.getElementById("doctorReportViewText");
+  if (viewValue && viewText) {
+    new MutationObserver(() => {
+      const view = viewValue.textContent.trim();
+      viewText.textContent = view === "Order View" ? "Appointment View" : view;
+    }).observe(viewValue, { childList: true, characterData: true, subtree: true });
+  }
+  if (!USE_FIGMA_CONTENT || !root) return;
+  delete root.dataset.reportUrl; // stops the API from overwriting the design
+
+  const $ = (s, p = document) => p.querySelector(s);
+  const $$ = (s, p = document) => [...p.querySelectorAll(s)];
+  const text = (s, v, p) => { const n = $(s, p); if (n) n.textContent = v; };
+  const [B, P, G, Y, R, C, T] = ["#0A8DFB", "#6246EA", "#3DDC5C", "#F9C22E", "#EC203C", "#1AB0E0", "#12DDB0"];
+
+  text("#doctorReportRangeLabel", "Last 7 days · 23–29 Sep 2026");
+  text("#doctorReportBranch", "All branches");
+  text("#doctorReportCollection", "All collection types");
+  $("#doctorReportCollection").previousSibling.textContent = "Collection type: ";
+
+  function kpi(card, [label, value, foot, badge, color]) {
+    text(".doctor-reports-kpi-label", label, card);
+    $$(":scope > p", card).forEach((p) => p.remove());
+    card.insertAdjacentHTML("beforeend", `<p class="doctor-reports-kpi-value">${value}</p><p class="doctor-reports-kpi-foot">${foot}</p>`);
+    const b = $('[class*="-kpi-badge"]', card);
+    b.textContent = badge;
+    b.style.color = color;
+  }
+  $$(".doctor-revenue-kpi").forEach((card, i) => kpi(card, [
+    ["Total Consultation Revenue", "₹4,82,600", "Gross fees across 520 Consultation", "↗ 14.2%", "#22C55E"],
+    ["Net Clinic Payment", "₹4,21,00", "Credited to HDFC Clinic A/c...4821", "Settled", "#22C55E"],
+    ["Pending Settlement", "₹39,500", "34 completed consults in clearing", "2.1%", "#22C55E"],
+    ["Cancelled Revenue", "₹22,000", "24 patient-cancelled slots", "4.5%", R],
+  ][i]));
+  const orderCards = [
+    ["Total Consultations", "520", "OPD Video &amp; Audio sessions", "+11.8%", "#22C55E"],
+    ["Completed Consultations", "428", "Digital Rx issued &amp; signed", "82.3%", "#22C55E"],
+    ["Upcoming / In-Queue", "52", "Active &amp; scheduled today", "10.0 %", "#B45F24"],
+    ["No Show &amp; Cancelled".replace("&amp;", "&"), "40", "24 cancelled 16 no show", "+1.5%", R],
+    ["Avg. Consultation Duration", "7.4 hrs", "16m In-Clinic • 12m Video", "On SLA", B],
+  ];
+  $$(".doctor-order-summary").forEach((s) => $$("article", s).forEach((c, i) => kpi(c, orderCards[i])));
+
+  // Card titles, subtitles and legends, found through each canvas
+  function card(id, title, sub, keys) {
+    const c = document.getElementById(id).closest("article");
+    text("h2", title, c);
+    text(".doctor-reports-card-description", sub, c);
+    const l = $(".doctor-reports-chart-legend", c);
+    if (l && keys) l.innerHTML = keys.map(([n, col]) => `<span><i class="doctor-reports-chart-key" style="background:${col}"></i>${n}</span>`).join("");
+    return c;
+  }
+  function chart(id, config) {
+    if (typeof Chart === "undefined") return;
+    config.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }, config.options);
+    new Chart(document.getElementById(id), config);
+  }
+  const noGrid = { display: false };
+  const pointText = {
+    id: "pointText",
+    afterDatasetsDraw(c) {
+      c.ctx.save();
+      c.ctx.font = "700 10px Nunito";
+      c.ctx.textAlign = "center";
+      c.ctx.fillStyle = "#334155";
+      c.getDatasetMeta(0).data.forEach((p, i) => c.ctx.fillText(`₹${c.data.datasets[0].data[i].toFixed(1)}L`, p.x, p.y - 8));
+      c.ctx.restore();
+    },
+  };
+  function trend(id) {
+    const yTicks = ["₹0", "₹55", "₹65k", "₹75k", "₹80k", "₹55k"];
+    chart(id, {
+      type: "line",
+      data: {
+        labels: ["01 Jul", "05 Jul", "11 Jul", "14 Jul", "18 Jul", "19 Jul", "22 Jul"],
+        datasets: [
+          { data: [3.1, 3.3, 3.6, 3.8, 4.0, 4.2, 4.5], borderColor: B, backgroundColor: "rgba(10,141,251,.08)", fill: true, pointBackgroundColor: B },
+          { data: [2.55, 2.6, 2.95, 2.95, 3.15, 3.2, 3.3], borderColor: P, borderDash: [3, 4], pointBackgroundColor: P },
+        ],
+      },
+      options: { layout: { padding: { right: 24 } }, scales: { x: { grid: noGrid }, y: { min: 0, max: 5, ticks: { stepSize: 1, callback: (v) => yTicks[v] } } } },
+      plugins: [pointText],
+    });
+  }
+  function donut(id, data, colors, center, caption, legend) {
+    const c = document.getElementById(id).closest("article");
+    text(".doctor-reports-donut-center strong", center, c);
+    text(".doctor-reports-donut-center span", caption, c);
+    $('[class*="-legend"]', c).innerHTML = legend.map(([n, v, col]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span><i style="display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:${col}"></i>${n}</span><strong style="color:#0f172a">${v}</strong></div>`).join("");
+    chart(id, { type: "doughnut", data: { datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] }, options: { cutout: "68%", rotation: id === "doctorVisitChannelChart" ? 0 : -30 } });
+  }
+  function bars(id, labels, data) {
+    chart(id, {
+      type: "bar",
+      data: { labels, datasets: [{ data, backgroundColor: B, borderRadius: 6, barThickness: 30 }] },
+      options: { indexAxis: "y", scales: { x: { grid: noGrid, border: noGrid }, y: { grid: noGrid, border: noGrid } } },
+    });
+  }
+  const foot = (c, left, right) => {
+    const p = $(":scope > p:last-child", c);
+    p.className = "doctor-order-completion";
+    p.innerHTML = `<span>${left}</span><span>${right}</span>`;
+  };
+
+  /* Revenue view */
+  card("doctorConsultationRevenueChart", "Consultation Revenue Trend", "Gross consultation earnings vs. net clinic payout", [["Gross Revenue", B], ["Net Payout", P]]);
+  trend("doctorConsultationRevenueChart");
+  const mode = card("doctorRevenueModeChart", "Revenue by Mode", "Consultation earnings breakdown by care channel");
+  donut("doctorRevenueModeChart", [18, 43, 28, 11], [Y, B, C, G], "₹ 4,82,600", "Total",
+    [["In Clinic OPD", "₹2,65,430", B], ["Video Consult", "₹1,44,780", P], ["Follow Up Visit", "₹48,280", G], ["Home Visit", "₹24,130", G]]);
+  $(".doctor-reports-summary-line", mode).innerHTML = '<span>Top Channel <b>In clinic OPD (55%)</b></span><span>Avg Fee : <strong>₹982</strong></span>';
+  const spec = card("doctorRevenueSpecialtiesChart", "Top Revenue Specialties / Services", "Highest revenue generating clinical consultation categories");
+  text(".doctor-reports-card-heading > span", "Top 3 Services", spec);
+  bars("doctorRevenueSpecialtiesChart", ["General Consultation", "Cardiac & BP Care", "Diabetes Follow Up", "Diabetes Follow Up "], [100, 71, 50, 50]);
+  card("doctorPayoutRefundChart", "Payout Vs Refund Trend", "Weekly Clinic net disbursements compared to patient refunds", [["Net Payout", B], ["Refunds", "#64748B"]]);
+  chart("doctorPayoutRefundChart", {
+    type: "line",
+    data: {
+      labels: ["Week 1", "", "Week 2", "Week 3", "", "Week 4"],
+      datasets: [
+        { data: [72, 81, 66, 90, 80, 89], borderColor: B, tension: 0.45, pointRadius: [4, 0, 0, 0, 0, 4], pointBackgroundColor: B },
+        { data: [40, 48, 43, 52, 46, 58], borderColor: "#64748B", borderDash: [4, 4], tension: 0.45, pointRadius: 0 },
+      ],
+    },
+    options: { scales: { x: { grid: noGrid }, y: { min: 0, max: 120, ticks: { stepSize: 20, callback: (v) => (v ? `₹${v}k` : "₹0") } } } },
+  });
+
+  $(".doctor-payouts-card").innerHTML = `
+    <header class="doctor-payouts-heading"><div><h2>Recent Consultation Payouts</h2><p class="figma-ledger">Settlement ledger for completed patient appointments and teleconsultations</p></div><span class="figma-view-all">View All →</span></header>
+    <div class="doctor-payouts-scroll"><table class="doctor-payouts-table"><thead><tr>${["Date", "Order/ Appt ID", "Patient Name", "Consultation Types", "Amount", "Status", "Action"].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${[
+      [14, 0, "In - Clinic OPD", "₹800"], [15, 0, "Video Consult", "₹1,200"], [14, 0, "Home Visit", "₹800", "Pending"], [14, 0, "Follow - Up Visit", "₹25.00"], [14, 0, "In - Clinic OPD", "₹600"],
+      [14, 1, "Home Visit", "₹750"], [14, 2, "Home Visit", "₹500", "Refunded"], [14, 2, "In - Clinic OPD", "₹250"], [14, 1, "Home Visit", "₹550"], [14, 1, "In - Clinic OPD", "₹520", "Pending"],
+    ].map(([day, who, type, amount, status = "Settled"]) => {
+      const [name, issue] = [["Rohan Deshmukh", "General Consultation"], ["Suresh Kulkarni", "Diabetes Follow-up"], ["Ananya Iyer", "Cardiac & BP Care"]][who];
+      const tone = { Settled: "green", Pending: "yellow", Refunded: "red" }[status];
+      return `<tr><td>${day} Sep 2026</td><td>#ORD-8942</td><td>${name}<span class="doctor-payouts-secondary">${issue}</span></td><td><span class="figma-pill">${type}</span></td><td>${amount}</td><td><span class="figma-pill ${tone}">${status}</span></td><td><span class="material-symbols-outlined doctor-payouts-action">visibility</span></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+
+  /* Order view */
+  card("doctorConsultationVolumeOrderChart", "Consultation Volume Trend", "New patient consultations vs repeat follow up visite", [["New Patients", B], ["Repeat Patients", P]]);
+  trend("doctorConsultationVolumeOrderChart");
+  const status = card("doctorOrderStatusChart", "Consultations by Status", "Disposition across 520 consultation orders");
+  donut("doctorOrderStatusChart", [22, 30, 28, 10, 10], [Y, B, C, B, R], "520", "Total",
+    [["Completed", "428", B], ["Scheduled", "36", P], ["Rescheduled", "16", P], ["No show", "40", G]]);
+  foot(status, 'Completion Rate : <b style="color:#22C55E">82.3%</b>', "Avg RxTuraround <b>2 mins</b>");
+  const visit = card("doctorVisitChannelChart", "Visit Channel", "Patient Preference across physical OPD and telehealth");
+  donut("doctorVisitChannelChart", [46, 44, 10], [T, B, R], "54%", "OPD Share",
+    [["In clinic OPD", "281 (54%)", B], ["Video Call", "187 (36%)", P], ["Audio /Chat", "52 (10%)", P]]);
+  foot(visit, "Video call consultations increased + 18.4% month over month", "");
+  const complaints = ["Viral Fever & Infection", "Diabetes & Metabolic Care", "Cardiac Review", "Pediatric Consult", "Dermatology"];
+  ["doctorChiefComplaintsChart", "doctorBidChiefComplaintsChart"].forEach((id) => {
+    const c = card(id, "Top Chief Complaints /Diagnoses", "Most frequent clinical presentations across 520 consultations");
+    text(".doctor-reports-top", "Top 5 Diagnose", c);
+    bars(id, complaints, [135, 104, 73, 55, 25]);
+  });
+  [["doctorAppointmentOutcomeLegend", [["Avg TAT : 7.4 hours", B], ["With SLA : 91.6%", "#22A447"], ["Overdue: 39 orders", R]].map(([t, c]) => `<span style="color:${c}">${t}</span>`)],
+    ["doctorAppointmentOutcomeBar", [["0-4 hrs", 126, "#3DDC5C"], ["4-8 hrs", 176, B], ["8 - 24 hrs", 87, "#FF922E"], ["24 hrs", 39, R]].map(([l, n, c]) => `<span style="flex:${n} 0 0;background:${c}"><strong>${l}</strong>${n} orders</span>`)],
+  ].forEach(([id, parts]) => { document.getElementById(id).innerHTML = parts.join(""); });
+
+  /* Bid view */
+  card("doctorQuoteSubmissionChart", "Quote Submission Trend", "Proposals sent vs consultation confirmed over time", [["Quotes Sent", B], ["Consultation Confirmed", P]]);
+  trend("doctorQuoteSubmissionChart");
+  const accept = card("doctorProposalAcceptanceChart", "Proposal Acceptance Rate", "Conversion outcome across 320 submitted consultation quotes");
+  donut("doctorProposalAcceptanceChart", [18, 42, 40], [Y, B, C], "57%", "Win Rate",
+    [["Confirmed", "182 (57%)", B], ["Awaiting", "88 (27.5%)", P], ["Declined Exp", "50 (15 .5%)", P]]);
+  foot(accept, "Platform Benchmark <b>44%</b>", '<b style="color:#22C55E">+ 13% Above Avg</b>');
+  const request = card("doctorRequestTypeChart", "Requests by consultation Type", "Category breakdown of patient care requests bid on");
+  donut("doctorRequestTypeChart", [37, 23, 28, 12], [B, C, G, P], "54%", "OPD Share",
+    [["Instant Teleconsult", "128", B], ["Second Opinion", "104", P], ["Specialist Review", "54", P], ["Post op Check", "34", P]]);
+  foot(request, "Instant Teleconsult quotes convert fastest (64% win rate)", "");
+  const conv = card("doctorQuoteConversionChart", "Quote to Booking Conversion Rate", "Weekly improvement in patient acceptance after proposal submission", [["Current Period", B]]);
+  $(".doctor-reports-chart-legend", conv).insertAdjacentHTML("beforeend", '<strong class="doctor-reports-positive">+ 8.0 Growth</strong>');
+  chart("doctorQuoteConversionChart", {
+    type: "line",
+    data: { labels: ["Week 1", "Week 2", "Week 3", "Week 4"], datasets: [{ data: [23, 27, 31, 34], borderColor: B, backgroundColor: B }] },
+    options: { scales: { x: { grid: noGrid }, y: { min: 0, max: 40, ticks: { stepSize: 10, callback: (v) => `${v}%` } } } },
+  });
+})();
+
+// Load BEFORE doctor-reports.js
+// DEMO CONTENT copied from Figma. Set to false to show real API data.
+(function () {
+  const USE_FIGMA_CONTENT = true;
+  const root = document.getElementById("doctorReportsDashboard");
+  // Button text: the internal value "Order View" is shown as "Appointment View"
+  const viewValue = document.getElementById("doctorReportView");
+  const viewText = document.getElementById("doctorReportViewText");
+  if (viewValue && viewText) {
+    new MutationObserver(() => {
+      const view = viewValue.textContent.trim();
+      viewText.textContent = view === "Order View" ? "Appointment View" : view;
+    }).observe(viewValue, { childList: true, characterData: true, subtree: true });
+  }
+  if (!USE_FIGMA_CONTENT || !root) return;
+  delete root.dataset.reportUrl; // stops the API from overwriting the design
+
+  const $ = (s, p = document) => p.querySelector(s);
+  const $$ = (s, p = document) => [...p.querySelectorAll(s)];
+  const text = (s, v, p) => { const n = $(s, p); if (n) n.textContent = v; };
+  const [B, P, G, Y, R, C, T] = ["#0088FF", "#6246EA", "#3DDC5C", "#F9C22E", "#FF383C", "#1AB0E0", "#12DDB0"];
+
+  text("#doctorReportRangeLabel", "Last 7 days · 23–29 Sep 2026");
+  text("#doctorReportBranch", "All branches");
+  text("#doctorReportCollection", "All collection types");
+  $("#doctorReportCollection").previousSibling.textContent = "Collection type: ";
+
+  function kpi(card, [label, value, foot, badge, color]) {
+    text(".doctor-reports-kpi-label", label, card);
+    $$(":scope > p", card).forEach((p) => p.remove());
+    card.insertAdjacentHTML("beforeend", `<p class="doctor-reports-kpi-value">${value}</p><p class="doctor-reports-kpi-foot">${foot}</p>`);
+    const b = $('[class*="-kpi-badge"]', card);
+    b.textContent = badge;
+    b.style.color = color;
+  }
+  $$(".doctor-revenue-kpi").forEach((card, i) => kpi(card, [
+    ["Total Consultation Revenue", "₹4,82,600", "Gross fees across 520 Consultation", "↗ 14.2%", "#22C55E"],
+    ["Net Clinic Payment", "₹4,21,00", "Credited to HDFC Clinic A/c...4821", "Settled", "#22C55E"],
+    ["Pending Settlement", "₹39,500", "34 completed consults in clearing", "2.1%", "#22C55E"],
+    ["Cancelled Revenue", "₹22,000", "24 patient-cancelled slots", "4.5%", R],
+  ][i]));
+  const orderCards = [
+    ["Total Consultations", "520", "OPD Video &amp; Audio sessions", "+11.8%", "#22C55E"],
+    ["Completed Consultations", "428", "Digital Rx issued &amp; signed", "82.3%", "#22C55E"],
+    ["Upcoming / In-Queue", "52", "Active &amp; scheduled today", "10.0 %", "#B45F24"],
+    ["No Show &amp; Cancelled".replace("&amp;", "&"), "40", "24 cancelled 16 no show", "+1.5%", R],
+    ["Avg. Consultation Duration", "7.4 hrs", "16m In-Clinic • 12m Video", "On SLA", B],
+  ];
+  $$(".doctor-order-summary").forEach((s) => $$("article", s).forEach((c, i) => kpi(c, orderCards[i])));
+
+  // Card titles, subtitles and legends, found through each canvas
+  function card(id, title, sub, keys) {
+    const c = document.getElementById(id).closest("article");
+    text("h2", title, c);
+    text(".doctor-reports-card-description", sub, c);
+    const l = $(".doctor-reports-chart-legend", c);
+    if (l && keys) l.innerHTML = keys.map(([n, col]) => `<span><i class="doctor-reports-chart-key" style="background:${col}"></i>${n}</span>`).join("");
+    return c;
+  }
+  function chart(id, config) {
+    if (typeof Chart === "undefined") return;
+    config.options = Object.assign({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }, config.options);
+    // Axis text: Nunito SemiBold 10px, #94A3B8
+    Object.values(config.options.scales || {}).forEach((axis) => {
+      axis.ticks = Object.assign({ color: "#94A3B8", font: { family: "Nunito", size: 10, weight: 600 } }, axis.ticks);
+    });
+    new Chart(document.getElementById(id), config);
+  }
+  const noGrid = { display: false };
+  const pointText = {
+    id: "pointText",
+    afterDatasetsDraw(c) {
+      c.ctx.save();
+      c.ctx.font = "700 10px Nunito";
+      c.ctx.textAlign = "center";
+      c.ctx.fillStyle = "#334155";
+      c.getDatasetMeta(0).data.forEach((p, i) => c.ctx.fillText(`₹${c.data.datasets[0].data[i].toFixed(1)}L`, p.x, p.y - 8));
+      c.ctx.restore();
+    },
+  };
+  function trend(id) {
+    const yTicks = ["₹0", "₹55", "₹65k", "₹75k", "₹80k", "₹55k"];
+    chart(id, {
+      type: "line",
+      data: {
+        labels: ["01 Jul", "05 Jul", "11 Jul", "14 Jul", "18 Jul", "19 Jul", "22 Jul"],
+        datasets: [
+          { data: [3.1, 3.3, 3.6, 3.8, 4.0, 4.2, 4.5], borderColor: B, backgroundColor: "rgba(0,136,255,.08)", fill: true, pointBackgroundColor: B },
+          { data: [2.55, 2.6, 2.95, 2.95, 3.15, 3.2, 3.3], borderColor: P, borderDash: [3, 4], pointBackgroundColor: P },
+        ],
+      },
+      options: { layout: { padding: { right: 24 } }, scales: { x: { grid: noGrid }, y: { min: 0, max: 5, ticks: { stepSize: 1, callback: (v) => yTicks[v] } } } },
+      plugins: [pointText],
+    });
+  }
+  function donut(id, data, colors, center, caption, legend) {
+    const c = document.getElementById(id).closest("article");
+    text(".doctor-reports-donut-center strong", center, c);
+    text(".doctor-reports-donut-center span", caption, c);
+    $('[class*="-legend"]', c).innerHTML = legend.map(([n, v, col]) => `<div style="display:flex;justify-content:space-between;gap:8px"><span><i style="display:inline-block;width:7px;height:7px;margin-right:8px;border-radius:50%;background:${col}"></i>${n}</span><strong style="color:#0f172a">${v}</strong></div>`).join("");
+    chart(id, { type: "doughnut", data: { datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] }, options: { cutout: "68%", rotation: id === "doctorVisitChannelChart" ? 0 : -30 } });
+  }
+  function bars(id, labels, data) {
+    chart(id, {
+      type: "bar",
+      data: { labels, datasets: [{ data, backgroundColor: B, borderRadius: 8, barThickness: 38 }] },
+      options: { indexAxis: "y", scales: { x: { grid: noGrid, border: noGrid }, y: { grid: noGrid, border: noGrid, ticks: { color: "#4A5565", font: { family: "Nunito", size: 12, weight: 400 } } } } },
+    });
+  }
+  const foot = (c, left, right) => {
+    const p = $(":scope > p:last-child", c);
+    p.className = "doctor-order-completion";
+    p.innerHTML = `<span>${left}</span><span>${right}</span>`;
+  };
+
+  /* Revenue view */
+  card("doctorConsultationRevenueChart", "Consultation Revenue Trend", "Gross consultation earnings vs. net clinic payout", [["Gross Revenue", B], ["Net Payout", P]]);
+  trend("doctorConsultationRevenueChart");
+  const mode = card("doctorRevenueModeChart", "Revenue by Mode", "Consultation earnings breakdown by care channel");
+  donut("doctorRevenueModeChart", [18, 43, 28, 11], [Y, B, C, G], "₹ 4,82,600", "Total",
+    [["In Clinic OPD", "₹2,65,430", B], ["Video Consult", "₹1,44,780", P], ["Follow Up Visit", "₹48,280", G], ["Home Visit", "₹24,130", G]]);
+  $(".doctor-reports-summary-line", mode).innerHTML = '<span>Top Channel <b>In clinic OPD (55%)</b></span><span>Avg Fee : <strong>₹982</strong></span>';
+  const spec = card("doctorRevenueSpecialtiesChart", "Top Revenue Specialties / Services", "Highest revenue generating clinical consultation categories");
+  text(".doctor-reports-card-heading > span", "Top 3 Services", spec);
+  bars("doctorRevenueSpecialtiesChart", ["General Consultation", "Cardiac & BP Care", "Diabetes Follow Up", "Diabetes Follow Up "], [100, 71, 50, 50]);
+  card("doctorPayoutRefundChart", "Payout Vs Refund Trend", "Weekly Clinic net disbursements compared to patient refunds", [["Net Payout", B], ["Refunds", "#64748B"]]);
+  chart("doctorPayoutRefundChart", {
+    type: "line",
+    data: {
+      labels: ["Week 1", "", "Week 2", "Week 3", "", "Week 4"],
+      datasets: [
+        { data: [72, 81, 66, 90, 80, 89], borderColor: B, tension: 0.45, pointRadius: [4, 0, 0, 0, 0, 4], pointBackgroundColor: B },
+        { data: [40, 48, 43, 52, 46, 58], borderColor: "#64748B", borderDash: [4, 4], tension: 0.45, pointRadius: 0 },
+      ],
+    },
+    options: { scales: { x: { grid: noGrid }, y: { min: 0, max: 120, ticks: { stepSize: 20, callback: (v) => (v ? `₹${v}k` : "₹0") } } } },
+  });
+
+  $(".doctor-payouts-card").innerHTML = `
+    <header class="doctor-payouts-heading"><div><h2>Recent Consultation Payouts</h2><p class="figma-ledger">Settlement ledger for completed patient appointments and teleconsultations</p></div><span class="figma-view-all">View All →</span></header>
+    <div class="doctor-payouts-scroll"><table class="doctor-payouts-table"><thead><tr>${["Date", "Order/ Appt ID", "Patient Name", "Consultation Types", "Amount", "Status", "Action"].map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${[
+      [14, 0, "In - Clinic OPD", "₹800"], [15, 0, "Video Consult", "₹1,200"], [14, 0, "Home Visit", "₹800", "Pending"], [14, 0, "Follow - Up Visit", "₹25.00"], [14, 0, "In - Clinic OPD", "₹600"],
+      [14, 1, "Home Visit", "₹750"], [14, 2, "Home Visit", "₹500", "Refunded"], [14, 2, "In - Clinic OPD", "₹250"], [14, 1, "Home Visit", "₹550"], [14, 1, "In - Clinic OPD", "₹520", "Pending"],
+    ].map(([day, who, type, amount, status = "Settled"]) => {
+      const [name, issue] = [["Rohan Deshmukh", "General Consultation"], ["Suresh Kulkarni", "Diabetes Follow-up"], ["Ananya Iyer", "Cardiac & BP Care"]][who];
+      const tone = { Settled: "green", Pending: "yellow", Refunded: "red" }[status];
+      return `<tr><td>${day} Sep 2026</td><td>#ORD-8942</td><td>${name}<span class="doctor-payouts-secondary">${issue}</span></td><td><span class="figma-pill">${type}</span></td><td>${amount}</td><td><span class="figma-pill ${tone}">${status}</span></td><td><span class="material-symbols-outlined doctor-payouts-action">visibility</span></td></tr>`;
+    }).join("")}</tbody></table></div>`;
+
+  /* Order view */
+  card("doctorConsultationVolumeOrderChart", "Consultation Volume Trend", "New patient consultations vs repeat follow up visite", [["New Patients", B], ["Repeat Patients", P]]);
+  trend("doctorConsultationVolumeOrderChart");
+  const status = card("doctorOrderStatusChart", "Consultations by Status", "Disposition across 520 consultation orders");
+  donut("doctorOrderStatusChart", [22, 30, 28, 10, 10], [Y, B, C, B, R], "520", "Total",
+    [["Completed", "428", B], ["Scheduled", "36", P], ["Rescheduled", "16", P], ["No show", "40", G]]);
+  foot(status, 'Completion Rate : <b style="color:#22C55E">82.3%</b>', "Avg RxTuraround <b>2 mins</b>");
+  const visit = card("doctorVisitChannelChart", "Visit Channel", "Patient Preference across physical OPD and telehealth");
+  donut("doctorVisitChannelChart", [46, 44, 10], [T, B, R], "54%", "OPD Share",
+    [["In clinic OPD", "281 (54%)", B], ["Video Call", "187 (36%)", P], ["Audio /Chat", "52 (10%)", P]]);
+  foot(visit, "Video call consultations increased + 18.4% month over month", "");
+  const complaints = ["Viral Fever & Infection", "Diabetes & Metabolic Care", "Cardiac Review", "Pediatric Consult", "Dermatology"];
+  ["doctorChiefComplaintsChart", "doctorBidChiefComplaintsChart"].forEach((id) => {
+    const c = card(id, "Top Chief Complaints /Diagnoses", "Most frequent clinical presentations across 520 consultations");
+    text(".doctor-reports-top", "Top 5 Diagnose", c);
+    bars(id, complaints, [135, 104, 73, 55, 25]);
+  });
+  [["doctorAppointmentOutcomeLegend", [["Avg TAT : 7.4 hours", B], ["With SLA : 91.6%", "#22A447"], ["Overdue: 39 orders", R]].map(([t, c]) => `<span style="color:${c}">${t}</span>`)],
+    ["doctorAppointmentOutcomeBar", [["0-4 hrs", 126, "#3DDC5C"], ["4-8 hrs", 176, B], ["8 - 24 hrs", 87, "#FF922E"], ["24 hrs", 39, R]].map(([l, n, c]) => `<span style="flex:${n} 0 0;background:${c}"><strong>${l}</strong>${n} orders</span>`)],
+  ].forEach(([id, parts]) => { document.getElementById(id).innerHTML = parts.join(""); });
+
+  /* Bid view */
+  card("doctorQuoteSubmissionChart", "Quote Submission Trend", "Proposals sent vs consultation confirmed over time", [["Quotes Sent", B], ["Consultation Confirmed", P]]);
+  trend("doctorQuoteSubmissionChart");
+  const accept = card("doctorProposalAcceptanceChart", "Proposal Acceptance Rate", "Conversion outcome across 320 submitted consultation quotes");
+  donut("doctorProposalAcceptanceChart", [18, 42, 40], [Y, B, C], "57%", "Win Rate",
+    [["Confirmed", "182 (57%)", B], ["Awaiting", "88 (27.5%)", P], ["Declined Exp", "50 (15 .5%)", P]]);
+  foot(accept, "Platform Benchmark <b>44%</b>", '<b style="color:#22C55E">+ 13% Above Avg</b>');
+  const request = card("doctorRequestTypeChart", "Requests by consultation Type", "Category breakdown of patient care requests bid on");
+  donut("doctorRequestTypeChart", [37, 23, 28, 12], [B, C, G, P], "54%", "OPD Share",
+    [["Instant Teleconsult", "128", B], ["Second Opinion", "104", P], ["Specialist Review", "54", P], ["Post op Check", "34", P]]);
+  foot(request, "Instant Teleconsult quotes convert fastest (64% win rate)", "");
+  const conv = card("doctorQuoteConversionChart", "Quote to Booking Conversion Rate", "Weekly improvement in patient acceptance after proposal submission", [["Current Period", B]]);
+  $(".doctor-reports-chart-legend", conv).insertAdjacentHTML("beforeend", '<strong class="doctor-reports-positive">+ 8.0 Growth</strong>');
+  chart("doctorQuoteConversionChart", {
+    type: "line",
+    data: { labels: ["Week 1", "Week 2", "Week 3", "Week 4"], datasets: [{ data: [23, 27, 31, 34], borderColor: B, backgroundColor: B }] },
+    options: { scales: { x: { grid: noGrid }, y: { min: 0, max: 40, ticks: { stepSize: 10, callback: (v) => `${v}%` } } } },
+  });
+})();

@@ -25,6 +25,7 @@
     <button class="{{ tab_class }} {% if active_tab == 'points-history' %}rw-on{% endif %}" data-tab="points-history">Points History</button>
     <button class="{{ tab_class }} {% if active_tab == 'all-rewards' %}rw-on{% endif %}" data-tab="all-rewards">All Rewards</button>
     <button class="{{ tab_class }} {% if active_tab == 'rewards-claimed' %}rw-on{% endif %}" data-tab="rewards-claimed">Rewards Claimed</button>
+    <button class="{{ tab_class }} {% if active_tab == 'create-coupon' %}rw-on{% endif %}" data-tab="create-coupon">Create Coupon</button>
   </div>
 
   <!-- POINTS -->
@@ -54,22 +55,6 @@
       <strong>{{ total_points }}</strong>
       <span class="material-symbols-outlined">trophy</span>
     </div>
-    <div class="rw-current-tier flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
-      {% if current_badge %}
-        <img class="h-14 w-14 object-contain" src="{% if current_badge.image_url %}{{ current_badge.image_url }}{% else %}{% static 'images/diamond-badge.svg' %}{% endif %}" alt="{{ current_badge.name }} badge">
-        <div>
-          <p>Current badge</p>
-          <strong>{{ current_badge.name }}</strong>
-          {% if next_badge %}<p>{{ points_to_next_badge }} points to {{ next_badge.name }}</p>{% else %}<p>Top badge reached</p>{% endif %}
-        </div>
-      {% else %}
-        <div>
-          <p>Current badge</p>
-          <strong>No badge yet</strong>
-          {% if next_badge %}<p>{{ points_to_next_badge }} points to {{ next_badge.name }}</p>{% endif %}
-        </div>
-      {% endif %}
-    </div>
     <div class="rw-stats">
       {% for label, value in action_points.items %}
       <div><p>{{ label }}</p><strong>{{ value }}</strong></div>
@@ -77,7 +62,7 @@
     </div>
 
     <section class="rw-benefits">
-      <h2>Your badge is based on points earned from activities on your account.</h2>
+      <h2>Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
       {% if not all_badges %}<p class="rw-empty">Badge tiers are not configured yet.</p>{% endif %}
       {% for badge in all_badges %}
       <div class="rw-badge">
@@ -203,6 +188,55 @@
     <div id="claimed-pagination-container"></div>
   </div>
 
+  <!-- CREATE COUPON -->
+  <div class="tab-content create-coupon hidden">
+    <div class="rw-row"><h2>Create New Coupon</h2></div>
+    <form id="createCouponForm" class="rw-form" novalidate>
+      {% csrf_token %}
+      <div class="full">
+        <label for="ccTitle">Coupon Title</label>
+        <input type="text" id="ccTitle" name="title" maxlength="20" placeholder="Eg.Summer Mega Offer">
+        <small>*Title has a limit of 20 characters</small>
+      </div>
+      <div>
+        <label for="ccCode">Coupon Code</label>
+        <input type="text" id="ccCode" name="code" placeholder="Auto generate">
+      </div>
+      <div>
+        <label for="ccValue">Discount Value</label>
+        <div class="rw-field">
+          <input type="number" id="ccValue" name="discount_value" min="0" step="0.01" placeholder="0">
+          <span id="ccUnit">%</span>
+        </div>
+        <div class="rw-type">
+          <label><input type="radio" name="discount_type" value="percentage" checked> Percentage</label>
+          <label><input type="radio" name="discount_type" value="fixed"> Fixed Amount</label>
+        </div>
+      </div>
+      <div>
+        <label for="ccLimit">Usage Limit</label>
+        <input type="number" id="ccLimit" name="usage_limit" min="1" step="1" placeholder="0">
+      </div>
+      <div>
+        <label for="ccStart">Period *</label>
+        <div class="rw-period">
+          <div class="rw-field">
+            <input type="text" id="ccStart" class="rw-date" placeholder="DD/MM/YY" aria-label="Start date" readonly>
+            <span class="material-symbols-outlined">calendar_month</span>
+          </div>
+          <div class="rw-field">
+            <input type="text" id="ccEnd" class="rw-date" placeholder="DD/MM/YY" aria-label="End date" readonly>
+            <span class="material-symbols-outlined">calendar_month</span>
+          </div>
+        </div>
+      </div>
+      <div class="rw-actions full">
+        <button type="reset">Cancel</button>
+        <button type="submit">Create</button>
+      </div>
+    </form>
+  </div>
+
   </div>
 </div>
 
@@ -214,4 +248,5 @@
   <script src="{% static 'js/tabs.js' %}"></script>
   <script src="{% static 'js/table-pagination.js' %}"></script>
   <script src="{% static 'js/ngopoints.js' %}"></script>
+  <script src="{% static 'js/create-coupon.js' %}"></script>
 {% endblock %}
