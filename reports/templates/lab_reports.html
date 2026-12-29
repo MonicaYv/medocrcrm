@@ -511,26 +511,30 @@
         <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
       </article>
 
-      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
-        <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid by Category</h2><p class="mt-1 text-[12px] text-[#8794a8]">Share of bids across categories</p></div>
-        <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
-          <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labBidCategoryChart" aria-label="Bids by category doughnut chart"></canvas></div>
-          <div class="w-full space-y-2 sm:w-[52%]">
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Hematology</span><span class="text-[#172033]">32%</span></div>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#b9eee2]"></i>Diabetes</span><span class="text-[#172033]">28%</span></div>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#ffe9c7]"></i>Thyroid</span><span class="text-[#172033]">24%</span></div>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#dfe3e8]"></i>Biochemistry</span><span class="text-[#172033]">16%</span></div>
-          </div>
+      <!-- Replace the Bid by Category and Bid Conversion Rate <article> blocks with these -->
+<article id="labBidCategoryCard" class="report-card chart-card flex flex-col">
+        <h2>Bid by Category</h2>
+        <p class="lab-bid-sub">Share of bids across categories</p>
+        <div class="lab-bidcat-body">
+          <div class="lab-bidcat-donut"><canvas id="labBidCategoryChart" aria-label="Bids by category doughnut chart"></canvas></div>
+          <ul class="lab-bidcat-legend">
+            <li><i style="background:#0088ff"></i>Hematology<span>32 %</span></li>
+            <li><i style="background:#c2efe4"></i>Diabetes<span>28 %</span></li>
+            <li><i style="background:#fae9cc"></i>Thyroid<span>24 %</span></li>
+            <li><i style="background:#dde1e4"></i>Biochemistry<span>16%</span></li>
+          </ul>
         </div>
-        <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
       </article>
 
-      <article class="report-card chart-card flex flex-col p-3 sm:p-4">
-        <div class="flex items-start justify-between gap-2">
-          <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid Conversion Rate</h2></div>
-          <div class="flex items-center gap-3 text-[12px] text-[#53627a]"><span><i class="mr-1 inline-block h-2 w-2 rounded-full border border-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2 w-2 rounded-full border border-[#18a66a]"></i>Previous Period</span></div>
+      <article id="labBidConversionCard" class="report-card chart-card flex flex-col">
+        <div class="lab-conv-head">
+          <h2>Bid Conversion Rate</h2>
+          <div class="lab-conv-legend">
+            <span><i style="border-color:#2563eb"></i>Current Period</span>
+            <span><i style="border-color:#10b981"></i>Previous Period</span>
+          </div>
         </div>
-        <div class="mt-2 min-h-[220px] flex-1"><canvas id="labBidConversionChart" aria-label="Bid conversion rate line chart"></canvas></div>
+        <div class="lab-conv-chart"><canvas id="labBidConversionChart" aria-label="Bid conversion rate line chart"></canvas></div>
       </article>
     </div>
   </section>
