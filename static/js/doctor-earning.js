@@ -627,20 +627,20 @@
   };
 
   var MODE_CLASSES = {
-    "Clinic Visit": "bg-green-50 text-kyc-green",
-    "Video Call": "bg-green-50 text-kyc-green",
-    "Voice Call": "bg-purple-50 text-purple-600",
-    "Home Visit": "bg-orange-50 text-instant-orange",
+    "Clinic Visit": "bg-green-call text-green-dark border border-[#D1FAE599]",
+    "Video Call": "bg-green-call text-green-dark border border-[#D1FAE599]",
+    "Voice Call": "bg-purple-call text-[#9333EA] border border-[#F3E8FF99]",
+    "Home Visit": "bg-yellow-call text-[#D97706] border border-[#FEF3C799]",
     "Chat": "bg-blue-50 text-facebook-blue"
   };
 
   var STATUS_CLASSES = {
-    Settled: "bg-emerald-50 text-emerald-700",
+    Settled: "bg-green-call text-green-dark border border-[#D1FAE599]",
     Completed: "bg-emerald-50 text-emerald-700",
-    Accepted: "bg-blue-50 text-blue-700",
-    Pending: "bg-amber-50 text-amber-700",
-    Cancelled: "bg-slate-100 text-slate-600",
-    Missed: "bg-slate-100 text-slate-600",
+    Accepted: "bg-lime-blue text-main-blue",
+    Pending: "bg-yellow-call text-[#D97706] border border-[#FEF3C799]",
+    Cancelled: "bg-white2 border border-popup-border3 text-ashy-blue",
+    Missed: "bg-white2 border border-popup-border3 text-ashy-blue",
     "No Show": "bg-red-50 text-red-700"
   };
 
@@ -911,7 +911,7 @@
   }
 
 
-    function renderModeRows(rows) {
+  function renderModeRows(rows) {
     var maximum = Math.max.apply(
       null,
       rows.map(function (row) {
@@ -921,20 +921,20 @@
 
     $("#erModeRows").innerHTML = rows.length
       ? rows.map(function (row) {
-          var width = Math.round(
-            row.amount / maximum * 100
-          );
+        var width = Math.round(
+          row.amount / maximum * 100
+        );
 
-          return '<li class="flex items-center gap-4">' +
-            '<span class="w-[100px] text-slate-800">' +
-            esc(row.name) +
-            '</span><span class="flex-1 h-3 rounded-full bg-slate-100">' +
-            '<span class="block h-full rounded-full bg-blue-700" style="width:' +
-            width +
-            '%"></span></span><b class="w-24 text-right font-medium text-dark-inky-blue">' +
-            inr(row.amount) +
-            "</b></li>";
-        }).join("")
+        return '<li class="flex items-center gap-4">' +
+          '<span class="w-[100px] text-slate-800">' +
+          esc(row.name) +
+          '</span><span class="flex-1 h-3 rounded-full bg-slate-100">' +
+          '<span class="block h-full rounded-full bg-blue-700" style="width:' +
+          width +
+          '%"></span></span><b class="w-24 text-right font-medium text-dark-inky-blue">' +
+          inr(row.amount) +
+          "</b></li>";
+      }).join("")
       : '<li class="text-slate-400">No completed earnings in this period.</li>';
   }
 
@@ -1008,8 +1008,8 @@
       data.stats.grossChangePct === null
         ? "No prior-period comparison"
         : (data.stats.grossChangePct >= 0 ? "↗ " : "↘ ") +
-          Math.abs(data.stats.grossChangePct) +
-          "% vs prior period";
+        Math.abs(data.stats.grossChangePct) +
+        "% vs prior period";
 
     $("#erCommission").textContent = "Not tracked";
     $("#erNet").textContent = "Not tracked";
@@ -1056,9 +1056,9 @@
 
     $("#erBidRate").textContent = data.stats.bidCount
       ? Math.round(
-          data.stats.acceptedBidCount /
-          data.stats.bidCount * 100
-        ) + "%"
+        data.stats.acceptedBidCount /
+        data.stats.bidCount * 100
+      ) + "%"
       : "0%";
 
     renderTransactions();
@@ -1121,35 +1121,35 @@
 
     $("#erTxnRows").innerHTML = transactions.length
       ? transactions.map(function (transaction) {
-          return '<tr class="border-b border-slate-100 text-[14px]">' +
-            '<td class="px-4 py-3 text-slate-700">' +
-            esc(transaction.id) + "</td>" +
-            '<td class="px-3 text-shazam-blue">' +
-            esc(transaction.appointmentId) + "</td>" +
-            '<td class="px-3 text-slate-700">' +
-            esc(transaction.dateShort) + "</td>" +
-            '<td class="px-3"><span class="flex items-center gap-2">' +
-            '<span class="w-7 h-7 rounded-full bg-shazam-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
-            esc(initials(transaction.patient)) +
-            "</span>" + esc(transaction.patient) + "</span></td>" +
-            '<td class="px-3 text-center">' +
-            chip(MODE_CLASSES, transaction.mode) + "</td>" +
-            '<td class="px-3 text-center">' +
-            inr(transaction.gross) + "</td>" +
-            
-            '<td class="px-3 text-center font-semibold ' +
-            (transaction.net === null ? "text-slate-500" : "text-kyc-green") +
-            '">' +
-            (transaction.net === null
-              ? "Not tracked"
-              : inr(transaction.net)) +
-            "</td>" +
-            '<td class="px-3 text-center">' +
-            chip(STATUS_CLASSES, transaction.status) + "</td>" +
-            '<td class="px-3 text-center"><button type="button" data-txn="' +
-            esc(transaction.id) +
-            '" title="View">' + EYE + "</button></td></tr>";
-        }).join("")
+        return '<tr class="border-b border-white2 heading-14 text-center">' +
+          '<td class="px-4 py-5 text-black-3 font-semibold">' +
+          esc(transaction.id) + "</td>" +
+          '<td class="px-3 text-main-blue font-semibold">' +
+          esc(transaction.appointmentId) + "</td>" +
+          '<td class="px-3 text-popup-label font-normal">' +
+          esc(transaction.dateShort) + "</td>" +
+          '<td class="px-3 text-black-3 font-medium"><div class="mx-auto flex w-44 max-w-full items-center gap-2.5 text-left">' +
+          '<span class="w-7 h-7 shrink-0 rounded-full bg-main-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
+          esc(initials(transaction.patient)) +
+          '</span><span class="truncate">' + esc(transaction.patient) + "</span></div></td>" +
+          '<td class="px-3 text-center">' +
+          chip(MODE_CLASSES, transaction.mode) + "</td>" +
+          '<td class="px-3 text-center text-black-3">' +
+          inr(transaction.gross) + "</td>" +
+
+          '<td class="px-3 text-center font-semibold ' +
+          (transaction.net === null ? "text-black-3" : "text-green-dark") +
+          '">' +
+          (transaction.net === null
+            ? "Not tracked"
+            : inr(transaction.net)) +
+          "</td>" +
+          '<td class="px-3 text-center">' +
+          chip(STATUS_CLASSES, transaction.status) + "</td>" +
+          '<td class="px-3 text-center"><button type="button" data-txn="' +
+          esc(transaction.id) +
+          '" title="View">' + EYE + "</button></td></tr>";
+      }).join("")
       : '<tr><td colspan="9" class="text-center text-[14px] text-grayish-blue-slate py-10">No transactions match this period or filter.</td></tr>';
   }
 
@@ -1158,19 +1158,67 @@
     renderTransactions();
   });
 
+  var ER_DD_OPTS = {
+    mode: ["All Modes", "Clinic Visit", "Home Visit"],
+    status: ["All Status", "Settled", "Completed", "Accepted", "Pending", "Cancelled", "Missed"]
+  };
+  var ER_DD_CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+  var ER_DD_BTN = "w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-sm text-black-3 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100 flex items-center justify-between gap-6 !py-2 !text-[14px] !w-auto cursor-pointer";
+
+  function buildErDD() {
+    $$("[data-er-dd]").forEach(function (w) {
+      var k = w.dataset.erDd;
+      var opts = ER_DD_OPTS[k] || [];
+      w.innerHTML =
+        '<button type="button" class="' +
+        ER_DD_BTN +
+        '"><span>' +
+        esc(filters[k]) +
+        "</span>" +
+        ER_DD_CHEV +
+        '</button><div class="er-dd-menu hidden absolute top-[calc(100%+6px)] left-0 z-30 min-w-[170px] bg-white border border-slate-200 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">' +
+        opts
+          .map(function (o) {
+            return (
+              '<button type="button" class="block w-full text-left text-[14px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue font-semibold cursor-pointer ' +
+              (o === filters[k]
+                ? "bg-blue-50 text-shazam-blue"
+                : "text-slate-800") +
+              '" data-er-v="' +
+              esc(o) +
+              '">' +
+              esc(o) +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>";
+    });
+  }
+
+  buildErDD();
+
+  document.addEventListener("click", function (event) {
+    var w = event.target.closest("[data-er-dd]");
+    $$(".er-dd-menu").forEach(function (m) {
+      if (!w || !w.contains(m)) m.classList.add("hidden");
+    });
+    if (!w) return;
+    var opt = event.target.closest("[data-er-v]");
+    if (opt) {
+      filters[w.dataset.erDd] = opt.dataset.erV;
+      buildErDD();
+      renderTransactions();
+      return;
+    }
+    if (event.target.closest("button")) {
+      w.querySelector(".er-dd-menu").classList.toggle("hidden");
+    }
+  });
+
   $("#erFilterBtn").addEventListener("click", function () {
     $("#erFilters").classList.toggle("hidden");
     $("#erFilters").classList.toggle("flex");
-  });
-
-  $("#erFMode").addEventListener("change", function (event) {
-    filters.mode = event.target.value;
-    renderTransactions();
-  });
-
-  $("#erFStatus").addEventListener("change", function (event) {
-    filters.status = event.target.value;
-    renderTransactions();
   });
 
   $("#erFReset").addEventListener("click", function () {
@@ -1181,15 +1229,13 @@
     };
 
     $("#erTxnSearch").value = "";
-    $("#erFMode").selectedIndex = 0;
-    $("#erFStatus").selectedIndex = 0;
-
+    buildErDD();
     renderTransactions();
   });
 
 
 
-    function openTransaction(transaction) {
+  function openTransaction(transaction) {
     $("#tx-id").textContent = transaction.id;
 
     $("#tx-net-head").textContent =
@@ -1235,8 +1281,8 @@
     $("#txTimeline").innerHTML =
       (transaction.status === "Completed" || transaction.status === "Settled"
         ? '<li class="flex items-center gap-2.5">' +
-          '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
-          '<b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
+        '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
+        '<b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
         : "") +
       '<li class="flex items-center gap-2.5">' +
       '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
@@ -1304,36 +1350,36 @@
   function renderMethods() {
     $("#erMethods").innerHTML = state.methods.length
       ? state.methods.map(function (method) {
-          var verified = method.status === "Verified";
+        var verified = method.status === "Verified";
 
-          return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
-            '<div><div class="flex flex-wrap items-center gap-3">' +
-            '<b class="text-[14px] font-semibold text-dark-inky-blue">' +
-            esc(method.bank) + " ···· " +
-            esc(method.last4) + "</b>" +
-            '<span class="text-[12px] px-3 py-0.5 rounded-full ' +
-            (verified
-              ? "bg-green-50 text-kyc-green"
-              : "bg-orange-50 text-instant-orange") +
-            '">' + esc(method.status) + "</span></div>" +
-            '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' +
-            esc(method.holder) + "</p>" +
-            (method.isDefault
-              ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-3">Default payout method</span>'
-              : "") +
-            "</div><div class=\"flex items-center gap-2\">" +
-            (!method.isDefault
-              ? '<button type="button" data-default="' +
-                method.id +
-                '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Set default</button>'
-              : "") +
-            '<button type="button" data-edit="' +
+        return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
+          '<div><div class="flex flex-wrap items-center gap-3">' +
+          '<b class="text-[14px] font-semibold text-dark-inky-blue">' +
+          esc(method.bank) + " ···· " +
+          esc(method.last4) + "</b>" +
+          '<span class="text-[12px] px-3 py-0.5 rounded-full ' +
+          (verified
+            ? "bg-green-call border border-[#D1FAE599] text-green-dark"
+            : "bg-orange-50 text-instant-orange") +
+          '">' + esc(method.status) + "</span></div>" +
+          '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' +
+          esc(method.holder) + "</p>" +
+          (method.isDefault
+            ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-3">Default payout method</span>'
+            : "") +
+          "</div><div class=\"flex items-center gap-2\">" +
+          (!method.isDefault
+            ? '<button type="button" data-default="' +
             method.id +
-            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Edit</button>' +
-            '<button type="button" data-remove="' +
-            method.id +
-            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-red-500 text-red-500">Remove</button></div></div>';
-        }).join("")
+            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Set default</button>'
+            : "") +
+          '<button type="button" data-edit="' +
+          method.id +
+          '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Edit</button>' +
+          '<button type="button" data-remove="' +
+          method.id +
+          '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-red-500 text-red-500">Remove</button></div></div>';
+      }).join("")
       : '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-[14px] text-grayish-blue-slate">No payment method added yet.</div>';
   }
 

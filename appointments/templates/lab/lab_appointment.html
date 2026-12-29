@@ -3,278 +3,213 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-<style>
-  .lab-appointments-page [class~="text-[8px]"] { font-size: 14px !important; }
-  .lab-appointments-page [class~="text-[9px]"],
-  .lab-appointments-page [class~="text-[10px]"] { font-size: 15px !important; }
-  .lab-appointments-page [class~="text-[11px]"],
-  .lab-appointments-page [class~="text-[12px]"],
-  .lab-appointments-page [class~="text-[13px]"] { font-size: 16px !important; }
-  .lab-appointments-page .appointment-page > .flex.flex-col { display: flex; flex-direction: column; gap: 32px !important; }
-  .lab-appointments-page #labOrdersStatusTabs { margin-bottom: 24px !important; padding-block: 12px; }
-  .lab-appointments-page #labOrdersStatusTabs + div { padding-block: 16px; }
-  .lab-appointments-page #labOrdersResultCount { margin: 20px 20px 16px !important; }
-  .lab-appointments-page #labOrdersTableBody > tr > td { padding-block: 16px; }
-  .lab-appointments-page #labOrdersTableBody > tr > td > div + div { margin-top: 8px; }
-  #labOrdersMoreMenu { width: 208px; padding: 8px; }
-  #labOrderActionMenu { width: 220px !important; padding: 8px; }
-  #labOrdersMoreMenu button,
-  #labOrderActionMenu button { min-height: 44px; padding: 10px 14px; font-size: 16px !important; line-height: 1.4; }
-  #labOrderActionMenu .material-symbols-outlined { font-size: 18px !important; }
-  #labOrderDetailsModal > div { max-width: 720px !important; }
-  #labOrderDetailsModal [class~="text-[8px]"] { font-size: 14px !important; }
-  #labOrderDetailsModal [class~="text-[9px]"],
-  #labOrderDetailsModal [class~="text-[10px]"] { font-size: 15px !important; }
-  #labOrderDetailsModal [class~="text-[11px]"],
-  #labOrderDetailsModal [class~="text-[12px]"],
-  #labOrderDetailsModal [class~="text-[13px]"] { font-size: 16px !important; }
-  #labOrderDetailsModal > p { font-size: 24px !important; line-height: 1.25; }
-  #labOrderDetailsTitle { font-size: 18px !important; }
-  #labOrderDetailsModal button { font-size: 16px !important; }
-  #labReceiptModal { z-index: 170; }
-  #labReceiptForm { max-width: 800px; }
-  #labProcessingModal { z-index: 180; }
-  #labProcessingForm { max-width: 760px; }
-  #labUploadReportModal { z-index: 190; }
-  #labUploadReportForm { max-width: 700px; }
-  #labCollectionCollector,
-  #labReceiptReference,
-  #labReceiptStaff,
-  #labProcessingTeam { appearance: none; -webkit-appearance: none; padding-right: 3rem; }
-</style>
-      <div
-        class="h-full flex-1 flex flex-col gap-10 p-6 overflow-y-auto scroll bg-slate-white relative transition-all duration-300 main-content lab-appointments-page">
-        <div
-          class="show-sidebar-toggle hidden fixed top-18 left-0 z-50 h-10 w-10 bg-transparent-dark-blue items-center justify-center rounded-r-md cursor-pointer">
+      <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4 lab-appointments-page">
+        <div class="show-sidebar-toggle hidden fixed top-18 left-0 z-50 h-10 w-10 bg-transparent-dark-blue items-center justify-center rounded-r-md cursor-pointer">
           <span class="material-symbols-outlined bold-weight text-dark-blue">
             arrow_forward_ios
           </span>
         </div>
-        <div class="bg-white shadow-(--box-shadow-5) rounded-[10px] p-6 max-w-full appointment-page">
-          <div class="flex flex-col gap-10">
-            <header class="flex flex-col justify-between gap-6 xl:flex-row xl:items-center">
-              <div>
-                <nav class="mb-6 flex items-center gap-2 text-[11px] text-[#98a1b1]" aria-label="Breadcrumb">
-                  <span>Workspace</span><span>/</span><span>Orders</span>
-                </nav>
-                <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#4e7fd6] mt-6">Lab Operations</p>
-                <h1 class="mt-4 text-[26px] font-semibold leading-none text-[#1d2b45]">Orders</h1>
-                <p class="mt-4 text-[11px] text-[#8794a8]">Manage lab visits, sample collections and the path to every report.</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-3">
-                <a href="{% url 'history' %}" class="inline-flex h-9 items-center rounded-md border border-[#dfe5ec] bg-white px-3 text-[11px] font-medium text-[#1d2b45] hover:bg-[#f8fafc]">
+         <!-- Breadcrumbs -->
+        <div class="space-y-3">
+          <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+            <span class="cursor-pointer">
+              Appointment
+            </span>
+            <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+            <span id="aptBreadcrumbTab" class="cursor-pointer">
+              All Appointment
+            </span>
+          </div>
+          <span class="text-[10px] font-bold text-slim-blue tracking-[0.16em]">
+            LAB OPERATIONS
+          </span>
+        </div>
+
+        <!-- Header -->
+        <div class="min-w-0 flex items-end justify-between">
+          <div class="space-y-1">
+            <h1 class="heading-24 leading-tight font-bold text-dark-black">
+                <span>Appointments</span>
+            </h1>
+            <p class="heading-12 text-ashy-blue font-medium">Manage lab visits, sample collections and the path to every report.</p>
+          </div>
+          <div class="flex-1 flex flex-wrap items-center justify-end gap-3">
+                <a href="{% url 'history' %}" class="inline-flex w-full max-w-34.25 h-10 items-center justify-center rounded-lg border border-slim-white bg-white heading-12 font-bold text-slim-black">
                   View Order History
                 </a>
                 <div class="relative dropdown">
-                  <button type="button" class="filterToggle inline-flex h-9 items-center gap-2 rounded-md border border-[#dfe5ec] bg-white px-3 text-[11px] font-medium text-[#1d2b45] hover:bg-[#f8fafc]" aria-label="Filter orders by date">
-                    <span class="material-symbols-outlined !text-[15px]">calendar_month</span>
+                  <button type="button" class="filterToggle inline-flex w-full min-w-31 h-10 items-center justify-center gap-2 rounded-lg border border-slim-white bg-white heading-12 font-bold text-slim-black px-2" aria-label="Filter orders by date">
+                    <span class="material-symbols-outlined balance-icon">calendar_today</span>
                     <span>{% now "d M Y" %}</span>
-                    <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
                   </button>
-                  <div class="filterDropdown absolute right-0 top-[42px] z-40 hidden w-40 rounded-md border border-[#e7edf5] bg-white p-1 text-[11px] text-[#344054] shadow-lg">
+                  <div class="filterDropdown absolute right-0 top-10.5 z-40 hidden w-40 rounded-md border border-slim-white bg-white p-1 heading-12 font-bold text-slim-black">
                     <div data-date-filter="custom" class="flex cursor-pointer items-center justify-between rounded px-3 py-2 hover:bg-[#f3f7fb]">
-                      Custom date<span class="material-symbols-outlined calendar-icon !text-[15px]">calendar_today</span>
+                      Custom date<span class="material-symbols-outlined calendar-icon balance-icon">calendar_today</span>
                     </div>
                     <div data-date-filter="week" class="cursor-pointer rounded px-3 py-2 hover:bg-[#f3f7fb]">1 Week</div>
                     <div data-date-filter="month" class="cursor-pointer rounded px-3 py-2 hover:bg-[#f3f7fb]">1 Month</div>
                     <div data-date-filter="year" class="cursor-pointer rounded px-3 py-2 hover:bg-[#f3f7fb]">1 Year</div>
                     <div data-date-filter="clear" class="cursor-pointer rounded px-3 py-2 hover:bg-[#f3f7fb]">Clear filter</div>
                   </div>
-                  <div class="datepicker-container hidden absolute right-0 top-[42px] z-50 rounded-lg border border-[#e7edf5] bg-white p-3 shadow-lg">
+                  <div class="datepicker-container hidden absolute right-0 top-10.5 z-50 rounded-lg border border-slim-white bg-white p-3 shadow-lg">
                     <p id="appointmentDateStatus" class="appointment-date-status p-2 text-[11px] text-[#344054]">Select start date</p>
                     <div class="datepicker-inline"></div>
                   </div>
                 </div>
-                <!-- <button type="button" id="openLabOrdersExport" class="inline-flex h-9 items-center gap-2 rounded-md bg-[#2868e8] px-3 text-[11px] font-semibold text-white hover:bg-[#1e58cc]">
-                  <span class="material-symbols-outlined !text-[15px]">download</span>Export orders -->
-                <!-- </button>
-                 
-                <button type="button" class="flex h-9 w-9 items-center justify-center rounded-md border border-[#e7edf5] bg-white text-[#7d8ba1] hover:bg-[#f8fafc]" aria-label="More order actions">
-                  <span class="material-symbols-outlined !text-[17px]">more_horiz</span>
-                </button> -->
-
                 <button type="button" id="openLabOrdersExport"
-                  class="inline-flex h-9 items-center gap-2 rounded-md bg-[#2868e8] px-3 text-[11px] font-semibold text-white hover:bg-[#1e58cc]">
-                  <span class="material-symbols-outlined !text-[15px]">download</span>
+                  class="inline-flex h-10 items-center gap-2 rounded-lg bg-main-blue px-3 heading-12 font-bold text-white">
+                  <span class="material-symbols-outlined balance-icon">download</span>
                   Export orders
                 </button>
-
                 <div class="relative" id="labOrdersMoreWrapper">
-
-                  <button
-                      type="button"
-                      id="labOrdersMoreToggle"
-                      class="flex h-9 w-9 items-center justify-center rounded-md border border-[#e7edf5] bg-white text-[#7d8ba1] hover:bg-[#f8fafc]"
-                      aria-label="More order actions"
-                      aria-expanded="false">
-
-                      <span class="material-symbols-outlined !text-[17px]">
+                  <button type="button" id="labOrdersMoreToggle" class="flex h-10 w-10 items-center justify-center rounded-lg border border-slim-white bg-white text-slim-black" aria-label="More order actions" aria-expanded="false">
+                      <span class="material-symbols-outlined balance-icon">
                         more_horiz
                       </span>
                   </button>
-
-                  <div id="labOrdersMoreMenu"
-                    class="absolute right-0 top-full z-50 mt-2 hidden w-44 rounded-lg border border-[#e7edf5] bg-white p-1 shadow-lg">
-
-                    <button type="button"
-                      data-lab-orders-more-action="refresh"
-                      class="w-full rounded-md px-3 py-2 text-left text-[11px] hover:bg-[#f5f8fc]">
+                  <div id="labOrdersMoreMenu" class="absolute right-0 top-full z-50 mt-2 hidden w-44 rounded-lg border border-slim-white bg-white p-1 shadow-lg">
+                    <button type="button" data-lab-orders-more-action="refresh" class="w-full rounded-lg px-3 py-2 text-left heading-12 hover:bg-[#f5f8fc]">
                       Refresh Orders
                     </button>
-
-                    <button type="button"
-                      data-lab-orders-more-action="print"
-                      class="w-full rounded-md px-3 py-2 text-left text-[11px] hover:bg-[#f5f8fc]">
+                    <button type="button" data-lab-orders-more-action="print" class="w-full rounded-lg px-3 py-2 text-left heading-12 hover:bg-[#f5f8fc]">
                       Print Orders
                     </button>
-
                   </div>
                 </div>
-              </div>
-            </header>
+          </div>
+        </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 text-[10px] text-[#98a1b1] mt-2">
-              <p>Sunrise Diagnostics &amp; Pathology · Andheri East</p>
-              <p>Demo clock · {% now "d M Y" %}, 10:00 AM IST</p>
-            </div>
-
-            <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 mt-6" aria-label="Order summary">
-              <article class="rounded-xl border border-[#9ec2ff] bg-white p-5 shadow-[0_2px_6px_rgba(47,111,237,.08)]">
-                <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
-                  <span>Total orders</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">assignment</span></span>
-                </div>
-                <p data-lab-order-summary-total class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">12</p>
-                <p class="mt-3 text-[10px] text-[#8794a8]">7 home · 5 lab visits</p>
-              </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
-                <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
-                  <span>Scheduled</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">calendar_month</span></span>
-                </div>
-                <p data-lab-order-stage-summary="scheduled" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">5</p>
-                <p class="mt-3 text-[10px] text-[#8794a8]">Awaiting collection</p>
-              </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
-                <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
-                  <span>Sample Collected</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">science</span></span>
-                </div>
-                <p data-lab-order-stage-summary="sample-collected" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">3</p>
-                <p class="mt-3 text-[10px] text-[#8794a8]">Transport &amp; receipt</p>
-              </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
-                <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
-                  <span>Processing</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">monitor_heart</span></span>
-                </div>
-                <p data-lab-order-stage-summary="processing" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
-                <p class="mt-3 text-[10px] text-[#8794a8]">Preparation &amp; review</p>
-              </article>
-              <article class="rounded-xl border border-[#e5ebf3] bg-white p-5">
-                <div class="flex items-center justify-between text-[10px] text-[#8794a8]">
-                  <span>Completed</span><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f7fd] text-[#8ba7ce]"><span class="material-symbols-outlined !text-[15px]">check</span></span>
-                </div>
-                <p data-lab-order-stage-summary="completed" class="mt-2 text-[24px] font-semibold leading-none text-[#1d2b45]">2</p>
-                <p class="mt-3 text-[10px] text-[#8794a8]">Approved reports shared</p>
-              </article>
-            </section>
-
-            <section class="overflow-hidden rounded-xl border border-[#e7edf5] bg-white mt-10" aria-label="Lab orders list">
-              <div id="labOrdersStatusTabs" class="mb-3 flex gap-2 overflow-x-auto border-b border-[#e7edf5] px-5">
-                <button type="button" data-stage-filter="all" class="lab-orders-tab active flex shrink-0 items-center gap-1.5 border-b-2 border-[#2868e8] px-3 py-4 text-[10px] font-semibold text-[#2868e8]">
-                  All Orders <span data-stage-count="all" class="rounded bg-[#edf4ff] px-1.5 py-0.5 text-[9px]">12</span>
+        <span class="text-[11px] font-medium text-slim-gray">Sunrise Diagnostics & Pathology · Andheri East</span>
+        <div class="max-w-full appointment-page">
+          <div class="flex flex-col gap-10">
+            <section class="overflow-hidden rounded-xl border border-rage-gray shadow-blue-box bg-white" aria-label="Lab orders list">
+              <div id="labOrdersStatusTabs" class="mb-3 flex gap-2 overflow-x-auto border-b border-rage-gray pt-3 px-8">
+                <button type="button" data-stage-filter="all" class="lab-orders-tab active flex shrink-0 items-center gap-1.5 border-b-2 border-main-blue px-5 py-4 heading-12 font-bold text-main-blue">
+                  All Appointment <span data-stage-count="all" class="rounded bg-slim-gray2 px-1.5 py-0.5 text-[9px] font-bold">12</span>
                 </button>
-                <button type="button" data-stage-filter="scheduled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
-                  Scheduled <span data-stage-count="scheduled" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">5</span>
+                <button type="button" data-stage-filter="scheduled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
+                  Scheduled <span data-stage-count="scheduled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">5</span>
                 </button>
-                <button type="button" data-stage-filter="sample-collected" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
-                  Sample Collected <span data-stage-count="sample-collected" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">3</span>
+                <button type="button" data-stage-filter="sample-collected" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
+                  Sample Collected <span data-stage-count="sample-collected" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">3</span>
                 </button>
-                <button type="button" data-stage-filter="processing" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
-                  Processing <span data-stage-count="processing" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
+                <button type="button" data-stage-filter="processing" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
+                  Processing <span data-stage-count="processing" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
-                <button type="button" data-stage-filter="completed" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
-                  Completed <span data-stage-count="completed" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
+                <button type="button" data-stage-filter="completed" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
+                  Completed <span data-stage-count="completed" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
-                <button type="button" data-stage-filter="cancelled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-4 text-[10px] text-[#8794a8] hover:text-[#2868e8]">
-                  Cancelled <span data-stage-count="cancelled" class="rounded bg-[#f1f4f8] px-1.5 py-0.5 text-[9px]">2</span>
+                <button type="button" data-stage-filter="cancelled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
+                  Cancelled <span data-stage-count="cancelled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
                 </button>
               </div>
 
-              <div class="flex flex-col gap-3 border-b border-[#edf0f4] px-5 py-4 xl:flex-row xl:items-center">
-                <label class="flex h-10 min-w-[220px] flex-1 items-center gap-2 rounded-md border border-[#dfe5ec] px-3">
-                  <span class="material-symbols-outlined !text-[15px] text-[#98a1b1]">search</span>
-                  <input type="search" id="appointmentSearch" placeholder="Search order ID, patient, test or sample reference..." class="w-full border-0 bg-transparent text-[10px] text-[#344054] placeholder:text-[#98a1b1] focus:outline-none focus:ring-0">
+              <div class="flex flex-col gap-3 px-5 pt-4 lg:flex-row lg:flex-wrap lg:items-center">
+                <label class="flex h-10 w-full max-w-107 items-center gap-2 rounded-lg border border-rage-gray px-3 text-slim-gray6 font-medium bg-slim-white3">
+                  <span class="material-symbols-outlined balance-icon">search</span>
+                  <input type="search" id="appointmentSearch" placeholder="Search order ID, patient, test or sample reference..." class="w-full border-0 bg-transparent text-[11px] focus:outline-none focus:ring-0">
                 </label>
-                <div class="flex flex-wrap items-center gap-2 rounded-md bg-[#f5f8fc] p-1.5 text-[9px]">
-                  <button type="button" data-visit-filter="all" class="lab-visit-filter rounded bg-white px-3 py-2 font-medium text-[#2868e8] shadow-sm">All visits</button>
-                  <button type="button" data-visit-filter="home" class="lab-visit-filter rounded px-3 py-2 text-[#8794a8] hover:text-[#2868e8]">Home Collection</button>
-                  <button type="button" data-visit-filter="lab" class="lab-visit-filter rounded px-3 py-2 text-[#8794a8] hover:text-[#2868e8]">Lab Visit</button>
+                <div class="flex flex-wrap items-center gap-2 rounded-md bg-slim-white2 p-1.5 text-[10px]">
+                  <button type="button" data-visit-filter="all" class="lab-visit-filter rounded bg-white px-3 py-2 font-medium text-main-blue shadow-sm">All visits</button>
+                  <button type="button" data-visit-filter="home" class="lab-visit-filter rounded px-3 py-2 text-slim-gray3 hover:text-main-blue">Home Collection</button>
+                  <button type="button" data-visit-filter="lab" class="lab-visit-filter rounded px-3 py-2 text-slim-gray3 hover:text-main-blue">Lab Visit</button>
                 </div>
-                <select id="labOrdersTestFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
-                  <option value="all">Test / Package</option>
-                  <option value="cbc">CBC</option>
-                  <option value="thyroid profile">Thyroid Profile</option>
-                  <option value="lipid profile">Lipid Profile</option>
-                  <option value="hba1c">HbA1c</option>
-                </select>
-                <select id="labOrdersCollectorFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
-                  <option value="all">Assigned collector</option>
-                  <option value="amit sharma">Amit Sharma</option>
-                  <option value="sana khan">Sana Khan</option>
-                  <option value="front desk 1">Front Desk 1</option>
-                  <option value="riya kapoor">Riya Kapoor</option>
-                </select>
-                <select id="labOrdersStageFilter" class="h-10 rounded-md border border-[#dfe5ec] bg-white px-3 text-[10px] text-[#53627a] focus:outline-none">
-                  <option value="all">Collection stage</option>
-                  <option value="scheduled">Scheduled</option>
-                  <option value="sample-collected">Sample Collected</option>
-                  <option value="processing">Processing</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
+                <div class="relative w-full sm:w-auto sm:min-w-36" data-lab-select>
+                  <select id="labOrdersTestFilter" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                    <option value="all">Test / Package</option>
+                    <option value="cbc">CBC</option>
+                    <option value="thyroid profile">Thyroid Profile</option>
+                    <option value="lipid profile">Lipid Profile</option>
+                    <option value="hba1c">HbA1c</option>
+                  </select>
+                  <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-rage-gray bg-white px-3 heading-12 font-medium focus:outline-none text-slim-gray5 cursor-pointer">
+                    <span data-lab-select-label class="truncate">Test / Package</span>
+                    <span class="material-symbols-outlined !text-[18px] shrink-0 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                  </button>
+                  <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1.5 max-h-60 w-full min-w-44 overflow-y-auto rounded-lg border border-rage-gray bg-white py-1 shadow-lg"></div>
+                </div>
+                <div class="relative w-full sm:w-auto sm:min-w-40" data-lab-select>
+                  <select id="labOrdersCollectorFilter" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                    <option value="all">Assigned collector</option>
+                    <option value="amit sharma">Amit Sharma</option>
+                    <option value="sana khan">Sana Khan</option>
+                    <option value="front desk 1">Front Desk 1</option>
+                    <option value="riya kapoor">Riya Kapoor</option>
+                  </select>
+                  <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-rage-gray bg-white px-3 heading-12 font-medium focus:outline-none text-slim-gray5 cursor-pointer">
+                    <span data-lab-select-label class="truncate">Assigned collector</span>
+                    <span class="material-symbols-outlined !text-[18px] shrink-0 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                  </button>
+                  <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1.5 max-h-60 w-full min-w-44 overflow-y-auto rounded-lg border border-rage-gray bg-white py-1 shadow-lg"></div>
+                </div>
+                <div class="relative w-full sm:w-auto sm:min-w-38" data-lab-select>
+                  <select id="labOrdersStageFilter" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                    <option value="all">Collection stage</option>
+                    <option value="scheduled">Scheduled</option>
+                    <option value="sample-collected">Sample Collected</option>
+                    <option value="processing">Processing</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                  <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-rage-gray bg-white px-3 heading-12 font-medium focus:outline-none text-slim-gray5 cursor-pointer">
+                    <span data-lab-select-label class="truncate">Collection stage</span>
+                    <span class="material-symbols-outlined !text-[18px] shrink-0 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                  </button>
+                  <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1.5 max-h-60 w-full min-w-44 overflow-y-auto rounded-lg border border-rage-gray bg-white py-1 shadow-lg"></div>
+                </div>
               </div>
 
-              <p id="labOrdersResultCount" class="mx-5 mb-3 mt-4 text-[9px] text-[#98a1b1]" aria-live="polite">Showing 12 of 12 orders</p>
+              <p id="labOrdersResultCount" class="mx-5 my-2 text-[10px] font-medium text-slim-gray7" aria-live="polite">Showing 12 of 12 orders</p>
+              
               <div class="overflow-x-auto">
-                <table class="w-full min-w-[900px] table-auto border-collapse text-left">
-                  <thead class="bg-[#f8fafc] text-[9px] font-medium uppercase tracking-[0.04em] text-[#8794a8]">
+                <table class="w-full min-w-225 table-auto border-collapse text-left">
+                  <thead class="bg-transparent-blue text-[12px] font-bold uppercase tracking-[0.04em] text-dark-gray1 text-left">
                     <tr>
-                      <th class="px-5 py-4">Order / Patient</th>
-                      <th class="px-4 py-4">Tests / Package</th>
-                      <th class="px-4 py-4">Visit / Assignment</th>
-                      <th class="px-4 py-4">Schedule / Latest Event</th>
-                      <th class="px-4 py-4">Order Status</th>
-                      <th class="px-5 py-4">Actions</th>
+                      <th class="px-5 py-4 text-left">Order / Patient</th>
+                      <th class="px-4 py-4 text-left">Tests / Package</th>
+                      <th class="px-4 py-4 text-left">Visit / Assignment</th>
+                      <th class="px-4 py-4 text-left">Schedule / Latest Event</th>
+                      <th class="px-4 py-4 text-left">Order Status</th>
+                      <th class="px-5 py-4 text-left">Actions</th>
                     </tr>
                   </thead>
-                  <tbody id="labOrdersTableBody" class="divide-y divide-[#edf0f4]"></tbody>
+                  <tbody id="labOrdersTableBody" class="divide-y divide-[#edf0f4] text-left"></tbody>
                 </table>
               </div>
-              <footer class="flex flex-col gap-4 border-t border-[#edf0f4] px-5 py-4 text-[9px] text-[#98a1b1] sm:flex-row sm:items-center sm:justify-between">
-                <label class="flex items-center gap-2">
-                  Rows per page
-                  <select id="labOrdersRowsPerPage" class="h-7 rounded-md border border-[#dfe5ec] bg-white px-2 text-[9px] text-[#344054] focus:outline-none">
-                    <option value="10" selected>10</option>
-                    <option value="20">20</option>
-                    <option value="50">50</option>
-                  </select>
-                </label>
+              <footer class="flex flex-col gap-4 border-t border-rage-gray px-8 py-4 text-[10px] text-[#8190A5] sm:flex-row sm:items-center sm:justify-between">
+                <div class="flex items-center gap-2">
+                  <span>Rows per page</span>
+                  <div class="relative" data-lab-select data-lab-select-up="1">
+                    <select id="labOrdersRowsPerPage" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                      <option value="10" selected>10</option>
+                      <option value="20">20</option>
+                      <option value="50">50</option>
+                    </select>
+                    <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-7 min-w-14 items-center justify-between gap-1.5 rounded-md border border-rage-gray bg-white px-2 text-[10px] text-slim-black focus:outline-none cursor-pointer">
+                      <span data-lab-select-label class="truncate">10</span>
+                      <span class="material-symbols-outlined !text-[15px] shrink-0 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                    </button>
+                    <div data-lab-select-menu role="listbox" class="hidden absolute left-0 bottom-full z-40 mb-1.5 max-h-48 min-w-20 overflow-y-auto rounded-md border border-rage-gray bg-white py-1 shadow-lg"></div>
+                  </div>
+                </div>
                 <div class="flex items-center justify-end gap-2">
                   <span id="labOrdersPaginationSummary">1-10 of 12</span>
-                  <button type="button" id="labOrdersPreviousPage" class="flex h-7 w-7 items-center justify-center rounded-md border border-[#e7edf5] text-[#98a1b1] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page" disabled>
-                    <span class="material-symbols-outlined !text-[15px]">chevron_left</span>
+                  <button type="button" id="labOrdersPreviousPage" class="flex h-7 w-7 items-center justify-center rounded-md border border-rage-gray text-[#98a1b1] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page" disabled>
+                    <span class="material-symbols-outlined balance-icon">chevron_left</span>
                   </button>
-                  <button type="button" id="labOrdersNextPage" class="flex h-7 w-7 items-center justify-center rounded-md border border-[#e7edf5] text-[#53627a] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
-                    <span class="material-symbols-outlined !text-[15px]">chevron_right</span>
+                  <button type="button" id="labOrdersNextPage" class="flex h-7 w-7 items-center justify-center rounded-md border border-rage-gray text-[#53627a] hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Next page">
+                    <span class="material-symbols-outlined balance-icon">chevron_right</span>
                   </button>
                 </div>
               </footer>
             </section>
-            <footer class="flex flex-col gap-2 text-[9px] text-[#98a1b1] sm:flex-row sm:items-center sm:justify-between">
+            <footer class="flex flex-col gap-2 text-[10px] text-[#9AA4B2] font-medium sm:flex-row sm:items-center sm:justify-between">
               <p>Demo data · Filters apply locally · No live patient records</p>
               <p>MedOCR / Lab Operations</p>
             </footer>
           </div>
           <!-- AJAX Appointment Container -->
-          <div id="tab-content-area" class="hidden pt-8 min-h-[300px]">
+          <div id="tab-content-area" class="hidden pt-8 min-h-75">
 
               <!-- Appointments -->
               <div id="appointments-container">
@@ -287,7 +222,6 @@
               </div>
 
           </div>
-
         </div>
 
 
@@ -322,400 +256,659 @@
         {% include 'partials/missed-view-modal.html' %}
       </div>
 
-        <div id="labOrderActionMenu" class="fixed z-[130] hidden w-[160px] rounded-lg border border-[#e7edf5] bg-white p-1 shadow-xl" role="menu" aria-label="Order actions">
-          <button type="button" data-order-menu-action="details" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[11px] text-[#344054] hover:bg-[#f5f8fc]" role="menuitem">
-            <span class="material-symbols-outlined !text-[15px]">visibility</span>View details
-          </button>
-          <button type="button" data-order-menu-action="reschedule" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[11px] text-[#344054] hover:bg-[#f5f8fc]" role="menuitem">
-            <span class="material-symbols-outlined !text-[15px]">calendar_month</span>Reschedule
-          </button>
-          <button type="button" data-order-menu-action="cancel" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-[11px] text-[#c95e5e] hover:bg-[#fff3f3]" role="menuitem">
-            <span class="material-symbols-outlined !text-[15px]">cancel</span>Cancel order
-          </button>
-        </div>
+      <div id="labOrderActionMenu" class="fixed z-50 hidden w-39 rounded-3xl border border-white2 bg-white p-1 shadow-xl" role="menu" aria-label="Order actions">
+        <button type="button" data-order-menu-action="details" class="flex w-full items-center rounded-md px-3 py-2 justify-center heading-14 text-dark-black font-semibold hover:bg-[#f5f8fc]" role="menuitem">
+          View details
+        </button>
+        <button type="button" data-order-menu-action="reschedule" class="flex w-full items-center rounded-md px-3 py-2 justify-center heading-14 text-dark-black font-semibold hover:bg-[#f5f8fc]" role="menuitem">
+          Reschedule
+        </button>
+        <button type="button" data-order-menu-action="cancel" class="flex w-full items-center rounded-md px-3 py-2 justify-center heading-14 text-dark-black font-semibold hover:bg-[#f5f8fc]" role="menuitem">
+          Cancel order
+        </button>
+      </div>
 
-        <div id="labOrderDetailsModal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-[#00000070] p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="labOrderDetailsTitle">
-          <p class="absolute left-4 top-3 text-2xl font-semibold text-white sm:left-6">Order details</p>
-          <div class="mt-5 flex max-h-[88vh] w-full max-w-[540px] flex-col overflow-hidden rounded-xl border border-[#e4e9f0] bg-white shadow-2xl">
-            <header class="flex items-center justify-between border-b border-[#edf0f4] px-4 py-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <h2 id="labOrderDetailsTitle" class="text-lg font-semibold text-[#2868e8]">LAB-2401</h2>
-                <span id="labOrderDetailsStatus" class="rounded-md bg-[#edf4ff] px-2 py-1 text-[9px] text-[#3774d8]">Scheduled</span>
-                <span id="labOrderDetailsVisit" class="rounded-md bg-[#f0f5fc] px-2 py-1 text-[9px] text-[#6d7f99]">Home Collection</span>
+      <div id="labOrderDetailsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-3 sm:p-5" role="dialog" aria-modal="true" aria-labelledby="labOrderDetailsTitle">
+        <div class="mt-5 flex max-h-[88vh] w-full max-w-146 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white p-3">
+          <header class="flex items-start justify-between border-b border-rage-gray px-4 py-3">
+            <div class="flex flex-col items-start gap-3">
+              <h2 id="labOrderDetailsTitle" class="heading-18 font-bold text-main-blue">LAB-2401</h2>
+              <div class="flex gap-2">
+                <span id="labOrderDetailsStatus" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-main-blue">Scheduled</span>
+                <span id="labOrderDetailsVisit" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-slim-gray8">Home Collection</span>
               </div>
-              <button type="button" id="closeLabOrderDetails" class="flex h-8 w-8 items-center justify-center rounded-lg border border-[#8cb2ff] text-[#344054] hover:bg-[#f5f8fc]" aria-label="Close order details">
-                <span class="material-symbols-outlined !text-[17px]">close</span>
-              </button>
-            </header>
-
-            <section class="flex items-center gap-3 bg-[#f6f9fd] px-4 py-3">
-              <div id="labOrderDetailsInitials" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e8f0fb] text-[10px] font-semibold text-[#5379ad]">RV</div>
-              <div>
-                <p id="labOrderDetailsPatient" class="text-[11px] font-semibold text-[#263246]">Rahul Verma</p>
-                <p id="labOrderDetailsPatientMeta" class="mt-1 text-[9px] leading-4 text-[#8794a8]">42 years · Demo patient</p>
-                <p id="labOrderDetailsPatientSource" class="text-[9px] text-[#8794a8]">Platform request · Andheri East branch</p>
-              </div>
-            </section>
-
-            <nav id="labOrderDetailsTabs" class="flex shrink-0 border-b border-[#edf0f4] px-3" role="tablist" aria-label="Order detail sections">
-              <button type="button" data-details-tab="order" class="lab-order-detail-tab border-b-2 border-[#2868e8] px-2.5 py-3 text-[9px] font-semibold text-[#2868e8]" role="tab" aria-selected="true">Order Details</button>
-              <button type="button" data-details-tab="collection" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 text-[9px] text-[#8794a8]" role="tab" aria-selected="false">Collection</button>
-              <button type="button" data-details-tab="reports" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 text-[9px] text-[#8794a8]" role="tab" aria-selected="false">Reports</button>
-              <button type="button" data-details-tab="activity" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 text-[9px] text-[#8794a8]" role="tab" aria-selected="false">Activity</button>
-            </nav>
-
-            <main class="min-h-0 flex-1 overflow-y-auto px-4 py-3 text-[9px] text-[#53627a]">
-              <section data-details-pane="order" role="tabpanel">
-                <h3 class="mb-2 text-[10px] font-semibold text-[#263246]">Tests &amp; package</h3>
-                <div id="labOrderDetailsTests" class="divide-y divide-[#edf0f4]"></div>
-                <div class="my-3 grid grid-cols-2 gap-x-4 gap-y-3">
-                  <div><p class="text-[8px] text-[#98a1b1]">Appointment</p><p id="labOrderDetailsAppointment" class="mt-1 font-medium text-[#344054]">29 Oct 2026 · 10:30 AM</p></div>
-                  <div><p class="text-[8px] text-[#98a1b1]">Visit type</p><p id="labOrderDetailsVisitType" class="mt-1 font-medium text-[#344054]">Home Collection</p></div>
-                  <div><p class="text-[8px] text-[#98a1b1]">Lab branch</p><p id="labOrderDetailsBranch" class="mt-1 font-medium text-[#344054]">Sunrise Diagnostics · Andheri East</p></div>
-                  <div><p class="text-[8px] text-[#98a1b1]">Assignment</p><p id="labOrderDetailsAssignment" class="mt-1 font-medium text-[#344054]">Amit Sharma</p></div>
-                </div>
-                <div id="labOrderDetailsAddressBlock" class="mb-3">
-                  <p class="text-[8px] text-[#98a1b1]">Home collection address</p>
-                  <p id="labOrderDetailsAddress" class="mt-1 font-medium text-[#344054]">12 Demo Residency, Andheri East, Mumbai 400069</p>
-                </div>
-                <div class="border-b border-[#edf0f4] pb-3">
-                  <p class="text-[8px] text-[#98a1b1]">Preparation</p>
-                  <p class="mt-1 leading-4 text-[#344054]">Follow the lab's test-specific fasting instructions. Confirm with the patient before collection.</p>
-                </div>
-                <section class="border-b border-[#edf0f4] py-3">
-                  <div class="flex items-center justify-between">
-                    <h3 class="text-[10px] font-semibold text-[#263246]">Collection progress</h3>
-                    <span id="labOrderDetailsCollectionStatus" class="rounded-md bg-[#edf4ff] px-2 py-1 text-[8px] text-[#3774d8]">Assigned</span>
-                  </div>
-                  <p id="labOrderDetailsCollectionMessage" class="mt-2 text-[9px] text-[#98a1b1]">Sample collection not yet recorded.</p>
-                  <button type="button" data-open-details-tab="collection" class="mt-2 inline-flex items-center gap-1 text-[9px] font-medium text-[#2868e8]">View collection <span class="material-symbols-outlined !text-[13px]">arrow_forward</span></button>
-                </section>
-                <section class="py-3">
-                  <div class="flex items-center justify-between">
-                    <h3 class="text-[10px] font-semibold text-[#263246]">Report workflow</h3>
-                    <span id="labOrderDetailsReportStatus" class="rounded-md bg-[#edf4ff] px-2 py-1 text-[8px] text-[#3774d8]">Not uploaded</span>
-                  </div>
-                  <p id="labOrderDetailsReportMessage" class="mt-2 text-[9px] text-[#98a1b1]">No report has been uploaded yet.</p>
-                  <button type="button" data-open-details-tab="reports" class="mt-2 inline-flex items-center gap-1 text-[9px] font-medium text-[#2868e8]">View reports <span class="material-symbols-outlined !text-[13px]">arrow_forward</span></button>
-                </section>
-              </section>
-
-              <section data-details-pane="collection" class="hidden" role="tabpanel">
-                <h3 class="text-[10px] font-semibold text-[#263246]">Collection details</h3>
-                <p id="labOrderCollectionTabMessage" class="mt-3 leading-5 text-[#8794a8]"></p>
-                <dl class="mt-4 grid grid-cols-2 gap-3">
-                  <div><dt class="text-[8px] text-[#98a1b1]">Collector</dt><dd id="labOrderCollectionTabCollector" class="mt-1 text-[#344054]"></dd></div>
-                  <div><dt class="text-[8px] text-[#98a1b1]">Collection time</dt><dd id="labOrderCollectionTabTime" class="mt-1 text-[#344054]"></dd></div>
-                </dl>
-              </section>
-              <section data-details-pane="reports" class="hidden" role="tabpanel">
-                <h3 class="text-[10px] font-semibold text-[#263246]">Reports</h3>
-                <p id="labOrderReportsTabMessage" class="mt-3 leading-5 text-[#8794a8]"></p>
-              </section>
-              <section data-details-pane="activity" class="hidden" role="tabpanel">
-                <h3 class="text-[10px] font-semibold text-[#263246]">Order activity</h3>
-                <ul id="labOrderActivityList" class="mt-3 space-y-3"></ul>
-              </section>
-            </main>
-
-            <footer class="flex items-center justify-between gap-2 border-t border-[#edf0f4] bg-white px-4 py-2.5">
-              <span id="labOrderDetailsSampleId" class="text-[8px] text-[#98a1b1]">SMP-2401</span>
-              <div class="flex items-center">
-                <button type="button" id="labOrderDetailsFooterAction" class="h-8 rounded-md bg-[#2868e8] px-3 text-[9px] font-semibold text-white hover:bg-[#1e58cc]">Record Collection</button>
-              </div>
-            </footer>
-          </div>
-        </div>
-
-      <div id="labCollectionModal" class="fixed inset-0 z-[160] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="labCollectionTitle">
-        <form id="labCollectionForm" class="flex max-h-[94vh] w-full max-w-[700px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-7">
-            <h2 id="labCollectionTitle" class="text-2xl font-semibold text-slate-900">Record sample collection</h2>
-            <button type="button" id="closeLabCollectionModal" class="flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800" aria-label="Close collection form">
-              <span class="material-symbols-outlined !text-[22px]">close</span>
+            </div>
+            <button type="button" id="closeLabOrderDetails" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close export dialog">
+              <span class="material-symbols-outlined">close_small</span>
             </button>
           </header>
 
-          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
-            <section class="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 sm:p-5" aria-label="Order summary">
+          <section class="flex items-center gap-3 bg-lime-white px-4 py-5">
+            <div id="labOrderDetailsInitials" class="flex h-11.25 w-11.25 shrink-0 items-center justify-center rounded-full bg-lime-white2 text-[11px] font-bold text-[#5A7CAA]">RV</div>
+            <div>
+              <p id="labOrderDetailsPatient" class="heading-16 font-bold text-dark-black">Rahul Verma</p>
+              <p id="labOrderDetailsPatientMeta" class="mt-1 heading-12 font-medium leading-4 text-darkk-gray">42 years · Demo patient</p>
+              <p id="labOrderDetailsPatientSource" class="heading-12 font-medium text-darkk-gray">Platform request · Andheri East branch</p>
+            </div>
+          </section>
+
+          <nav id="labOrderDetailsTabs" class="flex shrink-0 px-3 py-4" role="tablist" aria-label="Order detail sections">
+            <button type="button" data-details-tab="order" class="lab-order-detail-tab border-b-2 border-main-blue px-2.5 py-3 heading-12 font-semibold text-main-blue" role="tab" aria-selected="true">Order Details</button>
+            <button type="button" data-details-tab="collection" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 heading-12 text-[#8794a8]" role="tab" aria-selected="false">Collection</button>
+            <button type="button" data-details-tab="reports" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 heading-12 text-[#8794a8]" role="tab" aria-selected="false">Reports</button>
+            <button type="button" data-details-tab="activity" class="lab-order-detail-tab border-b-2 border-transparent px-2.5 py-3 heading-12 text-[#8794a8]" role="tab" aria-selected="false">Activity</button>
+          </nav>
+
+          <main class="min-h-0 flex-1 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-4 py-3">
+            <section data-details-pane="order" role="tabpanel">
+              <h3 class="mb-2 text-[13px] font-bold text-dark-black">Tests &amp; package</h3>
+              <div id="labOrderDetailsTests" class="divide-y divide-[#edf0f4]"></div>
+              <div class="my-5 grid grid-cols-2 gap-x-4 gap-y-3">
+                <div><p class="heading-12 font-medium text-dark-black">Appointment</p><p id="labOrderDetailsAppointment" class="mt-1 font-medium text-darkk-gray">29 Oct 2026 · 10:30 AM</p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Visit type</p><p id="labOrderDetailsVisitType" class="mt-1 font-medium text-darkk-gray">Home Collection</p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Lab branch</p><p id="labOrderDetailsBranch" class="mt-1 font-medium text-darkk-gray">Sunrise Diagnostics · Andheri East</p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Assignment</p><p id="labOrderDetailsAssignment" class="mt-1 font-medium text-darkk-gray">Amit Sharma</p></div>
+              </div>
+              <div id="labOrderDetailsAddressBlock" class="my-5">
+                <p class="heading-12 font-medium text-dark-black">Home collection address</p>
+                <p id="labOrderDetailsAddress" class="mt-1 font-medium text-darkk-gray">12 Demo Residency, Andheri East, Mumbai 400069</p>
+              </div>
+              <div class="border-b border-white2 pb-3">
+                <p class="heading-12 font-medium text-dark-black">Preparation</p>
+                <p class="mt-1 leading-4 text-darkk-gray">Follow the lab's test-specific fasting instructions. Confirm with the patient before collection.</p>
+              </div>
+              <section class="border-b border-white2 py-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[13px] font-bold text-dark-black">Collection progress</h3>
+                  <span id="labOrderDetailsCollectionStatus" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-main-blue">Assigned</span>
+                </div>
+                <p id="labOrderDetailsCollectionMessage" class="mt-2 heading-12 font-medium text-darkk-gray">Sample collection not yet recorded.</p>
+                <button type="button" data-open-details-tab="collection" class="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-main-blue">View collection <span class="material-symbols-outlined">arrow_forward</span></button>
+              </section>
+              <section class="py-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[13px] font-semibold text-dark-black">Report workflow</h3>
+                  <span id="labOrderDetailsReportStatus" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-main-blue">Not uploaded</span>
+                </div>
+                <p id="labOrderDetailsReportMessage" class="mt-2 heading-12 font-medium text-darkk-gray">No report has been uploaded yet.</p>
+                <button type="button" data-open-details-tab="reports" class="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-main-blue">View reports <span class="material-symbols-outlined">arrow_forward</span></button>
+              </section>
+            </section>
+
+            <section data-details-pane="collection" class="hidden" role="tabpanel">
+              <h3 class="text-[13px] font-bold text-dark-black">Sample & Collection</h3>
+              <p id="labOrderCollectionTabMessage" class="mt-1 leading-5 text-dark-black"></p>
+              <dl class="mt-4 grid grid-cols-2 gap-3">
+                <div>
+                  <dt class="text-[10px] font-medium text-darkk-gray">Collector</dt>
+                  <dd id="labOrderCollectionTabCollector" class="mt-1 text-dark-black heading-12 font-medium">
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[10px] font-medium text-darkk-gray">Collection time</dt>
+                  <dd id="labOrderCollectionTabTime" class="mt-1 text-dark-black heading-12 font-medium"></dd>
+                </div>
+              </dl>
+              <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 py-6">
+                <button type="button" data-collection-tab-action="assign" class="w-full sm:flex-1 min-w-32.5 rounded-lg h-9.5 px-3 flex items-center justify-center heading-12 font-bold border border-popup-border text-dark-black hover:bg-slim-gray4 cursor-pointer">
+                  Reassign collector
+                </button>
+                <button type="button" data-collection-tab-action="enroute" class="w-full sm:flex-1 min-w-26.5 rounded-lg h-9.5 px-3 flex items-center justify-center heading-12 font-bold border border-popup-border text-dark-black hover:bg-slim-gray4 cursor-pointer">
+                  Mark en route
+                </button>
+                <button type="button" data-collection-tab-action="reschedule" class="w-full sm:flex-1 min-w-23.25 rounded-lg h-9.5 px-3 flex items-center justify-center heading-12 font-bold border border-popup-border text-dark-black hover:bg-slim-gray4 cursor-pointer">
+                  Reschedule
+                </button>
+              </div>
+              <div class="py-4">
+                <h3 class="text-[13px] font-bold text-dark-black">Collection History</h3>
+                <div class="h-100 flex items-center justify-center text-darkk-gray font-medium heading-14">
+                  <span>No activity recorded yet</span>
+                </div>
+              </div>
+            </section>
+            <section data-details-pane="reports" class="hidden" role="tabpanel">
+              <div class="flex items-center justify-between">
+                <h3 class="text-[13px] font-bold text-dark-black">Reports & approval</h3>
+                <div class="py-2 px-4 rounded-md bg-lime-blue text-[10px] font-medium text-darkk-gray">
+                  0 Documents
+                </div>
+              </div>
+              <div class="h-100 flex flex-col gap-1 items-center justify-center text-dark-black font-bold heading-14">
+                <span class="material-symbols-outlined medium-icon">assignment</span>
+                  <span>No report uploaded</span>
+                  <span class="heading-12 font-medium text-darkk-gray">Report upload becomes available after processing starts.</span>
+              </div>
+              <span class="heading-14 font-medium text-darkk-gray">Sample reports contain placeholders only. Reviewer approval and sharing are simulated locally in this demo.</span>
+            </section>
+            <section data-details-pane="activity" class="hidden" role="tabpanel">
+              <h3 class="heading-14 font-bold text-dark-black">Order activity</h3>
+              <ul id="labOrderActivityList" class="mt-3 space-y-3"></ul>
+            </section>
+          </main>
+
+          <footer class="flex items-center justify-between gap-2 border-t border-[#edf0f4] bg-white px-4 py-2.5">
+            <span id="labOrderDetailsSampleId" class="text-[8px] text-[#98a1b1]">SMP-2401</span>
+            <div class="flex items-center">
+              <button type="button" id="labOrderDetailsFooterAction" class="h-10 rounded-md bg-main-blue px-3 heading-12 font-bold text-white hover:bg-main-blue">Record Collection</button>
+            </div>
+          </footer>
+        </div>
+      </div>
+
+      <div id="labCollectionModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="labCollectionTitle">
+        <form id="labCollectionForm" class="flex max-h-[94vh] w-full max-w-135 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-center justify-between border-b border-white2 px-5 py-4 sm:px-7">
+            <h2 id="labCollectionTitle" class="heading-20 font-bold text-dark-black">Record sample collection</h2>
+            <button type="button" id="closeLabCollectionModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close export dialog">
+                <span class="material-symbols-outlined">close_small</span>
+              </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <section class="rounded-xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Order summary">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <p id="labCollectionOrderId" class="text-lg font-semibold text-blue-600"></p>
-                  <p id="labCollectionPatientAndTests" class="mt-1 text-base font-medium text-slate-700"></p>
+                  <p id="labCollectionOrderId" class="heading-16 font-bold text-main-blue"></p>
+                  <p id="labCollectionPatientAndTests" class="mt-1 heading-14 font-semibold text-darkk-gray"></p>
                 </div>
-                <span id="labCollectionOrderStatus" class="shrink-0 rounded-lg bg-blue-100 px-3 py-1.5 text-sm font-medium text-blue-700">Scheduled</span>
+                <span id="labCollectionOrderStatus" class="shrink-0 rounded-md bg-lime-blue px-3 py-1.5 text-[10px] font-medium text-main-blue">Scheduled</span>
               </div>
-              <p id="labCollectionAppointment" class="mt-2 text-sm text-slate-600"></p>
-              <p class="mt-1 text-sm text-slate-600">Sample reference: <span id="labCollectionSummaryReference" class="font-medium text-slate-700"></span></p>
+              <p id="labCollectionAppointment" class="mt-2 heading-12 text-darkk-gray font-medium"></p>
+              <p class="mt-1 heading-12 text-darkk-gray font-medium">Sample reference: <span id="labCollectionSummaryReference" class="font-medium text-darkk-gray"></span></p>
             </section>
 
             <div class="space-y-4">
-              <label class="block text-base font-medium text-slate-700" for="labCollectionReference">
+              <label class="block heading-14 font-semibold text-darkk-gray" for="labCollectionReference">
                 Sample reference
-                <input id="labCollectionReference" name="sampleReference" type="text" required maxlength="40" autocomplete="off" class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                <input id="labCollectionReference" name="sampleReference" type="text" required maxlength="40" autocomplete="off" class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-sm focus:outline-none">
               </label>
 
-              <label class="block text-base font-medium text-slate-700" for="labCollectionTime">
+              <label class="block heading-14 font-semibold text-darkk-gray" for="labCollectionTime">
                 Collection time (IST)
-                <input id="labCollectionTime" name="collectionTime" type="time" required class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+                <input id="labCollectionTime" name="collectionTime" type="time" required class="mt-2 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-sm focus:outline-none">
               </label>
 
-              <label class="block text-base font-medium text-slate-700" for="labCollectionCollector">
-                Collected by
-                <span class="relative mt-2 block">
-                  <select id="labCollectionCollector" name="collector" required class="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-base font-normal text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+              <div class="block heading-14 font-semibold text-darkk-gray">
+                <span>Collected by</span>
+                <div class="relative mt-2" data-lab-select>
+                  <select id="labCollectionCollector" name="collector" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                     <option value="">Select a collector</option>
                   </select>
-                  <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
-                    <span class="material-symbols-outlined !text-[20px]">keyboard_arrow_down</span>
-                  </span>
-                </span>
-              </label>
+                  <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-sm focus:outline-none cursor-pointer">
+                    <span data-lab-select-label class="truncate">Select a collector</span>
+                    <span class="material-symbols-outlined shrink-0 text-slate-500 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                  </button>
+                  <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-lg"></div>
+                </div>
+              </div>
             </div>
 
             <fieldset class="space-y-3">
               <legend class="sr-only">Collection verification</legend>
-              <label class="flex items-center gap-3 text-base text-slate-800">
-                <input id="labCollectionIdentityChecked" name="identityChecked" type="checkbox" required class="h-5 w-5 shrink-0 accent-blue-600">
+              <label class="flex items-center gap-3 heading-14 text-darkk-gray">
+                <input id="labCollectionIdentityChecked" name="identityChecked" type="checkbox" required class="h-4 w-4 shrink-0 accent-main-blue">
                 Patient and order identity checked
               </label>
-              <label class="flex items-center gap-3 text-base text-slate-800">
-                <input id="labCollectionLabelsChecked" name="labelsChecked" type="checkbox" required class="h-5 w-5 shrink-0 accent-blue-600">
+              <label class="flex items-center gap-3 heading-14 text-darkk-gray">
+                <input id="labCollectionLabelsChecked" name="labelsChecked" type="checkbox" required class="h-4 w-4 shrink-0 accent-main-blue">
                 Sample labels match this order
               </label>
             </fieldset>
 
-            <label class="block text-base font-medium text-slate-700" for="labCollectionNote">
-              Operational note <span class="font-normal text-slate-400">(optional)</span>
-              <textarea id="labCollectionNote" name="note" rows="3" maxlength="500" placeholder="Add brief additional notes..." class="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base font-normal text-slate-800 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+            <label class="block heading-14 font-medium" for="labCollectionNote">
+              Operational note <span class="font-normal text-darkk-gray">(optional)</span>
+              <textarea id="labCollectionNote" name="note" rows="3" maxlength="500" placeholder="Add brief additional notes..." class="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 heading-14 font-normal text-darkk-gray shadow-sm placeholder:text-slate-400 focus:outline-none"></textarea>
             </label>
 
-            <p class="flex items-center gap-2 text-sm font-medium text-amber-600">
-              <span class="material-symbols-outlined !text-[20px]">schedule</span>
-              Collection time will be recorded in IST.
+            <p class="flex items-center gap-2 heading-14 font-medium text-[#FFC107]">
+              <span class="material-symbols-outlined">schedule</span>
+              Time remaining: 18m
             </p>
           </div>
 
-          <footer class="flex shrink-0 justify-end border-t border-slate-100 bg-slate-50 px-5 py-4 sm:px-7">
-            <button type="submit" class="h-12 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Confirm Collection</button>
+          <footer class="flex shrink-0 justify-end border-t border-white2 px-5 py-4 sm:px-7">
+            <button type="submit" class="h-9 w-full max-w-59 rounded-lg bg-main-blue px-3 heading-12 font-bold text-white focus:outline-none">Confirm Collection</button>
           </footer>
         </form>
       </div>
 
-      <div id="labReceiptModal" class="fixed inset-0 z-[170] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labReceiptTitle">
-        <form id="labReceiptForm" class="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <header class="flex shrink-0 items-start justify-between gap-4 px-6 pb-4 pt-6 sm:px-10 sm:pt-8">
+      <div id="labReceiptModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labReceiptTitle">
+        <form id="labReceiptForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-start justify-between gap-4 border-b border-white2 px-5 py-4 sm:px-7">
             <div>
-              <h2 id="labReceiptTitle" class="text-2xl font-semibold text-slate-900">Record Lab Receipt</h2>
-              <p class="mt-2 text-base text-slate-500"><span id="labReceiptOrderId"></span> · <span id="labReceiptPatient"></span></p>
+              <h2 id="labReceiptTitle" class="heading-20 font-bold text-dark-black">Record Lab Receipt</h2>
+              <p class="mt-1 heading-12 font-medium text-darkk-gray"><span id="labReceiptOrderId"></span> · <span id="labReceiptPatient"></span></p>
             </div>
-            <button type="button" id="closeLabReceiptModal" class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100" aria-label="Close receipt form">
-              <span class="material-symbols-outlined !text-[24px]">close</span>
+            <button type="button" id="closeLabReceiptModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close receipt form">
+              <span class="material-symbols-outlined">close_small</span>
             </button>
           </header>
 
-          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-4 sm:px-10">
-            <section class="rounded-2xl bg-slate-50 px-5 py-5 sm:px-6" aria-label="Received order summary">
-              <p id="labReceiptTests" class="text-base font-medium text-slate-700"></p>
-              <p id="labReceiptAppointment" class="mt-2 text-sm text-slate-600"></p>
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Received order summary">
+              <p id="labReceiptTests" class="heading-14 font-semibold text-dark-black"></p>
+              <p id="labReceiptAppointment" class="mt-1.5 heading-12 font-medium text-darkk-gray"></p>
             </section>
 
-            <label class="block text-base font-medium text-slate-500" for="labReceiptReference">
-              Sample reference
-              <span class="relative mt-3 block">
-                <select id="labReceiptReference" name="sampleReference" required class="h-16 w-full rounded-xl border border-slate-200 bg-white px-5 text-base font-normal text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+            <div class="block heading-14 font-semibold text-darkk-gray">
+              <span>Sample reference</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labReceiptReference" name="sampleReference" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                   <option value="">Select a sample reference</option>
                 </select>
-                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-600">
-                  <span class="material-symbols-outlined !text-[22px]">keyboard_arrow_down</span>
-                </span>
-              </span>
-            </label>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-blue-box focus:outline-none cursor-pointer">
+                  <span data-lab-select-label class="truncate">Select a sample reference</span>
+                  <span class="material-symbols-outlined shrink-0 text-darkk-gray transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-popup-border2 bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
 
-            <label class="block text-base font-medium text-slate-500" for="labReceiptStaff">
-              Receiving staff
-              <span class="relative mt-3 block">
-                <select id="labReceiptStaff" name="receivingStaff" required class="h-14 w-full rounded-xl border border-slate-200 bg-white px-5 text-base font-normal text-slate-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+            <div class="block heading-14 font-semibold text-darkk-gray">
+              <span>Receiving staff</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labReceiptStaff" name="receivingStaff" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                   <option value="">Select receiving staff</option>
                 </select>
-                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-600">
-                  <span class="material-symbols-outlined !text-[22px]">keyboard_arrow_down</span>
-                </span>
-              </span>
-            </label>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-blue-box focus:outline-none cursor-pointer">
+                  <span data-lab-select-label class="truncate">Select receiving staff</span>
+                  <span class="material-symbols-outlined shrink-0 text-darkk-gray transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-popup-border2 bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
 
-            <label class="block text-base font-medium text-slate-500" for="labReceiptNote">
-              Operational note <span class="font-normal text-slate-400">(optional)</span>
-              <textarea id="labReceiptNote" name="note" rows="3" maxlength="500" placeholder="Operational note..." class="mt-3 w-full resize-y rounded-xl border border-slate-200 bg-white px-5 py-4 text-base font-normal text-slate-700 shadow-sm placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+            <label class="block heading-14 font-semibold text-darkk-gray" for="labReceiptNote">
+              Operational note <span class="font-normal text-darkk-gray">(optional)</span>
+              <textarea id="labReceiptNote" name="note" rows="3" maxlength="500" placeholder="Operational note..." class="mt-2 w-full resize-y rounded-xl border border-popup-border2 bg-white px-4 py-3 heading-14 font-normal text-darkk-gray shadow-blue-box placeholder:text-slim-gray7 focus:outline-none"></textarea>
             </label>
           </div>
 
-          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4 sm:px-10">
-            <button type="submit" class="h-14 rounded-xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Confirm Receipt</button>
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
+            <button type="submit" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Confirm Receipt</button>
           </footer>
         </form>
       </div>
 
       <div id="labProcessingModal" class="fixed inset-0 z-[180] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labProcessingTitle">
-        <form id="labProcessingForm" class="flex max-h-[94vh] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-6 py-5 sm:px-10">
-            <h2 id="labProcessingTitle" class="text-2xl font-semibold text-slate-900">Start processing</h2>
-            <button type="button" id="closeLabProcessingModal" class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-blue-200 text-slate-600 hover:bg-blue-50" aria-label="Close processing form">
-              <span class="material-symbols-outlined !text-[22px]">close</span>
+        <form id="labProcessingForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-center justify-between border-b border-white2 px-6 py-5 sm:px-10">
+            <h2 id="labProcessingTitle" class="heading-24 font-bold text-dark-black">Start processing</h2>
+            <button type="button" id="closeLabProcessingModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close export dialog">
+              <span class="material-symbols-outlined">close_small</span>
             </button>
           </header>
 
-          <div class="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-4 sm:px-10 sm:py-5">
-            <section class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 sm:p-6" aria-label="Order summary">
+          <div class="min-h-0 flex-1 space-y-6 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-6 py-4 sm:px-10 sm:py-5">
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-5 sm:p-6" aria-label="Order summary">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <p id="labProcessingOrderId" class="text-lg font-semibold text-blue-600"></p>
-                  <p id="labProcessingPatient" class="mt-2 text-base text-slate-700"></p>
+                  <p id="labProcessingOrderId" class="heading-16 font-bold text-main-blue"></p>
+                  <p id="labProcessingPatient" class="mt-2 heading-14 text-darkk-gray"></p>
                 </div>
-                <span id="labProcessingStatus" class="shrink-0 rounded-lg bg-amber-100 px-3 py-1.5 text-sm font-medium text-amber-800">Sample Collected</span>
+                <span id="labProcessingStatus" class="shrink-0 rounded-md bg-yellow-call-b px-3 py-1.5 heading-14 font-semibold text-instant-orange">Sample Collected</span>
               </div>
-              <p id="labProcessingAppointment" class="mt-1 text-sm text-slate-500"></p>
-              <p class="mt-1 text-sm text-slate-400">Sample reference: <span id="labProcessingReference" class="font-medium text-slate-500"></span></p>
+              <p id="labProcessingAppointment" class="mt-1 heading-12 text-darkk-gray font-medium"></p>
+              <p class="mt-1 heading-12 font-medium text-darkk-gray">Sample reference: <span id="labProcessingReference" class="font-medium text-slate-500"></span></p>
             </section>
 
-            <label class="block text-base font-semibold text-slate-800" for="labProcessingTeam">
-              Processing team
-              <span class="relative mt-2 block">
-                <select id="labProcessingTeam" name="processingTeam" required class="h-14 w-full rounded-2xl border border-slate-300 bg-white px-5 text-base font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+            <div class="block text-base font-semibold text-dark-black">
+              <span>Processing team</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labProcessingTeam" name="processingTeam" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                   <option value="Hematology">Hematology</option>
                   <option value="Biochemistry">Biochemistry</option>
                   <option value="Microbiology">Microbiology</option>
                   <option value="Clinical Pathology">Clinical Pathology</option>
                 </select>
-                <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
-                  <span class="material-symbols-outlined !text-[20px]">keyboard_arrow_down</span>
-                </span>
-              </span>
-            </label>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-14 w-full items-center justify-between gap-2 rounded-2xl border border-slate-300 bg-white px-5 text-base font-normal text-slate-800 focus:outline-none cursor-pointer">
+                  <span data-lab-select-label class="truncate">Hematology</span>
+                  <span class="material-symbols-outlined shrink-0 text-slate-500 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-slate-300 bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
 
-            <label class="block text-base font-semibold text-slate-800" for="labProcessingNote">
+            <label class="block text-base font-semibold text-dark-black" for="labProcessingNote">
               Operational note
-              <textarea id="labProcessingNote" name="note" rows="4" maxlength="500" placeholder="Add a brief operational note..." class="mt-2 w-full resize-y rounded-2xl border border-slate-300 bg-white px-5 py-4 text-base font-normal text-slate-700 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"></textarea>
+              <textarea id="labProcessingNote" name="note" rows="4" maxlength="500" placeholder="Add a brief operational note..." class="mt-2 w-full resize-y rounded-2xl border border-slate-300 bg-white px-5 py-4 text-base font-normal text-slate-700 placeholder:text-slate-400 focus:outline-none"></textarea>
             </label>
           </div>
 
-          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-6 py-4 sm:px-10">
-            <button type="submit" class="h-14 rounded-2xl bg-blue-600 px-7 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Start processing</button>
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-6 py-4 sm:px-10">
+            <button type="submit" class="h-14 rounded-xl bg-main-blue px-7 text-base font-bold text-white focus:outline-none">Start processing</button>
           </footer>
         </form>
       </div>
 
-      <div id="labUploadReportModal" class="fixed inset-0 z-[190] hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labUploadReportTitle">
-        <form id="labUploadReportForm" class="flex max-h-[94vh] w-full max-w-[700px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          <header class="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-8">
-            <h2 id="labUploadReportTitle" class="text-2xl font-semibold text-slate-900">Upload draft report</h2>
-            <button type="button" id="closeLabUploadReportModal" class="flex h-11 w-11 items-center justify-center rounded-2xl border-2 border-blue-200 text-slate-600 hover:bg-blue-50" aria-label="Close upload report form">
-              <span class="material-symbols-outlined !text-[22px]">close</span>
+      <div id="labUploadReportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labUploadReportTitle">
+        <form id="labUploadReportForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-center justify-between border-b border-white2 px-5 py-4 sm:px-7">
+            <h2 id="labUploadReportTitle" class="heading-20 font-bold text-dark-black">Upload draft report</h2>
+            <button type="button" id="closeLabUploadReportModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close upload report form">
+              <span class="material-symbols-outlined">close_small</span>
             </button>
           </header>
 
-          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-8">
-            <section class="rounded-2xl border border-blue-100 bg-white p-4 shadow-sm sm:p-5" aria-label="Order summary">
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Order summary">
               <div class="flex items-start justify-between gap-3">
                 <div>
-                  <p id="labUploadReportOrderId" class="text-lg font-semibold text-blue-600"></p>
-                  <p id="labUploadReportPatientTests" class="mt-1 text-base font-semibold text-slate-800"></p>
+                  <p id="labUploadReportOrderId" class="heading-16 font-bold text-main-blue"></p>
+                  <p id="labUploadReportPatientTests" class="mt-1 heading-14 font-semibold text-dark-black"></p>
                 </div>
-                <span class="shrink-0 rounded-lg bg-purple-100 px-3 py-1 text-sm font-medium text-purple-700">Processing</span>
+                <span class="shrink-0 rounded-md bg-purple-call px-3 py-1.5 heading-12 font-semibold text-indigo-purple">Processing</span>
               </div>
-              <p id="labUploadReportAppointment" class="mt-1 text-sm text-slate-500"></p>
-              <p class="mt-8 text-sm text-slate-400">Sample reference: <span id="labUploadReportReference" class="font-medium text-slate-600"></span></p>
+              <p id="labUploadReportAppointment" class="mt-1.5 heading-12 font-medium text-darkk-gray"></p>
+              <p class="mt-4 heading-12 font-medium text-darkk-gray">Sample reference: <span id="labUploadReportReference" class="font-semibold text-dark-black"></span></p>
             </section>
 
-            <label class="block text-base font-medium text-slate-800" for="labUploadReportTitleInput">
+            <label class="block heading-14 font-semibold text-darkk-gray" for="labUploadReportTitleInput">
               Report title
-              <input id="labUploadReportTitleInput" name="reportTitle" type="text" required maxlength="120" class="mt-2 h-12 w-full rounded-xl border border-slate-300 bg-white px-4 text-base font-normal text-slate-800 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
+              <input id="labUploadReportTitleInput" name="reportTitle" type="text" required maxlength="120" class="mt-2 h-12 w-full rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-normal text-darkk-gray shadow-blue-box focus:outline-none">
             </label>
 
-            <label class="block text-base font-medium text-slate-800" for="labUploadReportFile">
+            <label class="block heading-14 font-semibold text-darkk-gray" for="labUploadReportFile">
               PDF report (up to 2 MB)
-              <input id="labUploadReportFile" name="reportFile" type="file" accept=".pdf,application/pdf" class="mt-2 block h-14 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-700">
+              <input id="labUploadReportFile" name="reportFile" type="file" accept=".pdf,application/pdf" class="mt-2 block h-12 w-full rounded-xl border border-popup-border2 bg-white px-3 py-2 heading-14 font-normal text-darkk-gray shadow-blue-box file:mr-3 file:rounded-lg file:border-0 file:bg-alice-blue1 file:px-3 file:py-1.5 file:heading-12 file:font-semibold file:text-main-blue">
             </label>
-            <p id="labUploadReportFileStatus" class="text-sm text-slate-500" aria-live="polite">Select a PDF or use the sample document below.</p>
+            <p id="labUploadReportFileStatus" class="heading-12 font-medium text-darkk-gray" aria-live="polite">Select a PDF or use the sample document below.</p>
 
-            <button type="button" id="useLabSamplePdf" class="h-10 rounded-xl border border-slate-300 bg-white px-4 text-base font-semibold text-slate-700 hover:bg-slate-50">Use sample PDF</button>
+            <button type="button" id="useLabSamplePdf" class="h-9 rounded-lg border border-popup-border bg-white px-4 heading-12 font-bold text-dark-black hover:bg-slim-gray4 cursor-pointer">Use sample PDF</button>
 
             <fieldset>
-              <legend class="mb-2 text-base font-semibold text-slate-800">Tests covered</legend>
-              <div id="labUploadReportTests" class="flex flex-wrap gap-x-5 gap-y-2 text-sm font-medium text-slate-700"></div>
-              <p id="labUploadReportTestsError" class="mt-2 hidden text-sm text-red-600" role="alert">Select at least one test covered by this report.</p>
+              <legend class="mb-2 heading-14 font-semibold text-dark-black">Tests covered</legend>
+              <div id="labUploadReportTests" class="flex flex-wrap gap-x-5 gap-y-2 heading-14 font-medium text-darkk-gray"></div>
+              <p id="labUploadReportTestsError" class="mt-2 hidden heading-12 font-medium text-red-600" role="alert">Select at least one test covered by this report.</p>
             </fieldset>
 
-            <p class="rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3 text-sm leading-5 text-slate-600">
+            <p class="rounded-xl border border-pale-blue1 bg-alice-blue1 px-4 py-3 heading-12 font-medium leading-5 text-main-blue">
               Sample PDFs use placeholders only. Files stay in this browser and are never uploaded to a server.
             </p>
           </div>
 
-          <footer class="flex shrink-0 justify-end gap-3 border-t border-slate-100 bg-white px-5 py-4 sm:px-8">
-            <button type="submit" class="h-12 rounded-xl bg-blue-600 px-6 text-base font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300 focus:ring-offset-2">Save draft</button>
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
+            <button type="submit" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Save draft</button>
           </footer>
         </form>
       </div>
 
-      <div id="labOrdersExportModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-[#00000055] p-4" role="dialog" aria-modal="true" aria-labelledby="labOrdersExportTitle">
-        <div class="flex max-h-[92vh] w-full max-w-[575px] flex-col overflow-hidden rounded-2xl border border-[#e4e9f0] bg-white shadow-2xl">
-          <header class="flex items-center justify-between border-b border-[#edf0f4] px-6 py-4">
-            <h2 id="labOrdersExportTitle" class="text-[16px] font-semibold text-[#172033]">Export Report</h2>
-            <button type="button" id="closeLabOrdersExport" class="flex h-7 w-7 items-center justify-center rounded-full text-[#263246] hover:bg-[#f3f7fb]" aria-label="Close export dialog">
-              <span class="material-symbols-outlined !text-[19px]">close</span>
+      <div id="labOrdersExportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="labOrdersExportTitle">
+        <div class="flex max-h-[92vh] w-full max-w-155 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex items-center justify-between border-b border-white2 px-6 py-4">
+            <h2 id="labOrdersExportTitle" class="heading-18 font-bold text-dark-black">Export Report</h2>
+            <button type="button" id="closeLabOrdersExport" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close export dialog">
+              <span class="material-symbols-outlined">close_small</span>
             </button>
           </header>
 
-          <div class="space-y-4 overflow-y-auto px-6 py-4">
-            <label class="block text-[12px] font-medium text-[#344054]">
-              Scope
-              <select id="labOrdersExportScope" class="mt-1.5 h-10 w-full rounded-lg border border-[#d6deea] bg-white px-3 text-[12px] text-[#344054] focus:outline-none focus:ring-2 focus:ring-blue-100">
-                <option value="filtered">Current filtered results</option>
-              </select>
-            </label>
+          <div class="space-y-5 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-6 py-5">
+            <div class="block heading-14 font-bold">
+              <span class="text-dark-black">Scope</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labOrdersExportScope" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                  <option value="filtered">Current filtered results</option>
+                  <option value="all">All orders</option>
+                </select>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-11 w-full items-center justify-between gap-2 rounded-lg border border-popup-border2 bg-white px-3.5 heading-14 text-black-3 focus:outline-none cursor-pointer shadow-blue-box font-normal">
+                  <span data-lab-select-label class="truncate">Current filtered results</span>
+                  <span class="material-symbols-outlined shrink-0 text-black-3 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-48 w-full overflow-y-auto rounded-lg border border-slim-white bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
 
             <fieldset>
-              <legend class="mb-2 text-[12px] font-semibold text-[#202b3c]">Date Range</legend>
-              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <legend class="mb-2.5 heading-14 font-bold text-dark-black">Date Range</legend>
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label class="sr-only" for="labOrdersExportStart">Start date</label>
-                <input id="labOrdersExportStart" type="date" class="h-10 w-full rounded-lg border border-[#dfe5ec] px-3 text-[11px] text-[#8290a5] focus:outline-none focus:ring-2 focus:ring-blue-100">
+                <input id="labOrdersExportStart" type="date" class="h-11 w-full rounded-lg border border-popup-border3 bg-white px-3.5 text-[13px] text-grayish-blue-slate font-semibold focus:outline-none">
                 <label class="sr-only" for="labOrdersExportEnd">End date</label>
-                <input id="labOrdersExportEnd" type="date" class="h-10 w-full rounded-lg border border-[#dfe5ec] px-3 text-[11px] text-[#8290a5] focus:outline-none focus:ring-2 focus:ring-blue-100">
+                <input id="labOrdersExportEnd" type="date" class="h-11 w-full rounded-lg border border-popup-border3 bg-white px-3.5 text-[13px] text-grayish-blue-slate font-semibold focus:outline-none">
               </div>
             </fieldset>
 
             <fieldset>
-              <legend class="mb-2 flex items-center gap-1 text-[12px] font-semibold text-[#202b3c]">
-                <span class="material-sym-bols-outlined !text-[15px] text-[#2868e8]">receipt_long</span>Bid / Order Details
+              <legend class="mb-2.5 flex items-center gap-1.5 heading-14 font-bold text-dark-black">
+                <span class="material-symbols-outlined text-main-blue">receipt_long</span>Bid / Order Details
               </legend>
-              <div class="flex flex-wrap gap-2">
-                <span class="rounded-full bg-[#2868e8] px-2.5 py-1 text-[10px] font-medium text-white">PDF</span>
-                <span class="rounded-full bg-[#f1f4f8] px-2.5 py-1 text-[10px] text-[#98a1b1]">Excel (xlsx)</span>
-                <span class="rounded-full bg-[#f1f4f8] px-2.5 py-1 text-[10px] text-[#98a1b1]">CSV</span>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" data-export-format="pdf" class="rounded-full bg-main-blue px-3.5 py-1 heading-12 font-semibold text-white cursor-pointer transition-colors">PDF</button>
+                <button type="button" data-export-format="xlsx" class="rounded-full bg-slim-gray4 px-3.5 py-1 heading-12 font-medium text-slim-gray5 cursor-pointer transition-colors">Excel(xlsx)</button>
+                <button type="button" data-export-format="csv" class="rounded-full bg-slim-gray4 px-3.5 py-1 heading-12 font-medium text-slim-gray5 cursor-pointer transition-colors">CSV</button>
               </div>
             </fieldset>
 
             <fieldset>
-              <legend class="mb-3 text-[12px] font-semibold text-[#202b3c]">Columns</legend>
-              <div class="grid grid-cols-1 gap-x-4 gap-y-3 text-[11px] text-[#718096] sm:grid-cols-3">
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Order ID" checked class="h-5 w-5 accent-[#2868e8]">Order ID</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Assignment" checked class="h-5 w-5 accent-[#2868e8]">Assignment</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Visit type" checked class="h-5 w-5 accent-[#2868e8]">Visit type</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Tests" checked class="h-5 w-5 accent-[#2868e8]">Tests</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Status" checked class="h-5 w-5 accent-[#2868e8]">Status</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Time (IST)" checked class="h-5 w-5 accent-[#2868e8]">Time (IST)</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Appointment date" checked class="h-5 w-5 accent-[#2868e8]">Appointment date</label>
-                <label class="flex items-center gap-2"><input type="checkbox" data-export-column="Patient" class="h-5 w-5 accent-[#2868e8]">Patient</label>
+              <legend class="mb-3 heading-14 font-bold text-dark-black">Columns</legend>
+              <div class="grid grid-cols-1 gap-x-4 gap-y-3.5 heading-12 font-medium text-ashy-blue sm:grid-cols-3">
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Order ID" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Order ID</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Assignment" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Assignment</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Visit type" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Visit type</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Tests" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Tests</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Status" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Status</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Time (IST)" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Time(IST)</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Appointment date" checked class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Appointment date</span>
+                </label>
+                <label class="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" data-export-column="Patient" class="peer sr-only">
+                  <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-slim-white bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined leading-none">check</span>
+                  </span>
+                  <span>Patient</span>
+                </label>
               </div>
             </fieldset>
           </div>
 
-          <footer class="flex justify-end border-t border-[#edf0f4] bg-[#fbfcfe] px-6 py-3">
-            <button type="button" id="generateLabOrdersExport" class="flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2868e8] text-[11px] font-semibold text-white hover:bg-[#1e58cc]">
-              <span class="material-symbols-outlined !text-[15px]">download</span>Generate &amp; Download
+          <footer class="flex items-center justify-center gap-3 border-t border-white2 bg-white px-6 py-4">
+            <button type="button" id="generateLabOrdersExport" class="flex h-10 flex-1 items-center justify-center gap-2 rounded-lg bg-main-blue px-5 text-[13px] font-bold text-white hover:opacity-95 cursor-pointer">
+              <span class="material-symbols-outlined">download</span>Generate &amp; Download
             </button>
           </footer>
         </div>
+      </div>
+
+      <!-- Collection Tab Popups: 1. Assign collector -->
+      <div id="labAssignCollectorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labAssignCollectorTitle">
+        <form id="labAssignCollectorForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-start justify-between gap-4 border-b border-white2 px-5 py-4 sm:px-7">
+            <div>
+              <h2 id="labAssignCollectorTitle" class="heading-24 font-bold text-dark-black">Assign collector</h2>
+              <p class="mt-1 heading-14 font-medium text-darkk-gray">Assign field phlebotomists and operational notes for scheduled home sample collections.</p>
+            </div>
+            <button type="button" id="closeLabAssignCollectorModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close assign collector dialog">
+              <span class="material-symbols-outlined">close_small</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <p id="labAssignOrderId" class="heading-16 font-bold text-main-blue"></p>
+                <span id="labAssignOrderStatus" class="shrink-0 rounded-md bg-lime-blue px-3 py-1.5 text-[10px] font-medium text-main-blue">Scheduled</span>
+              </div>
+              <p id="labAssignPatientAndTests" class="mt-2 heading-14 font-bold text-dark-black"></p>
+              <p id="labAssignAppointment" class="mt-1 heading-12 font-medium text-darkk-gray"></p>
+              <p class="mt-3 heading-12 font-medium text-darkk-gray">Sample ref: <span id="labAssignReference" class="font-semibold text-dark-black"></span></p>
+            </section>
+
+            <div class="block heading-14 font-semibold text-dark-black">
+              <span>Available collector</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labAssignCollectorSelect" name="collector" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                  <option value="">Select collector</option>
+                </select>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-medium text-dark-black shadow-blue-box focus:outline-none cursor-pointer">
+                  <span data-lab-select-label class="truncate">Select collector</span>
+                  <span class="material-symbols-outlined shrink-0 text-darkk-gray transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-popup-border2 bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="heading-14 font-semibold text-dark-black" for="labAssignNote">Assignment note</label>
+                <span class="heading-12 font-medium text-darkk-gray">Optional operational instructions</span>
+              </div>
+              <textarea id="labAssignNote" name="note" rows="3" maxlength="500" placeholder="Add a brief operational note... (e.g. Call before arrival, patient requested female phlebotomist, gate code #402)" class="mt-2 w-full resize-y rounded-xl border border-popup-border2 bg-white px-4 py-3 heading-14 font-normal text-darkk-gray shadow-blue-box placeholder:text-slim-gray7 focus:outline-none"></textarea>
+            </div>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
+            <button type="submit" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Save assignment</button>
+          </footer>
+        </form>
+      </div>
+
+      <!-- Collection Tab Popups: 2. Mark collector en route? -->
+      <div id="labEnRouteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labEnRouteTitle">
+        <form id="labEnRouteForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-start justify-between gap-4 border-b border-white2 px-5 py-4 sm:px-7">
+            <div>
+              <h2 id="labEnRouteTitle" class="heading-24 font-bold text-dark-black">Mark collector en route?</h2>
+              <p class="mt-1 heading-14 font-medium text-darkk-gray">Confirm transit commencement for scheduled sample collections.</p>
+            </div>
+            <button type="button" id="closeLabEnRouteModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close mark en route dialog">
+              <span class="material-symbols-outlined">close_small</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-4 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="flex items-center gap-2 heading-12 font-bold uppercase tracking-[0.04em] text-darkk-gray">
+                <span id="labEnRouteBatchCount" class="text-main-blue">10</span>
+                <span>Scheduled orders in batch</span>
+              </p>
+              <span id="labEnRouteZone" class="heading-12 font-medium text-darkk-gray">Route Zone: North Central</span>
+            </div>
+
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <p id="labEnRouteOrderId" class="heading-16 font-bold text-main-blue"></p>
+                <span id="labEnRouteOrderStatus" class="shrink-0 rounded-md bg-lime-blue px-3 py-1.5 text-[10px] font-medium text-main-blue">Scheduled</span>
+              </div>
+              <p id="labEnRoutePatientAndTests" class="mt-2 heading-14 font-bold text-dark-black"></p>
+              <p id="labEnRouteAppointment" class="mt-1 heading-12 font-medium text-darkk-gray"></p>
+              <p class="mt-3 heading-12 font-medium text-darkk-gray">Sample ref: <span id="labEnRouteReference" class="font-semibold text-dark-black"></span></p>
+            </section>
+
+            <p class="heading-14 font-medium text-darkk-gray">The assigned collector has started travelling to the collection location.</p>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
+            <button type="submit" class="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">
+              <span class="material-symbols-outlined !text-[16px]">keyboard_double_arrow_right</span>
+              <span>Mark en route</span>
+            </button>
+          </footer>
+        </form>
+      </div>
+
+      <!-- Collection Tab Popups: 3. Reschedule appointment -->
+      <div id="labRescheduleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 px-3 py-4 sm:px-4" role="dialog" aria-modal="true" aria-labelledby="labRescheduleTitle">
+        <form id="labRescheduleForm" class="flex max-h-[94vh] w-full max-w-147 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white">
+          <header class="flex shrink-0 items-center justify-between gap-4 border-b border-white2 px-5 py-4 sm:px-7">
+            <h2 id="labRescheduleTitle" class="heading-20 font-bold text-dark-black">Reschedule appointment</h2>
+            <button type="button" id="closeLabRescheduleModal" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black cursor-pointer shrink-0 hover:bg-slim-gray4" aria-label="Close reschedule dialog">
+              <span class="material-symbols-outlined">close_small</span>
+            </button>
+          </header>
+
+          <div class="min-h-0 flex-1 space-y-5 overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 px-5 py-5 sm:px-7">
+            <section class="rounded-2xl border border-pale-blue1 bg-alice-blue1 p-4 sm:p-5" aria-label="Order summary">
+              <div class="flex items-start justify-between gap-3">
+                <p id="labRescheduleOrderId" class="heading-16 font-bold text-main-blue"></p>
+                <span id="labRescheduleOrderStatus" class="shrink-0 rounded-md bg-lime-blue px-3 py-1.5 text-[10px] font-medium text-main-blue">Scheduled</span>
+              </div>
+              <p id="labReschedulePatientAndTests" class="mt-2 heading-14 font-bold text-dark-black"></p>
+              <p id="labRescheduleAppointment" class="mt-1 heading-12 font-medium text-darkk-gray"></p>
+              <p class="mt-3 heading-12 font-medium text-darkk-gray">Sample ref: <span id="labRescheduleReference" class="font-semibold text-dark-black"></span></p>
+            </section>
+
+            <label class="block heading-14 font-semibold text-dark-black" for="labRescheduleDate">
+              New appointment date
+              <input id="labRescheduleDate" name="appointmentDate" type="date" required class="mt-2 h-12 w-full rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-medium text-dark-black shadow-blue-box focus:outline-none">
+            </label>
+
+            <div class="block heading-14 font-semibold text-dark-black">
+              <span>Available slot (IST)</span>
+              <div class="relative mt-2" data-lab-select>
+                <select id="labRescheduleSlot" name="appointmentSlot" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                  <option value="08:30">08:30</option>
+                  <option value="09:00">09:00</option>
+                  <option value="09:30">09:30</option>
+                  <option value="10:00">10:00</option>
+                  <option value="10:30">10:30</option>
+                  <option value="11:00">11:00</option>
+                  <option value="11:30">11:30</option>
+                  <option value="12:00">12:00</option>
+                  <option value="12:30">12:30</option>
+                  <option value="14:00">14:00</option>
+                  <option value="15:00">15:00</option>
+                  <option value="16:00">16:00</option>
+                </select>
+                <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-medium text-dark-black shadow-blue-box focus:outline-none cursor-pointer">
+                  <span data-lab-select-label class="truncate">11:30</span>
+                  <span class="material-symbols-outlined shrink-0 text-darkk-gray transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-popup-border2 bg-white py-1 shadow-lg"></div>
+              </div>
+            </div>
+
+            <label class="block heading-14 font-semibold text-dark-black" for="labRescheduleReason">
+              Reason for rescheduling
+              <textarea id="labRescheduleReason" name="reason" rows="3" maxlength="500" placeholder="Add a brief operational note..." class="mt-2 w-full resize-y rounded-xl border border-popup-border2 bg-white px-4 py-3 heading-14 font-normal text-darkk-gray shadow-blue-box placeholder:text-slim-gray7 focus:outline-none"></textarea>
+            </label>
+          </div>
+
+          <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
+            <button type="submit" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Review change</button>
+          </footer>
+        </form>
       </div>
 {% endblock %}
 {% block extra_js %}

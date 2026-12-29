@@ -16,10 +16,15 @@ $(document).ready(function () {
     loadStatesAdmin(countryIdAdmin, preferredStateAdmin || null);
   }
 
-  // Initialize stepper styling on load
-  updateStepTab(1, "active");
-  updateStepTab(2, "locked");
-  updateStepTab(3, "locked");
+  // Resume the next step saved in the active login session.
+  currentStep = Math.min(3, Math.max(1, Number($("#kyc-stepper-root").attr("data-initial-step")) || 1));
+  $(".step-panel").addClass("hidden");
+  $(`#step-panel-${currentStep}`).removeClass("hidden");
+  for (let step = 1; step <= totalSteps; step += 1) {
+    updateStepTab(step, step < currentStep ? "completed" : step === currentStep ? "active" : "locked");
+  }
+  updateProgress(currentStep);
+  $("#hos-next-btn-text").text(currentStep === totalSteps ? "Submit Verification" : "Save & Continue");
 
   // Custom Country Code Dropdown toggle
   $("#hos-country-dropdown-btn").on("click", function (e) {
@@ -1389,6 +1394,14 @@ $("#hos_personal_otp").on("input", function () {
 
     $(this).val(otp);
 
+    // Personal contact OTP cannot be verified without a phone number.
+    if (!$("#hos_phone").val().trim()) {
+        $("#hos_personal_otp_verified").val("0");
+        $("#hos_personal_verified").addClass("hidden").removeClass("flex");
+        $("#hos_personal_not_verified").addClass("hidden").removeClass("flex");
+        return;
+    }
+
     // Reset verification state whenever OTP changes
     $("#hos_personal_otp_verified").val("0");
 
@@ -1457,9 +1470,13 @@ $(".hos_personal_resend_otp").on("click", function (e) {
     toastr.success("OTP sent successfully");
 });
 
-//personal phn
+// Personal phone edits invalidate the old OTP state.
 $("#hos_phone").on("input", function () {
   this.value = this.value.replace(/\D/g, "").substring(0, 10);
+  $("#hos_personal_otp").val("").removeClass("border-red-400");
+  $("#hos_personal_otp_verified").val("0");
+  $("#hos_personal_verified").addClass("hidden").removeClass("flex");
+  $("#hos_personal_not_verified").addClass("hidden").removeClass("flex");
 });
 
 //hos_personal_pincode

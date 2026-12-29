@@ -32,32 +32,6 @@
     var methodsUrl = page.getAttribute('data-methods-url') || '/payout/doctor/payout-methods/';
     var pmType = 'Savings';
     var pmEditing = null;
-    var usingSampleMethods = false;
-
-    var DEFAULT_SAMPLE_METHODS = [
-        {
-            id: -1,
-            bank: 'HDFC Bank',
-            last4: '4821',
-            holder: 'Doctor Clinic Account',
-            ifsc: 'HDFC0001234',
-            type: 'Savings',
-            status: 'Verified',
-            isDefault: true,
-            _sample: true
-        },
-        {
-            id: -2,
-            bank: 'ICICI Bank',
-            last4: '4698',
-            holder: 'Doctor Clinic Account',
-            ifsc: 'ICIC0004698',
-            type: 'Current',
-            status: 'Verified',
-            isDefault: false,
-            _sample: true
-        }
-    ];
 
     var methods = [];
 
@@ -326,18 +300,10 @@
             if (!target) { return; }
             if (!window.confirm('Remove ' + target.bank + ' ending in ' + target.last4 + ' as a payout method?')) { return; }
 
-            if (target._sample) {
-                methods = methods.filter(function (x) { return Number(x.id) !== id; });
-                renderMethods();
-                notify('Payment method removed.', false);
-                return;
-            }
-
             rm.disabled = true;
             sendMethod({ action: 'remove', id: id })
                 .then(function (result) {
                     methods = Array.isArray(result.methods) ? result.methods : [];
-                    usingSampleMethods = false;
                     renderMethods();
                     notify('Payment method removed.', false);
                 })
@@ -390,18 +356,8 @@
             ifsc: v.ifsc,
             type: pmType
         };
-
-        // If editing one of the initial sample cards locally, update it in memory
-        if (pmEditing && pmEditing._sample) {
-            methods = methods.map(function (item) {
-                if (Number(item.id) !== Number(pmEditing.id)) { return item; }
-                return Object.assign({}, item, methodPayload, { status: 'Pending verification' });
-            });
-            pmForm.reset();
-            closePm();
-            renderMethods();
-            notify('Payout method updated. Verification is pending.', false);
-            return;
+        if (v.number) {
+            methodPayload.accountNumber = v.number;
         }
 
         if (pmEditing) { methodPayload.id = pmEditing.id; }
@@ -410,13 +366,15 @@
         sendMethod({ action: pmEditing ? 'update' : 'add', method: methodPayload })
             .then(function (result) {
                 methods = Array.isArray(result.methods) ? result.methods : [];
-                usingSampleMethods = false;
                 pmForm.reset();
                 closePm();
                 renderMethods();
                 notify(pmEditing ? 'Payout method updated. Verification is pending.' : 'Payout method saved. Verification is pending.', false);
             })
             .catch(function (error) {
+                if (error && error.message && error.message.indexOf('already added') !== -1) {
+                    pmError('number', error.message);
+                }
                 notify(error.message, true);
             })
             .then(function () {
@@ -430,20 +388,13 @@
     function loadMethods() {
         requestJson(methodsUrl, { method: 'GET' })
             .then(function (result) {
-                var serverMethods = Array.isArray(result.methods) ? result.methods : [];
-                if (serverMethods.length) {
-                    methods = serverMethods;
-                    usingSampleMethods = false;
-                } else {
-                    methods = DEFAULT_SAMPLE_METHODS.slice();
-                    usingSampleMethods = true;
-                }
+                methods = Array.isArray(result.methods) ? result.methods : [];
                 renderMethods();
             })
-            .catch(function () {
-                methods = DEFAULT_SAMPLE_METHODS.slice();
-                usingSampleMethods = true;
-                renderMethods();
+            .catch(function (error) {
+                methods = [];
+                pmList.innerHTML = '<div class="bg-white rounded-xl border border-rose-200 py-10 px-4 text-center text-sm text-rose-600">Unable to load payment methods. Please refresh and try again.</div>';
+                notify((error && error.message) || 'Unable to load payment methods.', true);
             });
     }
 

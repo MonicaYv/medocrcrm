@@ -186,6 +186,9 @@ $(document).ready(function () {
                 $(".premium-plan-section .font-bold.text-base")
                     .html("&#8377;" + res.price);
             }
+            if (res.validity_days) {
+                $(".subscription-validity-days").text(res.validity_days);
+            }
         },
         error: function () {
             console.error("Failed to fetch subscription status");
@@ -299,6 +302,11 @@ $(document).on("click", ".pay-now-btn", function () {
             if (typeof window.reloadHospitalSubscriptionHistory === "function") {
                 window.reloadHospitalSubscriptionHistory();
             }
+            const $tierBadge = $("#sidebar-seller-tier");
+            const badgeRole = String($tierBadge.data("role") || "").toLowerCase();
+            if ($tierBadge.length && (badgeRole === "hospital" || badgeRole === "doctor" || badgeRole === "lab")) {
+                $("#sidebar-seller-tier-label").text("Premium Seller");
+            }
             $(".paymentDetailsPopup").addClass("hidden");
             $(".free-plan-section").addClass("hidden");
             $(".premium-plan-section").removeClass("hidden");
@@ -315,6 +323,15 @@ $(document).on("click", ".pay-now-btn", function () {
                     renderAdvanceBalance(res.advance_balance);
                 }
                 updatePayNowAvailability(false);
+                return;
+            }
+
+            if (res.already_subscribed) {
+                $(".paymentDetailsPopup").addClass("hidden");
+                updatePayNowAvailability(false);
+                if (window.toastr) {
+                    window.toastr.error(res.message || "You already have an active Premium subscription.");
+                }
                 return;
             }
 

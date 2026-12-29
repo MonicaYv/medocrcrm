@@ -174,15 +174,18 @@
                         <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">Owner</td>
                     </tr>
                     {% else %}
+                    <!-- <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
+                        data-name="Dr. Rohan Mehta" data-email="rohan@apollocityhospital.example" data-role="Hospital Admin" data-status="Active"> -->
                     <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
-                        data-name="Dr. Rohan Mehta" data-email="rohan@apollocityhospital.example" data-role="Hospital Admin" data-status="Active">
+                        data-name="Dr. Rohan Mehta" data-email="{{ hospital_team_email }}" data-role="Hospital Admin" data-status="Active">
                         <td class="py-4 px-5 text-center whitespace-nowrap">
                             <div class="flex items-center gap-3">
                                 <span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">RM</span>
                                 <span class="font-semibold text-dark-black">Dr. Rohan Mehta</span>
                             </div>
                         </td>
-                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@apollocityhospital.example</td>
+                        <!-- <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@apollocityhospital.example</td> -->
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">{{ hospital_team_email }}</td>
                         <td class="py-4 px-4 whitespace-nowrap">
                             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">Hospital Admin</span>
                         </td>
@@ -336,7 +339,7 @@
                     </tr>
                     {% else %}
                     <tr class="tp-data-row hover:bg-slate-50/70 transition-colors"
-                        data-name="Rohan Mehta" data-email="rohan@sunrisediagnostics.example" data-role="Hospital Admin" data-status="Active">
+                        data-name="Rohan Mehta" data-email="{{ hospital_team_email }}" data-role="Hospital Admin" data-status="Active">
                         <td class="py-4 px-5 font-medium text-dark-black whitespace-nowrap">Hospital Admin</td>
                         <td class="py-4 px-4 whitespace-nowrap">
                             <div class="inline-flex items-center gap-3">
@@ -344,7 +347,8 @@
                                 <span class="font-semibold text-dark-black">Rohan Mehta</span>
                             </div>
                         </td>
-                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@sunrisediagnostics.example</td>
+                        <!-- <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">rohan@sunrisediagnostics.example</td> -->
+                        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">{{ hospital_team_email }}</td>
                         <td class="py-4 px-4 text-dark-black whitespace-nowrap">All branches</td>
                         <td class="py-4 px-4 whitespace-nowrap">
                             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-mint-green text-pharmaceutical-green">Active</span>

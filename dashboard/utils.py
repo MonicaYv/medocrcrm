@@ -117,7 +117,12 @@ def get_existing_login_redirect(request):
 
     request.session["user_type"] = user_type
 
-    # Redirect authenticated user to their existing dashboard
+    if user_type in {"hospital", "doctor", "lab", "pharmacy"}:
+        # Import lazily to avoid a registration/dashboard import cycle.
+        from registration.views import get_login_redirect
+
+        return redirect(get_login_redirect(user, request))
+
     return redirect("dashboard")
 
 def resolve_admin_profile_photo_path(
@@ -125,94 +130,17 @@ def resolve_admin_profile_photo_path(
     profile_photo_path,
     hospital_logo_path=None,
     doctor_photo_path=None,
+    lab_photo_path=None,
 ):
     if user_type == "hospital":
         return hospital_logo_path or profile_photo_path or ""
     if user_type == "doctor":
         return doctor_photo_path or profile_photo_path or ""
+    if user_type == "lab":
+        return lab_photo_path or profile_photo_path or ""
     if profile_photo_path:
         return profile_photo_path
     return ""
-
-
-def ensure_doctor_team_permission_menu(menu_items):
-    """Point any stored Doctor Team & Permission menu item to its page."""
-    items = list(menu_items)
-    target_url = "/team-permission/"
-    found = False
-
-    def get_value(item, key, default=None):
-        return item.get(key, default) if isinstance(item, dict) else getattr(item, key, default)
-
-    def set_value(item, key, value):
-        if isinstance(item, dict):
-            item[key] = value
-        else:
-            setattr(item, key, value)
-
-    for item in items:
-        if str(get_value(item, "name", "")).strip().casefold() == "team & permission":
-            set_value(item, "url", target_url)
-            found = True
-        children = get_value(item, "active_children", []) or []
-        for child in children:
-            if str(get_value(child, "name", "")).strip().casefold() == "team & permission":
-                set_value(child, "url", target_url)
-                found = True
-
-    if not found:
-        items.append({
-            "id": "doctor-team-permission",
-            "name": "Team & Permission",
-            "url": target_url,
-            "icon": "groups",
-            "active_children": [],
-        })
-    return items
-
-
-def ensure_lab_team_permission_menu(menu_items):
-    """Add the Lab Team & Permission page to the Lab sidebar."""
-    items = list(menu_items)
-    target_url = "/team-permission/"
-    for item in items:
-        name = item.get("name", "") if isinstance(item, dict) else getattr(item, "name", "")
-        if str(name).strip().casefold() == "team & permission":
-            if isinstance(item, dict):
-                item["url"] = target_url
-            else:
-                item.url = target_url
-            return items
-    items.append({
-        "id": "lab-team-permission",
-        "name": "Team & Permission",
-        "url": target_url,
-        "icon": "groups",
-        "active_children": [],
-    })
-    return items
-
-
-def ensure_pharmacy_team_permission_menu(menu_items):
-    """Add the Pharmacy Team & Permission page to the Pharmacy sidebar."""
-    items = list(menu_items)
-    target_url = "/team-permission/"
-    for item in items:
-        name = item.get("name", "") if isinstance(item, dict) else getattr(item, "name", "")
-        if str(name).strip().casefold() == "team & permission":
-            if isinstance(item, dict):
-                item["url"] = target_url
-            else:
-                item.url = target_url
-            return items
-    items.append({
-        "id": "pharmacy-team-permission",
-        "name": "Team & Permission",
-        "url": target_url,
-        "icon": "groups",
-        "active_children": [],
-    })
-    return items
 
 
 def get_common_context(request, user, include_points=True):
@@ -234,12 +162,6 @@ def get_common_context(request, user, include_points=True):
         )
         .order_by("order", "id")
     )
-    if user_type == "doctor":
-        menu_items = ensure_doctor_team_permission_menu(menu_items)
-    elif user_type == "lab":
-        menu_items = ensure_lab_team_permission_menu(menu_items)
-    elif user_type == "pharmacy":
-        menu_items = ensure_pharmacy_team_permission_menu(menu_items)
     if user_type in {"doctor", "hospital"}:
         shared_tab_urls = {
             "profile": reverse("settings_profile"),
@@ -394,17 +316,42 @@ def get_common_context(request, user, include_points=True):
     ).first()
     hospital_logo_path = None
     doctor_photo_path = None
+    lab_photo_path = None
     if user_type == "hospital" and user_profile:
         hospital_logo_path = user_profile.hospital_logo_path
     elif user_type == "doctor" and user_profile:
         doctor_photo_path = user_profile.profile_photo_path
+    elif user_type == "lab" and user_profile:
+        lab_photo_path = user_profile.lab_photo_path
     profile_photo_path = resolve_admin_profile_photo_path(
         user_type,
         profile_photo_path,
         hospital_logo_path,
         doctor_photo_path,
+        lab_photo_path,
     )
     app_language = "English"
+    seller_tier = None
+    if user_type in {"hospital", "doctor", "lab"} and user_profile:
+        from settings.models import SellerSubscription
+
+        active_seller_sub = (
+            SellerSubscription.objects.filter(
+                seller_type=user_type,
+                seller_profile_id=user_profile.pk,
+                is_active=True,
+                is_enabled=True,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        has_active_seller_sub = bool(
+            active_seller_sub
+            and active_seller_sub.expiry_date
+            and not active_seller_sub.is_expired
+        )
+        seller_tier = "Premium Seller" if has_active_seller_sub else "Seller"
+
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(
             hospital_id=user_profile.pk
@@ -419,6 +366,7 @@ def get_common_context(request, user, include_points=True):
         "user_profile": user,
         "sidebar_menu": menu_items,
         "app_language": app_language,
+        "seller_tier": seller_tier,
         "badge": badge,
         "user": user,
         "user_display_name": user_display_name,
@@ -431,7 +379,11 @@ def get_common_context(request, user, include_points=True):
         "admin_profile_photo_url": (
             reverse("doctor_settings_document", kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")})
             if (user_type == "doctor" and doctor_photo_path and profile_photo_path == doctor_photo_path)
-            else (default_storage.url(profile_photo_path) if profile_photo_path else None)
+            else (
+                reverse("lab_settings_document", kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")})
+                if (user_type == "lab" and lab_photo_path and profile_photo_path == lab_photo_path)
+                else (default_storage.url(profile_photo_path) if profile_photo_path else None)
+            )
         ),
     }
     if include_points:

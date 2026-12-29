@@ -357,90 +357,236 @@
 
         return lastActiveDate.toLocaleDateString();
     }
-    function renderTeamMember(member) {
-        const fullName = member.name || "";
-        const email = member.email || "";
-        const role = member.role || "";
-        const branch = member.branch || "All branches";
-        const status = member.status || "Invited";
-        const lastActive = formatLastActive(member);
+    // function renderTeamMember(member) {
+    //     const fullName = member.name || "";
+    //     const email = member.email || "";
+    //     const role = member.role || "";
+    //     const branch = member.branch || "All branches";
+    //     const status = member.status || "Invited";
+    //     const lastActive = formatLastActive(member);
 
-        const tr = document.createElement("tr");
+    //     const tr = document.createElement("tr");
 
-        tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
+    //     tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
 
-        tr.setAttribute("data-name", fullName);
-        tr.setAttribute("data-email", email);
-        tr.setAttribute("data-role", role);
-        tr.setAttribute("data-status", status);
-        tr.setAttribute("data-member-id", member.id || "");
+    //     tr.setAttribute("data-name", fullName);
+    //     tr.setAttribute("data-email", email);
+    //     tr.setAttribute("data-role", role);
+    //     tr.setAttribute("data-status", status);
+    //     tr.setAttribute("data-member-id", member.id || "");
 
-        tr.innerHTML = `
-            <td class="py-4 px-5 text-left whitespace-nowrap">
-               <div class="flex items-center gap-3">
-                    <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">
-                        ${escapeHtml(getInitials(fullName))}
-                    </span>
-                    <span class="font-semibold text-dark-black">
-                        ${escapeHtml(fullName)}
-                    </span>
-                </div>
-            </td>
+    //     tr.innerHTML = `
+    //         <td class="py-4 px-5 text-left whitespace-nowrap">
+    //            <div class="flex items-center gap-3">
+    //                 <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">
+    //                     ${escapeHtml(getInitials(fullName))}
+    //                 </span>
+    //                 <span class="font-semibold text-dark-black">
+    //                     ${escapeHtml(fullName)}
+    //                 </span>
+    //             </div>
+    //         </td>
 
-            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
-                ${escapeHtml(email)}
-            </td>
+    //         <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+    //             ${escapeHtml(email)}
+    //         </td>
 
            
 
+    //     <td class="py-4 px-4 whitespace-nowrap">
+    //         <div class="flex flex-col items-start gap-1">
+
+    //             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">
+    //                 ${escapeHtml(role)}
+    //             </span>
+
+    //             ${status === "Active" ? `
+    //                 <button type="button"
+    //                    class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
+    //                    <span class="material-symbols-outlined text-[13px]">add</span>
+    //                        Invite Member
+    //                 </button>
+    //             ` : ""}
+
+    //         </div>
+    //     </td>
+
+    //         <td class="py-4 px-4 text-dark-black whitespace-nowrap">
+    //            ${escapeHtml(branch)}
+    //         </td>
+
+           
+    //         <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
+    //             ${status === "Active"
+    //               ? "bg-green-50 text-green-600"
+    //               : status === "Invited"
+    //                 ? "bg-amber-50 text-amber-600"
+    //                 : "bg-slate-100 text-slate-500"
+    //             }">
+    //             ${escapeHtml(status)}
+    //         </span>
+
+    //         <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+    //            ${escapeHtml(lastActive)}
+    //         </td>
+
+    //         <td class="py-4 px-4 whitespace-nowrap">
+    //             <button type="button" title="Revoke access"
+    //                aria-label="Revoke access"
+    //                class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+    //                <span class="material-symbols-outlined text-[20px]">block</span>
+    //             </button>
+    //         </td>
+    //    `;
+
+    //     return tr;
+    // }
+    function renderTeamMember(member) {
+       const fullName = member.name || "";
+       const email = member.email || "";
+       const role = member.role || "";
+       const branch = member.branch || "All branches";
+       const status = member.status || "Invited";
+       const lastActive = formatLastActive(member);
+
+       const tr = document.createElement("tr");
+
+       tr.className = "tp-data-row hover:bg-slate-50/70 transition-colors";
+
+       tr.setAttribute("data-name", fullName);
+       tr.setAttribute("data-email", email);
+       tr.setAttribute("data-role", role);
+       tr.setAttribute("data-status", status);
+       tr.setAttribute("data-member-id", member.id || "");
+
+       // Actions based on Last Active
+       const lastActiveValue = String(lastActive || "").trim();
+       const normalizedLastActive = lastActiveValue.toLowerCase();
+
+       let actionsHtml = "";
+
+        if (
+           !lastActiveValue ||
+           lastActiveValue === "—"
+        ) {
+            actionsHtml = "";
+
+        } else if (normalizedLastActive === "active now") {
+
+            actionsHtml = `
+                <span class="text-ashy-blue font-medium">
+                   Owner
+                </span>
+           `;
+
+        } else {
+
+          actionsHtml = `
+            <div class="inline-flex items-center justify-center gap-2">
+
+                <!-- Edit Button -->
+                <button type="button"
+                    title="Edit member"
+                    aria-label="Edit member"
+                    class="edit-team-member-btn inline-flex items-center justify-center text-slate-500 hover:text-primary-blue transition cursor-pointer">
+
+                    <span class="material-symbols-outlined text-[20px]">
+                        edit_square
+                    </span>
+
+                </button>
+
+                <!-- Revoke Button -->
+                <button type="button"
+                    title="Revoke access"
+                    aria-label="Revoke access"
+                    class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
+
+                    <span class="material-symbols-outlined text-[20px]">
+                        block
+                    </span>
+
+                </button>
+
+            </div>
+        `;
+    }
+
+    tr.innerHTML = `
+        <!-- Member Name -->
+        <td class="py-4 px-5 text-left whitespace-nowrap">
+
+            <div class="flex items-center gap-3">
+
+                <span class="w-8 h-8 rounded-full bg-amber-100 text-amber-600 text-xs font-bold inline-flex items-center justify-center shrink-0">
+                    ${escapeHtml(getInitials(fullName))}
+                </span>
+
+                <span class="font-semibold text-dark-black">
+                    ${escapeHtml(fullName)}
+                </span>
+
+            </div>
+
+        </td>
+
+        <!-- Email -->
+        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+            ${escapeHtml(email)}
+        </td>
+
+        <!-- Assign Role -->
         <td class="py-4 px-4 whitespace-nowrap">
+
             <div class="flex flex-col items-start gap-1">
 
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-light-sky-blue/70 text-primary-blue">
                     ${escapeHtml(role)}
                 </span>
 
-                ${status === "Active" ? `
-                    <button type="button"
-                       class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
-                       <span class="material-symbols-outlined text-[13px]">add</span>
-                           Invite Member
-                    </button>
-                ` : ""}
+              
 
             </div>
+
         </td>
 
-            <td class="py-4 px-4 text-dark-black whitespace-nowrap">
-               ${escapeHtml(branch)}
-            </td>
+        <!-- Branch Access -->
+        <td class="py-4 px-4 text-dark-black whitespace-nowrap">
+            ${escapeHtml(branch)}
+        </td>
 
-           
+        <!-- Status -->
+        <td class="py-4 px-4 whitespace-nowrap">
+
             <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium
                 ${status === "Active"
-                  ? "bg-green-50 text-green-600"
-                  : status === "Invited"
-                    ? "bg-amber-50 text-amber-600"
-                    : "bg-slate-100 text-slate-500"
+                    ? "bg-green-50 text-green-600"
+                    : status === "Invited"
+                        ? "bg-amber-50 text-amber-600"
+                        : "bg-slate-100 text-slate-500"
                 }">
+
                 ${escapeHtml(status)}
+
             </span>
 
-            <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
-               ${escapeHtml(lastActive)}
-            </td>
+        </td>
 
-            <td class="py-4 px-4 whitespace-nowrap">
-                <button type="button" title="Revoke access"
-                   aria-label="Revoke access"
-                   class="inline-flex items-center justify-center text-red-500 hover:opacity-75 transition cursor-pointer">
-                   <span class="material-symbols-outlined text-[20px]">block</span>
-                </button>
-            </td>
-       `;
+        <!-- Last Active -->
+        <td class="py-4 px-4 text-ashy-blue whitespace-nowrap">
+            ${escapeHtml(lastActive)}
+        </td>
 
-        return tr;
-    }
+        <!-- Actions -->
+        <td class="py-4 px-4 whitespace-nowrap text-center">
+
+            ${actionsHtml}
+
+        </td>
+    `;
+
+    return tr;
+}
     function renderRoleMember(member) {
        const name = member.name || "";
        const email = member.email || "";
@@ -477,13 +623,7 @@
                         </span>
                     </div>
 
-                    ${status === "Active" ? `
-                        <button type="button"
-                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
-                            <span class="material-symbols-outlined text-[13px]">add</span>
-                            Invite Member
-                        </button>
-                    ` : ""}
+                   
 
                 </div>
             </td>
@@ -594,17 +734,7 @@
         });
     }
 
-    // Also allow clicking inline "Invite Member +" buttons inside Team/Roles tables
-    $root.addEventListener("click", function (e) {
-        const btn = e.target.closest("button");
-        if (!btn || btn === $inviteBtn) return;
-        const text = (btn.textContent || "").replace(/\s+/g, " ").trim();
-        if (text.startsWith("Invite Member")) {
-            const row = btn.closest("tr");
-            const rowRole = row ? row.getAttribute("data-role") : "";
-            openInviteModal(rowRole || "Admission Manager");
-        }
-    });
+   
 
     if ($closeInviteBtn) $closeInviteBtn.addEventListener("click", closeInviteModal);
     if ($inviteCancelBtn) $inviteCancelBtn.addEventListener("click", closeInviteModal);

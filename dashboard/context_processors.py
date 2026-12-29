@@ -1,11 +1,6 @@
 from django.db.models import Prefetch
 
 from .models import SettingMenu
-from .utils import (
-    ensure_doctor_team_permission_menu,
-    ensure_lab_team_permission_menu,
-    ensure_pharmacy_team_permission_menu,
-)
 from support.models import ChatSupport
 
 
@@ -32,13 +27,6 @@ def sidebar_menu(request):
             )
             .order_by("order", "id")
         )
-        if user_type == "doctor":
-            menu_items = ensure_doctor_team_permission_menu(menu_items)
-        elif user_type == "lab":
-            menu_items = ensure_lab_team_permission_menu(menu_items)
-        elif user_type == "pharmacy":
-            menu_items = ensure_pharmacy_team_permission_menu(menu_items)
-        context["sidebar_menu"] = menu_items
 
     if user_id:
         context["unread_message_count"] = (

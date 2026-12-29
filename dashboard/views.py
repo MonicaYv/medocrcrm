@@ -760,6 +760,13 @@ def upload_admin_profile_photo(request):
 def dashboard_home(request):
     user = request.user_obj
     user_type = user.user_type
+    if user_type in {"hospital", "doctor", "lab", "pharmacy"}:
+        # Keep the dashboard behind the same full KYC checks used at login.
+        from registration.views import get_login_redirect
+
+        kyc_redirect = get_login_redirect(user, request)
+        if kyc_redirect != reverse("dashboard"):
+            return redirect(kyc_redirect)
     print("=" * 50)
     print("LOGGED USER ID =", user.id)
     print("LOGGED USER EMAIL =", user.email)
@@ -790,6 +797,25 @@ def dashboard_home(request):
         if doctor_photo_path and profile_photo_path == doctor_photo_path:
             context["admin_profile_photo_url"] = reverse(
                 "doctor_settings_document",
+                kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")},
+            )
+        else:
+            context["admin_profile_photo_url"] = (
+                build_image_media_url(profile_photo_path) if profile_photo_path else ""
+            )
+    elif user_type == "lab":
+        lab_identity_profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
+        lab_photo_path = lab_identity_profile.lab_photo_path if lab_identity_profile else ""
+        profile_photo_path = resolve_admin_profile_photo_path(
+            user_type,
+            admin_user_profile.profile_photo_path if admin_user_profile else "",
+            None,
+            None,
+            lab_photo_path,
+        )
+        if lab_photo_path and profile_photo_path == lab_photo_path:
+            context["admin_profile_photo_url"] = reverse(
+                "lab_settings_document",
                 kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")},
             )
         else:

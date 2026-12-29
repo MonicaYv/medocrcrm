@@ -1296,6 +1296,17 @@ def appointment_details(request, appointment_id):
 # UNIFIED BID / APPOINTMENT ACTIONS
 # ======================================================
 
+HOSPITAL_BID_RESPONSE_WINDOW = timedelta(minutes=15)
+
+
+def _hospital_bid_is_expired(appointment):
+    if (appointment.service_mode or "").strip().lower() != "emergency":
+        return False
+    created_at = appointment.created_at
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at, timezone.get_current_timezone())
+    return created_at + HOSPITAL_BID_RESPONSE_WINDOW <= timezone.now()
+
 @require_POST
 @dashboard_login_required
 def place_bid(request):
@@ -1483,6 +1494,12 @@ def place_bid(request):
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found or already closed"})
+
+        if _hospital_bid_is_expired(appointment):
+            return JsonResponse({
+                "success": False,
+                "message": "This emergency request has expired and can no longer receive bids.",
+            }, status=409)
 
         if HospitalBidding.objects.filter(
             appointment=appointment,

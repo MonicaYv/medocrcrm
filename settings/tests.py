@@ -3,7 +3,23 @@ from unittest.mock import patch
 
 from django.test import RequestFactory, SimpleTestCase
 
-from settings.views import send_change_password_otp
+from settings.views import send_change_password_otp, settings_page
+
+
+class LabSettingsRoutingTests(SimpleTestCase):
+    @patch("dashboard.utils.User.objects.filter")
+    def test_settings_page_redirects_lab_users_to_lab_profile(self, user_filter):
+        user_filter.return_value.first.return_value = SimpleNamespace(
+            id=1,
+            user_type="lab",
+        )
+        request = RequestFactory().get("/settings/")
+        request.session = {"user_id": 1}
+
+        response = settings_page(request)
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/settings/profile/")
 
 
 class SendChangePasswordOtpTests(SimpleTestCase):

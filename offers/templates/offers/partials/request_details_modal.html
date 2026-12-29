@@ -156,7 +156,8 @@
   aria-hidden="true"
   aria-label="Request details">
 
-  <section class="flex h-[min(900px,90vh)] w-full max-w-[648px] flex-col overflow-hidden rounded-xl border border-kyc-medium-gray bg-white shadow-xl">
+  <section class="flex w-full max-w-[648px] flex-col overflow-hidden rounded-xl border border-kyc-medium-gray bg-white shadow-xl"
+    style="height: min(900px, 90vh);">
 
     <!-- Header -->
     <header class="flex items-start justify-between border-b border-gray-100 px-4 py-3.5 sm:px-5">
@@ -180,7 +181,7 @@
     </header>
 
     <!-- Modal Body -->
-    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-xs sm:px-6">
+    <div class="min-h-0 flex-1 space-y-4 overflow-y-scroll px-5 py-4 text-xs sm:px-6">
 
       <!-- Customer Details -->
       <div class="flex items-center gap-3 border-b border-gray-100 pb-4">
@@ -247,7 +248,9 @@
 
         <p class="text-xs font-semibold text-ashy-blue">Prescription</p>
 
-        <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
+        <p data-prescription-empty class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm text-gray-500">No prescription is available</p>
+
+        <div data-prescription-card class="hidden flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
 
           <div class="flex min-w-0 items-center gap-2">
             <span class="material-symbols-outlined text-red-500">picture_as_pdf</span>

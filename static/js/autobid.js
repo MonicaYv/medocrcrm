@@ -37,11 +37,10 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             const data = await response.json();
             if (!response.ok) {
-                console.warn("Autobid status:", data.detail);
                 toggle.checked = false;
                 return;
             }
-            toggle.checked = data.autobid_enabled;
+            toggle.checked = Boolean(data.autobid_enabled);
         } catch (error) {
             console.error("Unable to load Autobid status:", error);
             toggle.checked = false;

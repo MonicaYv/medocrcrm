@@ -8,6 +8,8 @@
 
     var mainScreen = document.querySelector('.sub-view-screen[data-view-name="main"]');
     var apiUrl = (mainScreen && mainScreen.getAttribute('data-api-url')) || '/settings/api/doctor-settings/';
+    var entityLabel = (mainScreen && mainScreen.getAttribute('data-entity-label')) || 'Practice Location';
+    var entityNoun = (mainScreen && mainScreen.getAttribute('data-entity-noun')) || 'clinic';
 
     var listEl = document.getElementById('practice-location-list');
     var form = document.getElementById('practice-location-form');
@@ -114,6 +116,14 @@
         if (!modal) { return; }
         modal.classList.add('hidden');
         modal.classList.remove('flex');
+        if (id === 'modal-operating-hours') {
+            activeHoursLocId = null;
+            draftHours = null;
+            var nameEl = document.getElementById('op-hours-clinic-name');
+            var addrEl = document.getElementById('op-hours-clinic-addr');
+            if (nameEl) { nameEl.textContent = entityLabel; }
+            if (addrEl) { addrEl.textContent = 'Address not available'; }
+        }
     }
 
     function formatLocationHoursSummary(h) {
@@ -133,7 +143,7 @@
 
     function renderLocations() {
         if (!locations.length) {
-            listEl.innerHTML = '<div class="border border-kyc-medium-gray rounded-2xl p-6 text-center text-sm text-ashy-blue bg-white">No practice locations added yet. Click &ldquo;Add Practice Location&rdquo; to add your clinic.</div>';
+            listEl.innerHTML = '<div class="border border-kyc-medium-gray rounded-2xl p-6 text-center text-sm text-ashy-blue bg-white">No ' + escapeHtml(entityLabel.toLowerCase()) + 's added yet. Click &ldquo;Add ' + escapeHtml(entityLabel) + '&rdquo; to add your ' + escapeHtml(entityNoun) + '.</div>';
             return;
         }
         listEl.innerHTML = locations.map(function (loc) {
@@ -226,8 +236,11 @@
 
         var nameEl = document.getElementById('op-hours-clinic-name');
         var addrEl = document.getElementById('op-hours-clinic-addr');
-        if (nameEl) { nameEl.textContent = loc.name || ''; }
-        if (addrEl) { addrEl.textContent = loc.address || ''; }
+        if (nameEl) { nameEl.textContent = (loc && loc.name) ? loc.name : entityLabel; }
+        if (addrEl) {
+            var addrText = (loc && loc.address) ? (loc.address + (loc.pin ? ' ' + loc.pin : '')) : 'Address not available';
+            addrEl.textContent = addrText;
+        }
 
         document.getElementById('op_wd_s1_from').value = draftHours.wdSlot1From;
         document.getElementById('op_wd_s1_to').value = draftHours.wdSlot1To;
@@ -266,7 +279,7 @@
         editingLocId = null;
         if (form) { form.reset(); }
         clearFormError();
-        if (formTitle) { formTitle.textContent = 'Add Practice Location'; }
+        if (formTitle) { formTitle.textContent = 'Add ' + entityLabel; }
         if (submitBtn) { submitBtn.textContent = 'Add Location'; }
         openModal('modal-practice-location');
     }
@@ -278,7 +291,7 @@
         document.getElementById('pl_address').value = loc.address || '';
         document.getElementById('pl_pin').value = loc.pin || '';
         document.getElementById('pl_full_address').value = loc.fullAddress || '';
-        if (formTitle) { formTitle.textContent = 'Edit Practice Location'; }
+        if (formTitle) { formTitle.textContent = 'Edit ' + entityLabel; }
         if (submitBtn) { submitBtn.textContent = 'Save Location'; }
         openModal('modal-practice-location');
     }
@@ -342,7 +355,7 @@
                         fullAddress: fullAddress
                     });
                 }
-                successMsg = 'Practice location "' + name + '" updated.';
+                successMsg = entityLabel + ' "' + name + '" updated.';
             } else {
                 nextLocations.push({
                     id: 'loc-' + Date.now(),
@@ -362,7 +375,7 @@
                         sunTo: '13:00'
                     }
                 });
-                successMsg = 'Practice location "' + name + '" added.';
+                successMsg = entityLabel + ' "' + name + '" added.';
             }
 
             if (submitBtn) { submitBtn.disabled = true; }
@@ -515,7 +528,7 @@
             savePageBtn.disabled = true;
             saveLocationsToServer(locations)
                 .then(function () {
-                    notify('Practice locations saved successfully!');
+                    notify(entityLabel + 's saved successfully!');
                 })
                 .catch(function (err) {
                     notify(err.message, 'error');

@@ -196,10 +196,31 @@ def services(request):
 
         context.update({
             "lab_profile": lab_profile,
+            "lab_dashboard_image_url": build_media_url(
+                lab_profile.lab_photo_path,
+                "lab_docs/lab_photo"
+            ),
             "lab_categories": LabTestCategory.objects.all(),
             "lab_categories_json": list(
                 LabTestCategory.objects.values("id", "name")
             ),
+            "lab_services_data": {
+                "categories": list(
+                    LabTestCategory.objects.order_by("name").values("id", "name")
+                ),
+                "packages": list(
+                    LabTestPackageMaster.objects.order_by("name").values(
+                        "id", "name", "category_id"
+                    )
+                ),
+                "mode_types": list(
+                    LabModeType.objects.order_by("name").values("id", "name")
+                ),
+                "regions": list(
+                    LabRegion.objects.order_by("name").values("id", "name")
+                ),
+                "days": list(LabDays.objects.order_by("id").values("id", "name")),
+            },
             "lab_packages": LabTestPackageMaster.objects.select_related("category"),
             "lab_modes": LabModeType.objects.all(),
             "lab_regions": LabRegion.objects.all(),
@@ -213,6 +234,7 @@ def services(request):
             "subscription": sub,
             "button_text": "Get Started Now",
             "subscription_url": "/settings/?tab=subscription",
+
         })
 
         return render(request, 'lab/services.html', context)

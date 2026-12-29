@@ -35,17 +35,15 @@ def _points_dashboard_context(request, user):
 def points_dashboard(request):
     user = request.user_obj
     context = _points_dashboard_context(request, user)
-    return render(request, "ngo_points.html", context)
+    context["sidebar_active"] = "points"
+    return render(request, "rewards.html", context)
 
 
 @dashboard_login_required
 def hospital_rewards(request):
     """Render the dedicated Hospital Rewards page."""
     user = request.user_obj
-    if user.user_type != "hospital":
-        context = _points_dashboard_context(request, user)
-        context["sidebar_active"] = "rewards"
-        return render(request, "ngo_points.html", context)
+
     context = get_common_context(request, user)
     context["sidebar_active"] = "rewards"
     available_coupons = list(
@@ -70,7 +68,7 @@ def hospital_rewards(request):
         reward_item(coupon)
         for coupon in sorted(available_coupons, key=lambda item: (-item.redeemed_count, -item.copy_count))[:6]
     ]
-    return render(request, "hospital_rewards.html", context)
+    return render(request, "rewards.html", context)
 
 
 @require_POST
