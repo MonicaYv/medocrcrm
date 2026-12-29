@@ -1,35 +1,22 @@
 {% load static %}
 
 <div id="platformReceiptModal" 
-    class="platformReceiptPopup popup bg-opacity-70 bg-black/30 flex z-50 fixed inset-0 items-center justify-center hidden" style="padding-left: 0.75rem; padding-right: 0.75rem;">
-    <div class="bg-white rounded-lg max-w-[560px] h-[640px] w-full overflow-y-auto shadow-lg p-3 flex flex-col gap-4 mx-auto">
+    class="platformReceiptPopup popup flex z-50 fixed inset-0 items-center justify-center hidden" style="padding: 1rem; background-color: rgba(0, 0, 0, 0.4);">
+    <div role="dialog" aria-modal="true" aria-labelledby="platformReceiptTitle" class="bg-white rounded-xl max-w-md w-full overflow-hidden shadow-xl p-4 flex flex-col gap-3 mx-auto" style="max-width: 460px; max-height: 90vh;">
     <!-- <div style="background-color: #ffffff; border-radius: 10px; max-width: 560px; height: 640px; width: 100%; overflow-y: auto; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 0.75rem; display: flex; flex-direction: column; gap: 16px;"> -->
-    <div style="display: flex; align-items: center; justify-content: space-between; height: 2.5rem;">
+    <div class="grid grid-cols-[auto_1fr_auto] items-center gap-3 flex-shrink-0">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <span
-            class="material-symbols-outlined cursor-pointer text-white bg-dark-blue p-2 rounded-md text-lg">
-            share
-            </span>
-            <span
-            onclick="downloadPlatformPDF()"
-            class="material-symbols-outlined cursor-pointer text-white bg-dark-blue p-2 rounded-md text-lg">
-            download
-            </span>
+            <button type="button" aria-label="Share platform tax bill" class="donation-document-share material-symbols-outlined text-white bg-dark-blue p-2 rounded-md text-lg">share</button>
+            <button type="button" aria-label="Download platform tax bill" onclick="downloadPlatformPDF()" class="material-symbols-outlined text-white bg-dark-blue p-2 rounded-md text-lg">download</button>
         </div>
-        <p class="text-xl font-semibold text-dark-blue">
+        <p id="platformReceiptTitle" class="text-center text-lg font-semibold text-dark-blue">
             Platform Bill
         </p>
-        <button
-            onclick="closePlatformPopup()"
-            class="close-platform-bill" style="background: none; border: none; padding: 0;">
-            <span
-            class="material-symbols-outlined"
-            style="cursor: pointer;">
+        <button type="button" aria-label="Close platform tax bill" onclick="closePlatformPopup()" class="material-symbols-outlined text-gray-600">
             close
-            </span>
         </button>
     </div>
-    <div class="download-container" style="font-family: 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.6; max-width: 700px; max-height:700px; color: #000;">
+    <div class="download-container min-h-0 flex-1 overflow-y-auto" style="font-family: 'Courier New', Courier, monospace; font-size: 12px; line-height: 1.55; color: #000;">
         <div id="platformReceiptContent">
         <div style="text-align: center; font-weight: bold; font-size: 16px;">TAX INVOICE</div>
         <hr style="border-top: 1px dashed #000; margin: 15px 0;">
@@ -76,18 +63,18 @@
             <thead>
                 <tr style="border-bottom: 1px solid #000;">
                     <th style="text-align: left; padding: 8px;">Description</th>
-                    <!-- <th style="text-align: center; padding: 8px;">HSN/SAC</th>
+                    <th style="text-align: center; padding: 8px;">HSN/SAC</th>
                     <th style="text-align: center; padding: 8px;">Qty</th>
-                    <th style="text-align: right; padding: 8px;">Rate</th> -->
+                    <th style="text-align: right; padding: 8px;">Rate</th>
                     <th style="text-align: right; padding: 8px;">Amount</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td style="padding: 8px;">Donation facilitation fee</td>
-                    <!-- <td style="text-align: center; padding: 8px;">998599</td>
+                    <td style="text-align: center; padding: 8px;">998599</td>
                     <td style="text-align: center; padding: 8px;">1</td>
-                    <td style="text-align: right; padding: 8px;">₹2.00</td> -->
+                    <td style="text-align: right; padding: 8px;" id="platformRate"></td>
                     <td style="text-align: right; padding: 8px;" id="amountPlatform"></td>
                 </tr>
             </tbody>

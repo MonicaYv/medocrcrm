@@ -1,0 +1,136 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Policies - Hospital Settings{% endblock %}
+
+{% block content %}
+<div
+  id="hospital-policies-page"
+  data-api-url="{% url 'hospital_settings_api' %}"
+  class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
+>
+  {% csrf_token %}
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Policies
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div id="branches-settings-header" class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your hospital profile, operations, team, and account preferences.</p>
+  </div>
+
+  <!-- Feedback Banner -->
+  <div id="policy-feedback" role="status" class="hidden rounded-xl px-4 py-3 text-sm font-semibold"></div>
+
+  <!-- Tabs: Terms of Usage | Privacy Policy | Disclaimer -->
+  <div class="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar" role="tablist" aria-label="Hospital policies">
+    <button
+      type="button"
+      role="tab"
+      aria-selected="true"
+      data-policy-tab="terms"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-semibold text-primary-blue border-b-2 border-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">description</span>
+      <span>Terms of Usage</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected="false"
+      data-policy-tab="privacy"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-east-bay border-b-2 border-transparent hover:text-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">settings</span>
+      <span>Privacy Policy</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      aria-selected="false"
+      data-policy-tab="disclaimer"
+      class="inline-flex items-center gap-2 px-3 pb-3 pt-1 heading-14 font-medium text-east-bay border-b-2 border-transparent hover:text-primary-blue whitespace-nowrap cursor-pointer transition-colors"
+    >
+      <span class="material-symbols-outlined text-[19px]">article</span>
+      <span>Disclaimer</span>
+    </button>
+  </div>
+
+  <!-- Panel 1: Terms of Usage -->
+  <div data-policy-panel="terms" role="tabpanel" class="bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 data-policy-title="terms" class="heading-16 font-bold text-dark-black">Terms of Usage</h2>
+        <p data-policy-meta="terms" class="heading-12 font-normal text-ashy-blue mt-1.5">Loading policy details...</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 self-start sm:self-center shrink-0">
+        <span data-policy-status="terms" class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-slate-100 text-slate-600 heading-12 font-semibold">
+          Checking...
+        </span>
+        <button
+          type="button"
+          data-policy-accept="terms"
+          class="hidden px-4 py-1.5 rounded-lg bg-primary-blue text-white heading-12 font-semibold hover:opacity-95 cursor-pointer transition-opacity"
+        >
+          Accept
+        </button>
+      </div>
+    </div>
+    <div data-policy-body="terms" class="flex flex-col gap-3.5">
+      <p class="heading-13 text-ashy-blue">Loading policy content...</p>
+    </div>
+  </div>
+
+  <!-- Panel 2: Privacy Policy -->
+  <div data-policy-panel="privacy" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 data-policy-title="privacy" class="heading-16 font-bold text-dark-black">Privacy Policy</h2>
+        <p data-policy-meta="privacy" class="heading-12 font-normal text-ashy-blue mt-1.5">Loading policy details...</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 self-start sm:self-center shrink-0">
+        <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold shrink-0">
+          Protected
+        </span>
+      </div>
+    </div>
+    <div data-policy-body="privacy" class="flex flex-col gap-3.5">
+      <p class="heading-13 text-ashy-blue">Loading policy content...</p>
+    </div>
+  </div>
+
+  <!-- Panel 3: Disclaimer -->
+  <div data-policy-panel="disclaimer" role="tabpanel" class="hidden bg-white rounded-2xl border border-kyc-medium-gray p-4 sm:p-6 flex-col gap-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-kyc-medium-gray">
+      <div class="min-w-0">
+        <h2 data-policy-title="disclaimer" class="heading-16 font-bold text-dark-black">Disclaimer</h2>
+        <p data-policy-meta="disclaimer" class="heading-12 font-normal text-ashy-blue mt-1.5">Loading policy details...</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 self-start sm:self-center shrink-0">
+        <span class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold shrink-0">
+          Notice
+        </span>
+      </div>
+    </div>
+    <div data-policy-body="disclaimer" class="flex flex-col gap-3.5">
+      <p class="heading-13 text-ashy-blue">Loading policy content...</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/hospital-policies.js' %}"></script>
+{% endblock %}

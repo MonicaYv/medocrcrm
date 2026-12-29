@@ -1,225 +1,189 @@
 {% extends "dashboard/layout.html" %}
 {% load static %}
-{% block title %}Home{% endblock %}
+{% block title %}Donation{% endblock %}
 {% block content %}
-<!-- Main Content -->
-<div class="h-full flex-1 overflow-y-auto scroll">
-    <div class="shadow-lg p-4 rounded-lg m-4 max-w-full overflow-x-auto bg-white">
-        {% csrf_token %}
-        <p class="font-semibold text-2xl">Donate</p>
+<div class="min-h-full w-full flex-1 overflow-y-auto scroll bg-white">
+  <div class="w-full max-w-none overflow-x-hidden bg-white px-4 py-5 md:px-6 lg:px-8">
 
-        <div class="flex justify-between items-center">
-            <p class="font-normal">Support a Cause, Make a Difference!</p>
-            <button onclick="goToDonatePage()"
-                class="text-xl font-bold text-gray-500 hover:text-red-600">&times;</button>
-        </div>
-
-        <div class="shadow-lg p-4 rounded-lg m-4 max-w-full mt-2 bg-white ">
-            <div class="flex flex-col md:flex-row gap-4">
-                <!-- Left: Image -->
-                <div class="md:w-1/2 w-full">
-                    <img src="{{ post.creative1.url }}" alt="Donation Banner"
-                        class="children-banner w-full h-full object-cover rounded-md" />
-                </div>
-
-                <!-- Right: Content -->
-                <div class="md:w-1/2 w-full flex flex-col justify-start">
-                    <!-- Post Header and Date -->
-                    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-2">
-                        <h2 class="text-2xl font-bold text-dark-blue">{{ post.header }}</h2>
-                        <span class="text-sm text-gray-500 md:ml-4">Posted on: {{ post.created_at|date:'d M Y' }}</span>
-                    </div>
-                    <!-- Top line: NGO Name (left) and Address (right) -->
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <p class="text-lg font-semibold mt-2 md:mt-0 text-dark-blue">
-                                {{ ngo_profile.ngo_name }}
-                            </p>
-                            <p class="text-sm text-dark-gray mt-1">{{ post.post_type }}</p>
-                        </div>
-                        <div class="text-right">
-                            <p class="text-base font-bold mt-2 md:mt-0">
-                                {{ post.city }}, {{ post.state }}
-                            </p>
-                            {# Optionally, add distance if available #}
-                        </div>
-                    </div>
-
-                    <!-- Expanded Paragraph -->
-                    <p id="expanded-para" class="text-base font-normal text-gray-700 mt-2">
-                        {{ post.description }}
-                    </p>
-                    <div class="flex justify-center items-center mt-6">
-                        <span class="text-2xl font-bold text-dark-gray">Target Amount:</span>
-                        <span class="text-2xl font-bold text-dark-blue ml-2">₹{{ post.target_donation }}</span>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-        <div class="shadow-lg p-4 rounded-lg m-4 max-w-full mt-2 bg-white ">
-            <div>
-                <div class="flex flex-col items-center mt-6">
-                    <label for="donation-amount" class="text-2xl font-bold text-dark-gray mb-2">Donation Amount</label>
-                    <input type="number" inputmode="numeric" pattern="[0-9]*" min="100" id="donation-amount" name="donation_amount" value="100" class="text-2xl font-bold text-dark-blue border border-gray-300 rounded-md px-4 py-2 w-48 focus:outline-none focus:ring-2 focus:ring-dark-blue text-center" />
-                </div>
-                <div class="flex justify-center items-center mt-1">
-                    <p class="text-lg font-normal text-dark-gray">Min: ₹100</p>
-                </div>
-                <div class="flex justify-center items-center ">
-                    <p class="text-lg font-normal text-dark-gray">Platform Fee 2% </p>
-                </div>
-
-                <div class="pan-upload-wrapper w-full">
-                    <!-- Upload Section -->
-                    <div class="upload-section relative w-full">
-                    <!-- Floating Label -->
-                    <label class="absolute left-3 -top-3 bg-white px-1 text-xs text-dark-gray z-10">
-                        Enter PAN Number & Document
-                    </label>
-
-                    <!-- Input + Upload -->
-                    <div class="flex items-center gap-2 w-full mt-4">
-                        <!-- PAN Text Input -->
-                        <input type="text" placeholder="ETSPA878H" id="pan_number"
-                        class="flex-1 border border-dark-gray rounded-md outline-none text-sm px-4 py-4" name="pan_number"/>
-                        <div class="absolute right-0 -top-5 cursor-pointer hidden remove-file-btn">
-                            <span class="material-symbols-outlined text-dark-blue !text-base">close</span>
-                        </div> 
-                        <!-- Upload Trigger Button -->
-                        <div class="pan-upload-trigger h-14 w-21 flex flex-col items-center justify-center cursor-pointer border-dashed border-2 border-dark-gray rounded-md">
-                            <span class="material-symbols-outlined text-dark-gray !text-2xl upload-icon">upload</span>
-                            <span class="upload-label text-bright-green text-xs text-nowrap max-w-15 overflow-x-auto no-scrollbar"></span>
-                        </div>
-
-                        <!-- Hidden File Input -->
-                        <input type="file" accept="image/*" class="pan-upload-input hidden" name="pan_document" id="pan_document"/>
-                    </div>
-                    </div>
-
-                    <!-- File Access Confirmation Popup -->
-                    <div
-                    class="pan-file-access-popup hidden fixed inset-0 bg-black/30 bg-opacity-70 flex items-center justify-center z-50">
-                    <div class="bg-white rounded-lg p-6 max-w-sm w-full border border-{{ border }} shadow-lg">
-                        <p class="mb-4">This site wants to access your files to upload an image. Do you allow?</p>
-                        <div class="flex justify-end space-x-3">
-                        <button
-                            class="pan-deny-access-btn px-4 py-2 border border-{{ border }} text-black rounded-md cursor-pointer">No</button>
-                        <button
-                            class="pan-allow-access-btn px-4 py-2 bg-{{ border }} text-white rounded-md cursor-pointer">Yes</button>
-                        </div>
-                    </div>
-                    </div>
-
-                    <!-- Virus Scan Status -->
-                    <div class="flex items-center justify-end mt-4">
-                    <label class="flex items-center gap-3">
-                        <span class="status-text-donate text-dark-gray text-16-nr">Virus scan</span>
-                        <input type="checkbox" class="check-scan-donate scan-toggle-donate border border-dark-gray rounded "
-                        disabled />
-                    </label>
-                    </div>
-                </div>
-                <!-- Select Payment Method -->
-                {% comment %} <div class="mt-6">
-                    <h2 class="font-semibold text-base mb-4 text-dark-gray">
-                        Select Payment Method
-                    </h2>
-
-
-                    <div class="flex flex-wrap gap-4 p-4 bg-white shadow-lg rounded-md">
-                        <!-- UPI -->
-                        <div
-                            class="flex items-center gap-3 border border-dark-blue p-4 rounded-md flex-1 min-w-[250px]">
-                            <img src="/static/images/upi.svg" alt="UPI" class="w-10 h-10 mr-2" />
-                            <label for="upi" class="font-semibold text-base flex-1">
-                                UPI Payment
-                            </label>
-                            <input type="radio" name="payment-method" id="upi" />
-                        </div>
-
-                        <!-- Payment Gateway -->
-                        <div
-                            class="flex items-center gap-3 border border-dark-blue p-4 rounded-md flex-1 min-w-[250px]">
-
-                            <label for="net-banking"
-                                class="font-semibold text-base w-full flex items-center gap-2">
-                                <span
-                                    class="material-symbols-outlined text-dark-gray text-2xl">currency_rupee</span>
-                                Payment Gateway
-                            </label>
-                            <input type="radio" name="payment-method" id="net-banking" />
-                        </div>
-
-                        <!-- Credit/Debit Card -->
-                        <div
-                            class="flex items-center gap-3 border border-dark-blue p-4 rounded-md flex-1 min-w-[250px]">
-
-                            <label for="cod" class="font-semibold text-base w-full">
-                                <span class="material-symbols-outlined align-middle mr-2">
-                                    credit_card
-                                </span>
-                                <span class="align-middle">Credit Card or Debit Card</span>
-
-                            </label>
-                            <input type="radio" name="payment-method" id="cod" />
-                        </div>
-                    </div>
-
-                </div> {% endcomment %}
-
-
-
-
-
-                <div class="flex justify-between mt-4">
-                    <p class="text-base font-normal text-light-gray1">Amount to NGO</p>
-                    <p class="text-lg font-semibold text-dark-gray" data-amount-to-ngo>₹98.31</p>
-                </div>
-                <div class="flex justify-between mt-1">
-                    <p class="text-base font-normal text-light-gray1">Platform Fee (2%)</p>
-                    <p class="text-lg font-semibold text-dark-gray" data-platform-fee>₹1.69</p>
-                </div>
-                <div class="flex justify-between mt-1">
-                    <p class="text-base font-normal text-light-gray1">GST on Platform Fee (18%)</p>
-                    <p class="text-lg font-semibold text-dark-gray" data-gst>₹0.31</p>
-                </div>
-                <div class="flex justify-between mt-3">
-                    <p class="text-xl font-semibold text-dark-gray">Total Amount Donor Pays</p>
-                    <p class="text-xl font-semibold text-dark-gray" data-total-amount>₹100</p>
-                </div>
-
-                <!-- Pay Button -->
-                <div class="flex justify-end mt-10 gap-4">
-                    <a href="javascript:void(0)" onclick="goToDonatePage()"
-                        class="w-[140px] h-[48px] rounded-md border border-{{ border }} text-{{ text }} font-normal text-lg transition text-center flex items-center justify-center">
-                        Cancel
-                    </a>
-                    <a href="#" id="pay-btn"
-                        class="w-[140px] h-[48px] rounded-md bg-{{ border }} text-white font-normal text-lg transition text-center flex items-center justify-center">
-                        Pay
-                    </a>
-
-                </div>
-                
-                    <!-- Donation Popup -->
-                    {% include "advertiser/donate-popup.html" %}
-                </div>
-            </div>
-        </div>
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-1 text-xs text-gray-500 mb-3">
+      <span>Donation</span>
+      <span class="material-symbols-outlined text-sm">chevron_right</span>
+      <span>Organisations</span>
     </div>
-</div> 
+
+    <!-- Heading -->
+    <div class="flex justify-between items-start">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-dark-blue">volunteer_activism</span>
+          <p class="font-semibold text-2xl">Donation</p>
+        </div>
+        <p class="font-normal text-sm text-gray-500 mt-1">Help Us Help others - Donate today!</p>
+      </div>
+      <button onclick="goToDonatePage()" class="text-xl font-bold text-gray-500 hover:text-red-600">&times;</button>
+    </div>
+
+    <!-- NGO summary card -->
+    <div class="mt-4 rounded-xl border border-gray-100 bg-white p-3 shadow-md md:p-4">
+      <div class="flex flex-col gap-4 md:flex-row">
+        <div class="relative w-full md:w-1/2">
+          {% if post.creative1 %}
+          <img src="{{ post.creative1.url }}" alt="{{ post.header|default:'Donation campaign' }}"
+               onerror="this.onerror=null;this.src='{% static 'images/children.jpg' %}'"
+               class="h-48 w-full rounded-lg object-cover md:h-56" />
+          {% else %}
+          <img src="{% static 'images/children.jpg' %}" alt="{{ post.header|default:'Donation campaign' }}"
+               class="h-48 w-full rounded-lg object-cover md:h-56" />
+          {% endif %}
+        </div>
+        <div class="flex w-full flex-col justify-center md:w-1/2">
+          <div class="mb-2 flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+            <h2 class="text-lg font-bold text-dark-blue">{{ post.header }}</h2>
+            <span class="text-xs text-gray-500 md:ml-4">Posted on: {{ post.created_at|date:'d M Y' }}</span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-base font-semibold text-dark-blue">{{ ngo_profile.ngo_name }}</p>
+              <p class="mt-1 text-sm text-dark-gray">{{ post.post_type }}</p>
+            </div>
+            <div class="max-w-[55%] text-right">
+              {% if ngo_profile.address %}
+              <p class="text-sm font-semibold text-dark-gray">{{ ngo_profile.address }}</p>
+              {% endif %}
+              <p class="mt-1 text-xs text-gray-500">
+                {{ ngo_profile.city|default:post.city }}{% if ngo_profile.state or post.state %}, {{ ngo_profile.state|default:post.state }}{% endif %}
+              </p>
+            </div>
+          </div>
+          <p id="expanded-para" class="mt-3 text-sm leading-relaxed text-gray-600">{{ post.description }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donation amount card -->
+    <div class="mt-6 rounded-xl border border-gray-100 bg-white p-4 shadow-sm md:p-6">
+      <div>
+        <div class="mt-2 flex flex-col items-center">
+          <label for="donation-amount" class="mb-2 text-[30px] font-bold text-dark-gray">Donation Amount</label>
+          <div class="flex items-center justify-center">
+            <span class="text-[60px] font-bold text-dark-gray">₹</span>
+            <input type="number" inputmode="numeric" pattern="[0-9]*" min="100" id="donation-amount" name="donation_amount" value="200"
+                   class="w-44 border-0 bg-transparent text-center text-[60px] font-bold text-dark-gray focus:outline-none focus:ring-0" />
+          </div>
+          {% comment %} <div class="mt-3 flex items-center gap-2" role="group" aria-label="Suggested donation amounts">
+            <button type="button" class="donation-amount-preset rounded-full border border-dodger-blue bg-blue-50 px-4 py-1.5 text-sm font-medium text-dodger-blue" data-donation-preset="200">₹200</button>
+            <button type="button" class="donation-amount-preset rounded-full border border-gray-300 px-4 py-1.5 text-sm font-medium text-dark-gray" data-donation-preset="500">₹500</button>
+          </div> {% endcomment %}
+        </div>
+        <div class="mt-1 flex justify-center">
+          <p class="text-[18px] text-dark-gray">Minimum donation: ₹100</p>
+        </div>
+        <div class="flex justify-center">
+          <p class="text-[18px] text-dark-gray">Platform fee: 2%</p>
+        </div>
+
+        <!-- PAN Upload -->
+        <div class="pan-upload-wrapper mt-8 w-full">
+          <div class="upload-section relative w-full">
+            <label class="absolute left-3 -top-3 bg-white px-1 text-[12px] font-regular text-dark-gray z-10">
+              Enter PAN Number & Document
+            </label>
+            <div class="mt-4 flex w-full items-center gap-2">
+              <input type="text" placeholder="ETSPA878H" id="pan_number" name="pan_number"
+                     class="min-w-0 flex-1 rounded-md border border-dark-gray px-4 py-3 text-sm outline-none focus:border-dodger-blue focus:ring-1 focus:ring-dodger-blue" />
+              <div class="absolute right-0 -top-5 cursor-pointer hidden remove-file-btn">
+                <span class="material-symbols-outlined text-dark-blue !text-base">close</span>
+              </div>
+              <div class="pan-upload-trigger flex h-12 w-28 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-dark-gray">
+                <span class="material-symbols-outlined upload-icon !text-[18Ipx] text-dark-gray">upload</span>
+                <span class="upload-label text-bright-green text-xs text-nowrap max-w-15 overflow-x-auto no-scrollbar"></span>
+              </div>
+              <input type="file" accept="image/*" class="pan-upload-input hidden" name="pan_document" id="pan_document" />
+            </div>
+          </div>
+
+          <!-- File access popup -->
+          <div class="pan-file-access-popup hidden fixed inset-0 bg-black/30 bg-opacity-70 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-6 max-w-sm w-full border border-{{ border }} shadow-lg">
+              <p class="mb-4">This site wants to access your files to upload an image. Do you allow?</p>
+              <div class="flex justify-end space-x-3">
+                <button class="pan-deny-access-btn px-4 py-2 border border-{{ border }} text-black rounded-md cursor-pointer">No</button>
+                <button class="pan-allow-access-btn px-4 py-2 bg-{{ border }} text-white rounded-md cursor-pointer">Yes</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Virus scan -->
+          <div class="mt-2 flex items-center justify-end">
+            <label class="flex items-center gap-3">
+              <span class="status-text-donate text-bright-green text-16-nr">Virus scan</span>
+              <input type="checkbox" class="check-scan-donate scan-toggle-donate border border-dark-gray rounded" disabled />
+            </label>
+          </div>
+        </div>
+
+        <!-- Payment methods -->
+        <div class="mt-6">
+          <h2 class=" text-[18px] font-semibold text-dark-gray">Select Payment Method</h2>
+          <div class="grid grid-cols-1 gap-3 rounded-xl border border-gray-100 bg-white p-3 md:grid-cols-3">
+            <div class="payment-method-option flex min-w-0 items-center gap-3 rounded-lg border border-dodger-blue bg-blue-50 p-3">
+              <img src="{% static 'images/upi.svg' %}" alt="UPI" class="mr-1 h-8 w-8" />
+              <label for="upi" class="flex-1 cursor-pointer text-[18px] text-jet-black font-medium">UPI Payment</label>
+              <input type="radio" name="payment-method" id="upi" checked />
+            </div>
+            <div class="payment-method-option flex min-w-0 items-center gap-3 rounded-lg border border-gray-200 p-3">
+              <label for="net-banking" class="flex w-full text-[18px] font-semibold text-jet-black cursor-pointer items-center gap-2 text-sm font-medium">
+                <span class="material-symbols-outlined text-[18px] font-semibold text-jet-black">currency_rupee</span>Payment gateway
+              </label>
+              <input type="radio" name="payment-method" id="net-banking" />
+            </div>
+            <div class="payment-method-option flex min-w-0 items-center gap-3 rounded-lg border border-gray-200 p-3">
+              <label for="cod" class="w-full cursor-pointer text-sm font-medium">
+                <span class="material-symbols-outlined mr-2 align-middle text-[18px] text-jet-black">credit_card</span>
+                <span class="align-middle text-[18px] font-semibold text-jet-black">Credit or Debit card</span>
+              </label>
+              <input type="radio" name="payment-method" id="cod" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakdown -->
+        <div class="mt-5 flex justify-between text-sm">
+          <p class="text-dark-gray font-regular text-[16px]">Amount to NGO</p>
+          <p class="font-semibold text-[18px] text-dark-gray" data-amount-to-ngo>₹98.31</p>
+        </div>
+        <div class="mt-1 flex justify-between text-sm">
+          <p class="text-dark-gray font-regular text-[16px]">Platform Fee (2%)</p>
+          <p class="font-semibold text-[18px] text-dark-gray" data-platform-fee>₹1.69</p>
+        </div>
+        <div class="mt-1 flex justify-between text-sm">
+          <p class="text-dark-gray font-regular text-[16px]">GST on Platform Fee (18%)</p>
+          <p class="font-semibold text-[18px] text-dark-gray" data-gst>₹0.31</p>
+        </div>
+        <div class="mt-3 flex justify-between border-t border-gray-100 pt-3">
+          <p class="text-[24px] font-semibold text-dark-gray">Total Amount Donor Pays</p>
+          <p class="text-[24px] font-semibold text-dark-gray" data-total-amount>₹100</p>
+        </div>
+
+        <!-- Pay / Cancel -->
+        <div class="mt-6 flex justify-end gap-3">
+          <a href="javascript:void(0)" onclick="goToDonatePage()"
+             class="flex h-11 w-28 items-center justify-center rounded-md border border-dodger-blue text-[18px] font-regular text-dodger-blue transition">Cancel</a>
+          <a href="#" id="pay-btn"
+             class="flex h-11 w-28 items-center justify-center rounded-md bg-dodger-blue text-[18px] font-regular text-white transition hover:bg-dodger-blue">Pay</a>
+        </div>
+
+        {% include "advertiser/donate-popup.html" %}
+      </div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
-<!-- <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script> -->
-<!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/additional-methods.min.js"></script>
 <script src="{% static 'js/auth/client-register.js' %}"></script>
-{% comment %} <script src="{% static 'js/files-upload.js' %}"></script> {% endcomment %}
-
-<!-- <script src="{% static 'js/common.js' %}"></script> -->
-<!-- <script src="{% static 'js/home.js' %}"></script> -->
-<script src="{% static 'js/donate-pay.js' %}"></script>
+<script src="{% static 'js/donate-pay.js' %}?v=20261222-donation-presets"></script>
 {% endblock %}

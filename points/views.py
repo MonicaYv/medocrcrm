@@ -22,6 +22,15 @@ def points_dashboard(request):
     context = get_common_context(request, user)
     return render(request, "ngo_points.html", context)
 
+
+@dashboard_login_required
+def hospital_rewards(request):
+    """Render the dedicated Hospital Rewards page."""
+    user = request.user_obj
+    context = get_common_context(request, user)
+    context["sidebar_active"] = "rewards"
+    return render(request, "hospital_rewards.html", context)
+
 @dashboard_login_required
 def get_coupon_data(request, is_popular=False):
     user = request.user_obj

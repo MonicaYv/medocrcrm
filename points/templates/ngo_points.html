@@ -1,491 +1,232 @@
 {% extends "dashboard/layout.html" %}
 {% load static %}
-{% block title %}Home{% endblock %}
+{% block title %}Rewards{% endblock %}
 
 {% block content %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="{% static 'css/rewards.css' %}">
 
+<div class="rw h-full flex-1 flex flex-col overflow-y-auto scroll relative main-content transition-all duration-300 p-4">
+  <div class="show-sidebar-toggle hidden absolute top-10 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer">
+    <span class="material-symbols-outlined text-{{ text }} font-bold text-2xl">arrow_forward_ios</span>
+  </div>
 
-      <!-- Main Content -->
-      <div class="h-full flex-1 flex flex-col gap-8 p-6 overflow-y-auto scroll bg-slate-white relative transition-all duration-300 main-content">
-           <div
-            class="show-sidebar-toggle hidden absolute top-10 left-0 z-50 h-10 w-10 bg-{{ secondary_bg }} items-center justify-center rounded-r-md cursor-pointer"
-          >
-            <span
-              class="material-symbols-outlined text-{{ text }} font-bold text-2xl"
-            >
-              arrow_forward_ios
-            </span>
+  <nav class="rw-crumb" aria-label="Breadcrumb">
+    <ol>
+      <li><a href="#points" id="rwCrumbRoot">Rewards</a></li>
+      <li id="rwCrumb" aria-current="page">Points</li>
+    </ol>
+  </nav>
+  <h1 class="rw-title"><span class="material-symbols-outlined">trophy</span>Rewards</h1>
+  <p class="rw-sub">Manage your hospital profile, operations, team, and account preferences.</p>
+
+  <div class="rw-card">
+  <div class="tabs-section rw-tabs no-scrollbar">
+    <button class="{{ tab_class }} {% if active_tab == 'points' or not active_tab %}rw-on{% endif %}" data-tab="points">Points</button>
+    <button class="{{ tab_class }} {% if active_tab == 'points-history' %}rw-on{% endif %}" data-tab="points-history">Points History</button>
+    <button class="{{ tab_class }} {% if active_tab == 'all-rewards' %}rw-on{% endif %}" data-tab="all-rewards">All Rewards</button>
+    <button class="{{ tab_class }} {% if active_tab == 'rewards-claimed' %}rw-on{% endif %}" data-tab="rewards-claimed">Rewards Claimed</button>
+    <button class="{{ tab_class }}" data-tab="create-coupon">Create Coupon</button>
+  </div>
+
+  <!-- POINTS -->
+  <div class="tab-content points">
+    <div class="rw-row">
+      <div class="rw-legend" id="referralCustomLegend">
+        {% for label, value in action_points.items %}
+        <label><input type="checkbox" class="legend-checkbox" data-index="{{ forloop.counter0 }}" checked><i></i>{{ label }}</label>
+        {% endfor %}
+      </div>
+      <div class="relative dropdown">
+        <button type="button" class="filterToggle rw-icon"><span class="material-symbols-outlined">tune</span></button>
+        <div class="filterDropdown rw-menu hidden">
+          <div class="points-chart-custom">Custom date <span class="material-symbols-outlined">calendar_today</span></div>
+          <div class="pointsChartFilter" data-filter="last_week">1 Week</div>
+          <div class="pointsChartFilter" data-filter="last_month">1 Month</div>
+          <div class="pointsChartFilter" data-filter="last_year">1 Year</div>
+        </div>
+        <div class="datepicker-container rw-picker hidden"><div class="datepicker-inline"></div></div>
+      </div>
+    </div>
+
+    <div class="rw-chart"><canvas id="referralChart"></canvas></div>
+
+    <div class="rw-total">
+      <p>Total Points</p>
+      <strong>{{ total_points }}</strong>
+      <span class="material-symbols-outlined">trophy</span>
+    </div>
+    <div class="rw-stats">
+      {% for label, value in action_points.items %}
+      <div><p>{{ label }}</p><strong>{{ value }}</strong></div>
+      {% endfor %}
+    </div>
+
+    <section class="rw-benefits">
+      <h2>Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
+      {% for badge in all_badges %}
+      <div class="rw-badge">
+        <img src="{% if badge.image_url %}{{ badge.image_url }}{% else %}{% static 'images/diamond-badge.svg' %}{% endif %}" alt="{{ badge.name }}">
+        <div class="rw-badge-body">
+          <h3>{{ badge.name|upper }}</h3>
+          <div class="badge-description">{{ badge.description }}</div>
+          <ul class="badge-description-list"></ul>
+        </div>
+        <p class="rw-range">
+          {% if forloop.first and badge.max_points %}up-to {{ badge.max_points }} points
+          {% elif badge.max_points %}{{ badge.min_points }} to {{ badge.max_points }} points
+          {% else %}{{ badge.min_points }} and Above points{% endif %}
+        </p>
+      </div>
+      {% endfor %}
+    </section>
+
+    <div class="rw-note">
+      <p>✅ Important Note:</p>
+      <ul>
+        <li>Badges and User Types are for recognition and experience enhancement only, with no monetary value.</li>
+        <li>Points may expire due to inactivity and are non-transferable.</li>
+        <li>Above Point classification, features and access levels may change anytime at the discretion of the company.</li>
+        <li>The Badges or User types do not represent any type of securities, monetary value or contractual benefits.</li>
+        <li>The platform does not offer any financial or medical products, it is only a technology platform.</li>
+        <li>It is deemed to be accepted by users that Terms and Conditions may change at any time, and users must comply with applicable changes at the discretion of the company.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- POINTS HISTORY -->
+  <div class="tab-content points-history hidden">
+    <div class="rw-row">
+      <h2>Points History</h2>
+      <div class="rw-tools">
+        <form method="get" class="rw-search">
+          <span class="material-symbols-outlined">search</span>
+          <input type="text" name="search" value="{{ request.GET.search }}" placeholder="Search by name or categories">
+        </form>
+        <div class="dropdown filter-dropdown relative z-10">
+          <button type="button" class="dropdown-btn rw-icon"><span class="material-symbols-outlined">tune</span></button>
+          <form id="filterForm" method="GET">
+            <input type="hidden" name="search" value="{{ request.GET.search }}">
+            <input type="hidden" name="date_filter" id="dateFilterInput">
+            <input type="date" name="start_date" id="startDateInput" hidden>
+            <input type="date" name="end_date" id="endDateInput" hidden>
+          </form>
+          <div class="filter-dropdown-option dropdown-option rw-menu hidden">
+            <div onclick="applyDateFilter('custom')">Custom date <span class="material-symbols-outlined">calendar_today</span></div>
+            <div onclick="applyDateFilter('last_week')">1 Week</div>
+            <div onclick="applyDateFilter('last_month')">1 Month</div>
+            <div onclick="applyDateFilter('last_year')">1 Year</div>
           </div>
-            <div class="bg-white shadow-(--box-shadow-5) rounded-[10px] px-2 sm:px-4 py-4 relative">
-              <div class="flex flex-col lg:flex-row">
-                <div class="space-y-2">
-                  <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined">
-                      trophy
-                    </span>
-                    <p class="font-medium text-xl">Points</p>
-                  </div>
-                  <p class="text-18-nr">
-                   Every Activity Counts: Referral, Maps, & Post = More Points, More Perks!
-                  </p>
-                </div>
-              
-                <div class="flex flex-col lg:items-center diamond-user absolute right-7 top-0">
-                  {% if badge %}
-                    <img
-                      src="{{ badge.image_url }}"
-                      alt="{{ badge.name }}"
-                      class="w-25 h-25"
-                    />
-                    <p class="font-semibold text-sm md:text-lg">{{ badge.name }}</p>
-                  {% else %}
-                    <img
-                      src="/static/images/diamond-badge.svg"
-                      alt="No Badge"
-                      class="w-25 h-25"
-                    />
-                    <p class="font-semibold text-sm md:text-lg">No Badge</p>
-                  {% endif %}
-                </div>
-              </div>
-              
-              <!-- Tabs -->
-              <div class="tabs-section flex gap-6 sm:gap-8 whitespace-nowrap mt-8 overflow-x-auto no-scrollbar">
-                <button 
-                  class="{{ tab_class }} {% if active_tab == 'points' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer border-{{ border }} text-{{ text }}"
-                  data-tab="points">
-                  Points
-                </button>
+          <div class="datepicker-container rw-picker hidden"><div class="datepicker-inline"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="rw-table" id="pointsTable">{% include 'partials/points_table.html' %}</div>
+  </div>
 
-                <button 
-                  class="{{ tab_class }} {% if active_tab == 'points-history' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer text-{{ text }}"
-                  data-tab="points-history">
-                  Points History
-                </button>
-
-                <button 
-                  class="{{ tab_class }} {% if active_tab == 'all-rewards' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer text-{{ text }}"
-                  data-tab="all-rewards">
-                  All Rewards
-                </button>
-
-                <button 
-                  class="{{ tab_class }} {% if active_tab == 'rewards-claimed' %}{{ active_tab_class }}{% endif %} px-4 text-18-fs cursor-pointer text-{{ text }}"
-                  data-tab="rewards-claimed">
-                  Rewards Claimed
-                </button>
-              </div>
-
-              <!--Points Tab content-->
-              <div class="tab-content points  pt-6 pb-3 space-y-2">
-               
-
-                <div
-                  class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 pt-6"
-                >
-                  <!-- Custom Legend -->
-                  <!-- <div class="flex flex-wrap items-center gap-10 pl-2" id="referralCustomLegend">
-                    {% for label, value in action_points.items %}
-                      <label class="flex items-center gap-4 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          class="legend-checkbox focus:outline-none focus:ring-0 focus:ring-offset-0 rounded-xs text-{{ text }} text-2xl w-5 h-5 cursor-pointer"
-                          data-index="{{ forloop.counter0 }}"
-                          {% if value > 0 %}checked{% endif %}
-                        />
-                        <span class="flex items-center gap-1">
-                          <div class="w-2 h-2 rounded-full"></div>
-                          {{ label }}
-                        </span>
-                      </label>
-                    {% endfor %}
-                  </div> -->
-                 <div class="flex flex-wrap items-center gap-10 pl-2" id="referralCustomLegend">
-                          {% for label, value in action_points.items %}
-                              <label class="flex items-center gap-4 cursor-pointer">
-                                  <input
-                                      type="checkbox"
-                                      class="legend-checkbox focus:outline-none focus:ring-0 focus:ring-offset-0 rounded-xs text-violet-500 text-2xl w-5 h-5 cursor-pointer"
-                                      data-index="{{ forloop.counter0 }}"
-                                      {% if value > 0 %}checked{% endif %}
-                                  />
-                                  <span class="flex items-center gap-1">
-                                      {% if label|lower == "referral" %}
-                                          <div class="bg-indigo-500 w-2 h-2 rounded-full"></div>
-                                      {% elif label|lower == "map" %}
-                                          <div class="bg-green-500 w-2 h-2 rounded-full"></div>
-                                      {% elif label|lower == "orders" or label|lower == "coupon" %}
-                                          <div class="bg-teal-500 w-2 h-2 rounded-full"></div>
-                                      {% else %}
-                                          <div class="bg-gray-400 w-2 h-2 rounded-full"></div>
-                                      {% endif %}
-                                      {{ label }}
-                                  </span>
-                              </label>
-                          {% endfor %}
-                      </div>
-
-
-                  <!-- Right Controls -->
-                  <div class="flex flex-wrap gap-4 items-center">
-                    <!-- Filter Dropdown -->
-                  <div class="relative dropdown">
-                     <button
-                      class="filterToggle  flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-                      <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-                    </button>
-                      <div
-                        class="filterDropdown absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10"
-                      >
-
-                        <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ secondary_bg }} hover:text-white rounded">
-                          Custom date<span class="material-symbols-outlined calendar-icon"
-                            >calendar_today</span
-                          >
-                          
-                        </div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer" >1 Week</div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer">1 Month</div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer">1 Year</div>
-                        
-                      </div>
-                      <div class="datepicker-container hidden px-4 pb-3 absolute  right-43 z-100">
-                        <div class="datepicker-inline" inline-datepicker data-date="06/23/2025"></div>
-                      </div>
-                  </div>
-                  </div>
-                </div>
-
-                <!-- Chart -->
-
-                <canvas id="referralChart" class="max-h-70"></canvas>
-                <div class="flex flex-wrap gap-4 items-center justify-end pt-4">
-                    <div class="relative dropdown">
-                     <button
-                      class="filterToggle hidden flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-                      <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-                    </button>
-                      <div
-                        class="filterDropdown absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10"
-                      >
-                      
-                        <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ secondary_bg }} hover:text-white rounded">
-                          Custom date<span class="material-symbols-outlined calendar-icon"
-                            >calendar_today</span
-                          >
-                          
-                        </div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer" >1 Week</div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer">1 Month</div>
-                        <div class="p-2 pl-4 hover:bg-{{ secondary_bg }} hover:text-white rounded cursor-pointer">1 Year</div>
-                        
-                      </div>
-                      <div class="datepicker-container hidden px-4 pb-3 absolute  right-43 z-100">
-                        <div class="datepicker-inline" inline-datepicker data-date="06/23/2025"></div>
-                      </div>
-                  </div>
-                </div>
-
-                <div class="bg-{{ secondary_bg }} w-full rounded-md h-28 mt-4 shadow-lg relative">
-                  <div
-                    class="flex flex-col items-center justify-center gap-4 pt-4"
-                  >
-                    <p class="font-bold text-xl">Total Points</p>
-                    <p class="font-bold text-4xl text-{{ text }}">{{ total_points }}</p>
-                  </div>
-                  <img src="/static/images/{{ trophy }}" alt="trophy" class="absolute right-10 top-8">
-                </div>
-                <div class="flex flex-wrap items-center gap-4 pt-4">
-                    {% for label, value in action_points.items %}
-                      <div class="bg-{{ secondary_bg }} rounded-md shadow-lg p-4 flex-1 min-w-[200px]">
-                        <div class="flex flex-col gap-3 items-center justify-center">
-                          <p class="font-bold text-xl">{{ label }}</p>
-                          <p class="font-bold text-3xl text-{{ text }}">{{ value }}</p>
-                        </div>
-                      </div>
-                    {% endfor %}
-                </div>
-
-
-                <div class="bg-{{ secondary_bg }} mt-4 p-4 rounded-md shadow-lg">
-                  <p class="font-semibold text-sm lg:text-lg text-jet-black">
-                    Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing & Donation points!
-                  </p>
-
-                  <div class="pt-4">
-                    {% for badge in all_badges %}
-                      <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 {% if not forloop.first %}mt-4{% endif %}">
-                        <div class="flex flex-col sm:flex-row gap-4">
-                          <div class="flex items-center justify-center sm:justify-start">
-                          {% if badge.image_url %}
-                          <img
-                            src="{{ badge.image_url }}"
-                            alt="{{ badge.name }}"
-                            class="h-30 w-30 object-contain"
-                          />
-                        {% else %}
-                          <img
-                            src="/static/images/diamond-badge.svg"
-                            alt="{{ badge.name }}"
-                            class="h-30 w-30 object-contain"
-                          />
-                        {% endif %}
-
-                          </div>
-                          <div class="flex flex-col">
-                            <p class="font-semibold text-lg text-{{ text }} tracking-widest">
-                              {{ badge.name|upper }}
-                            </p>
-                            <div class="badge-description font-semibold text-base mt-2 whitespace-pre-line">
-                              {{ badge.description }}
-                            </div>
-                            <ul class="badge-description-list list-disc pl-6 mt-2 font-semibold text-base"></ul>
-
-                          </div>
-                        </div>
-                        <div>
-                          <p class="font-normal text-lg text-{{ text }}">
-                            {% if badge.max_points %}
-                              {{ badge.min_points }} to {{ badge.max_points }} points
-                            {% else %}
-                              {{ badge.min_points }} & Above points
-                            {% endif %}
-                          </p>
-                        </div>
-                      </div>
-                    {% endfor %}
-                  </div>
-                </div>
-
-
-                <div class="pt-6">
-                  <p class="font-normal text-xl">✅ Important Note:</p>
-                  <ul class="list-disc pl-6 font-normal text-lg">
-                    <li>
-                      Badges and User Types are for recognition and experience enhancement only, with no monetary value.
-                    </li>
-                    <li>Points may expire due to inactivity and are non-transferable.</li>
-                    <li>
-                      Above Point classification, features and access levels may change anytime at the discretion of the company.
-                    </li>
-                    <li>
-                      The Badges or User types do not represent any type of securities, monetary value or contractual benefits.
-                    </li>
-                    <li>
-                      The platform does not offer any financial or medical products, it is only a technology platform.
-                    </li>
-                    <li>
-                      It is deemed to be accepted by users that ,Terms and Conditions may change at any time, and users must comply with applicable changes at the discretion of the company.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <!--All Rewards Tab content-->
-              <div class="tab-content hidden all-rewards relative">
-                <!--Rewards section-->
-                <div class="flex justify-between items-center pt-5">
-                  <p class="font-semibold lg:text-lg sm:text-nowrap text-jet-black">New Coupons for you </p>
-                  <div class="flex-1 flex items-center justify-end gap-4 w-full">
-                    <div class="w-full max-w-[280px] rounded-[6px] bg-light-white flex items-center gap-2 px-2">
-                      <span class="material-symbols-outlined text-dark-gray">
-                        search
-                      </span>
-                      <input id="allrewardssearch"
-                        type="text"
-                        placeholder="Search by name or categories"
-                        class="w-full py-2.5 focus:!outline-none placeholder:text-medium-gray border-none bg-transparent focus:ring-0 only-text"
-                      />
-                    </div>
-                  
-                      <div class="relative dropdown">
-                      <button class="filterToggle  flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-                          <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-                        </button>
-                        <div class="filterDropdown absolute hidden allRewardsCoupons right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026]  rounded-md w-44 z-10">
-                          <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ hover_bg }} hover:text-white rounded">
-                            Custom date<span class="material-symbols-outlined calendar-icon">calendar_today</span>
-                          </div>
-                          <div data-range="1 Week" class="daterange dateFilter p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer" >1 Week</div>
-                          <div data-range="1 Month" class="daterange dateFilter p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">1 Month</div>
-                          <div data-range="1 Year" class="daterange dateFilter p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">1 Year</div>
-                        </div>
-                        <div class="datepicker-container hidden px-4 pb-3 absolute right-43 z-100">
-                          <div class="datepicker-inline" inline-datepicker data-date="06/23/2025"></div>
-                        </div>
-                      </div>
-                  </div>
-                </div>
-                <!--Cards-->
-                <!-- <div class="pt-4 grid grid-cols-1 place-items-center lg:grid-cols-2 xl:grid-cols-3 gap-4" id="featured-rewards"></div> -->
-                <div class="pt-4 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-2 justify-items-center" id="featured-rewards"></div>
-                <div class="flex justify-center gap-2 mt-6" id="featured-pagination-controls">
-                  <button id="prevPage1" class="text-light-gray3 px-4 py-2 text-xs">
-                    Previous
-                  </button>
-                  <div id="pagination-numbers1" class="flex gap-2"></div>
-                  <button id="nextPage1" class="text-light-gray3 px-4 py-2 text-xs">
-                    Next
-                  </button>
-                </div>
-                                
-                <!--Popular Coupons section-->
-                <div class="flex justify-between items-center pt-6">
-                  <p class="font-semibold text-lg">Popular Coupons</p>
-                  <a href="#" class="font-bold text-lg text-{{ text }} underline">View more</a>
-                </div>
-              
-                <div id="popular-coupons"></div>
-                <div class="flex justify-center gap-2 mt-6" id="popular-pagination-controls">
-                  <button id="prevPage2" class="text-light-gray3 px-4 py-2 text-xs">
-                    Previous
-                  </button>
-                  <div id="pagination-numbers2" class="flex gap-2"></div>
-                  <button id="nextPage2" class="text-light-gray3 px-4 py-2 text-xs">
-                    Next
-                  </button>
-                </div>
-             </div>
-
-              <!--Rewards Claimed Tab section-->
-              <div class="tab-content hidden rewards-claimed relative">
-                <div class="flex justify-between items-center pt-5">
-                  <p class="font-semibold text-lg sm:text-nowrap">Recent Redemptions</p>
-                  <div class="flex flex-1 items-center justify-end w-full gap-4">
-                    <div
-                    class="w-full max-w-[280px] rounded-[6px] bg-light-white flex items-center gap-2 px-2"
-                  >
-                    <span class="material-symbols-outlined text-dark-gray">
-                      search
-                    </span>
-                    <input
-                      type="text"
-                      placeholder="Search by name or categories" id="rewards-claimed-search"
-                      class="w-full py-2.5 focus:!outline-none placeholder:text-medium-gray border-none bg-transparent focus:ring-0 only-text"
-                    />
-                    
-                  </div>
-                    <div class="relative dropdown">
-                      <button
-                        class="filterToggle  flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer">
-                        <span class="material-symbols-outlined flex justify-center items-center">tune</span>
-                      </button>
-                      <div
-                        class="filterDropdown rewardsClaimed absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44 z-10"
-                      >
-                      
-                        <div class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-{{ hover_bg }} hover:text-white rounded">
-                          Custom date<span class="material-symbols-outlined calendar-icon"
-                            >calendar_today</span
-                          >
-                          
-                        </div>
-                        <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded dateFilter cursor-pointer" data-range="1 Week">1 Week</div>
-                        <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded dateFilter cursor-pointer" data-range="1 Month">1 Month</div>
-                        <div class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded dateFilter cursor-pointer" data-range="1 Year">1 Year</div>
-
-                      </div>
-                      <div class="datepicker-container hidden px-4 pb-3 absolute  right-43 z-100">
-                        <div class="datepicker-inline" inline-datepicker data-date="06/23/2025"></div>
-                      </div>
-                  </div>
-                </div>
-                
-              
-                </div>
-                <div class="overflow-x-auto pt-4">
-                  <table
-                    class="min-w-full table-auto  docTable"
-                  >
-                    <thead class="bg-{{ table }} text-white text-sm sm:text-18-b">
-                      <tr>
-                        <th class="text-center px-4 py-6 border-r border-white">
-                          <div class="flex items-center justify-center gap-2">
-                            Date Claimed
-                            <img src="/static/images/sort-alt.svg" alt="sort" loading="lazy"/>
-                          </div>
-                        </th>
-                      
-                        <th class="text-center px-4 py-6 border-r border-white">Category</th>
-                        <th class="text-center px-4 py-6 border-r border-white">Brand Name</th>
-                        <th class="text-center px-4 py-6 border-r border-white">Code</th>
-                        <th class="text-center px-4 py-6 border-r border-white">
-                          <div class="flex items-center justify-center gap-2">
-                          Expired On
-                            <img src="/static/images/sort-alt.svg" alt="sort" loading="lazy"/>
-                          </div>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody id="claimedCouponsBody" class="bg-snow-gray text-dark-gray text-16-fs">
-                    </tbody>
-                  </table>
-                </div>
-                <div id="claimed-pagination-container"></div>
-              </div>
-
-          <!--Points History Tab Section-->
-          <div class="tab-content points-history relative hidden">
-            <div class="flex justify-between items-center pt-5">
-              <p class="font-semibold lg:text-lg sm:text-nowrap">Points History</p>
-              <div class="flex-1 flex items-center justify-end gap-4 w-full">
-                  <div class="w-full max-w-[280px] rounded-[6px] bg-light-white flex items-center gap-2 px-2">
-                    <span class="material-symbols-outlined text-dark-gray">
-                      search
-                    </span>
-                    <form method="get" class="flex items-center gap-2 w-full">
-                      <input
-                        type="text"
-                        name="search"
-                        value="{{ request.GET.search }}"
-                        placeholder="Search by name or categories"
-                        class="w-full py-2.5 focus:!outline-none placeholder:text-medium-gray border-none bg-transparent focus:ring-0 only-text"
-                      />
-                    </form>
-                  </div>
-                  <div class="dropdown filter-dropdown relative z-10">
-                    <button type="button" class="filter-dropdown-btn dropdown-btn flex items-center border border-slate-gray rounded-md p-1 w-8 h-8 cursor-pointer"
-                      onclick="event.preventDefault(); event.stopPropagation(); this.closest('.dropdown').querySelector('.filter-dropdown-option').classList.toggle('hidden');">
-                        <span class="material-symbols-outlined">tune</span>
-                    </button>
-                    <form id="filterForm" method="GET" class="relative">
-                      <input type="hidden" name="search" value="{{ request.GET.search }}">
-                      <input type="hidden" name="date_filter" id="dateFilterInput">
-                      <input type="date" name="start_date" id="startDateInput" class="hidden" style="display: none;">
-                      <input type="date" name="end_date" id="endDateInput" class="hidden" style="display: none;">
-                    </form>
-                    <div class="filter-dropdown-option dropdown-option absolute right-0 bg-white text-dark-gray shadow-[4px_4px_10px_2px_#00000026] hidden rounded-md w-44">
-                      <div onclick="applyDateFilter('custom')" class="p-2 pl-4 flex justify-between items-center hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">
-                        Custom date
-                        <span class="material-symbols-outlined">calendar_today</span>
-                      </div>
-                      <div onclick="applyDateFilter('last_week')" class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">1 Week</div>
-
-                      <div onclick="applyDateFilter('last_month')" class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">1 Month</div>
-
-                      <div onclick="applyDateFilter('last_year')" class="p-2 pl-4 hover:bg-{{ hover_bg }} hover:text-white rounded cursor-pointer">1 Year</div>
-                    </div>
-                    <div class="datepicker-container hidden px-4 pb-3 absolute  right-43 z-100">
-                      <div class="datepicker-inline" inline-datepicker data-date="06/23/2025"></div>
-                    </div>
-                  </div>
-              </div>
-            </div>        
-
-            <div class="overflow-x-auto pt-4" id="pointsTable">
-              {% include 'partials/points_table.html' %}
-            </div>
+  <!-- ALL REWARDS -->
+  <div class="tab-content all-rewards hidden">
+    <div class="rw-row">
+      <h2>New Coupons for you</h2>
+      <div class="rw-tools">
+        <div class="rw-search">
+          <span class="material-symbols-outlined">search</span>
+          <input type="text" id="allrewardssearch" placeholder="Search by name or categories">
+        </div>
+        <div class="relative dropdown">
+          <button type="button" class="filterToggle rw-icon"><span class="material-symbols-outlined">tune</span></button>
+          <div class="filterDropdown allRewardsCoupons rw-menu hidden">
+            <div class="customDateFilter"><span class="customDateLabel">Custom date</span> <span class="material-symbols-outlined">calendar_today</span></div>
+            <div class="dateFilter" data-range="1 Week">1 Week</div>
+            <div class="dateFilter" data-range="1 Month">1 Month</div>
+            <div class="dateFilter" data-range="1 Year">1 Year</div>
           </div>
-            </div>
-      </div>       
+          <div class="datepicker-container rw-picker hidden"><div class="datepicker-inline"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 justify-items-center pt-3" id="featured-rewards"></div>
+    <div class="rw-pages" id="featured-pagination-controls">
+      <button id="prevPage1">Previous</button><div id="pagination-numbers1"></div><button id="nextPage1">Next</button>
+    </div>
+    <h2 class="pt-4">Popular Coupons</h2>
+    <div id="popular-coupons" class="pt-3"></div>
+    <div class="rw-pages" id="popular-pagination-controls">
+      <button id="prevPage2">Previous</button><div id="pagination-numbers2"></div><button id="nextPage2">Next</button>
+    </div>
+  </div>
 
-<!-- Django Template -->
+  <!-- REWARDS CLAIMED -->
+  <div class="tab-content rewards-claimed hidden">
+    <div class="rw-row">
+      <h2>Recent Redemptions</h2>
+      <div class="rw-tools">
+        <div class="rw-search">
+          <span class="material-symbols-outlined">search</span>
+          <input type="text" id="rewards-claimed-search" placeholder="Search by name or categories">
+        </div>
+        <div class="relative dropdown">
+          <button type="button" class="filterToggle rw-icon"><span class="material-symbols-outlined">tune</span></button>
+          <div class="filterDropdown rewardsClaimed rw-menu hidden">
+            <div class="rewards-claimed-custom">Custom date <span class="material-symbols-outlined">calendar_today</span></div>
+            <div class="dateFilter" data-range="1 Week">1 Week</div>
+            <div class="dateFilter" data-range="1 Month">1 Month</div>
+            <div class="dateFilter" data-range="1 Year">1 Year</div>
+          </div>
+          <div class="datepicker-container rw-picker hidden"><div class="datepicker-inline"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="rw-table">
+      <table class="docTable">
+        <thead>
+          <tr><th>Date Claimed ⇅</th><th>Category</th><th>Brand Name</th><th>Expired On ⇅</th></tr>
+        </thead>
+        <tbody id="claimedCouponsBody"></tbody>
+      </table>
+    </div>
+    <div id="claimed-pagination-container"></div>
+  </div>
+
+  <!-- CREATE COUPON -->
+  <div class="tab-content create-coupon hidden">
+    <h2 class="pt-4">Create New Coupon</h2>
+    <form id="createCouponForm" class="rw-form" action="/points/create-coupon/" method="post">
+      {% csrf_token %}
+      <label class="full">Coupon Title
+        <input name="title" maxlength="20" placeholder="Eg:Summer Mega Offer" required>
+        <small>*Title has a limit of 20 characters</small>
+      </label>
+      <label>Coupon Code<input name="code" placeholder="Auto generate"></label>
+      <div>
+        <label>Discount Value<input type="number" name="discount_value" min="0" placeholder="0" required></label>
+        <div class="rw-type">
+          <label><input type="radio" name="discount_type" value="percentage" checked> Percentage</label>
+          <label><input type="radio" name="discount_type" value="fixed"> Fixed Amount</label>
+        </div>
+      </div>
+      <label>Usage Limit<input type="number" name="usage_limit" min="1" placeholder="0" required></label>
+      <fieldset>
+        <legend>Period *</legend>
+        <input type="date" name="start_date" aria-label="Start date" required>
+        <input type="date" name="end_date" aria-label="End date" required>
+      </fieldset>
+      <div class="full rw-actions">
+        <button type="reset">Cancel</button>
+        <button type="submit">Create</button>
+      </div>
+    </form>
+  </div>
+  </div>
+</div>
+
 {{ chart_labels|json_script:"chartLabelsData" }}
-{{ chart_data|json_script:"chartDataData"}}
+{{ chart_data|json_script:"chartDataData" }}
 {% endblock %}
 
 {% block extra_js %}
   <script src="{% static 'js/tabs.js' %}"></script>
   <script src="{% static 'js/table-pagination.js' %}"></script>
   <script src="{% static 'js/ngopoints.js' %}"></script>
+  <script src="{% static 'js/rewards-redesign.js' %}"></script>
 {% endblock %}

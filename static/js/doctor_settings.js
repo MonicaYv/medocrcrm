@@ -1679,6 +1679,73 @@
           }
         }
 
+        if (panel.dataset.tabPanel === 'doc_profile') {
+          if (saveBtn.dataset.saving === 'true') return;
+          const csrfInput = document.querySelector('.doctor-settings-scope input[name="csrfmiddlewaretoken"]');
+          const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+          const cookieMatch = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/);
+          const csrfToken = (csrfInput && csrfInput.value) || (csrfMeta && csrfMeta.getAttribute('content')) || (cookieMatch && decodeURIComponent(cookieMatch[1])) || '';
+
+          const rawPhone = (document.getElementById('doc_phone')?.value || '').trim();
+          const phoneMatch = rawPhone.match(/^(\+\d{1,4})\s*(.+)$/);
+          const countryCode = phoneMatch ? phoneMatch[1] : '+91';
+          const phoneDigits = (phoneMatch ? phoneMatch[2] : rawPhone).replace(/\D/g, '').slice(-10);
+
+          const formData = new FormData();
+          formData.append('full_name', (document.getElementById('doc_full_name')?.value || '').trim());
+          formData.append('qualification', (document.getElementById('doc_qualification')?.value || '').trim());
+          formData.append('gender', (document.getElementById('doc_gender')?.value || '').trim());
+          formData.append('dob', (document.getElementById('doc_dob')?.value || '').trim());
+          formData.append('registration_number', (document.getElementById('doc_reg_number')?.value || '').trim());
+          formData.append('year_established', (document.getElementById('doc_year_est')?.value || '').trim());
+          formData.append('countryCodes', countryCode);
+          formData.append('phone', phoneDigits);
+          formData.append('email', (document.getElementById('doc_email')?.value || '').trim());
+          formData.append('website', (document.getElementById('doc_website')?.value || '').trim());
+          formData.append('business_registration_ref', (document.getElementById('doc_business_ref')?.value || '').trim());
+          formData.append('clinic_name', (document.getElementById('doc_addr_name')?.value || '').trim());
+          formData.append('address', (document.getElementById('doc_addr_area')?.value || '').trim());
+          formData.append('city', (document.getElementById('doc_addr_city')?.value || '').trim());
+          formData.append('state', (document.getElementById('doc_addr_state')?.value || '').trim());
+          formData.append('pincode', (document.getElementById('doc_addr_pin')?.value || '').trim());
+
+          const originalText = saveBtn.textContent;
+          saveBtn.dataset.saving = 'true';
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Saving...';
+
+          fetch('/settings/update-doctor-profile', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-CSRFToken': csrfToken },
+            body: formData,
+          }).then(response => response.json().then(data => ({ ok: response.ok, data }))).then(({ ok, data }) => {
+            if (!ok || !data.success) {
+              toast((data && data.message) || 'Could not save profile changes.', 'error');
+              return;
+            }
+            const profCard = document.querySelector('[data-edit-card="professional_info"]');
+            if (profCard) {
+              profCard.querySelectorAll('.settings-field').forEach(f => { f.disabled = true; });
+              const toggleBtn = profCard.querySelector('[data-edit-toggle="professional_info"]');
+              if (toggleBtn) {
+                toggleBtn.dataset.editing = 'false';
+                toggleBtn.textContent = 'Edit Details';
+              }
+            }
+            persistPanelControls(panel);
+            syncDoctorIdentityUI();
+            toast(data.message || 'Doctor profile updated successfully.', 'success');
+          }).catch(() => {
+            toast('Unable to save doctor profile. Please try again.', 'error');
+          }).finally(() => {
+            saveBtn.dataset.saving = 'false';
+            saveBtn.disabled = false;
+            saveBtn.textContent = originalText;
+          });
+          return;
+        }
+
         persistPanelControls(panel);
         syncDoctorIdentityUI();
         if (panel.dataset.tabPanel === 'doc_notifications') {

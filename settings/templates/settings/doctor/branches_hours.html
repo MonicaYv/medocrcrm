@@ -1,0 +1,324 @@
+{% extends 'dashboard/layout.html' %}
+{% load static %}
+
+{% block title %}Practice Location &amp; Hours - Doctor Settings{% endblock %}
+
+{% block content %}
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer">
+      Settings
+    </span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursro-pointer">
+      Practice Location & Hours 
+    </span>
+  </div>
+
+  <!-- Header -->
+  <div id="branches-settings-header" class="min-w-0 space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+          <span class="material-symbols-outlined">settings</span>
+          <span>Settings</span>
+      </h1>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+  </div>
+
+  <div class="sub-view-screen flex flex-col gap-5" data-view-name="main">
+      <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 sm:p-6 space-y-4">
+          <div id="practice-location-list" class="space-y-4">
+              <!-- Location 1 -->
+              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-1">
+                  <div class="flex items-start justify-between gap-3">
+                      <div class="flex items-start gap-3.5 min-w-0">
+                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
+                              <span class="material-symbols-outlined text-[20px]">location_on</span>
+                          </span>
+                          <div class="min-w-0">
+                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo City Clinic</h4>
+                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
+                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
+                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
+                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
+                              </p>
+                          </div>
+                      </div>
+                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Primary</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
+                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                          <span>Edit details</span>
+                      </button>
+                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
+                          <span class="material-symbols-outlined text-[18px]">schedule</span>
+                          <span>Operating hours</span>
+                      </button>
+                  </div>
+              </div>
+
+              <!-- Location 2 -->
+              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-2">
+                  <div class="flex items-start justify-between gap-3">
+                      <div class="flex items-start gap-3.5 min-w-0">
+                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
+                              <span class="material-symbols-outlined text-[20px]">location_on</span>
+                          </span>
+                          <div class="min-w-0">
+                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo Wellness Center</h4>
+                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
+                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
+                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
+                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
+                              </p>
+                          </div>
+                      </div>
+                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Secondary</span>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
+                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
+                          <span>Edit details</span>
+                      </button>
+                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
+                          <span class="material-symbols-outlined text-[18px]">schedule</span>
+                          <span>Operating hours</span>
+                      </button>
+                  </div>
+              </div>
+          </div>
+
+          <button type="button" data-branch-action="add" id="btn-add-branch"
+              class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-primary-blue text-white text-sm sm:text-base font-semibold hover:opacity-95 transition cursor-pointer mt-2">
+              <span class="material-symbols-outlined text-[20px]">add</span>
+              <span>Add Practice Location</span>
+          </button>
+      </div>
+
+      <div class="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3">
+          <button type="button" id="btn-practice-back"
+              class="sm:min-w-[140px] py-2.5 px-6 rounded-lg border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+              Back
+          </button>
+          <button type="button" id="btn-practice-save"
+              class="sm:min-w-[150px] py-2.5 px-6 rounded-lg bg-primary-blue text-white text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+              Save Changes
+          </button>
+      </div>
+  </div>
+</div>
+
+<!-- Operating Hours Popup -->
+<div id="modal-operating-hours" role="dialog" aria-modal="true" aria-labelledby="op-hours-title"
+    class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[540px] max-h-[92vh] flex flex-col border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-start justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray shrink-0">
+            <div class="flex items-start gap-3">
+                <span class="w-11 h-11 rounded-xl bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[22px]">schedule</span>
+                </span>
+                <div>
+                    <h3 id="op-hours-title" class="heading-20 font-bold text-dark-black">Operating Hours</h3>
+                    <p class="heading-13 text-ashy-blue mt-0.5">Set your clinic&#39;s operating hours</p>
+                </div>
+            </div>
+            <button type="button" data-close-modal="modal-operating-hours" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <div class="px-6 py-5 space-y-4 overflow-y-auto no-scrollbar">
+            <!-- Selected Clinic Summary -->
+            <div class="bg-light-blue-2 rounded-xl px-4 py-3 flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full bg-white text-primary-blue flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[20px]">location_on</span>
+                </span>
+                <div class="min-w-0">
+                    <p id="op-hours-clinic-name" class="text-sm sm:text-base font-bold text-dark-black truncate">Apollo City Clinic</p>
+                    <p id="op-hours-clinic-addr" class="text-xs sm:text-sm text-ashy-blue truncate">Andheri East Mumbai | Clinic</p>
+                </div>
+            </div>
+
+            <!-- Weekday / Mon-Sat Group -->
+            <div class="border border-kyc-medium-gray rounded-xl p-4" id="op-weekday-card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary-blue text-[20px]">calendar_today</span>
+                        <span class="text-sm sm:text-base font-bold text-dark-black">Mon &ndash; Sat</span>
+                        <span id="op-weekday-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue">Open</span>
+                    </div>
+                    <button type="button" id="op-toggle-weekday-collapse" aria-label="Toggle weekday hours" class="text-ashy-blue hover:text-dark-black cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px] transition-transform duration-200" id="op-weekday-chevron">expand_more</span>
+                    </button>
+                </div>
+
+                <div id="op-weekday-body">
+                    <div class="flex items-center gap-2">
+                        <div id="op-weekday-display" class="flex-1 bg-light-sky-blue/70 rounded-xl px-3.5 py-2.5 flex flex-wrap items-center gap-4 text-xs sm:text-sm font-semibold text-dark-black">
+                            <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-dark-black">schedule</span><span>9:00 AM - 1:00 PM</span></span>
+                            <span class="inline-flex items-center gap-1.5"><span class="material-symbols-outlined text-[17px] text-dark-black">schedule</span><span>4:00 PM - 8:00 PM</span></span>
+                        </div>
+                        <button type="button" id="op-edit-weekday-btn" aria-label="Edit weekday hours" class="text-dark-black hover:text-primary-blue p-1.5 cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[19px]">edit</span>
+                        </button>
+                        <button type="button" id="op-clear-weekday-btn" aria-label="Toggle weekday closed" class="text-dark-black hover:text-rose-600 p-1.5 cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[19px]">delete</span>
+                        </button>
+                    </div>
+
+                    <div id="op-weekday-editor" class="hidden mt-3 pt-3 border-t border-kyc-medium-gray space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_wd_s1_from">Morning From</label>
+                                <input type="time" id="op_wd_s1_from" value="09:00" class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white focus:outline-none focus:border-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_wd_s1_to">Morning To</label>
+                                <input type="time" id="op_wd_s1_to" value="13:00" class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white focus:outline-none focus:border-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_wd_s2_from">Evening From</label>
+                                <input type="time" id="op_wd_s2_from" value="16:00" class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white focus:outline-none focus:border-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_wd_s2_to">Evening To</label>
+                                <input type="time" id="op_wd_s2_to" value="20:00" class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white focus:outline-none focus:border-primary-blue" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sunday Group -->
+            <div class="border border-kyc-medium-gray rounded-xl p-4" id="op-sunday-card">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary-blue text-[20px]">calendar_today</span>
+                        <span class="text-sm sm:text-base font-bold text-dark-black">Sunday</span>
+                        <span id="op-sunday-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-rose-100 text-rose-500">Closed</span>
+                    </div>
+                    <button type="button" id="op-toggle-sunday-collapse" aria-label="Toggle Sunday hours" class="text-ashy-blue hover:text-dark-black cursor-pointer">
+                        <span class="material-symbols-outlined text-[20px] transition-transform duration-200" id="op-sunday-chevron">expand_more</span>
+                    </button>
+                </div>
+
+                <div id="op-sunday-body">
+                    <div class="flex items-center gap-2">
+                        <div id="op-sunday-display" class="flex-1 bg-rose-100/80 text-rose-500 rounded-xl px-3.5 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-semibold">
+                            <span class="material-symbols-outlined text-[18px]">block</span>
+                            <span id="op-sun-text">9:00 AM - 1:00 PM</span>
+                        </div>
+                        <button type="button" id="op-edit-sunday-btn" aria-label="Edit Sunday hours" class="text-dark-black hover:text-primary-blue p-1.5 cursor-pointer shrink-0">
+                            <span class="material-symbols-outlined text-[19px]">edit</span>
+                        </button>
+                    </div>
+
+                    <div id="op-sunday-editor" class="hidden mt-3 pt-3 border-t border-kyc-medium-gray space-y-2.5">
+                        <label class="inline-flex items-center gap-2 text-sm font-semibold text-dark-black cursor-pointer">
+                            <input type="checkbox" id="op_sun_open" class="accent-primary-blue w-4 h-4 cursor-pointer" />
+                            <span>Open on Sunday</span>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_sun_from">From</label>
+                                <input type="time" id="op_sun_from" value="09:00" disabled class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white disabled:opacity-50 focus:outline-none focus:border-primary-blue" />
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-ashy-blue block mb-1" for="op_sun_to">To</label>
+                                <input type="time" id="op_sun_to" value="13:00" disabled class="w-full rounded-lg border border-kyc-medium-gray px-3 py-2 text-sm text-dark-black bg-white disabled:opacity-50 focus:outline-none focus:border-primary-blue" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-xl bg-light-sky-blue/60 px-4 py-3 flex items-center gap-2.5 text-xs sm:text-sm text-primary-blue">
+                <span class="material-symbols-outlined text-[18px] shrink-0">info</span>
+                <span>You can update your operating hours anytime</span>
+            </div>
+        </div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray grid grid-cols-1 sm:grid-cols-2 gap-3 shrink-0">
+            <button type="button" data-close-modal="modal-operating-hours"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Back
+            </button>
+            <button type="button" id="btn-save-operating-hours"
+                class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                Save Changes
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Add / Edit Practice Location Popup -->
+<div id="modal-practice-location" role="dialog" aria-modal="true" aria-labelledby="practice-loc-form-title"
+    class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-[460px] max-h-[92vh] flex flex-col border border-kyc-medium-gray shadow-xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray shrink-0">
+            <h3 id="practice-loc-form-title" class="heading-20 font-bold text-dark-black">Add Practice Location</h3>
+            <button type="button" data-close-modal="modal-practice-location" aria-label="Close"
+                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <form id="practice-location-form" class="px-6 py-5 space-y-4 overflow-y-auto no-scrollbar" novalidate>
+            <div>
+                <label class="block text-sm font-medium text-dark-black mb-1.5" for="pl_name">Location Name</label>
+                <input type="text" id="pl_name" name="pl_name" placeholder="Enter Location name" required
+                    class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none focus:border-primary-blue transition" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-dark-black mb-1.5" for="pl_address">Address</label>
+                <input type="text" id="pl_address" name="pl_address" placeholder="Enter Complete Address" required
+                    class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none focus:border-primary-blue transition" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-dark-black mb-1.5" for="pl_pin">PIN Code</label>
+                <input type="text" id="pl_pin" name="pl_pin" placeholder="Enter PIN Code" inputmode="numeric" maxlength="6"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '')" required
+                    class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none focus:border-primary-blue transition" />
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-dark-black mb-1.5" for="pl_full_address">Full Address</label>
+                <input type="text" id="pl_full_address" name="pl_full_address" placeholder="Add detailed address (optional)"
+                    class="w-full px-4 py-2.5 rounded-xl border border-kyc-medium-gray bg-white text-sm text-dark-black placeholder:text-ashy-blue focus:outline-none focus:border-primary-blue transition" />
+            </div>
+
+            <div class="pt-1">
+                <h4 class="text-base font-bold text-dark-black mb-2.5">Operating hours</h4>
+                <div class="rounded-xl bg-light-sky-blue/60 px-4 py-3 text-xs sm:text-sm text-primary-blue">
+                    Set Operating hours after saving the branch
+                </div>
+            </div>
+
+            <p id="pl-form-error" class="hidden text-xs font-medium text-rose-600"></p>
+        </form>
+
+        <div class="px-6 py-4 border-t border-kyc-medium-gray grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white shrink-0">
+            <button type="button" data-close-modal="modal-practice-location"
+                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-50 transition cursor-pointer">
+                Back
+            </button>
+            <button type="submit" form="practice-location-form" id="btn-submit-location"
+                class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-95 transition cursor-pointer">
+                Add Location
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/doctor-branches-hours.js' %}?v=20261222-branch-doc-upload"></script>
+{% endblock %}

@@ -308,6 +308,7 @@
             </div>
 
             <!-- Professional Information -->
+            {% csrf_token %}
             <div class="st-card" data-edit-card="professional_info">
                 <div class="st-card-head">
                     <div>
@@ -321,14 +322,14 @@
                     <div>
                         <label class="st-label" for="doc_full_name">Full name</label>
                         <input type="text" id="doc_full_name" name="doc_full_name"
-                               value="{{ full_name|default:'Dr Priya Sharma' }}"
+                               value="{{ full_name|default:'' }}"
                                data-validate="name" required disabled
                                class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="doc_qualification">Qualification</label>
                         <input type="text" id="doc_qualification" name="doc_qualification"
-                               value="{% if education %}{{ education.name }}{% else %}MBBS,MD{% endif %}"
+                               value="{% firstof qualification education.name '' %}"
                                required disabled
                                class="st-input settings-field" />
                     </div>
@@ -343,42 +344,42 @@
                     <div>
                         <label class="st-label" for="doc_dob">Date of birth</label>
                         <input type="text" id="doc_dob" name="doc_dob"
-                               value="12/04/1988" placeholder="DD/MM/YYYY"
+                               value="{{ dob|default:'' }}" placeholder="DD/MM/YYYY"
                                data-validate="dob" disabled
                                class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="doc_reg_number">Registration number</label>
                         <input type="text" id="doc_reg_number" name="doc_reg_number"
-                               value="{{ registration_number|default:'MCI-12345' }}"
+                               value="{{ registration_number|default:'' }}"
                                data-validate="reg" required disabled
                                class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="doc_year_est">Year established</label>
                         <input type="text" id="doc_year_est" name="doc_year_est"
-                               value="2015" inputmode="numeric" maxlength="4"
+                               value="{{ year_established|default:'' }}" inputmode="numeric" maxlength="4"
                                data-validate="year" disabled
                                class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="doc_phone">Phone number</label>
                         <input type="tel" id="doc_phone" name="doc_phone"
-                               value="{% if phone_no %}{{ country_code|default:'+91' }} {{ phone_no }}{% else %}+ 91 8547563321{% endif %}"
+                               value="{% if phone_no %}{{ country_code|default:'+91' }} {{ phone_no }}{% endif %}"
                                data-validate="phone" required disabled
                                class="st-input settings-field" />
                     </div>
                     <div>
                         <label class="st-label" for="doc_email">Email address</label>
                         <input type="email" id="doc_email" name="doc_email"
-                               value="{{ email|default:'Priya@clinic.com' }}"
+                               value="{{ email|default:'' }}"
                                data-validate="email" required disabled
                                class="st-input settings-field" />
                     </div>
                     <div class="col-span-full">
                         <label class="st-label" for="doc_website">Website</label>
                         <input type="url" id="doc_website" name="doc_website"
-                               value="https://www.drpriyasharma.com"
+                               value="{{ website|default:'' }}"
                                data-validate="url" disabled
                                class="st-input settings-field" />
                     </div>
@@ -387,7 +388,7 @@
                 <div class="mt-4 flex flex-wrap items-center gap-3">
                     <label class="text-[15px] font-semibold text-slate-700" for="doc_business_ref">Business registration ref</label>
                     <input type="text" id="doc_business_ref" name="doc_business_ref"
-                           value="REG-MH-2011-04821" disabled
+                           value="{{ business_registration_ref|default:'' }}" disabled
                            class="st-input settings-field !w-auto min-w-[210px] !py-2 !text-[15px]" />
                 </div>
             </div>

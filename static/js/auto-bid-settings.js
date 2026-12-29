@@ -55,10 +55,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateStatus() {
     if (enabledToggle.checked) {
       status.textContent = "Auto Bid is active";
-      status.className = "rounded-full border border-green-200 bg-green-50 px-3 py-1 text-xs text-green-600";
+      status.className = "rounded-full border border-kyc-green bg-light-mint-green px-3.5 py-1.5 text-xs font-semibold text-kyc-green";
     } else {
       status.textContent = "Auto Bid is paused";
-      status.className = "rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs text-blue-600";
+      status.className = "rounded-full border border-pale-blue1 bg-alice-blue1 px-3.5 py-1.5 text-xs font-semibold text-shazam-blue";
     }
   }
 
@@ -204,15 +204,15 @@ document.addEventListener("DOMContentLoaded", () => {
     matchCount.textContent = String(matchingRequests.length);
 
     if (matchingRequests.length === 0) {
-      requestList.innerHTML = '<p class="rounded-lg bg-slate-50 p-4 text-xs text-slate-500">No sample requests match your current settings.</p>';
+      requestList.innerHTML = '<p class="rounded-lg bg-frosted-cloud p-4 text-xs text-ashy-blue">No sample requests match your current settings.</p>';
     } else {
       requestList.innerHTML = matchingRequests.map((request) => `
-        <div class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+        <div class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-kyc-medium-gray p-3">
           <div>
-            <h3 class="text-xs font-semibold text-slate-800">${escapeHtml(request.id)} · ${escapeHtml(request.title)}</h3>
-            <p class="mt-1 text-[11px] text-slate-500">${escapeHtml(request.mode)} · ${request.distance} km · Patient budget ₹${request.budget} · Fee ₹${request.fee}</p>
+            <h3 class="text-xs font-semibold text-dark-black">${escapeHtml(request.id)} · ${escapeHtml(request.title)}</h3>
+            <p class="mt-1 text-[11px] text-ashy-blue">${escapeHtml(request.mode)} · ${request.distance} km · Patient budget ₹${request.budget} · Fee ₹${request.fee}</p>
           </div>
-          <button type="button" data-review="${escapeHtml(request.id)}" class="shrink-0 rounded-md border border-slate-200 px-3 py-1.5 text-xs text-slate-600 hover:bg-blue-50">Review</button>
+          <button type="button" data-review="${escapeHtml(request.id)}" class="shrink-0 rounded-md border border-kyc-medium-gray px-3 py-1.5 text-xs text-east-bay hover:bg-alice-blue1 cursor-pointer">Review</button>
         </div>
       `).join("");
     }
@@ -230,13 +230,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!request) return;
 
     reviewDetails.innerHTML = `
-      <h3 class="text-sm font-bold text-slate-800">${escapeHtml(request.id)} · ${escapeHtml(request.title)}</h3>
-      <p class="mt-2 text-xs text-slate-600">Consultation mode: ${escapeHtml(request.mode)}</p>
-      <p class="mt-2 text-xs text-slate-600">Distance: ${request.distance} km</p>
-      <p class="mt-2 text-xs text-slate-600">Patient budget: ₹${request.budget}</p>
-      <p class="mt-2 text-xs text-slate-600">Your fee: ₹${request.fee}</p>
-      <p class="mt-2 text-xs text-slate-600">Priority request: ${request.priority ? "Yes" : "No"}</p>
-      <p class="mt-3 text-[11px] text-slate-500">Sample request only. No offer has been submitted.</p>
+      <h3 class="text-sm font-bold text-dark-black">${escapeHtml(request.id)} · ${escapeHtml(request.title)}</h3>
+      <p class="mt-2 text-xs text-east-bay">Consultation mode: ${escapeHtml(request.mode)}</p>
+      <p class="mt-2 text-xs text-east-bay">Distance: ${request.distance} km</p>
+      <p class="mt-2 text-xs text-east-bay">Patient budget: ₹${request.budget}</p>
+      <p class="mt-2 text-xs text-east-bay">Your fee: ₹${request.fee}</p>
+      <p class="mt-2 text-xs text-east-bay">Priority request: ${request.priority ? "Yes" : "No"}</p>
+      <p class="mt-3 text-[11px] text-ashy-blue">Sample request only. No offer has been submitted.</p>
     `;
     reviewDetails.classList.remove("hidden");
   });

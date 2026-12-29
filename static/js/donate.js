@@ -1,134 +1,180 @@
-function setupCardListeners() {
-  const cards = document.querySelectorAll(".donation-card");
-  const closeBtn = document.querySelector(".close-expanded");
-  const tabsSection = document.querySelector(".tabs-section");
-  const searchFilterSection = document.querySelector(".search-filter-section");
-  const paginationSections = document.querySelectorAll(".pagination-section");
+let expandedDonationCard = null;
 
-  // Handle card expand functionality
-  cards.forEach((card) => {
-    const triggers = card.querySelectorAll(".toggle-expand");
-    triggers.forEach((trigger) => {
-      trigger.addEventListener("click", () => {
-        // Hide other cards
-        cards.forEach((other) => {
-          if (other !== card) other.style.display = "none";
-        });
+function closeExpandedDonationCard() {
+  if (!expandedDonationCard) return;
 
-        const cardContainer = document.querySelector(".card-container");
+  const card = expandedDonationCard;
+  const cardContainer = card.closest(".card-container");
+  card.querySelector(".default-heading")?.classList.remove("hidden");
+  card.querySelector(".expanded-heading")?.classList.add("hidden");
+  const paragraph = card.querySelector(".expanded-para");
+  if (paragraph) {
+    paragraph.hidden = true;
+    paragraph.style.removeProperty("display");
+    paragraph.classList.add("hidden");
+  }
+  const readMoreButton = card.querySelector(".read-more-btn");
+  readMoreButton?.classList.remove("hidden");
+  readMoreButton?.setAttribute("aria-expanded", "false");
+  card.querySelector(".donation-amount")?.classList.remove("hidden");
+  card.querySelector(".donate-btn-container")?.classList.remove("hidden");
+  card.querySelector(".donation-line")?.classList.remove("hidden");
+  card.querySelector(".expanded-buttons")?.classList.add("hidden");
 
-        // Remove grid layout when expanding
-        cardContainer.classList.remove(
-          "grid",
-          "grid-cols-1",
-          "md:grid-cols-2",
-          "gap-4",
-          "justify-items-center",
-        );
+  const image = card.querySelector(".donation-card-image");
+  if (image) image.style.height = "";
 
-        // Elements to modify
-        const defaultHeading = card.querySelector(".default-heading");
-        const expandedHeading = card.querySelector(".expanded-heading");
-        const expandedPara = card.querySelector(".expanded-para");
-        const donateWrapper = card.querySelector(".donate-button-wrapper");
-        const topSection = card.querySelector(".top-section");
-        const locationLine = card.querySelector(".location-line");
-
-        // Get the specific elements we need to hide and show
-        const donationAmount = card.querySelector(".donation-amount");
-        const donateBtnContainer = card.querySelector(".donate-btn-container");
-        const expandedButtons = card.querySelector(".expanded-buttons");
-
-        // Show expanded content
-        defaultHeading.classList.add("hidden");
-        expandedHeading.classList.remove("hidden");
-        expandedPara.classList.remove("hidden");
-        closeBtn.classList.remove("hidden");
-
-        // Hide donation amount and donate button
-        donationAmount.classList.add("hidden");
-        donateBtnContainer.classList.add("hidden");
-
-        // Show visit website and pay buttons
-        expandedButtons.classList.remove("hidden");
-
-        // Adjust layout for expanded view
-        topSection.classList.remove("flex");
-        topSection.classList.add("block");
-
-        donateWrapper.classList.remove(
-          "ml-4",
-          "mt-0",
-          "flex-col",
-          "items-center",
-        );
-        donateWrapper.classList.add("mt-4", "w-full", "flex", "justify-end");
-
-        locationLine.classList.remove("mt-2");
-        locationLine.classList.add("mt-4");
-
-        // // Make card fullscreen for expanded view
-        // card.classList.add(
-        //   "fixed",
-        //   "inset-0",
-        //   "z-50",
-        //   "h-screen",
-        //   "w-screen",
-        //   "overflow-y-auto",
-        //   "rounded-none"
-        // );
-        card.classList.remove("m-4", "rounded-lg");
-
-        // Hide UI sections
-        tabsSection?.classList.add("hidden");
-        searchFilterSection?.classList.add("hidden");
-        paginationSections.forEach((pagination) =>
-          pagination.classList.add("hidden"),
-        );
-      });
-    });
-
-    // Handle "Read More"
-    const readMoreBtn = card.querySelector(".read-more-btn");
-    const expandedPara = card.querySelector(".expanded-para");
-
-    readMoreBtn?.addEventListener("click", function (e) {
-      e.preventDefault();
-      expandedPara?.classList.remove("hidden");
-      readMoreBtn?.classList.add("hidden");
-
-      // Get the specific elements we need to hide and show
-      const donationAmount = card.querySelector(".donation-amount");
-      const donateBtnContainer = card.querySelector(".donate-btn-container");
-      const expandedButtons = card.querySelector(".expanded-buttons");
-      const donateWrapper = card.querySelector(".donate-button-wrapper");
-      const donateLine = card.querySelector(".donation-line");
-
-      // Hide donation amount and donate button
-      donationAmount.classList.add("hidden");
-      donateBtnContainer.classList.add("hidden");
-      donateLine.classList.remove("md:block");
-
-      // Show visit website and pay buttons
-      expandedButtons.classList.remove("hidden");
-
-      // Adjust donation wrapper layout
-      donateWrapper.classList.remove(
-        "ml-4",
-        "mt-0",
-        "flex-col",
-        "items-center",
-      );
-      donateWrapper.classList.add("mt-4", "w-full", "flex", "justify-end");
-
-      tabsSection?.classList.add("hidden");
-      searchFilterSection?.classList.add("hidden");
-      paginationSections.forEach((pagination) =>
-        pagination.classList.add("hidden"),
-      );
-    });
+  cardContainer?.querySelectorAll(".donation-card.hidden").forEach((item) => {
+    item.classList.remove("hidden");
   });
+  cardContainer?.classList.add(
+    "grid",
+    "grid-cols-1",
+    "sm:grid-cols-2",
+    "lg:grid-cols-3",
+    "gap-5",
+    "justify-items-center",
+    "w-full",
+  );
+  document.querySelector(".tabs-section")?.classList.remove("hidden");
+  document.querySelector("#organizationFilters")?.classList.remove("hidden");
+  document
+    .querySelector(".organization-pagination-section")
+    ?.classList.remove("hidden");
+  document.querySelector(".close-expanded")?.classList.add("hidden");
+  expandedDonationCard = null;
 }
+
+$(document).on("click", ".read-more-btn", function (event) {
+  event.preventDefault();
+  const card = this.closest(".donation-card");
+  const cardContainer = card?.closest(".card-container");
+  if (!card || !cardContainer) return;
+
+  expandedDonationCard = card;
+  cardContainer.querySelectorAll(".donation-card").forEach((item) => {
+    if (item !== card) item.classList.add("hidden");
+  });
+  cardContainer.classList.remove(
+    "grid",
+    "grid-cols-1",
+    "sm:grid-cols-2",
+    "lg:grid-cols-3",
+    "gap-5",
+    "justify-items-center",
+  );
+  cardContainer.classList.add("w-full");
+  card.classList.add("w-full", "max-w-none");
+
+  card.querySelector(".default-heading")?.classList.add("hidden");
+  card.querySelector(".expanded-heading")?.classList.remove("hidden");
+  const paragraph = card.querySelector(".expanded-para");
+  if (paragraph) {
+    paragraph.hidden = false;
+    paragraph.classList.remove("hidden");
+    paragraph.style.display = "block";
+  }
+  const readMoreButton = card.querySelector(".read-more-btn");
+  readMoreButton?.classList.add("hidden");
+  readMoreButton?.setAttribute("aria-expanded", "true");
+  card.querySelector(".donation-amount")?.classList.add("hidden");
+  card.querySelector(".donate-btn-container")?.classList.add("hidden");
+  card.querySelector(".donation-line")?.classList.add("hidden");
+  card.querySelector(".expanded-buttons")?.classList.remove("hidden");
+
+  const image = card.querySelector(".donation-card-image");
+  if (image) image.style.height = "220px";
+
+  document.querySelector(".tabs-section")?.classList.add("hidden");
+  document.querySelector("#organizationFilters")?.classList.add("hidden");
+  document
+    .querySelector(".organization-pagination-section")
+    ?.classList.add("hidden");
+  document.querySelector(".close-expanded")?.classList.remove("hidden");
+});
+
+$(document).on("click", ".close-expanded", closeExpandedDonationCard);
+
+$(document).on("click", ".donation-filter-toggle", function (event) {
+  event.preventDefault();
+  event.stopPropagation();
+
+  const $menu = $(this).siblings(".donation-filter-menu").first();
+  const shouldOpen = !$menu.is(":visible");
+
+  $(".donation-filter-menu").not($menu).addClass("hidden").hide();
+  $(".donation-filter-toggle").not(this).attr("aria-expanded", "false");
+  $menu.toggleClass("hidden", !shouldOpen);
+  if (shouldOpen) {
+    $menu.show();
+  } else {
+    $menu.hide();
+  }
+  $(this).attr("aria-expanded", String(shouldOpen));
+});
+
+$(document).on("click.donationFilters", function (event) {
+  if ($(event.target).closest(".dropdown").length) return;
+  $(".donation-filter-menu").addClass("hidden").hide();
+  $(".donation-filter-toggle").attr("aria-expanded", "false");
+});
+
+function normalizeDonationWebsiteUrl(value) {
+  const website = String(value || "").trim();
+  if (!website) return null;
+
+  const candidate = /^https?:\/\//i.test(website)
+    ? website
+    : `https://${website.replace(/^\/+/, "")}`;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "http:" || url.protocol === "https:"
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+$(document).on("click", ".visit-website-btn", function (event) {
+  const normalizedUrl = normalizeDonationWebsiteUrl(
+    this.getAttribute("data-website-url"),
+  );
+  if (!normalizedUrl) {
+    event.preventDefault();
+    console.error("The organization's website URL is invalid.");
+    if (window.toastr) {
+      window.toastr.error("This organization's website address is invalid.");
+    }
+    return;
+  }
+
+  this.href = normalizedUrl;
+  this.rel = "noopener noreferrer";
+  this.target = "_blank";
+});
+
+$(document).on("click", ".donation-tab-btn", function () {
+  const target = String($(this).data("tab"));
+  $(".donation-tab-btn")
+    .removeClass("border-blue-500 text-blue-600")
+    .addClass("border-transparent text-gray-500")
+    .attr("aria-selected", "false");
+  $(this)
+    .removeClass("border-transparent text-gray-500")
+    .addClass("border-blue-500 text-blue-600")
+    .attr("aria-selected", "true");
+
+  $("#organization, #donation-history").addClass("hidden");
+  $("#" + target).removeClass("hidden");
+  $("#breadcrumbCurrent").text(
+    target === "donation-history" ? "Donation History" : "Organisations",
+  );
+});
+
+$(function () {
+  $('.donation-tab-btn[data-tab="organization"]').trigger("click");
+});
 
 function openAssignmentPopup() {
   document.querySelector(".assignmentPopup").classList.remove("hidden");
@@ -289,6 +335,7 @@ function loadDonationHistory(page = 1, $container = $("#donationHistory")) {
     data: {
       query: query,
       page: page,
+      limit: 50,
       start_date: startDate,
       end_date: endDate,
       daterange: dateRange, // match Django param
@@ -429,7 +476,7 @@ function openDonationHistoryDatepicker($container) {
 // Initial tab click to load data
 let donationHistoryLoaded = false;
 
-$('[data-tab="donation-history"]').on("click", function () {
+$('.donation-tab-btn[data-tab="donation-history"]').on("click", function () {
   if (!donationHistoryLoaded) {
     loadDonationHistory(1, $("#donationHistory"));
     donationHistoryLoaded = true;
@@ -446,6 +493,9 @@ $(document).on("input", 'input[name="donation_history_query"]', function () {
 $(document).on("click", ".donation-history .donationdaterange", function () {
   const $container = $(this).closest("#donationHistory");
   const range = String($(this).data("range") || "");
+  const $dropdown = $(this).closest(".dropdown");
+  $dropdown.find(".donation-filter-menu").addClass("hidden").hide();
+  $dropdown.find(".donation-filter-toggle").attr("aria-expanded", "false");
   if (range.toLowerCase() === "custom") {
     openDonationHistoryDatepicker($container);
     return;
@@ -811,6 +861,17 @@ function openPlatformPopup(donationId) {
       return data;
     })
     .then((data) => {
+        const donationAmount = Number(
+          String(data.amount || "").replace(/[^\d.-]/g, "")
+        ) || 0;
+        const platformFee = Number((donationAmount * 0.02).toFixed(2));
+        const gst = Number(data.gst) || 0;
+        const formatRupees = (amount) =>
+          `₹${amount.toLocaleString("en-IN", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          })}`;
+
       document.getElementById("receiptNoPlatform").textContent =
         data.receipt_no || "";
       document.getElementById("paymentDatePlatform").textContent =
@@ -821,12 +882,15 @@ function openPlatformPopup(donationId) {
         data.address || "";
       document.getElementById("namePlatform").textContent = data.name || "";
       document.getElementById("emailPlatform").textContent = data.email || "";
-      document.getElementById("amountPlatform").textContent = data.amount || "";
+      document.getElementById("amountPlatform").textContent =
+        formatRupees(platformFee);
       document.getElementById("subTotalPlatform").textContent =
-        data.amount || "";
-      document.getElementById("gstPlatform").textContent = data.gst || "";
+        formatRupees(platformFee);
+      document.getElementById("platformRate").textContent =
+        formatRupees(platformFee);
+      document.getElementById("gstPlatform").textContent = formatRupees(gst);
       document.getElementById("finalTotalPlatform").textContent =
-        data.finalTotal || "";
+        formatRupees(platformFee + gst);
       document.getElementById("actualAmountPlatform").textContent =
         data.amount || "";
       document.getElementById("signPlatform").textContent = data.ngo_name || "";
@@ -943,6 +1007,96 @@ $(document).on("click", ".donate-bookmark-toggle", function () {
   });
 });
 
+function addOrganizationDemoCards(page = 1, filters = {}) {
+  const cardContainer = document.querySelector(
+    "#organizationSectionId .card-container",
+  );
+  if (!cardContainer) return;
+
+  cardContainer.querySelectorAll("[data-demo-card]").forEach((card) => {
+    card.remove();
+  });
+
+  const searchQuery =
+    filters.query ??
+    document.querySelector('input[name="organization_query"]')?.value ??
+    "";
+  const startDate =
+    filters.startDate ?? $("#organizationSectionId").data("start-date") ?? "";
+  const endDate =
+    filters.endDate ?? $("#organizationSectionId").data("end-date") ?? "";
+  const dateRange =
+    filters.dateRange ?? $("#organizationSectionId").data("range-label") ?? "";
+  if (
+    page !== 1 ||
+    String(searchQuery).trim() ||
+    startDate ||
+    endDate ||
+    dateRange
+  ) {
+    return;
+  }
+
+  const realCardCount = cardContainer.querySelectorAll(
+    ".donation-card:not([data-demo-card])",
+  ).length;
+  const demoCardCount = Math.min(2, Math.max(0, 6 - realCardCount));
+
+  for (let index = 1; index <= demoCardCount; index += 1) {
+    const card = document.createElement("div");
+    card.className =
+      "donation-card w-full bg-white rounded-xl shadow-[0_2px_12px_rgba(0,0,0,0.08)] border border-gray-100 overflow-hidden p-3";
+    card.dataset.demoCard = "true";
+    card.innerHTML = `
+      <div class="donation-card-image relative w-full h-44 rounded-lg overflow-hidden">
+        <img src="/static/images/children.jpg" alt="Demo campaign preview"
+             class="absolute inset-0 w-full h-full object-cover" />
+      </div>
+      <div class="p-2 pt-3">
+        <div class="top-section flex items-center justify-between gap-2">
+          <div class="donate-button-wrapper min-w-0 flex-1">
+            <div class="default-heading">
+              <p class="mb-1 text-[10px] font-semibold uppercase tracking-wide text-dodger-blue">Demo preview</p>
+              <p class="font-semibold text-sm text-gray-900 leading-tight">Sample NGO ${index}</p>
+              <p class="text-sm text-gray-700 leading-tight">Sample location</p>
+              <p class="text-xs text-gray-500 mt-1 location-line">Preview only · Not an active campaign</p>
+            </div>
+            <div class="expanded-heading hidden">
+              <div class="flex justify-between gap-4">
+                <p class="font-semibold text-sm text-dodger-blue">Sample NGO ${index}</p>
+                <p class="font-semibold text-sm text-gray-900 text-right">Sample location</p>
+              </div>
+              <div class="flex justify-between gap-4 mt-1 text-xs text-gray-500">
+                <p>Demo preview</p>
+                <p>Not an active campaign</p>
+              </div>
+            </div>
+            <p class="expanded-para hidden text-sm leading-relaxed text-gray-600 mt-3" hidden>
+              This demo card is only here to preview the six-card layout. It does not represent a real organization or fundraising campaign.
+            </p>
+          </div>
+          <button type="button" class="read-more-btn shrink-0 self-center whitespace-nowrap text-xs font-medium text-dodger-blue underline" aria-expanded="false">Read More</button>
+          <div class="donation-line md:block hidden border-l border-gray-200 mx-3 self-stretch"></div>
+          <div class="donation-amount flex flex-col items-end ml-2 shrink-0">
+            <p class="mb-1 text-[10px] text-gray-500">Suggested</p>
+            <p class="text-lg font-bold text-dodger-blue">₹500</p>
+            <div class="donate-btn-container mt-2">
+              <button type="button" disabled class="bg-dodger-blue text-white text-xs font-medium px-4 py-2 rounded-md whitespace-nowrap opacity-60 cursor-not-allowed">Donate Now</button>
+            </div>
+          </div>
+        </div>
+        <div class="mt-2 flex justify-end">
+          <div class="expanded-buttons hidden flex gap-2">
+            <button type="button" disabled class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-md border border-dodger-blue px-4 py-2 text-sm font-medium text-dodger-blue opacity-50">Visit Website</button>
+            <button type="button" disabled class="inline-flex w-28 cursor-not-allowed items-center justify-center rounded-md bg-dodger-blue px-5 py-2 text-sm font-medium text-white opacity-60">Pay</button>
+          </div>
+        </div>
+      </div>
+    `;
+    cardContainer.appendChild(card);
+  }
+}
+
 function loadOrganizations(page = 1, $container = $("#organizationSectionId")) {
   const query = $('input[name="organization_query"]').val() || "";
   const startDate = $container.data("start-date") || "";
@@ -961,8 +1115,13 @@ function loadOrganizations(page = 1, $container = $("#organizationSectionId")) {
     },
     success: function (response) {
       $container.html(response.html);
+      addOrganizationDemoCards(page, {
+        query,
+        startDate,
+        endDate,
+        dateRange,
+      });
       renderOrganizationPagination(response.current_page, response.total_pages);
-      setupCardListeners();
     },
     error: function (xhr, status, error) {
       console.error("Organizations request failed:", status, error, xhr.responseText);
@@ -970,6 +1129,10 @@ function loadOrganizations(page = 1, $container = $("#organizationSectionId")) {
     },
   });
 }
+
+$(function () {
+  addOrganizationDemoCards();
+});
 
 function getPaginationThemeColor() {
   const type = (window.USER_TYPE || "").toLowerCase();
@@ -1053,7 +1216,7 @@ function renderOrganizationPagination(current, total) {
 }
 
 // Initial load
-$(document).on("click", '[data-tab="organization"]', function () {
+$(document).on("click", '.donation-tab-btn[data-tab="organization"]', function () {
   const $tabDiv = $("#organizationSectionId");
   loadOrganizations(1, $tabDiv);
 });
@@ -1142,6 +1305,8 @@ $(document).on("click", ".organization-daterange", function (e) {
 
   const $tabDiv = $("#organizationSectionId");
   const $dropdown = $(this).closest(".dropdown");
+  $dropdown.find(".donation-filter-menu").addClass("hidden").hide();
+  $dropdown.find(".donation-filter-toggle").attr("aria-expanded", "false");
 
   if (rangeLabel === "custom") {
     const $calendar = $dropdown.find(".datepicker-container").first();
@@ -1246,6 +1411,7 @@ $(document).on("click", ".organization-daterange", function (e) {
   $(".organization-daterange").removeClass("font-bold");
   $(this).addClass("font-bold");
 
+  $("#organizationCustomRangeLabel").text("Custom date");
   loadOrganizations(1, $tabDiv);
   });
 
@@ -1272,6 +1438,48 @@ function changePage(page) {
   loadOrganizations(page, $container);
 }
 
+
+
+(() => {
+  const el = id => document.getElementById(id);
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+  function words(n) {
+    if (n < 20) return ones[n];
+    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? '-' + ones[n % 10] : '');
+    for (const [size, name] of [[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand'], [100, 'Hundred']]) {
+      if (n >= size) return (words(Math.floor(n / size)) + ' ' + name + ' ' + words(n % size)).trim();
+    }
+  }
+
+  function refresh() {
+    const dateEl = el('paymentDatePlatform');
+    const totalEl = el('finalTotalPlatform');
+    if (!dateEl || !totalEl) return;
+
+    const year = dateEl.textContent.match(/\d{4}/);
+    const yearEl = el('receiptYearPlatform');
+    if (yearEl) yearEl.textContent = year ? year[0] : '';
+
+    const total = totalEl.textContent.replace(/[^\d.]/g, '');
+    const paise = Math.round(Number(total) * 100);
+    const p = paise % 100;
+    const wordsEl = el('amountWordsPlatform');
+    if (wordsEl) {
+      wordsEl.textContent = total
+        ? `INR ${words(Math.floor(paise / 100)) || 'Zero'} Rupees${p ? ` and ${words(p)} Paise` : ''} Only`
+        : '';
+    }
+  }
+
+  const watch = new MutationObserver(refresh);
+  ['paymentDatePlatform', 'finalTotalPlatform'].forEach(id => {
+    const target = el(id);
+    if (target) watch.observe(target, {childList: true, characterData: true, subtree: true});
+  });
+  refresh();
+})();
 // ----------------------------
 // Helper: calculate start & end dates
 // ----------------------------

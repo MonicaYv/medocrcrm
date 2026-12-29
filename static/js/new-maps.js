@@ -9,8 +9,8 @@ const colorHexMap = {
   "light-dodger-blue": "#DDEBE7",
 };
 
-let selectedColor = colorHexMap[window.colorData.primary_bg];
-let bgColor = colorHexMap[window.colorData.text];
+let selectedColor = colorHexMap[window.colorData?.primary_bg] || "#007BFF";
+let bgColor = colorHexMap[window.colorData?.text] || "#007BFF";
 
 /******Initializes map, geolocation, icons, and utility functions for fetching and displaying healthcare amenities.******/
 
@@ -102,8 +102,43 @@ if (navigator.geolocation) {
     showError({ message: "Geolocation is not supported by this browser." });
 }
 
-// Use the tile service configured with this CRM; public OSM tiles block this app's requests.
-tile_url = "http://192.168.1.107:3090/styles/light-mode-nopoi/256/{z}/{x}/{y}.png";
+// Primary tile service configured with this CRM, with Esri fallback if unreachable.
+const tile_url = "http://192.168.1.107:3090/styles/light-mode-nopoi/256/{z}/{x}/{y}.png";
+const fallback_tile_url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}";
+
+function addBaseTileLayer(targetMap) {
+    let errorCount = 0;
+    let switched = false;
+    const primaryLayer = L.tileLayer(tile_url, {
+        maxZoom: 19,
+        minZoom: 4,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(targetMap);
+
+    primaryLayer.on("tileerror", function () {
+        errorCount += 1;
+        if (!switched && errorCount >= 2) {
+            switched = true;
+            if (targetMap.hasLayer(primaryLayer)) {
+                targetMap.removeLayer(primaryLayer);
+            }
+            L.tileLayer(fallback_tile_url, {
+                maxNativeZoom: 16,
+                maxZoom: 19,
+                minZoom: 4,
+                attribution: "Tiles &copy; Esri",
+            }).addTo(targetMap);
+        }
+    });
+}
+
+function scheduleMapResize() {
+    setTimeout(function () {
+        if (map) map.invalidateSize();
+    }, 150);
+}
+
+$(window).on("resize", scheduleMapResize);
 
 function createMapAt(latitude, longitude, zoom, label) {
     currentLat = Number(latitude);
@@ -111,15 +146,11 @@ function createMapAt(latitude, longitude, zoom, label) {
     if (!Number.isFinite(currentLat) || !Number.isFinite(currentLon)) return false;
     if (map) map.remove();
     map = L.map("map").setView([currentLat, currentLon], zoom);
-    L.tileLayer(tile_url, {
-        crossOrigin: true,
-        maxZoom: 19,
-        minZoom: 7,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
+    addBaseTileLayer(map);
     userLocationMarker = L.marker([currentLat, currentLon]).addTo(map).bindPopup(label).openPopup();
     const locationText = document.getElementById("location-text");
     if (locationText) locationText.textContent = label;
+    scheduleMapResize();
     return true;
 }
 
@@ -129,15 +160,12 @@ function showLocation(position) {
     currentLon = position.coords.longitude;
     let accuracy = position.coords.accuracy || 5000;
 
+    if (map) map.remove();
     map = L.map("map").setView([currentLat, currentLon], 15);
-    L.tileLayer(tile_url, {
-        crossOrigin: true,
-        maxZoom: 19,
-        minZoom: 7,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    }).addTo(map);
+    addBaseTileLayer(map);
     const locationText = document.getElementById("location-text");
     if (locationText) locationText.textContent = "Current location";
+    scheduleMapResize();
 
     // Draw a circle around the current location to show accuracy
     if (accuracy < 5000) {
@@ -546,7 +574,11 @@ function getCookie(name) {
     if (isChecked) {
 
         $(".listview").fadeOut(200, function () {
-            $(".map-view").fadeIn(300);
+            $(".map-view").fadeIn(300, function () {
+                if (map) {
+                    map.invalidateSize();
+                }
+            });
         });
 
         // $("#mapViewLabel,#mapViewLabel2").css({

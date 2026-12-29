@@ -540,6 +540,23 @@ class DoctorProfile(models.Model):
     age = models.IntegerField(null=True, blank=True)
     specialty = models.ForeignKey(DoctorSpeciality, on_delete=models.SET_NULL, null=True, blank=True, related_name="doctors")
     education = models.ForeignKey(DoctorEducation, on_delete=models.SET_NULL, null=True, blank=True, related_name="doctors")
+    # educations = models.ManyToManyField(
+    #    DoctorEducation,
+    #    blank=True,
+    #    related_name="doctors_multiple"
+    # )
+    educations = models.ManyToManyField(
+        DoctorEducation,
+        through="DoctorEducationMap",
+        blank=True,
+        related_name="doctors_multiple"
+    )
+
+    other_education = models.CharField(
+       max_length=255,
+       blank=True,
+       null=True
+    )
     experience = models.ForeignKey(DoctorExperience, on_delete=models.SET_NULL, null=True, blank=True, related_name="doctors")
     profile_photo_path = models.CharField(max_length=255, null=True, blank=True)
     profile_photo_virus_scanned = models.BooleanField(default=False)
@@ -636,4 +653,28 @@ class HospitalService(models.Model):
         
     def __str__(self):
         return self.name or ""
+    
+
+
+class DoctorEducationMap(models.Model):
+    doctor = models.ForeignKey(
+        DoctorProfile,
+        on_delete=models.CASCADE,
+        db_column="doctor_id"
+    )
+
+    education = models.ForeignKey(
+        DoctorEducation,
+        on_delete=models.CASCADE,
+        db_column="education_id"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "doctor_education_map"
+        managed = False
+
+    def __str__(self):
+        return f"{self.doctor} - {self.education}"
     

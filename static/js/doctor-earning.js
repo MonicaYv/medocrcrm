@@ -1,30 +1,648 @@
+// (function () {
+//   "use strict";
+
+//   var page = document.getElementById("earningsPage");
+//   var earningsUrl = page.dataset.earningsUrl;
+//   var methodsUrl = page.dataset.methodsUrl;
+//   var exportUrl = page.dataset.exportUrl;
+//   var csrfToken = document.cookie
+//     .split("; ")
+//     .find(function (cookie) { return cookie.startsWith("csrftoken="); })
+//     ?.split("=")[1] || "";
+//   var state = { period: "month", data: null, transactions: [], methods: [] };
+
+//   var MODE_CLASSES = {
+//     "Clinic Visit": "bg-green-50 text-kyc-green",
+//     "Video Call": "bg-green-50 text-kyc-green",
+//     "Voice Call": "bg-purple-50 text-purple-600",
+//     "Home Visit": "bg-orange-50 text-instant-orange",
+//     "Chat": "bg-blue-50 text-facebook-blue",
+//   };
+//   var STATUS_CLASSES = {
+//     Completed: "bg-green-50 text-kyc-green",
+//     Pending: "bg-orange-50 text-instant-orange",
+//     Cancelled: "bg-slate-200 text-grayish-blue-slate",
+//   };
+//   var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
+//   var TAB_OFF = "text-slate-600 border-transparent font-normal";
+//   var EYE = '<svg class="w-5 h-5 text-shazam-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+//   function $(selector) {
+//     return document.querySelector(selector);
+//   }
+
+//   function $$(selector) {
+//     return Array.prototype.slice.call(document.querySelectorAll(selector));
+//   }
+
+//   function esc(value) {
+//     return String(value ?? "").replace(/[&<>"']/g, function (character) {
+//       return {
+//         "&": "&amp;",
+//         "<": "&lt;",
+//         ">": "&gt;",
+//         '"': "&quot;",
+//         "'": "&#39;",
+//       }[character];
+//     });
+//   }
+
+//   function inr(value) {
+//     return "₹" + Number(value || 0).toLocaleString("en-IN", {
+//       maximumFractionDigits: 2,
+//     });
+//   }
+
+//   function initials(value) {
+//     return String(value || "")
+//       .split(/\s+/)
+//       .map(function (word) { return word[0]; })
+//       .join("")
+//       .slice(0, 2)
+//       .toUpperCase();
+//   }
+
+//   function toggle(element, on, onClasses, offClasses) {
+//     onClasses.split(" ").forEach(function (name) {
+//       element.classList.toggle(name, on);
+//     });
+//     offClasses.split(" ").forEach(function (name) {
+//       element.classList.toggle(name, !on);
+//     });
+//   }
+
+//   function chip(classMap, label) {
+//     var classes = classMap[label] || "bg-slate-100 text-slate-600";
+//     return '<span class="inline-block text-[12px] px-2.5 py-1 rounded-full ' +
+//       classes + '">' + esc(label) + "</span>";
+//   }
+
+//   function toast(message) {
+//     var element = $("#erToast");
+//     element.textContent = message;
+//     element.classList.remove("hidden");
+//     clearTimeout(toast.timer);
+//     toast.timer = setTimeout(function () {
+//       element.classList.add("hidden");
+//     }, 2400);
+//   }
+
+//   function openModal(id) {
+//     var modal = $("#" + id);
+//     modal.classList.remove("hidden");
+//     modal.classList.add("flex");
+//   }
+
+//   function closeModal(id) {
+//     var modal = $("#" + id);
+//     modal.classList.add("hidden");
+//     modal.classList.remove("flex");
+//   }
+
+//   function request(url, options) {
+//     options = options || {};
+//     options.credentials = "same-origin";
+//     options.headers = Object.assign(
+//       { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+//       options.headers || {}
+//     );
+//     return fetch(url, options).then(function (response) {
+//       return response.json().then(function (body) {
+//         if (!response.ok) {
+//           throw new Error(body.error || "Request failed.");
+//         }
+//         return body;
+//       });
+//     });
+//   }
+
+//   function showTab(name) {
+//     $$(".er-tab").forEach(function (tab) {
+//       toggle(tab, tab.dataset.tab === name, TAB_ON, TAB_OFF);
+//     });
+//     $$("[data-pane]").forEach(function (pane) {
+//       pane.classList.toggle("hidden", pane.id !== "er-" + name);
+//     });
+//   }
+
+//   $("#erTabs").addEventListener("click", function (event) {
+//     var tab = event.target.closest(".er-tab");
+//     if (tab) showTab(tab.dataset.tab);
+//   });
+//   $("#erViewAll").addEventListener("click", function () {
+//     showTab("transactions");
+//   });
+
+//   function closeMenus() {
+//     $("#erPeriodMenu").classList.add("hidden");
+//     $("#erExportMenu").classList.add("hidden");
+//   }
+
+//   $("#erPeriodBtn").addEventListener("click", function () {
+//     var menu = $("#erPeriodMenu");
+//     var wasHidden = menu.classList.contains("hidden");
+//     closeMenus();
+//     menu.classList.toggle("hidden", !wasHidden);
+//   });
+//   $("#erExportBtn").addEventListener("click", function () {
+//     var menu = $("#erExportMenu");
+//     var wasHidden = menu.classList.contains("hidden");
+//     closeMenus();
+//     menu.classList.toggle("hidden", !wasHidden);
+//   });
+//   $("#erPeriodMenu").addEventListener("click", function (event) {
+//     var button = event.target.closest("[data-period]");
+//     if (!button) return;
+//     state.period = button.dataset.period;
+//     closeMenus();
+//     loadData();
+//   });
+//   $("#erExportMenu").addEventListener("click", function (event) {
+//     var button = event.target.closest("[data-export]");
+//     if (!button) return;
+//     closeMenus();
+//     if (button.dataset.export === "csv") {
+//       window.location.href = exportUrl + "?range=" + encodeURIComponent(state.period);
+//     }
+//   });
+//   document.addEventListener("click", function (event) {
+//     if (!event.target.closest("#erPeriodBtn, #erPeriodMenu, #erExportBtn, #erExportMenu")) {
+//       closeMenus();
+//     }
+//   });
+//   $("#erRefresh").addEventListener("click", function () {
+//     $("#erRefreshIcon").classList.add("animate-spin");
+//     loadData().finally(function () {
+//       $("#erRefreshIcon").classList.remove("animate-spin");
+//     });
+//   });
+
+//   function barChart(target, labels, values, formatter) {
+//     var width = 900;
+//     var height = 240;
+//     var left = 55;
+//     var right = 10;
+//     var top = 10;
+//     var bottom = 40;
+//     var max = Math.max.apply(null, values.concat([1])) * 1.12;
+//     var ticks = 4;
+//     var output = "";
+//     var index;
+
+//     for (index = 0; index <= ticks; index += 1) {
+//       var y = top + (height - top - bottom) * index / ticks;
+//       var tickValue = max * (ticks - index) / ticks;
+//       output += '<line x1="' + left + '" x2="' + (width - right) +
+//         '" y1="' + y + '" y2="' + y + '" class="stroke-slate-100"/>' +
+//         '<text x="' + (left - 8) + '" y="' + (y + 4) +
+//         '" text-anchor="end" class="fill-grayish-blue-slate text-[10px]">' +
+//         formatter(tickValue) + "</text>";
+//     }
+//     var slot = (width - left - right) / Math.max(values.length, 1);
+//     var barWidth = Math.min(52, slot * 0.55);
+//     values.forEach(function (value, valueIndex) {
+//       var barHeight = (height - top - bottom) * value / max;
+//       var x = left + slot * (valueIndex + 0.5) - barWidth / 2;
+//       output += '<rect x="' + x.toFixed(1) + '" y="' +
+//         (height - bottom - barHeight).toFixed(1) + '" width="' +
+//         barWidth.toFixed(1) + '" height="' + barHeight.toFixed(1) +
+//         '" rx="4" class="fill-shazam-blue"/>' +
+//         '<text x="' + (x + barWidth / 2).toFixed(1) + '" y="' +
+//         (height - bottom + 18) + '" text-anchor="middle" class="fill-slate-700 text-[11px]">' +
+//         esc(labels[valueIndex]) + "</text>";
+//     });
+//     $(target).innerHTML = '<svg viewBox="0 0 ' + width + " " + height +
+//       '" class="w-full h-auto">' + output + "</svg>";
+//   }
+
+//   function renderModeRows(rows) {
+//     var maximum = Math.max.apply(null, rows.map(function (row) { return row.amount; }).concat([1]));
+//     $("#erModeRows").innerHTML = rows.length ? rows.map(function (row) {
+//       var width = Math.round(row.amount / maximum * 100);
+//       return '<li class="flex items-center gap-4"><span class="w-[100px] text-slate-800">' +
+//         esc(row.name) + '</span><span class="flex-1 h-3 rounded-full bg-slate-100">' +
+//         '<span class="block h-full rounded-full bg-blue-700" style="width:' +
+//         width + '%"></span></span><b class="w-24 text-right font-medium text-dark-inky-blue">' +
+//         inr(row.amount) + "</b></li>";
+//     }).join("") : '<li class="text-slate-400">No completed earnings in this period.</li>';
+//   }
+
+//   function renderStatusDonut(rows) {
+//     var total = rows.reduce(function (sum, row) { return sum + row.count; }, 0);
+//     var radius = 62;
+//     var circumference = 2 * Math.PI * radius;
+//     var offset = 0;
+//     var svg = '<svg viewBox="0 0 160 160" class="w-[170px] h-[170px] shrink-0">' +
+//       '<circle cx="80" cy="80" r="' + radius +
+//       '" class="fill-none stroke-slate-100" stroke-width="22"/>';
+//     rows.forEach(function (row) {
+//       var length = total ? circumference * row.count / total : 0;
+//       svg += '<circle cx="80" cy="80" r="' + radius +
+//         '" class="fill-none" stroke="' + row.color +
+//         '" stroke-width="22" stroke-dasharray="' + length.toFixed(2) +
+//         " " + (circumference - length).toFixed(2) +
+//         '" stroke-dashoffset="' + (-offset).toFixed(2) +
+//         '" transform="rotate(-90 80 80)"/>';
+//       offset += length;
+//     });
+//     svg += '<text x="80" y="78" text-anchor="middle" class="fill-dark-inky-blue text-[18px] font-bold">' +
+//       total + '</text><text x="80" y="95" text-anchor="middle" class="fill-grayish-blue-slate text-[10px]">Appointments</text></svg>';
+//     var legend = rows.filter(function (row) { return row.count; }).map(function (row) {
+//       return '<li class="flex items-start gap-3"><i class="w-2.5 h-2.5 rounded-full mt-1.5" style="background:' +
+//         row.color + '"></i><div><p class="font-semibold text-dark-inky-blue">' +
+//         esc(row.name) + '</p><p class="text-[13px] text-grayish-blue-slate">' +
+//         row.count + " • " + row.pct + "%</p></div></li>";
+//     }).join("");
+//     $("#erStatusDonut").innerHTML = svg +
+//       '<ul class="flex-1 min-w-[200px] space-y-3.5 text-[14px]">' +
+//       (legend || '<li class="text-slate-400">No appointments in this period.</li>') +
+//       "</ul>";
+//   }
+
+//   function renderData(data) {
+//     state.data = data;
+//     state.transactions = data.transactions || [];
+//     $("#erPeriodLabel").textContent = data.range.label;
+//     $("#erGross").textContent = inr(data.stats.gross);
+//     $("#erGrossChange").textContent = data.stats.grossChangePct === null
+//       ? "No prior-period comparison"
+//       : (data.stats.grossChangePct >= 0 ? "↗ " : "↘ ") +
+//         Math.abs(data.stats.grossChangePct) + "% vs prior period";
+//     $("#erCommission").textContent = "Not tracked";
+//     $("#erNet").textContent = "Not tracked";
+//     $("#erPaid").textContent = "Not tracked";
+//     $("#erAverage").textContent = inr(data.stats.average);
+//     $("#erRevenueCaption").textContent =
+//       data.range.label + " · Total " + inr(data.stats.gross);
+//     $("#erTopDay").textContent = data.topDay;
+//     renderModeRows(data.modeRows || []);
+//     $("#erCommDonut").innerHTML =
+//       '<p class="text-[14px] text-grayish-blue-slate">Platform commission is not configured in the current data model.</p>';
+//     renderStatusDonut(data.statusRows || []);
+//     barChart("#erRevenueChart", data.trend.labels, data.trend.values, function (value) {
+//       return value >= 1000 ? "₹" + (value / 1000).toFixed(1) + "K" : "₹" + Math.round(value);
+//     });
+//     barChart("#erHistoryChart", data.history.labels, data.history.values, function (value) {
+//       return value >= 1000 ? "₹" + (value / 1000).toFixed(1) + "K" : "₹" + Math.round(value);
+//     });
+
+//     $("#erWon").textContent = data.stats.completedCount;
+//     $("#erNoShows").textContent = data.stats.noShowCount;
+//     $("#erBidRate").textContent = data.stats.bidCount
+//       ? Math.round(data.stats.acceptedBidCount / data.stats.bidCount * 100) + "%"
+//       : "0%";
+//     renderTransactions();
+//   }
+
+//   function loadData() {
+//     var url = earningsUrl + "?range=" + encodeURIComponent(state.period);
+//     return request(url).then(renderData).catch(function (error) {
+//       toast(error.message);
+//     });
+//   }
+
+//   var filters = { q: "", mode: "All Modes", status: "All Status" };
+
+//   function filteredTransactions() {
+//     return state.transactions.filter(function (transaction) {
+//       var haystack = [
+//         transaction.id,
+//         transaction.appointmentId,
+//         transaction.patient,
+//         transaction.mode,
+//       ].join(" ").toLowerCase();
+//       if (filters.q && !haystack.includes(filters.q.toLowerCase())) return false;
+//       if (filters.mode !== "All Modes" && transaction.mode !== filters.mode) return false;
+//       if (filters.status !== "All Status" && transaction.status !== filters.status) return false;
+//       return true;
+//     });
+//   }
+
+//   function renderTransactions() {
+//     var transactions = filteredTransactions();
+//     $("#erTxnRows").innerHTML = transactions.length ? transactions.map(function (transaction) {
+//       return '<tr class="border-b border-slate-100 text-[14px]">' +
+//         '<td class="px-4 py-3.5 text-slate-700">' + esc(transaction.id) + "</td>" +
+//         '<td class="px-3 text-shazam-blue">' + esc(transaction.appointmentId) + "</td>" +
+//         '<td class="px-3 text-slate-700">' + esc(transaction.date) + "</td>" +
+//         '<td class="px-3"><span class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-shazam-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
+//         esc(initials(transaction.patient)) + "</span>" + esc(transaction.patient) + "</span></td>" +
+//         '<td class="px-3 text-center">' + chip(MODE_CLASSES, transaction.mode) + "</td>" +
+//         '<td class="px-3 text-center">' + inr(transaction.gross) + "</td>" +
+//         '<td class="px-3 text-center text-slate-500">Not tracked</td>' +
+//         '<td class="px-3 text-center font-semibold text-slate-700">' +
+//         (transaction.status === "Completed" ? inr(transaction.gross) : "—") + "</td>" +
+//         '<td class="px-3 text-center">' + chip(STATUS_CLASSES, transaction.status) + "</td>" +
+//         '<td class="px-3 text-center"><button type="button" data-txn="' +
+//         esc(transaction.id) + '" title="View">' + EYE + "</button></td></tr>";
+//     }).join("") : '<tr><td colspan="10" class="text-center text-[14px] text-grayish-blue-slate py-10">No transactions match this period or filter.</td></tr>';
+//   }
+
+//   $("#erTxnSearch").addEventListener("input", function (event) {
+//     filters.q = event.target.value.trim();
+//     renderTransactions();
+//   });
+//   $("#erFilterBtn").addEventListener("click", function () {
+//     $("#erFilters").classList.toggle("hidden");
+//     $("#erFilters").classList.toggle("flex");
+//   });
+//   $("#erFMode").addEventListener("change", function (event) {
+//     filters.mode = event.target.value;
+//     renderTransactions();
+//   });
+//   $("#erFStatus").addEventListener("change", function (event) {
+//     filters.status = event.target.value;
+//     renderTransactions();
+//   });
+//   $("#erFReset").addEventListener("click", function () {
+//     filters = { q: "", mode: "All Modes", status: "All Status" };
+//     $("#erTxnSearch").value = "";
+//     $("#erFMode").selectedIndex = 0;
+//     $("#erFStatus").selectedIndex = 0;
+//     renderTransactions();
+//   });
+
+//   function openTransaction(transaction) {
+//     $("#tx-id").textContent = transaction.id;
+//     $("#tx-net-head").textContent = transaction.status === "Completed"
+//       ? inr(transaction.gross)
+//       : "Not tracked";
+//     $("#tx-gross").textContent = inr(transaction.gross);
+//     $("#tx-comm").textContent = "Not tracked";
+//     $("#tx-net").textContent = transaction.status === "Completed"
+//       ? inr(transaction.gross)
+//       : "Not tracked";
+//     $("#tx-appt").textContent = transaction.appointmentId;
+//     $("#tx-patient").textContent = transaction.patient;
+//     $("#tx-date").textContent = transaction.date;
+//     $("#tx-mode").innerHTML = chip(MODE_CLASSES, transaction.mode);
+//     $("#tx-status").innerHTML = chip(STATUS_CLASSES, transaction.status);
+//     $("#tx-status-head").textContent = transaction.status;
+//     $("#tx-status-head").className =
+//       "text-[12px] px-3 py-1 rounded-full " +
+//       (STATUS_CLASSES[transaction.status] || "bg-slate-100 text-slate-600");
+//     $("#tx-ref").textContent = transaction.id;
+//     $("#tx-method").textContent =
+//       state.methods.find(function (method) { return method.isDefault; })?.bank ||
+//       "No payout method saved";
+//     $("#txTimeline").innerHTML =
+//       '<li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
+//       '<b class="font-semibold text-dark-inky-blue">Transaction recorded</b><span class="text-slate-400 text-[13px]">· ' +
+//       esc(transaction.date) + "</span></li>" +
+//       (transaction.status === "Completed"
+//         ? '<li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span><b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
+//         : "");
+//     openModal("m-txn");
+//   }
+
+//   $("#erTxnRows").addEventListener("click", function (event) {
+//     var button = event.target.closest("[data-txn]");
+//     if (!button) return;
+//     var transaction = state.transactions.find(function (item) {
+//       return item.id === button.dataset.txn;
+//     });
+//     if (transaction) openTransaction(transaction);
+//   });
+//   $("#txCopy").addEventListener("click", function () {
+//     navigator.clipboard?.writeText($("#tx-ref").textContent);
+//     toast("Reference copied");
+//   });
+//   $("#txReceiptBtn").addEventListener("click", function () {
+//     var transaction = state.transactions.find(function (item) {
+//       return item.id === $("#tx-ref").textContent;
+//     });
+//     if (!transaction) return;
+//     var lines = [
+//       "Transaction: " + transaction.id,
+//       "Appointment: " + transaction.appointmentId,
+//       "Patient: " + transaction.patient,
+//       "Date: " + transaction.date,
+//       "Gross: " + inr(transaction.gross),
+//       "Status: " + transaction.status,
+//     ];
+//     var anchor = document.createElement("a");
+//     anchor.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
+//     anchor.download = "receipt-" + transaction.id + ".txt";
+//     anchor.click();
+//     URL.revokeObjectURL(anchor.href);
+//   });
+
+//   document.addEventListener("click", function (event) {
+//     var closeButton = event.target.closest("[data-close]");
+//     if (closeButton) {
+//       closeModal(closeButton.dataset.close);
+//       return;
+//     }
+//     if (event.target.hasAttribute("data-modal")) closeModal(event.target.id);
+//   });
+//   document.addEventListener("keydown", function (event) {
+//     if (event.key === "Escape") {
+//       $$("[data-modal].flex").forEach(function (modal) {
+//         closeModal(modal.id);
+//       });
+//     }
+//   });
+
+//   function renderMethods() {
+//     $("#erMethods").innerHTML = state.methods.length ? state.methods.map(function (method) {
+//       var verified = method.status === "Verified";
+//       return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
+//         '<div><div class="flex flex-wrap items-center gap-3"><b class="text-[14px] font-semibold text-dark-inky-blue">' +
+//         esc(method.bank) + " ···· " + esc(method.last4) + "</b>" +
+//         '<span class="text-[12px] px-3 py-0.5 rounded-full ' +
+//         (verified ? "bg-green-50 text-kyc-green" : "bg-orange-50 text-instant-orange") +
+//         '">' + esc(method.status) + "</span></div>" +
+//         '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' +
+//         esc(method.holder) + "</p>" +
+//         (method.isDefault
+//           ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-3">Default payout method</span>'
+//           : "") +
+//         "</div><div class=\"flex items-center gap-2\">" +
+//         (!method.isDefault
+//           ? '<button type="button" data-default="' + method.id +
+//             '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Set default</button>'
+//           : "") +
+//         '<button type="button" data-edit="' + method.id +
+//         '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Edit</button>' +
+//         '<button type="button" data-remove="' + method.id +
+//         '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-red-500 text-red-500">Remove</button></div></div>';
+//     }).join("") : '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-[14px] text-grayish-blue-slate">No payment method added yet.</div>';
+//   }
+
+//   function loadMethods() {
+//     return request(methodsUrl).then(function (body) {
+//       state.methods = body.methods || [];
+//       renderMethods();
+//     }).catch(function (error) {
+//       toast(error.message);
+//     });
+//   }
+
+//   var editingId = null;
+
+//   function openMethod(method) {
+//     editingId = method ? method.id : null;
+//     $("#pmTitle").textContent = method ? "Edit payout method" : "Add payout method";
+//     $("#pmHolder").value = method ? method.holder : "";
+//     $("#pmBank").value = method ? method.bank : "";
+//     $("#pmAccount").value = "";
+//     $("#pmConfirm").value = "";
+//     $("#pmIfsc").value = method ? method.ifsc : "";
+//     $("#pmType").value = method ? method.type : "Savings";
+//     $("#pmAccountHint").classList.toggle("hidden", !method);
+//     $("#pmError").classList.add("hidden");
+//     openModal("m-method");
+//   }
+
+//   $("#erAddMethod").addEventListener("click", function () {
+//     openMethod(null);
+//   });
+//   $("#pmIfsc").addEventListener("input", function (event) {
+//     event.target.value = event.target.value.toUpperCase();
+//   });
+//   ["#pmAccount", "#pmConfirm"].forEach(function (selector) {
+//     $(selector).addEventListener("input", function (event) {
+//       event.target.value = event.target.value.replace(/\D/g, "");
+//     });
+//   });
+
+//   $("#pmForm").addEventListener("submit", function (event) {
+//     event.preventDefault();
+//     var holder = $("#pmHolder").value.trim();
+//     var bank = $("#pmBank").value.trim();
+//     var account = $("#pmAccount").value.trim();
+//     var confirm = $("#pmConfirm").value.trim();
+//     var ifsc = $("#pmIfsc").value.trim().toUpperCase();
+//     var type = $("#pmType").value;
+//     var method = state.methods.find(function (item) { return item.id === editingId; });
+//     var needsAccount = !method || account || confirm;
+//     var error = "";
+
+//     if (!holder || !bank) error = "Enter the account holder name and bank name.";
+//     if (!error && needsAccount && !/^\d{9,18}$/.test(account)) {
+//       error = "Account number must be 9 to 18 digits.";
+//     }
+//     if (!error && needsAccount && account !== confirm) {
+//       error = "Account numbers do not match.";
+//     }
+//     if (!error && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
+//       error = "Enter a valid IFSC code.";
+//     }
+//     if (error) {
+//       $("#pmError").textContent = error;
+//       $("#pmError").classList.remove("hidden");
+//       return;
+//     }
+
+//     var payload = {
+//       action: method ? "update" : "add",
+//       method: {
+//         id: editingId,
+//         holder: holder,
+//         bank: bank,
+//         ifsc: ifsc,
+//         type: type,
+//         last4: needsAccount ? account.slice(-4) : "",
+//         isDefault: !method && state.methods.length === 0,
+//       },
+//     };
+//     $("#pmSave").disabled = true;
+//     request(methodsUrl, {
+//       method: "POST",
+//       headers: { "Content-Type": "application/json" },
+//       body: JSON.stringify(payload),
+//     }).then(function (body) {
+//       state.methods = body.methods || [];
+//       renderMethods();
+//       closeModal("m-method");
+//       toast(method ? "Payout method updated" : "Payout method added");
+//     }).catch(function (requestError) {
+//       $("#pmError").textContent = requestError.message;
+//       $("#pmError").classList.remove("hidden");
+//     }).finally(function () {
+//       $("#pmSave").disabled = false;
+//     });
+//   });
+
+//   $("#erMethods").addEventListener("click", function (event) {
+//     var editButton = event.target.closest("[data-edit]");
+//     var removeButton = event.target.closest("[data-remove]");
+//     var defaultButton = event.target.closest("[data-default]");
+//     var method;
+//     if (editButton) {
+//       method = state.methods.find(function (item) {
+//         return item.id === Number(editButton.dataset.edit);
+//       });
+//       if (method) openMethod(method);
+//     } else if (removeButton) {
+//       request(methodsUrl, {
+//         method: "POST",
+//         headers: { "Content-Type": "application/json" },
+//         body: JSON.stringify({ action: "remove", id: Number(removeButton.dataset.remove) }),
+//       }).then(function (body) {
+//         state.methods = body.methods || [];
+//         renderMethods();
+//         toast("Payout method removed");
+//       }).catch(function (error) { toast(error.message); });
+//     } else if (defaultButton) {
+//       request(methodsUrl, {
+//         method: "POST",
+//         headers: { "Content-Type": "application/json" },
+//         body: JSON.stringify({ action: "set_default", id: Number(defaultButton.dataset.default) }),
+//       }).then(function (body) {
+//         state.methods = body.methods || [];
+//         renderMethods();
+//         toast("Default payout method updated");
+//       }).catch(function (error) { toast(error.message); });
+//     }
+//   });
+
+//   loadData();
+//   loadMethods();
+// })();
+
+
 (function () {
   "use strict";
 
   var page = document.getElementById("earningsPage");
+  if (!page) return;
+
   var earningsUrl = page.dataset.earningsUrl;
   var methodsUrl = page.dataset.methodsUrl;
   var exportUrl = page.dataset.exportUrl;
+
   var csrfToken = document.cookie
     .split("; ")
-    .find(function (cookie) { return cookie.startsWith("csrftoken="); })
+    .find(function (cookie) {
+      return cookie.startsWith("csrftoken=");
+    })
     ?.split("=")[1] || "";
-  var state = { period: "month", data: null, transactions: [], methods: [] };
+
+  var state = {
+    period: "month",
+    data: null,
+    transactions: [],
+    methods: []
+  };
 
   var MODE_CLASSES = {
     "Clinic Visit": "bg-green-50 text-kyc-green",
     "Video Call": "bg-green-50 text-kyc-green",
     "Voice Call": "bg-purple-50 text-purple-600",
     "Home Visit": "bg-orange-50 text-instant-orange",
-    "Chat": "bg-blue-50 text-facebook-blue",
+    "Chat": "bg-blue-50 text-facebook-blue"
   };
+
   var STATUS_CLASSES = {
-    Completed: "bg-green-50 text-kyc-green",
-    Pending: "bg-orange-50 text-instant-orange",
-    Cancelled: "bg-slate-200 text-grayish-blue-slate",
+    Completed: "bg-emerald-50 text-emerald-700",
+    Pending: "bg-amber-50 text-amber-700",
+    Cancelled: "bg-slate-100 text-slate-600"
   };
+
   var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
   var TAB_OFF = "text-slate-600 border-transparent font-normal";
+
   var EYE = '<svg class="w-5 h-5 text-shazam-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 
   function $(selector) {
@@ -32,7 +650,9 @@
   }
 
   function $$(selector) {
-    return Array.prototype.slice.call(document.querySelectorAll(selector));
+    return Array.prototype.slice.call(
+      document.querySelectorAll(selector)
+    );
   }
 
   function esc(value) {
@@ -42,21 +662,23 @@
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
-        "'": "&#39;",
+        "'": "&#39;"
       }[character];
     });
   }
 
   function inr(value) {
     return "₹" + Number(value || 0).toLocaleString("en-IN", {
-      maximumFractionDigits: 2,
+      maximumFractionDigits: 2
     });
   }
 
   function initials(value) {
     return String(value || "")
       .split(/\s+/)
-      .map(function (word) { return word[0]; })
+      .map(function (word) {
+        return word[0];
+      })
       .join("")
       .slice(0, 2)
       .toUpperCase();
@@ -66,6 +688,7 @@
     onClasses.split(" ").forEach(function (name) {
       element.classList.toggle(name, on);
     });
+
     offClasses.split(" ").forEach(function (name) {
       element.classList.toggle(name, !on);
     });
@@ -73,6 +696,7 @@
 
   function chip(classMap, label) {
     var classes = classMap[label] || "bg-slate-100 text-slate-600";
+
     return '<span class="inline-block text-[12px] px-2.5 py-1 rounded-full ' +
       classes + '">' + esc(label) + "</span>";
   }
@@ -81,7 +705,9 @@
     var element = $("#erToast");
     element.textContent = message;
     element.classList.remove("hidden");
+
     clearTimeout(toast.timer);
+
     toast.timer = setTimeout(function () {
       element.classList.add("hidden");
     }, 2400);
@@ -89,6 +715,8 @@
 
   function openModal(id) {
     var modal = $("#" + id);
+    if (!modal) return;
+
     modal.classList.remove("hidden");
     modal.classList.add("flex");
   }
@@ -102,15 +730,21 @@
   function request(url, options) {
     options = options || {};
     options.credentials = "same-origin";
+
     options.headers = Object.assign(
-      { "X-CSRFToken": csrfToken, "X-Requested-With": "XMLHttpRequest" },
+      {
+        "X-CSRFToken": csrfToken,
+        "X-Requested-With": "XMLHttpRequest"
+      },
       options.headers || {}
     );
+
     return fetch(url, options).then(function (response) {
       return response.json().then(function (body) {
         if (!response.ok) {
           throw new Error(body.error || "Request failed.");
         }
+
         return body;
       });
     });
@@ -118,17 +752,32 @@
 
   function showTab(name) {
     $$(".er-tab").forEach(function (tab) {
-      toggle(tab, tab.dataset.tab === name, TAB_ON, TAB_OFF);
+      toggle(
+        tab,
+        tab.dataset.tab === name,
+        TAB_ON,
+        TAB_OFF
+      );
     });
+
     $$("[data-pane]").forEach(function (pane) {
-      pane.classList.toggle("hidden", pane.id !== "er-" + name);
+      pane.classList.toggle(
+        "hidden",
+        pane.id !== "er-" + name
+      );
     });
   }
 
+  showTab("transactions");
+
   $("#erTabs").addEventListener("click", function (event) {
     var tab = event.target.closest(".er-tab");
-    if (tab) showTab(tab.dataset.tab);
+
+    if (tab) {
+      showTab(tab.dataset.tab);
+    }
   });
+
   $("#erViewAll").addEventListener("click", function () {
     showTab("transactions");
   });
@@ -141,37 +790,54 @@
   $("#erPeriodBtn").addEventListener("click", function () {
     var menu = $("#erPeriodMenu");
     var wasHidden = menu.classList.contains("hidden");
+
     closeMenus();
     menu.classList.toggle("hidden", !wasHidden);
   });
+
   $("#erExportBtn").addEventListener("click", function () {
     var menu = $("#erExportMenu");
     var wasHidden = menu.classList.contains("hidden");
+
     closeMenus();
     menu.classList.toggle("hidden", !wasHidden);
   });
+
   $("#erPeriodMenu").addEventListener("click", function (event) {
     var button = event.target.closest("[data-period]");
+
     if (!button) return;
+
     state.period = button.dataset.period;
+
     closeMenus();
     loadData();
   });
+
   $("#erExportMenu").addEventListener("click", function (event) {
     var button = event.target.closest("[data-export]");
+
     if (!button) return;
+
     closeMenus();
+
     if (button.dataset.export === "csv") {
-      window.location.href = exportUrl + "?range=" + encodeURIComponent(state.period);
+      window.location.href =
+        exportUrl + "?range=" + encodeURIComponent(state.period);
     }
   });
+
   document.addEventListener("click", function (event) {
-    if (!event.target.closest("#erPeriodBtn, #erPeriodMenu, #erExportBtn, #erExportMenu")) {
+    if (!event.target.closest(
+      "#erPeriodBtn, #erPeriodMenu, #erExportBtn, #erExportMenu"
+    )) {
       closeMenus();
     }
   });
+
   $("#erRefresh").addEventListener("click", function () {
     $("#erRefreshIcon").classList.add("animate-spin");
+
     loadData().finally(function () {
       $("#erRefreshIcon").classList.remove("animate-spin");
     });
@@ -184,7 +850,16 @@
     var right = 10;
     var top = 10;
     var bottom = 40;
-    var max = Math.max.apply(null, values.concat([1])) * 1.12;
+
+    var maxValue = Math.max.apply(null, values.concat([0]));
+
+    if (!values.length || maxValue <= 0) {
+      $(target).innerHTML =
+        '<div class="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-10 text-center text-[13px] text-slate-500">No revenue data available for this period.</div>';
+      return;
+    }
+
+    var max = maxValue * 1.12;
     var ticks = 4;
     var output = "";
     var index;
@@ -192,116 +867,216 @@
     for (index = 0; index <= ticks; index += 1) {
       var y = top + (height - top - bottom) * index / ticks;
       var tickValue = max * (ticks - index) / ticks;
-      output += '<line x1="' + left + '" x2="' + (width - right) +
-        '" y1="' + y + '" y2="' + y + '" class="stroke-slate-100"/>' +
-        '<text x="' + (left - 8) + '" y="' + (y + 4) +
+
+      output += '<line x1="' + left +
+        '" x2="' + (width - right) +
+        '" y1="' + y +
+        '" y2="' + y +
+        '" class="stroke-slate-100"/>' +
+        '<text x="' + (left - 8) +
+        '" y="' + (y + 4) +
         '" text-anchor="end" class="fill-grayish-blue-slate text-[10px]">' +
         formatter(tickValue) + "</text>";
     }
-    var slot = (width - left - right) / Math.max(values.length, 1);
+
+    var slot = (width - left - right) /
+      Math.max(values.length, 1);
+
     var barWidth = Math.min(52, slot * 0.55);
+
     values.forEach(function (value, valueIndex) {
-      var barHeight = (height - top - bottom) * value / max;
-      var x = left + slot * (valueIndex + 0.5) - barWidth / 2;
-      output += '<rect x="' + x.toFixed(1) + '" y="' +
-        (height - bottom - barHeight).toFixed(1) + '" width="' +
-        barWidth.toFixed(1) + '" height="' + barHeight.toFixed(1) +
+      var barHeight =
+        (height - top - bottom) * value / max;
+
+      var x =
+        left + slot * (valueIndex + 0.5) - barWidth / 2;
+
+      output += '<rect x="' + x.toFixed(1) +
+        '" y="' + (height - bottom - barHeight).toFixed(1) +
+        '" width="' + barWidth.toFixed(1) +
+        '" height="' + barHeight.toFixed(1) +
         '" rx="4" class="fill-shazam-blue"/>' +
-        '<text x="' + (x + barWidth / 2).toFixed(1) + '" y="' +
-        (height - bottom + 18) + '" text-anchor="middle" class="fill-slate-700 text-[11px]">' +
+        '<text x="' + (x + barWidth / 2).toFixed(1) +
+        '" y="' + (height - bottom + 18) +
+        '" text-anchor="middle" class="fill-slate-700 text-[11px]">' +
         esc(labels[valueIndex]) + "</text>";
     });
-    $(target).innerHTML = '<svg viewBox="0 0 ' + width + " " + height +
+
+    $(target).innerHTML =
+      '<svg viewBox="0 0 ' + width + " " + height +
       '" class="w-full h-auto">' + output + "</svg>";
   }
 
-  function renderModeRows(rows) {
-    var maximum = Math.max.apply(null, rows.map(function (row) { return row.amount; }).concat([1]));
-    $("#erModeRows").innerHTML = rows.length ? rows.map(function (row) {
-      var width = Math.round(row.amount / maximum * 100);
-      return '<li class="flex items-center gap-4"><span class="w-[100px] text-slate-800">' +
-        esc(row.name) + '</span><span class="flex-1 h-3 rounded-full bg-slate-100">' +
-        '<span class="block h-full rounded-full bg-blue-700" style="width:' +
-        width + '%"></span></span><b class="w-24 text-right font-medium text-dark-inky-blue">' +
-        inr(row.amount) + "</b></li>";
-    }).join("") : '<li class="text-slate-400">No completed earnings in this period.</li>';
+
+    function renderModeRows(rows) {
+    var maximum = Math.max.apply(
+      null,
+      rows.map(function (row) {
+        return row.amount;
+      }).concat([1])
+    );
+
+    $("#erModeRows").innerHTML = rows.length
+      ? rows.map(function (row) {
+          var width = Math.round(
+            row.amount / maximum * 100
+          );
+
+          return '<li class="flex items-center gap-4">' +
+            '<span class="w-[100px] text-slate-800">' +
+            esc(row.name) +
+            '</span><span class="flex-1 h-3 rounded-full bg-slate-100">' +
+            '<span class="block h-full rounded-full bg-blue-700" style="width:' +
+            width +
+            '%"></span></span><b class="w-24 text-right font-medium text-dark-inky-blue">' +
+            inr(row.amount) +
+            "</b></li>";
+        }).join("")
+      : '<li class="text-slate-400">No completed earnings in this period.</li>';
   }
 
   function renderStatusDonut(rows) {
-    var total = rows.reduce(function (sum, row) { return sum + row.count; }, 0);
+    var total = rows.reduce(function (sum, row) {
+      return sum + row.count;
+    }, 0);
+
     var radius = 62;
     var circumference = 2 * Math.PI * radius;
     var offset = 0;
-    var svg = '<svg viewBox="0 0 160 160" class="w-[170px] h-[170px] shrink-0">' +
+
+    var svg =
+      '<svg viewBox="0 0 160 160" class="w-[170px] h-[170px] shrink-0">' +
       '<circle cx="80" cy="80" r="' + radius +
       '" class="fill-none stroke-slate-100" stroke-width="22"/>';
+
     rows.forEach(function (row) {
-      var length = total ? circumference * row.count / total : 0;
+      var length = total
+        ? circumference * row.count / total
+        : 0;
+
       svg += '<circle cx="80" cy="80" r="' + radius +
         '" class="fill-none" stroke="' + row.color +
-        '" stroke-width="22" stroke-dasharray="' + length.toFixed(2) +
-        " " + (circumference - length).toFixed(2) +
+        '" stroke-width="22" stroke-dasharray="' +
+        length.toFixed(2) + " " +
+        (circumference - length).toFixed(2) +
         '" stroke-dashoffset="' + (-offset).toFixed(2) +
         '" transform="rotate(-90 80 80)"/>';
+
       offset += length;
     });
-    svg += '<text x="80" y="78" text-anchor="middle" class="fill-dark-inky-blue text-[18px] font-bold">' +
-      total + '</text><text x="80" y="95" text-anchor="middle" class="fill-grayish-blue-slate text-[10px]">Appointments</text></svg>';
-    var legend = rows.filter(function (row) { return row.count; }).map(function (row) {
-      return '<li class="flex items-start gap-3"><i class="w-2.5 h-2.5 rounded-full mt-1.5" style="background:' +
-        row.color + '"></i><div><p class="font-semibold text-dark-inky-blue">' +
-        esc(row.name) + '</p><p class="text-[13px] text-grayish-blue-slate">' +
-        row.count + " • " + row.pct + "%</p></div></li>";
-    }).join("");
-    $("#erStatusDonut").innerHTML = svg +
+
+    svg +=
+      '<text x="80" y="78" text-anchor="middle" class="fill-dark-inky-blue text-[18px] font-bold">' +
+      total +
+      '</text><text x="80" y="95" text-anchor="middle" class="fill-grayish-blue-slate text-[10px]">Appointments</text></svg>';
+
+    var legend = rows
+      .filter(function (row) {
+        return row.count;
+      })
+      .map(function (row) {
+        return '<li class="flex items-start gap-3">' +
+          '<i class="w-2.5 h-2.5 rounded-full mt-1.5" style="background:' +
+          row.color +
+          '"></i><div><p class="font-semibold text-dark-inky-blue">' +
+          esc(row.name) +
+          '</p><p class="text-[13px] text-grayish-blue-slate">' +
+          row.count + " • " + row.pct +
+          "%</p></div></li>";
+      }).join("");
+
+    $("#erStatusDonut").innerHTML =
+      svg +
       '<ul class="flex-1 min-w-[200px] space-y-3.5 text-[14px]">' +
-      (legend || '<li class="text-slate-400">No appointments in this period.</li>') +
+      (legend ||
+        '<li class="text-slate-400">No appointments in this period.</li>') +
       "</ul>";
   }
 
   function renderData(data) {
     state.data = data;
     state.transactions = data.transactions || [];
+
     $("#erPeriodLabel").textContent = data.range.label;
+
     $("#erGross").textContent = inr(data.stats.gross);
-    $("#erGrossChange").textContent = data.stats.grossChangePct === null
-      ? "No prior-period comparison"
-      : (data.stats.grossChangePct >= 0 ? "↗ " : "↘ ") +
-        Math.abs(data.stats.grossChangePct) + "% vs prior period";
+
+    $("#erGrossChange").textContent =
+      data.stats.grossChangePct === null
+        ? "No prior-period comparison"
+        : (data.stats.grossChangePct >= 0 ? "↗ " : "↘ ") +
+          Math.abs(data.stats.grossChangePct) +
+          "% vs prior period";
+
     $("#erCommission").textContent = "Not tracked";
     $("#erNet").textContent = "Not tracked";
     $("#erPaid").textContent = "Not tracked";
+
     $("#erAverage").textContent = inr(data.stats.average);
+
     $("#erRevenueCaption").textContent =
       data.range.label + " · Total " + inr(data.stats.gross);
+
     $("#erTopDay").textContent = data.topDay;
+
     renderModeRows(data.modeRows || []);
+
     $("#erCommDonut").innerHTML =
       '<p class="text-[14px] text-grayish-blue-slate">Platform commission is not configured in the current data model.</p>';
+
     renderStatusDonut(data.statusRows || []);
-    barChart("#erRevenueChart", data.trend.labels, data.trend.values, function (value) {
-      return value >= 1000 ? "₹" + (value / 1000).toFixed(1) + "K" : "₹" + Math.round(value);
-    });
-    barChart("#erHistoryChart", data.history.labels, data.history.values, function (value) {
-      return value >= 1000 ? "₹" + (value / 1000).toFixed(1) + "K" : "₹" + Math.round(value);
-    });
+
+    barChart(
+      "#erRevenueChart",
+      data.trend.labels,
+      data.trend.values,
+      function (value) {
+        return value >= 1000
+          ? "₹" + (value / 1000).toFixed(1) + "K"
+          : "₹" + Math.round(value);
+      }
+    );
+
+    barChart(
+      "#erHistoryChart",
+      data.history.labels,
+      data.history.values,
+      function (value) {
+        return value >= 1000
+          ? "₹" + (value / 1000).toFixed(1) + "K"
+          : "₹" + Math.round(value);
+      }
+    );
 
     $("#erWon").textContent = data.stats.completedCount;
     $("#erNoShows").textContent = data.stats.noShowCount;
+
     $("#erBidRate").textContent = data.stats.bidCount
-      ? Math.round(data.stats.acceptedBidCount / data.stats.bidCount * 100) + "%"
+      ? Math.round(
+          data.stats.acceptedBidCount /
+          data.stats.bidCount * 100
+        ) + "%"
       : "0%";
+
     renderTransactions();
   }
 
   function loadData() {
-    var url = earningsUrl + "?range=" + encodeURIComponent(state.period);
-    return request(url).then(renderData).catch(function (error) {
-      toast(error.message);
-    });
+    var url =
+      earningsUrl + "?range=" + encodeURIComponent(state.period);
+
+    return request(url)
+      .then(renderData)
+      .catch(function (error) {
+        toast(error.message);
+      });
   }
 
-  var filters = { q: "", mode: "All Modes", status: "All Status" };
+  var filters = {
+    q: "",
+    mode: "All Modes",
+    status: "All Status"
+  };
 
   function filteredTransactions() {
     return state.transactions.filter(function (transaction) {
@@ -309,132 +1084,223 @@
         transaction.id,
         transaction.appointmentId,
         transaction.patient,
-        transaction.mode,
+        transaction.mode
       ].join(" ").toLowerCase();
-      if (filters.q && !haystack.includes(filters.q.toLowerCase())) return false;
-      if (filters.mode !== "All Modes" && transaction.mode !== filters.mode) return false;
-      if (filters.status !== "All Status" && transaction.status !== filters.status) return false;
+
+      if (
+        filters.q &&
+        !haystack.includes(filters.q.toLowerCase())
+      ) {
+        return false;
+      }
+
+      if (
+        filters.mode !== "All Modes" &&
+        transaction.mode !== filters.mode
+      ) {
+        return false;
+      }
+
+      if (
+        filters.status !== "All Status" &&
+        transaction.status !== filters.status
+      ) {
+        return false;
+      }
+
       return true;
     });
   }
 
   function renderTransactions() {
     var transactions = filteredTransactions();
-    $("#erTxnRows").innerHTML = transactions.length ? transactions.map(function (transaction) {
-      return '<tr class="border-b border-slate-100 text-[14px]">' +
-        '<td class="px-4 py-3.5 text-slate-700">' + esc(transaction.id) + "</td>" +
-        '<td class="px-3 text-shazam-blue">' + esc(transaction.appointmentId) + "</td>" +
-        '<td class="px-3 text-slate-700">' + esc(transaction.date) + "</td>" +
-        '<td class="px-3"><span class="flex items-center gap-2"><span class="w-7 h-7 rounded-full bg-shazam-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
-        esc(initials(transaction.patient)) + "</span>" + esc(transaction.patient) + "</span></td>" +
-        '<td class="px-3 text-center">' + chip(MODE_CLASSES, transaction.mode) + "</td>" +
-        '<td class="px-3 text-center">' + inr(transaction.gross) + "</td>" +
-        '<td class="px-3 text-center text-slate-500">Not tracked</td>' +
-        '<td class="px-3 text-center font-semibold text-slate-700">' +
-        (transaction.status === "Completed" ? inr(transaction.gross) : "—") + "</td>" +
-        '<td class="px-3 text-center">' + chip(STATUS_CLASSES, transaction.status) + "</td>" +
-        '<td class="px-3 text-center"><button type="button" data-txn="' +
-        esc(transaction.id) + '" title="View">' + EYE + "</button></td></tr>";
-    }).join("") : '<tr><td colspan="10" class="text-center text-[14px] text-grayish-blue-slate py-10">No transactions match this period or filter.</td></tr>';
+
+    $("#erTxnRows").innerHTML = transactions.length
+      ? transactions.map(function (transaction) {
+          return '<tr class="border-b border-slate-100 text-[14px]">' +
+            '<td class="px-4 py-3 text-slate-700">' +
+            esc(transaction.id) + "</td>" +
+            '<td class="px-3 text-shazam-blue">' +
+            esc(transaction.appointmentId) + "</td>" +
+            '<td class="px-3 text-slate-700">' +
+            esc(transaction.date) + "</td>" +
+            '<td class="px-3"><span class="flex items-center gap-2">' +
+            '<span class="w-7 h-7 rounded-full bg-shazam-blue text-white text-[10px] font-semibold flex items-center justify-center">' +
+            esc(initials(transaction.patient)) +
+            "</span>" + esc(transaction.patient) + "</span></td>" +
+            '<td class="px-3 text-center">' +
+            chip(MODE_CLASSES, transaction.mode) + "</td>" +
+            '<td class="px-3 text-center">' +
+            inr(transaction.gross) + "</td>" +
+            
+            '<td class="px-3 text-center font-semibold text-slate-700">' +
+            (transaction.status === "Completed"
+              ? inr(transaction.gross)
+              : "—") +
+            "</td>" +
+            '<td class="px-3 text-center">' +
+            chip(STATUS_CLASSES, transaction.status) + "</td>" +
+            '<td class="px-3 text-center"><button type="button" data-txn="' +
+            esc(transaction.id) +
+            '" title="View">' + EYE + "</button></td></tr>";
+        }).join("")
+      : '<tr><td colspan="9" class="text-center text-[14px] text-grayish-blue-slate py-10">No transactions match this period or filter.</td></tr>';
   }
 
   $("#erTxnSearch").addEventListener("input", function (event) {
     filters.q = event.target.value.trim();
     renderTransactions();
   });
+
   $("#erFilterBtn").addEventListener("click", function () {
     $("#erFilters").classList.toggle("hidden");
     $("#erFilters").classList.toggle("flex");
   });
+
   $("#erFMode").addEventListener("change", function (event) {
     filters.mode = event.target.value;
     renderTransactions();
   });
+
   $("#erFStatus").addEventListener("change", function (event) {
     filters.status = event.target.value;
     renderTransactions();
   });
+
   $("#erFReset").addEventListener("click", function () {
-    filters = { q: "", mode: "All Modes", status: "All Status" };
+    filters = {
+      q: "",
+      mode: "All Modes",
+      status: "All Status"
+    };
+
     $("#erTxnSearch").value = "";
     $("#erFMode").selectedIndex = 0;
     $("#erFStatus").selectedIndex = 0;
+
     renderTransactions();
   });
 
-  function openTransaction(transaction) {
+
+
+    function openTransaction(transaction) {
     $("#tx-id").textContent = transaction.id;
-    $("#tx-net-head").textContent = transaction.status === "Completed"
-      ? inr(transaction.gross)
-      : "Not tracked";
+
+    $("#tx-net-head").textContent =
+      transaction.status === "Completed"
+        ? inr(transaction.gross)
+        : "Not tracked";
+
     $("#tx-gross").textContent = inr(transaction.gross);
     $("#tx-comm").textContent = "Not tracked";
-    $("#tx-net").textContent = transaction.status === "Completed"
-      ? inr(transaction.gross)
-      : "Not tracked";
+
+    $("#tx-net").textContent =
+      transaction.status === "Completed"
+        ? inr(transaction.gross)
+        : "Not tracked";
+
     $("#tx-appt").textContent = transaction.appointmentId;
     $("#tx-patient").textContent = transaction.patient;
     $("#tx-date").textContent = transaction.date;
-    $("#tx-mode").innerHTML = chip(MODE_CLASSES, transaction.mode);
-    $("#tx-status").innerHTML = chip(STATUS_CLASSES, transaction.status);
+
+    $("#tx-mode").innerHTML =
+      chip(MODE_CLASSES, transaction.mode);
+
+    $("#tx-status").innerHTML =
+      chip(STATUS_CLASSES, transaction.status);
+
     $("#tx-status-head").textContent = transaction.status;
+
     $("#tx-status-head").className =
       "text-[12px] px-3 py-1 rounded-full " +
-      (STATUS_CLASSES[transaction.status] || "bg-slate-100 text-slate-600");
+      (STATUS_CLASSES[transaction.status] ||
+        "bg-slate-100 text-slate-600");
+
     $("#tx-ref").textContent = transaction.id;
+
     $("#tx-method").textContent =
-      state.methods.find(function (method) { return method.isDefault; })?.bank ||
-      "No payout method saved";
+      state.methods.find(function (method) {
+        return method.isDefault;
+      })?.bank || "No payout method saved";
+
     $("#txTimeline").innerHTML =
-      '<li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
-      '<b class="font-semibold text-dark-inky-blue">Transaction recorded</b><span class="text-slate-400 text-[13px]">· ' +
-      esc(transaction.date) + "</span></li>" +
+      '<li class="flex items-center gap-2.5">' +
+      '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
+      '<b class="font-semibold text-dark-inky-blue">Transaction recorded</b>' +
+      '<span class="text-slate-400 text-[13px]">· ' +
+      esc(transaction.date) +
+      "</span></li>" +
       (transaction.status === "Completed"
-        ? '<li class="flex items-center gap-2.5"><span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span><b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
+        ? '<li class="flex items-center gap-2.5">' +
+          '<span class="w-4 h-4 rounded-full bg-kyc-green text-white text-[9px] flex items-center justify-center">✓</span>' +
+          '<b class="font-semibold text-dark-inky-blue">Appointment completed</b></li>'
         : "");
+
     openModal("m-txn");
   }
 
   $("#erTxnRows").addEventListener("click", function (event) {
     var button = event.target.closest("[data-txn]");
+
     if (!button) return;
+
     var transaction = state.transactions.find(function (item) {
       return item.id === button.dataset.txn;
     });
-    if (transaction) openTransaction(transaction);
+
+    if (transaction) {
+      openTransaction(transaction);
+    }
   });
+
   $("#txCopy").addEventListener("click", function () {
     navigator.clipboard?.writeText($("#tx-ref").textContent);
     toast("Reference copied");
   });
+
   $("#txReceiptBtn").addEventListener("click", function () {
     var transaction = state.transactions.find(function (item) {
       return item.id === $("#tx-ref").textContent;
     });
+
     if (!transaction) return;
+
     var lines = [
       "Transaction: " + transaction.id,
       "Appointment: " + transaction.appointmentId,
       "Patient: " + transaction.patient,
       "Date: " + transaction.date,
       "Gross: " + inr(transaction.gross),
-      "Status: " + transaction.status,
+      "Status: " + transaction.status
     ];
+
     var anchor = document.createElement("a");
-    anchor.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain" }));
+
+    anchor.href = URL.createObjectURL(
+      new Blob([lines.join("\n")], {
+        type: "text/plain"
+      })
+    );
+
     anchor.download = "receipt-" + transaction.id + ".txt";
     anchor.click();
+
     URL.revokeObjectURL(anchor.href);
   });
 
   document.addEventListener("click", function (event) {
     var closeButton = event.target.closest("[data-close]");
+
     if (closeButton) {
       closeModal(closeButton.dataset.close);
       return;
     }
-    if (event.target.hasAttribute("data-modal")) closeModal(event.target.id);
+
+    if (event.target.hasAttribute("data-modal")) {
+      closeModal(event.target.id);
+    }
   });
+
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
       $$("[data-modal].flex").forEach(function (modal) {
@@ -444,62 +1310,81 @@
   });
 
   function renderMethods() {
-    $("#erMethods").innerHTML = state.methods.length ? state.methods.map(function (method) {
-      var verified = method.status === "Verified";
-      return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
-        '<div><div class="flex flex-wrap items-center gap-3"><b class="text-[14px] font-semibold text-dark-inky-blue">' +
-        esc(method.bank) + " ···· " + esc(method.last4) + "</b>" +
-        '<span class="text-[12px] px-3 py-0.5 rounded-full ' +
-        (verified ? "bg-green-50 text-kyc-green" : "bg-orange-50 text-instant-orange") +
-        '">' + esc(method.status) + "</span></div>" +
-        '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' +
-        esc(method.holder) + "</p>" +
-        (method.isDefault
-          ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-3">Default payout method</span>'
-          : "") +
-        "</div><div class=\"flex items-center gap-2\">" +
-        (!method.isDefault
-          ? '<button type="button" data-default="' + method.id +
-            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Set default</button>'
-          : "") +
-        '<button type="button" data-edit="' + method.id +
-        '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Edit</button>' +
-        '<button type="button" data-remove="' + method.id +
-        '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-red-500 text-red-500">Remove</button></div></div>';
-    }).join("") : '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-[14px] text-grayish-blue-slate">No payment method added yet.</div>';
+    $("#erMethods").innerHTML = state.methods.length
+      ? state.methods.map(function (method) {
+          var verified = method.status === "Verified";
+
+          return '<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-wrap items-start justify-between gap-4">' +
+            '<div><div class="flex flex-wrap items-center gap-3">' +
+            '<b class="text-[14px] font-semibold text-dark-inky-blue">' +
+            esc(method.bank) + " ···· " +
+            esc(method.last4) + "</b>" +
+            '<span class="text-[12px] px-3 py-0.5 rounded-full ' +
+            (verified
+              ? "bg-green-50 text-kyc-green"
+              : "bg-orange-50 text-instant-orange") +
+            '">' + esc(method.status) + "</span></div>" +
+            '<p class="text-[13px] text-grayish-blue-slate mt-1">Account holder: ' +
+            esc(method.holder) + "</p>" +
+            (method.isDefault
+              ? '<span class="inline-block text-[12px] px-3 py-1 rounded-full bg-blue-50 text-shazam-blue mt-3">Default payout method</span>'
+              : "") +
+            "</div><div class=\"flex items-center gap-2\">" +
+            (!method.isDefault
+              ? '<button type="button" data-default="' +
+                method.id +
+                '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Set default</button>'
+              : "") +
+            '<button type="button" data-edit="' +
+            method.id +
+            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-slate-300">Edit</button>' +
+            '<button type="button" data-remove="' +
+            method.id +
+            '" class="text-[13px] font-medium px-4 py-2 rounded-lg border border-red-500 text-red-500">Remove</button></div></div>';
+        }).join("")
+      : '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-[14px] text-grayish-blue-slate">No payment method added yet.</div>';
   }
 
   function loadMethods() {
-    return request(methodsUrl).then(function (body) {
-      state.methods = body.methods || [];
-      renderMethods();
-    }).catch(function (error) {
-      toast(error.message);
-    });
+    return request(methodsUrl)
+      .then(function (body) {
+        state.methods = body.methods || [];
+        renderMethods();
+      })
+      .catch(function (error) {
+        toast(error.message);
+      });
   }
 
   var editingId = null;
 
   function openMethod(method) {
     editingId = method ? method.id : null;
-    $("#pmTitle").textContent = method ? "Edit payout method" : "Add payout method";
+
+    $("#pmTitle").textContent =
+      method ? "Edit payout method" : "Add payout method";
+
     $("#pmHolder").value = method ? method.holder : "";
     $("#pmBank").value = method ? method.bank : "";
     $("#pmAccount").value = "";
     $("#pmConfirm").value = "";
     $("#pmIfsc").value = method ? method.ifsc : "";
     $("#pmType").value = method ? method.type : "Savings";
+
     $("#pmAccountHint").classList.toggle("hidden", !method);
     $("#pmError").classList.add("hidden");
+
     openModal("m-method");
   }
 
   $("#erAddMethod").addEventListener("click", function () {
     openMethod(null);
   });
+
   $("#pmIfsc").addEventListener("input", function (event) {
     event.target.value = event.target.value.toUpperCase();
   });
+
   ["#pmAccount", "#pmConfirm"].forEach(function (selector) {
     $(selector).addEventListener("input", function (event) {
       event.target.value = event.target.value.replace(/\D/g, "");
@@ -508,26 +1393,37 @@
 
   $("#pmForm").addEventListener("submit", function (event) {
     event.preventDefault();
+
     var holder = $("#pmHolder").value.trim();
     var bank = $("#pmBank").value.trim();
     var account = $("#pmAccount").value.trim();
     var confirm = $("#pmConfirm").value.trim();
     var ifsc = $("#pmIfsc").value.trim().toUpperCase();
     var type = $("#pmType").value;
-    var method = state.methods.find(function (item) { return item.id === editingId; });
+
+    var method = state.methods.find(function (item) {
+      return item.id === editingId;
+    });
+
     var needsAccount = !method || account || confirm;
     var error = "";
 
-    if (!holder || !bank) error = "Enter the account holder name and bank name.";
+    if (!holder || !bank) {
+      error = "Enter the account holder name and bank name.";
+    }
+
     if (!error && needsAccount && !/^\d{9,18}$/.test(account)) {
       error = "Account number must be 9 to 18 digits.";
     }
+
     if (!error && needsAccount && account !== confirm) {
       error = "Account numbers do not match.";
     }
+
     if (!error && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) {
       error = "Enter a valid IFSC code.";
     }
+
     if (error) {
       $("#pmError").textContent = error;
       $("#pmError").classList.remove("hidden");
@@ -543,60 +1439,99 @@
         ifsc: ifsc,
         type: type,
         last4: needsAccount ? account.slice(-4) : "",
-        isDefault: !method && state.methods.length === 0,
-      },
+        isDefault: !method && state.methods.length === 0
+      }
     };
+
     $("#pmSave").disabled = true;
+
     request(methodsUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }).then(function (body) {
-      state.methods = body.methods || [];
-      renderMethods();
-      closeModal("m-method");
-      toast(method ? "Payout method updated" : "Payout method added");
-    }).catch(function (requestError) {
-      $("#pmError").textContent = requestError.message;
-      $("#pmError").classList.remove("hidden");
-    }).finally(function () {
-      $("#pmSave").disabled = false;
-    });
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(payload)
+    })
+      .then(function (body) {
+        state.methods = body.methods || [];
+        renderMethods();
+
+        closeModal("m-method");
+
+        toast(
+          method
+            ? "Payout method updated"
+            : "Payout method added"
+        );
+      })
+      .catch(function (requestError) {
+        $("#pmError").textContent = requestError.message;
+        $("#pmError").classList.remove("hidden");
+      })
+      .finally(function () {
+        $("#pmSave").disabled = false;
+      });
   });
 
   $("#erMethods").addEventListener("click", function (event) {
     var editButton = event.target.closest("[data-edit]");
     var removeButton = event.target.closest("[data-remove]");
     var defaultButton = event.target.closest("[data-default]");
+
     var method;
+
     if (editButton) {
       method = state.methods.find(function (item) {
         return item.id === Number(editButton.dataset.edit);
       });
-      if (method) openMethod(method);
+
+      if (method) {
+        openMethod(method);
+      }
+
     } else if (removeButton) {
       request(methodsUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "remove", id: Number(removeButton.dataset.remove) }),
-      }).then(function (body) {
-        state.methods = body.methods || [];
-        renderMethods();
-        toast("Payout method removed");
-      }).catch(function (error) { toast(error.message); });
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "remove",
+          id: Number(removeButton.dataset.remove)
+        })
+      })
+        .then(function (body) {
+          state.methods = body.methods || [];
+          renderMethods();
+          toast("Payout method removed");
+        })
+        .catch(function (error) {
+          toast(error.message);
+        });
+
     } else if (defaultButton) {
       request(methodsUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "set_default", id: Number(defaultButton.dataset.default) }),
-      }).then(function (body) {
-        state.methods = body.methods || [];
-        renderMethods();
-        toast("Default payout method updated");
-      }).catch(function (error) { toast(error.message); });
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          action: "set_default",
+          id: Number(defaultButton.dataset.default)
+        })
+      })
+        .then(function (body) {
+          state.methods = body.methods || [];
+          renderMethods();
+          toast("Default payout method updated");
+        })
+        .catch(function (error) {
+          toast(error.message);
+        });
     }
   });
 
   loadData();
   loadMethods();
+
 })();

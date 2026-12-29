@@ -463,7 +463,6 @@ def _hospital_offers_payload(hospital):
             "answered": len(answered_bids),
             "wins": won_bids,
             "lost": lost_bids,
-            "expired": 0,
             "withdrawn": sum(
                 1
                 for bid in bid_rows
@@ -474,6 +473,12 @@ def _hospital_offers_payload(hospital):
             else 0,
         },
         "hospital_name": hospital.hospital_name or "Hospital",
+        "hospital_location": ", ".join(
+            part for part in (
+                hospital.city.name if hospital.city else "",
+                hospital.state.name if hospital.state else "",
+            ) if part
+        ),
         "today": today.isoformat(),
     }
 
@@ -830,10 +835,15 @@ def _doctor_offers_payload(doctor):
         doctor=doctor,
         bid_status=DoctorBidStatus.COMPLETED,
     )
+    rejected_queryset = DoctorBidding.objects.filter(
+        doctor=doctor,
+        bid_status=DoctorBidStatus.REJECTED,
+    )
     counts = {
         "new_requests": request_queryset.count(),
         "my_bids": my_bids_queryset.count(),
         "accepted": accepted_queryset.count(),
+        "rejected": rejected_queryset.count(),
         "completed": completed_queryset.count(),
     }
     requests = list(request_queryset)
@@ -887,6 +897,10 @@ def _doctor_offers_payload(doctor):
         bid for bid in bids
         if bid.bid_status == DoctorBidStatus.COMPLETED
     ]
+    rejected = [
+        bid for bid in bids
+        if bid.bid_status == DoctorBidStatus.REJECTED
+    ]
 
     def serialize_bid(bid):
         return _serialize_doctor_bid(
@@ -922,6 +936,7 @@ def _doctor_offers_payload(doctor):
         ],
         "my_bids": [serialize_bid(bid) for bid in my_bids],
         "accepted": [serialize_bid(bid) for bid in accepted],
+        "rejected": [serialize_bid(bid) for bid in rejected],
         "completed": [serialize_bid(bid) for bid in completed],
         "available_modes": list(dict.fromkeys(available_modes)),
         "counts": counts,

@@ -4,6 +4,18 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
+
+<style>
+  .overview-section {
+    width: 100%;
+  }
+
+  @media (min-width: 1440px) {
+    .overview-section {
+      width: 100%;
+    }
+  }
+</style>
 <div id="pharmacy-page-skeleton" class="hidden flex flex-col gap-5 p-6 animate-pulse" style="display: none" aria-hidden="true">
     <div class="bg-white rounded-2xl p-5 space-y-6">
         <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -34,10 +46,6 @@
 
 <div class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-6 overflow-y-auto scroll">
 
-    <div class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-light-sky-blue-tint items-center justify-center rounded-r-md cursor-pointer">
-        <span class="material-symbols-outlined bold-weight text-shazam-blue">arrow_forward_ios</span>
-    </div>
-
     <div class="flex flex-col gap-6 w-full">
 
         {# ===================== PAGE HEADER ===================== #}
@@ -45,15 +53,15 @@
             <div class="flex flex-col gap-1">
                 <div class="flex items-center gap-2">
                     <span class="material-symbols-outlined text-dark-inky-blue">home</span>
-                    <h1 class="text-2xl font-bold text-dark-inky-blue">Home</h1>
+                    <h1 class="text-[24px] font-semibold text-dark-inky-blue">Home</h1>
                 </div>
                 <div id="date" class="font-normal text-sm text-ashy-blue"></div>
             </div>
 
             <div class="flex items-center gap-4" id="infoSection">
-                <div id="location" class="font-normal text-sm text-ashy-blue flex items-center gap-1.5">
+                <div id="location" class="font-medium text-[14px] text-darkk-gray flex items-center gap-1.5">
                     <span class="material-symbols-outlined !text-base">location_on</span>
-                    <span id="location-text">Fetching location...</span>
+                    <span id="location-text" data-profile-location="true">{{ doctor_profile.full_address|default:"Location unavailable" }}</span>
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -70,235 +78,197 @@
             </div>
         </div>
 
-        {# ===================== PROFILE + HOSPITAL BANNER ===================== #}
-        <div class="relative w-full overflow-hidden rounded-2xl bg-[#0A84FF] text-white p-6 md:p-8 flex flex-col gap-5">
-            {% if clinic_photo_url %}
-            <img src="{{ clinic_photo_url }}" alt="" aria-hidden="true"
-                 class="absolute inset-0 w-full h-full object-cover opacity-15 mix-blend-luminosity"
-                 loading="lazy">
-            {% endif %}
+{# ===================== HOSPITAL / CLINIC BANNER ===================== #}
+<div class="hospital-banner relative overflow-hidden rounded-[8px] shadow-sm">
+    <img src="{% if clinic_photo_url %}{{ clinic_photo_url }}{% else %}{% static 'images/hospital-dashboard.jpg' %}{% endif %}"
+         alt="Doctor clinic banner"
+         class="absolute inset-0 w-full h-full object-cover object-center"
+         loading="lazy">
 
-            {# --- Doctor row --- #}
-            <div class="relative flex items-start justify-between gap-4">
-                <div class="flex items-center gap-4 min-w-0">
-                    <div class="relative group shrink-0">
-                        {% if admin_profile_photo_url %}
-                            <img id="admin-profile-photo"
-                                 src="{{ admin_profile_photo_url }}"
-                                 alt="Doctor profile picture"
-                                 class="w-[72px] h-[72px] rounded-[14px] object-cover border border-white/20 shadow-sm bg-white">
-                        {% else %}
-                            <div id="admin-profile-initials"
-                                 class="w-[72px] h-[72px] rounded-[14px] bg-white text-shazam-blue text-2xl font-bold flex items-center justify-center shadow-sm">
-                                {% if doctor_profile.first_name %}
-                                    {{ doctor_profile.first_name|slice:":1"|upper }}{% if doctor_profile.last_name %}{{ doctor_profile.last_name|slice:":1"|upper }}{% endif %}
-                                {% else %}
-                                    {{ doctor_profile.full_name|default:contact_person.name|default:"Doctor"|slice:":1"|upper }}
-                                {% endif %}
-                            </div>
-                            <img id="admin-profile-photo"
-                                 alt="Doctor profile picture"
-                                 class="hidden w-[72px] h-[72px] rounded-[14px] object-cover border border-white/20 shadow-sm bg-white">
-                        {% endif %}
-
-                        <label for="admin-profile-photo-input"
-                               class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white border border-kyc-medium-gray text-shazam-blue flex items-center justify-center cursor-pointer shadow opacity-0 group-hover:opacity-100 transition-opacity"
-                               title="Change profile picture">
-                            <span class="material-symbols-outlined !text-sm">edit</span>
-                        </label>
-                        <input id="admin-profile-photo-input"
-                               type="file"
-                               accept="image/jpeg,image/png"
-                               class="hidden"
-                               data-upload-url="{% url 'upload_admin_profile_photo' %}">
-                    </div>
-
-                    <div class="flex flex-col gap-1 min-w-0">
-                        <p class="text-[17px] font-semibold leading-tight truncate">
-                            {{ doctor_profile.specialization|default:"Neurologist" }}
-                        </p>
-                        <p class="text-sm text-white/90 truncate">
-                            {{ doctor_profile.qualification|default:"MBBS, MD (Neurology)" }}
-                        </p>
-                        {% if doctor_profile.registration_number %}
-                            <p class="text-sm text-white/90">Reg. No: {{ doctor_profile.registration_number }}</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <a href="/settings" class="shrink-0 text-sm font-semibold text-white inline-flex items-center gap-1.5 hover:underline mt-auto self-end">
-                    Edit Profile <span class="material-symbols-outlined !text-[18px]">arrow_forward</span>
-                </a>
+    <div class="absolute inset-x-0 bottom-0 min-h-[98px] p-4 rounded-b-[8px] bg-black/20 backdrop-blur-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex flex-col gap-1 min-w-0 text-white">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined !text-[20px] text-white shrink-0">home</span>
+                <h2 class="text-[14px] md:text-[17px] font-semibold leading-tight truncate">
+                    {{ doctor_profile.full_name|default:"Doctor" }}
+                </h2>
             </div>
 
-            <div class="relative border-t border-white/20 my-1"></div>
+            <p class="text-[14px] md:text-sm text-white/90 leading-snug">
+                {{ clinic_address|default:"Clinic address not added" }}
+            </p>
+        </div>
 
-            {# --- Hospital row --- #}
-            <div class="relative flex items-start justify-between gap-4">
-                <div class="flex items-start gap-4 min-w-0">
-                    <div class="w-[42px] h-[42px] rounded-xl bg-white/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <span class="material-symbols-outlined !text-[22px] text-white">apartment</span>
-                    </div>
-                    <div class="flex flex-col gap-1.5 min-w-0">
-                        <p class="text-[19px] font-semibold leading-tight truncate">
-                            {{ doctor_profile.clinic_name|default:"Lifecare Multispeciality Hospital" }}
-                        </p>
-                        <p class="text-sm text-white/90 leading-relaxed truncate">
-                            {{ doctor_profile.full_address|default:"221/A, 2nd Floor, Shanti Nagar Road, Sector 10, Andheri East, Mumbai, Maharashtra" }}{% if doctor_profile.city %} {{ doctor_profile.city }}{% endif %}{% if doctor_profile.state %} {{ doctor_profile.state }}{% endif %}{% if doctor_profile.pincode %} - {{ doctor_profile.pincode }}{% endif %}
-                        </p>
-                    </div>
-                </div>
-                <span class="shrink-0 rounded-full bg-light-green text-shazam-blue text-[11px] uppercase tracking-wider font-bold px-3.5 py-1.5 flex items-center gap-1 shadow-sm mt-1">
-                    <span class="material-symbols-outlined !text-[14px]">verified</span>Verified Clinic
-                </span>
+        <a href="{% url 'settings_page' %}"
+           class="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-lg border border-white/60 bg-transparent hover:bg-white/15 text-white text-[13px] md:text-sm font-medium transition-colors whitespace-nowrap self-start sm:self-center">
+            View Doctor Profile
+        </a>
+    </div>
+</div>
+<div class="relative border-t border-white/20 my-1"></div>
+
+
+
+{# ===================== OVERVIEW ===================== #}
+<div id="overview-section"
+     class="overview-section flex flex-col gap-3"
+     data-active-filter="{{ date_filter|default:'today' }}"
+     data-filter-url="{{ request.path }}">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+        <p class="font-regular text-[16px] md:text-[24px] text-dark-inky-blue">Overview</p>
+
+        <div id="overview-tabs" class="flex items-center gap-1 sm:gap-2" role="tablist" aria-label="Overview time range">
+            <button type="button"
+                    role="tab"
+                    data-filter="today"
+                    aria-selected="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'today' or not date_filter %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                Today
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="week"
+                    aria-selected="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'week' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                Last 7 Days
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="month"
+                    aria-selected="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full text-sm font-medium transition-colors cursor-pointer {% if date_filter == 'month' %}bg-[#EEF5FF] text-shazam-blue{% else %}text-east-bay hover:bg-alice-blue{% endif %}">
+                This Month
+            </button>
+        </div>
+    </div>
+
+    <div id="overview-cards-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+
+        {# Appointments #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#EEF5FF] text-shazam-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">calendar_month</span>
             </div>
-
-            {# --- Queue row --- #}
-            <div class="relative flex items-end justify-between gap-4 mt-2">
-                <div class="flex flex-col gap-1">
-                    <p class="text-[12px] uppercase tracking-wider text-white font-semibold">Scheduled Appointments</p>
-                    <p class="text-[15px] font-medium">{{ scheduled_appointments|length }} Patient{{ scheduled_appointments|length|pluralize }} currently in queue</p>
-                </div>
-                <div class="flex items-center gap-3 min-w-0 pb-1">
-                    <div class="flex -space-x-3">
-                        {% for appointment in scheduled_appointments|slice:":3" %}
-                            <div class="w-8 h-8 rounded-full border-2 border-shazam-blue text-[11px] font-bold flex items-center justify-center text-white
-                                        {% if forloop.counter == 1 %}bg-[#6c5ce7] ring-2 ring-[#6c5ce7]{% elif forloop.counter == 2 %}bg-[#e84393] ring-2 ring-[#e84393]{% else %}bg-[#00b894] ring-2 ring-[#00b894]{% endif %}">
-                                {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <p class="text-sm text-white font-medium truncate">
-                        {% for appointment in scheduled_appointments|slice:":3" %}Pt. {{ appointment.user.userprofile.first_name }}{% if not forloop.last %}, {% endif %}{% endfor %}
-                    </p>
-                </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p id="overview-appt-label" class="text-sm text-darkk-gray">
+                    {% if date_filter == "week" %}Last 7 Days Appointments
+                    {% elif date_filter == "month" %}This Month Appointments
+                    {% else %}Today Appointments{% endif %}
+                </p>
+                <p id="overview-appt-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ total_appointments_today|default:"0" }}
+                </p>
+                <p id="overview-appt-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {{ appointments_sub|default:"0 Confirmed · 0 Pending · 0 Completed" }}
+                </p>
             </div>
         </div>
 
-        {# ===================== OVERVIEW ===================== #}
-        <div class="w-full flex flex-col gap-3">
-            <div class="flex justify-between items-center">
-                <p class="font-semibold text-[24px] text-dark-inky-blue">Overview</p>
-
-                <div class="relative dropdown">
-                    <button class="filterToggle flex items-center gap-1 bg-white border border-kyc-medium-gray rounded-lg px-3 py-1.5 cursor-pointer text-sm text-dark-inky-blue">
-                        <span>
-                            {% if date_filter == "week" %}Week{% elif date_filter == "month" %}Month{% elif date_filter == "custom" %}Custom{% else %}Today{% endif %}
-                        </span>
-                        <span class="material-symbols-outlined !text-lg">keyboard_arrow_down</span>
-                    </button>
-
-                    <div class="filterDropdown doctor-home-filter absolute right-0 mt-1 bg-white text-dark-inky-blue shadow-[4px_4px_10px_2px_#00000026] hidden rounded-lg w-44 z-10">
-                        <div data-filter="today" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'today' or not date_filter %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Today
-                        </div>
-                        <div data-filter="week" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'week' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Week
-                        </div>
-                        <div data-filter="month" class="p-2 pl-4 hover:bg-alice-blue rounded cursor-pointer flex items-center gap-2 text-sm">
-                            <span class="material-symbols-outlined !text-lg {% if date_filter == 'month' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Month
-                        </div>
-                        <div data-filter="custom" class="p-2 pl-4 flex justify-between items-center cursor-pointer hover:bg-alice-blue rounded text-sm">
-                            <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined !text-lg {% if date_filter == 'custom' %}text-shazam-blue{% else %}text-light-gray{% endif %}">check</span>Custom
-                            </div>
-                            <span class="material-symbols-outlined calendar-icon">calendar_today</span>
-                        </div>
-                    </div>
-
-                    <div class="datepicker-container hidden px-4 pb-3 absolute top-full right-0 lg:right-[180px] z-50 bg-white shadow-md rounded">
-                        <div class="datepicker-inline"></div>
-                    </div>
-                </div>
+        {# Pending bid requests #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">hourglass_empty</span>
             </div>
-
-            <div class="w-full grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-                {# Today / Week / Month appointments #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-shazam-blue !text-xl">assignment_turned_in</span>
-                        <p class="text-base text-east-bay">
-                            {% if date_filter == "week" %}Week Appointments
-                            {% elif date_filter == "month" %}Month Appointments
-                            {% elif date_filter == "custom" %}Appointments{% if start_date and end_date %} ({{ start_date|date:"d/m" }} - {{ end_date|date:"d/m" }}){% endif %}
-                            {% else %}Today Appointments{% endif %}
-                        </p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ total_appointments_today }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">{{ confirmed_count }} Confirmed · {{ pending_count }} Pending</p>
-                </div>
-
-                {# Pending bid requests #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-shazam-blue !text-xl">groups</span>
-                        <p class="text-base text-east-bay">Pending Bid Requests</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ pending_requests_count }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">Today</p>
-                </div>
-
-                {# Customer rating #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-golden-yellow !text-xl">star</span>
-                        <p class="text-base text-east-bay">Customer Rating</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ rating_percentage|default:"0" }}%</p>
-                    <div class="flex items-center gap-2">
-                        {# 5 stars, yellow fill clipped to rating % #}
-                        <div class="relative inline-flex text-kyc-medium-gray">
-                            <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
-                            <div class="absolute inset-y-0 left-0 overflow-hidden whitespace-nowrap flex text-golden-yellow" style="width: {{ rating_percentage|default:0 }}%">
-                                <span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span><span class="material-symbols-outlined !text-sm">star</span>
-                            </div>
-                        </div>
-                        <p class="text-xs text-ashy-blue">Based on {{ total_reviews|default:"0" }} reviews</p>
-                    </div>
-                </div>
-
-                {# Ongoing orders #}
-                <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 flex flex-col gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-indigo-purple !text-xl">deployed_code</span>
-                        <p class="text-base text-east-bay">Ongoing Orders</p>
-                    </div>
-                    <p class="font-bold text-3xl text-dark-inky-blue">{{ ongoing_orders_count|default:"0" }}</p>
-                    <p class="text-shazam-blue font-medium text-xs">Today</p>
-                </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Pending Bid Requests</p>
+                <p id="overview-bids-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ pending_requests_count|default:"0" }}
+                </p>
+                <p id="overview-bids-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {{ date_filter_label|default:"Today" }}
+                </p>
             </div>
         </div>
 
-        {# ===================== SCHEDULED APPOINTMENTS + WEEK PERFORMANCE (always side by side, same row, equal height) ===================== #}
+        {# Ongoing orders #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#F2ECFF] text-[#7C5CFC] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">deployed_code</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Ongoing Orders</p>
+                <p id="overview-orders-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ ongoing_orders_count|default:"0" }}
+                </p>
+                <p id="overview-orders-sub" class="text-ashy-blue text-xs leading-relaxed break-words">
+                    {{ date_filter_label|default:"Today" }}
+                </p>
+            </div>
+        </div>
+
+        {# Customer rating #}
+        <div class="min-h-[132px] bg-white border border-[#E8EEF2] rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">verified</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="text-sm text-east-bay">Customer Rating</p>
+                <p class="font-bold text-[28px] leading-tight text-dark-inky-blue">—</p>
+                <p class="text-xs text-ashy-blue">Rating data is not stored for this profile.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+        {# ===================== SCHEDULED APPOINTMENTS + WEEK PERFORMANCE ===================== #}
         <div class="w-full grid grid-cols-[minmax(0,63fr)_minmax(0,37fr)] gap-6 items-stretch">
 
-            {# --- Scheduled appointments --- #}
+            {# --- Today Schedule --- #}
             <div class="min-w-0 bg-white border border-kyc-medium-gray rounded-2xl p-6 flex flex-col">
-                <div class="flex justify-between items-center pb-3 border-b border-[#F1F5F9]">
-                    <p class="font-semibold text-xl text-dark-inky-blue">Scheduled Appointments</p>
-                    <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">View all <span class="material-symbols-outlined !text-sm">arrow_forward</span></a>
+                <div class="flex justify-between items-start gap-4 pb-3 border-b border-[#F1F5F9]">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-xl text-dark-inky-blue leading-snug">Today Schedule</p>
+                        <p class="text-xs text-[#94A3B8] mt-0.5">{{ schedule_subtitle }} · {{ scheduled_appointments|length }} bookings</p>
+                    </div>
+                    <a href="{% url 'appointment' %}" class="text-shazam-blue text-sm font-medium inline-flex items-center gap-1 shrink-0 hover:underline">
+                        View All Bookings <span class="material-symbols-outlined !text-base">arrow_forward</span>
+                    </a>
                 </div>
 
                 <div class="flex-1 flex flex-col divide-y divide-[#F1F5F9]">
                     {% for appointment in scheduled_appointments %}
-                    <div class="py-4 flex items-start gap-4">
-                        <div class="w-11 h-11 rounded-full bg-shazam-blue text-white font-semibold text-sm flex items-center justify-center shrink-0">
-                            {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
+                    <div class="py-4 flex items-center justify-between gap-4">
+                        <div class="flex items-start gap-4 min-w-0">
+                            <div class="w-11 h-11 rounded-full bg-shazam-blue text-white font-semibold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                                {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
+                            </div>
+                            <div class="flex flex-col gap-1 min-w-0">
+                                <span class="w-fit rounded-full px-2.5 py-0.5 border text-xs font-medium
+                                    {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
+                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
+                                    {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
+                                    {{ appointment.consultation_type|title }}
+                                </span>
+
+                                <p class="leading-tight flex flex-wrap items-baseline gap-x-3">
+                                    <span class="font-bold text-base text-dark-inky-blue">
+                                        {{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}
+                                    </span>
+                                    <span class="text-sm font-medium text-[#64748B]">
+                                        {{ appointment.preferred_date_time|date:"d/m/Y, h:i A" }}
+                                    </span>
+                                </p>
+
+                                <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:65 }}</p>
+                                <p class="text-xs text-[#94A3B8]">{{ doctor_profile.full_name }} attending</p>
+                            </div>
                         </div>
-                        <div class="flex flex-col gap-1 min-w-0">
-                            <span class="w-fit rounded-full px-2.5 py-0.5 border text-xs font-medium
-                                {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
-                                {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
-                                {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
-                                {{ appointment.consultation_type|title }}
+
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="rounded-full px-3 py-1 text-xs font-medium
+                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}bg-[#EEF5FF] text-shazam-blue
+                                {% elif appointment.status == 'confirmed' or appointment.status == 'Confirmed' %}bg-[#DCFCE7] text-[#16A34A]
+                                {% elif appointment.status == 'cancelled' or appointment.status == 'Cancelled' %}bg-[#FEE2E2] text-[#DC2626]
+                                {% else %}bg-[#F1F5F9] text-[#475569]{% endif %}">
+                                {% if appointment.status == 'accepted' or appointment.status == 'Accepted' %}Confirm{% else %}{{ appointment.status|title }}{% endif %}
                             </span>
-                            <p class="leading-tight flex flex-wrap items-baseline gap-x-3">
-                                <span class="font-bold text-base text-dark-inky-blue">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
-                                <span class="text-sm font-medium text-shazam-blue">{{ appointment.preferred_date_time|date:"d/m/Y, h:i A" }}</span>
-                            </p>
-                            <p class="text-sm text-ashy-blue truncate">{{ appointment.description|truncatechars:50 }} {{ appointment.status }}</p>
-                            <p class="text-xs text-[#94A3B8]">{{ doctor_profile.full_name }} attending</p>
+                            <a href="{% url 'appointment' %}" aria-label="View appointment" class="text-shazam-blue hover:opacity-80 inline-flex items-center">
+                                <span class="material-symbols-outlined !text-[20px]">visibility</span>
+                            </a>
                         </div>
                     </div>
                     {% empty %}
@@ -307,7 +277,7 @@
                             <span class="material-symbols-outlined">event_available</span>
                         </div>
                         <p class="text-base font-medium text-dark-inky-blue">No scheduled appointments</p>
-                        <p class="text-sm text-[#94A3B8]">Accepted appointments will appear here.</p>
+                        <p class="text-sm text-[#94A3B8]">Confirmed appointments will appear here.</p>
                     </div>
                     {% endfor %}
                 </div>
@@ -326,7 +296,7 @@
                         <p class="text-sm text-ashy-blue mt-1">Consults Won</p>
                     </div>
                     <div class="py-4 text-center border-b border-kyc-medium-gray">
-                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ no_shows|default:"0" }}</p>
+                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ no_shows }}</p>
                         <p class="text-sm text-ashy-blue mt-1">No Shows</p>
                     </div>
                     <div class="py-4 text-center border-r border-kyc-medium-gray">
@@ -334,20 +304,17 @@
                         <p class="text-sm text-ashy-blue mt-1">Bid Answered</p>
                     </div>
                     <div class="py-4 text-center">
-                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ lost_bids|default:"0" }}</p>
-                        <p class="text-sm text-ashy-blue mt-1">Lost Bid</p>
+                        <p class="text-4xl leading-10 font-medium text-[#E11D48]">{{ lost_bids }}</p>
+                        <p class="text-sm text-ashy-blue mt-1">Unsuccessful Bids</p>
                     </div>
                 </div>
 
                 <div class="flex flex-col gap-4">
-                    <p class="text-sm font-extrabold leading-5 tracking-[-0.35px] uppercase text-[#1E293B]">Target vs Actual</p>
+                    <p class="text-sm font-extrabold leading-5 tracking-[-0.35px] uppercase text-[#1E293B]">Performance Metrics</p>
                     <div>
                         <div class="flex justify-between text-sm text-east-bay mb-2">
-                            <span>Median Start Delay</span>
-                            <span class="font-bold text-dark-inky-blue">{{ median_start_delay|default:"0" }} min</span>
-                        </div>
-                        <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
-                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ median_delay_percent|default:0 }}%"></div>
+                            <span>Average Bid Response Time</span>
+                            <span class="font-bold text-dark-inky-blue">{{ avg_response_time|floatformat:"0" }} min</span>
                         </div>
                     </div>
                     <div>
@@ -356,120 +323,165 @@
                             <span class="font-bold text-dark-inky-blue">{{ bid_conversion_rate|default:"0" }}%</span>
                         </div>
                         <div class="h-2 rounded-full bg-[#F1F5F9] overflow-hidden">
-                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:0 }}%"></div>
+                            <div class="h-full rounded-full bg-shazam-blue" style="width: {{ bid_conversion_rate|default:"0" }}%"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        {# ===================== TODAY APPOINTMENT TABLE ===================== #}
-        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden flex flex-col gap-4">
+      {# ===================== TODAY APPOINTMENT TABLE ===================== #}
+        <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl overflow-hidden flex flex-col gap-3">
             <div class="flex justify-between items-center px-5 pt-4">
-                <p class="font-semibold text-xl text-dark-inky-blue">Today Appointment</p>
-                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1">
+                <p class="font-semibold text-xl text-dark-inky-blue">New Request</p>
+                <a href="{% url 'appointment' %}" class="text-shazam-blue text-xs font-medium inline-flex items-center gap-1 hover:underline">
                     View all <span class="material-symbols-outlined !text-sm">arrow_forward</span>
                 </a>
             </div>
 
             <div class="w-full overflow-x-auto">
-                <table id="todayAppointmentTable" class="w-full min-w-[960px] border-collapse">
+                <table id="todayAppointmentTable" class="w-full min-w-[1040px] border-collapse table-fixed">
                     <thead>
-                        <tr class="bg-shazam-blue text-white text-sm font-medium uppercase tracking-wide">
-                            <th class="py-4 px-5 text-left font-medium">Appointment / Patient</th>
-                            <th class="py-4 px-3 text-center font-medium">Health Issue</th>
-                            <th class="py-4 px-3 text-center font-medium">Date / Time</th>
-                            <th class="py-4 px-3 text-center font-medium">Mode</th>
-                            <th class="py-4 px-3 text-center font-medium">Fee / Budget</th>
-                            <th class="py-4 px-3 text-center font-medium">Status</th>
-                            <th class="py-4 px-5 text-center font-medium">Actions</th>
+                        <tr class="bg-[#DCEBFA] text-[#334155] text-xs font-semibold uppercase tracking-wider">
+                            <th class="w-[110px] py-3.5 px-4 text-left">Request ID</th>
+                            <th class="w-[210px] py-3.5 px-4 text-left">Patient</th>
+                            <th class="w-[170px] py-3.5 px-3 text-center">Health Issue</th>
+                            <th class="w-[125px] py-3.5 px-3 text-center">Requested No</th>
+                            <th class="w-[130px] py-3.5 px-3 text-center">Mode</th>
+                            <th class="w-[130px] py-3.5 px-3 text-center">Service</th>
+                            <th class="w-[90px] py-3.5 px-3 text-center">Budget</th>
+                            <th class="w-[95px] py-3.5 px-3 text-center">Time</th>
+                            <th class="w-[105px] py-3.5 px-3 text-center">Status</th>
+                            <th class="w-[120px] py-3.5 px-4 text-center">Actions</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-[#F1F5F9]">
+                    <tbody class="divide-y divide-[#F1F5F9] align-middle">
                         {% for appointment in appointment_requests %}
                         <tr id="appointment-row-{{ appointment.id }}" class="appointment-row hover:bg-alice-blue transition-colors">
 
+                            {# Request ID #}
+                            <td class="py-4 px-4 text-left text-sm font-medium text-shazam-blue whitespace-nowrap">
+                                APT-{{ appointment.id }}
+                            </td>
+
                             {# Patient #}
-                            <td class="py-4 px-5">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-shazam-blue text-white text-sm font-semibold flex items-center justify-center shrink-0">
+                            <td class="py-4 px-4 text-left">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-9 h-9 rounded-full bg-shazam-blue text-white text-xs font-semibold flex items-center justify-center shrink-0">
                                         {{ appointment.user.userprofile.first_name|slice:":1" }}{{ appointment.user.userprofile.last_name|slice:":1" }}
                                     </div>
-                                    <div class="flex flex-col min-w-0">
-                                        <p class="font-bold text-base leading-5 text-dark-inky-blue truncate">
+                                    <div class="flex flex-col min-w-0 leading-tight">
+                                        <p class="font-semibold text-sm text-dark-inky-blue truncate">
                                             {{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}
                                         </p>
-                                        <p class="text-xs font-medium leading-4 text-[#94A3B8]">APT-{{ appointment.id }}</p>
+                                        <p class="text-xs text-[#94A3B8] truncate mt-0.5">
+                                            {{ appointment.description|truncatechars:26 }}
+                                        </p>
                                     </div>
                                 </div>
                             </td>
 
-                            {# Health issue #}
-                            <td class="py-4 px-3 text-center">
-                                <p class="text-sm font-semibold leading-5 text-[#1E293B]">{{ appointment.description|truncatechars:28 }}</p>
-                                <span class="mt-1 inline-block rounded px-2.5 py-0.5 text-xs font-medium bg-[#DBEAFE] text-shazam-blue">
-                                    {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}Quick Service{% else %}Regular Service{% endif %}
-                                </span>
+                            {# Health Issue #}
+                            <td class="py-4 px-3 text-center text-sm font-medium text-[#1E293B]">
+                                <p class="truncate" title="{{ appointment.description }}">{{ appointment.description|truncatechars:32 }}</p>
                             </td>
 
-                            {# Date / time #}
-                            <td class="py-4 px-3 text-center">
-                                <p class="text-sm text-dark-inky-blue">{{ appointment.preferred_date_time|date:"d M Y" }}</p>
-                                <p class="text-xs text-[#94A3B8]">{{ appointment.preferred_date_time|date:"h:i A" }}{% if appointment.duration %} · {{ appointment.duration }} min{% endif %}</p>
-                            </td>
-
-                            {# Mode #}
-                            <td class="py-4 px-3 text-center">
-                                <span class="inline-block rounded-full px-3 py-0.5 border text-xs font-medium
-                                    {% if appointment.consultation_type == 'home_visit' %}border-shazam-blue text-shazam-blue
-                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] text-[#14B8A6]
-                                    {% elif appointment.consultation_type == 'audio_call' or appointment.consultation_type == 'voice_call' %}border-[#D946EF] text-[#D946EF]
-                                    {% elif appointment.consultation_type == 'hospital_visit' %}border-indigo-purple text-indigo-purple
-                                    {% else %}border-[#22C55E] text-[#22C55E]{% endif %}">
-                                    {{ appointment.consultation_type|title }}
-                                </span>
-                                {% if appointment.consultation_type == 'home_visit' and appointment.distance %}
-                                <p class="text-xs text-[#94A3B8] mt-1">{{ appointment.distance }} km away</p>
+                            {# Requested No #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap leading-tight">
+                                {% if appointment.preferred_date_time %}
+                                    <p class="text-sm font-medium text-dark-inky-blue">{{ appointment.preferred_date_time|date:"d M Y" }}</p>
+                                    <p class="text-xs text-[#64748B] mt-0.5">{{ appointment.preferred_date_time|date:"h:i A" }}</p>
+                                {% elif appointment.created_at %}
+                                    <p class="text-sm font-medium text-dark-inky-blue">{{ appointment.created_at|date:"d M Y" }}</p>
+                                    <p class="text-xs text-[#64748B] mt-0.5">{{ appointment.created_at|date:"h:i A" }}</p>
+                                {% else %}
+                                    <span class="text-sm text-[#94A3B8]">–</span>
                                 {% endif %}
                             </td>
 
-                            {# Fee / budget #}
-                            <td class="py-4 px-3 text-center font-medium text-dark-inky-blue text-sm">
-                                {% if appointment.budget %}&#8377;{{ appointment.budget }}{% else %}&ndash;{% endif %}
+                            {# Mode #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
+                                <span class="inline-block rounded-full px-3 py-1 border text-xs font-medium
+                                    {% if appointment.consultation_type == 'home_visit' %}border-[#F59E0B] bg-[#FFFBEB] text-[#B45309]
+                                    {% elif appointment.consultation_type == 'video_call' %}border-[#14B8A6] bg-[#F0FDFA] text-[#0F766E]
+                                    {% elif appointment.consultation_type == 'audio_call' or appointment.consultation_type == 'voice_call' %}border-[#D946EF] bg-[#FDF4FF] text-[#A21CAF]
+                                    {% elif appointment.consultation_type == 'hospital_visit' %}border-indigo-purple bg-[#F5F3FF] text-indigo-purple
+                                    {% else %}border-[#22C55E] bg-[#F0FDF4] text-[#16A34A]{% endif %}">
+                                    {{ appointment.consultation_type|title }}
+                                </span>
+                                {% if appointment.consultation_type == 'home_visit' and appointment.distance %}
+                                <p class="text-[11px] font-medium text-[#64748B] mt-1">{{ appointment.distance }} km away</p>
+                                {% endif %}
                             </td>
 
-                            {# Status (case-insensitive) #}
-                            <td class="py-4 px-3 text-center">
+                            {# Service #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
+                                {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}
+                                    <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#FEF3C7] text-[#D97706]">Quick Service</span>
+                                {% else %}
+                                    <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DBEAFE] text-shazam-blue">Regular Service</span>
+                                {% endif %}
+                            </td>
+
+                            {# Budget #}
+                            <td class="py-4 px-3 text-center font-semibold text-shazam-blue text-sm whitespace-nowrap">
+                                {% if appointment.budget %}₹{{ appointment.budget }}{% else %}–{% endif %}
+                            </td>
+
+                            {# Time #}
+                            <td class="py-4 px-3 text-center text-xs font-medium whitespace-nowrap
+                                {% if appointment.urgency == 'emergency' or appointment.urgency == 'Emergency' %}text-[#EF4444]
+                                {% else %}text-[#16A34A]{% endif %}">
+                                {% if appointment.duration %}
+                                    {{ appointment.duration }} min
+                                {% elif appointment.preferred_date_time %}
+                                    {{ appointment.preferred_date_time|timeuntil }}
+                                {% else %}
+                                    <span class="text-[#94A3B8]">–</span>
+                                {% endif %}
+                            </td>
+
+                            {# Status #}
+                            <td class="py-4 px-3 text-center whitespace-nowrap">
                                 {% with status_lower=appointment.status|lower %}
                                     {% if status_lower == 'confirmed' or status_lower == 'accepted' %}
-                                        <span class="inline-block rounded px-3 py-0.5 text-xs font-medium bg-[#F0FDF4] text-[#22C55E]">Confirmed</span>
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DCFCE7] text-[#16A34A]">Confirmed</span>
+                                    {% elif status_lower == 'bid_sent' or status_lower == 'sent' %}
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#DBEAFE] text-[#2563EB]">Bid Sent</span>
                                     {% else %}
-                                        <span class="inline-block rounded px-3 py-0.5 text-xs font-medium bg-[#FEFCE8] text-[#EAB308]">In Progress</span>
+                                        <span class="inline-block rounded-full px-3 py-1 text-xs font-medium bg-[#FEF3C7] text-[#D97706]">New</span>
                                     {% endif %}
                                 {% endwith %}
                             </td>
 
                             {# Actions #}
-                            <td class="py-4 px-3">
-                                <div class="flex items-center justify-center gap-3">
+                            <td class="py-4 px-4 text-center whitespace-nowrap relative">
+                                <div class="relative inline-block text-left">
                                     <button type="button"
-                                            class="text-shazam-blue flex items-center justify-center hover:text-[#0066CC] transition-colors popup-btn appointment-detail-btn"
-                                            data-id="{{ appointment.id }}"
-                                            title="View details">
-                                        <span class="material-symbols-outlined !text-xl">visibility</span>
+                                            class="doctor-request-actions-toggle inline-flex items-center justify-center rounded-md p-1 text-[#64748B] hover:bg-[#EEF5FF] hover:text-dark-inky-blue focus:outline-none focus:ring-2 focus:ring-shazam-blue"
+                                            aria-label="Actions for appointment {{ appointment.id }}"
+                                            aria-haspopup="true"
+                                            aria-expanded="false">
+                                        <span class="material-symbols-outlined !text-[20px]">more_horiz</span>
                                     </button>
-
-                                    {% comment %} <button type="button"
-                                            class="text-[#94A3B8] flex items-center justify-center hover:text-ashy-blue transition-colors"
-                                            title="More options">
-                                        <span class="material-symbols-outlined !text-xl">more_vert</span>
-                                    </button> {% endcomment %}
+                                    <div class="doctor-request-actions-menu hidden absolute right-0 top-full z-30 mt-1 w-28 rounded-lg border border-[#DCE6F2] bg-white p-1 text-left shadow-lg">
+                                        <button type="button"
+                                                class="doctor-view-request-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-[#EEF5FF] hover:text-shazam-blue"
+                                                data-id="{{ appointment.id }}">
+                                            View Bid
+                                        </button>
+                                        <button type="button"
+                                                class="place-bid-btn block w-full rounded-md px-2.5 py-2 text-left text-xs text-[#334155] hover:bg-[#EEF5FF] hover:text-shazam-blue"
+                                                data-id="{{ appointment.id }}">
+                                            Submit Bid
+                                        </button>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="7" class="py-10 text-center text-sm text-ashy-blue">
+                            <td colspan="10" class="py-10 text-center text-sm text-ashy-blue">
                                 No pending appointments available
                             </td>
                         </tr>
@@ -478,41 +490,42 @@
                 </table>
             </div>
 
-        {# Footer and Pagination #}
-                <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-kyc-medium-gray">
-          <p id="appointmentShowing" class="text-sm text-ashy-blue">
-            Showing 0–0 of {{ appointment_requests_count }} appointments
-          </p>
+            {# Footer and Pagination #}
+            <div class="flex flex-wrap items-center justify-between gap-4 px-5 py-4 border-t border-kyc-medium-gray">
+                <p id="appointmentShowing" class="text-sm text-ashy-blue">
+                    Showing 0–0 of {{ appointment_requests_count }} appointments
+                </p>
 
-          <div class="flex items-center gap-3">
-            <select id="appointmentPageSize"
-              class="border border-kyc-medium-gray rounded-lg px-3 py-1.5 text-sm text-dark-inky-blue outline-none">
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5" selected>5</option>
-              <option value="6">6</option>
-              <option value="7">7</option>
-              <option value="8">8</option>
-            </select>
+                <div class="flex items-center gap-3">
+                    <select id="appointmentPageSize"
+                        class="border border-kyc-medium-gray rounded-lg px-3 py-1.5 text-sm text-dark-inky-blue outline-none">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5" selected>5</option>
+                        <option value="6">6</option>
+                        <option value="7">7</option>
+                        <option value="8">8</option>
+                    </select>
 
-            <button type="button" id="appointmentPrev"
-              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
-              Previous
-            </button>
+                    <button type="button" id="appointmentPrev"
+                        class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+                        Previous
+                    </button>
 
-            <span id="appointmentPageInfo" class="text-sm text-dark-inky-blue font-medium">
-              1 / 1
-            </span>
+                    <span id="appointmentPageInfo" class="text-sm text-dark-inky-blue font-medium">
+                        1 / 1
+                    </span>
 
-            <button type="button" id="appointmentNext"
-              class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
-              Next
-            </button>
-          </div>
+                    <button type="button" id="appointmentNext"
+                        class="px-4 py-1.5 rounded-lg border border-kyc-medium-gray text-dark-inky-blue hover:bg-alice-blue disabled:opacity-40">
+                        Next
+                    </button>
+                </div>
+            </div>
         </div>
-    </div>
+
         {# ===================== MARKET TRENDS ===================== #}
         <div class="w-full bg-white border border-kyc-medium-gray rounded-2xl p-5 flex flex-col gap-4">
             <div class="flex items-start justify-between">
@@ -522,420 +535,52 @@
                     </div>
                     <div>
                         <p class="font-semibold text-xl text-dark-inky-blue">Market Trends — Doctor Insights</p>
-                        <p class="text-xs text-ashy-blue">Real-time localized demand patterns in your specialty jurisdiction</p>
+                        <p class="text-xs text-ashy-blue">Based on your consultation and bid activity this week</p>
                     </div>
                 </div>
-                <a href="{% url 'appointment' %}" class="text-sm font-semibold text-shazam-blue">&#8377;{{ avg_winning_bid|default:0|floatformat:"0" }} →</a>
+                <a href="{% url 'reports' %}" class="text-sm font-semibold text-shazam-blue">Reports →</a>
             </div>
 
             <ul class="flex flex-col gap-3 text-base font-medium leading-6 text-dark-inky-blue">
                 <li class="flex items-center gap-2">
                     <span class="material-symbols-outlined !text-lg text-[#22C55E]">check_circle</span>
-                    <span>Most common complaints in your area: <strong>{{ common_complaints|default:"—" }}</strong></span>
+                    <span>Accepted consultations this week: <strong>{{ consults_won }}</strong></span>
                 </li>
                 <li class="flex items-center gap-2">
                     <span class="material-symbols-outlined !text-lg text-[#22C55E]">check_circle</span>
-                    <span>Avg winning bid by General Physician: <strong>&#8377;{{ avg_winning_bid|default:0|floatformat:"0" }} per consultation</strong></span>
+                    <span>Your average accepted bid this week: <strong>&#8377;{{ avg_winning_bid|floatformat:"0" }} per consultation</strong></span>
                 </li>
                 <li class="flex items-center gap-2">
                     <span class="material-symbols-outlined !text-lg text-[#22C55E]">check_circle</span>
-                    <span>Most requested consultation mode this week: <strong>{{ top_mode|default:"—" }}</strong></span>
+                    <span>Your most-used consultation mode this week: <strong>{{ top_mode|default:"No accepted consultations" }}</strong></span>
                 </li>
             </ul>
 
-            <a href="{% url 'appointment' %}"
+            <a href="{% url 'reports' %}"
                class="w-full rounded-lg bg-shazam-blue hover:bg-[#0077E6] text-white text-sm font-semibold py-3 flex items-center justify-center gap-1 transition-colors">
                 View Full Insights Report →
             </a>
         </div>
 
-        {# ===================== APPOINTMENT DETAIL POPUP ===================== #}
-        <div class="fixed inset-0 flex items-center justify-center bg-semi-transparent-black appointmentRequestDetail hidden z-40">
-            <div class="bg-white h-[500px] md:h-[650px] lg:h-[720px] mx-2 md:mx-0 overflow-y-auto no-scrollbar p-5 rounded-2xl">
-                <div class="flex items-center justify-between">
-                    <p class="font-semibold text-base text-dark-inky-blue">Appointment Details</p>
-                    <div class="flex items-center gap-4">
-                        <div class="relative">
-                            <button type="button" class="cursor-pointer popup-btn" data-popup="sharePopup">
-                                <span class="material-symbols-outlined !text-xl">share</span>
-                            </button>
-                            <!-- Share popup -->
-                            <div class="sharePopup hidden absolute right-0">
-                                <div class="bg-white w-130 rounded-2xl shadow-lg p-6 relative border border-shazam-blue">
-                                    <div class="flex justify-between items-center">
-                                        <p class="font-semibold text-xl">Share</p>
-                                        <span class="material-symbols-outlined close-popup cursor-pointer" data-popup="sharePopup">close</span>
-                                    </div>
-                                    <hr class="border-shazam-blue mt-4" />
-                                    <div class="flex justify-between pt-4">
-                                        <div class="flex flex-col items-center gap-2 w-20 text-center share-app cursor-pointer" data-app="whatsapp">
-                                            <img src="/static/images/whatsappicon.svg" alt="whatsapp logo" class="w-10 h-10 cursor-pointer" />
-                                            <p class="font-normal text-base text-dark-gray">Whatsapp</p>
-                                        </div>
-                                        <div class="flex flex-col items-center gap-2 w-20 text-center share-app cursor-pointer" data-app="telegram">
-                                            <img src="/static/images/telegramicon.svg" alt="telegram logo" class="w-10 h-10 cursor-pointer" />
-                                            <p class="font-normal text-base text-dark-gray">Telegram</p>
-                                        </div>
-                                        <div class="flex flex-col items-center gap-2 w-20 text-center share-app cursor-pointer" data-app="facebook">
-                                            <img src="/static/images/facebookicon.svg" alt="facebook logo" class="w-10 h-10 cursor-pointer" />
-                                            <p class="font-normal text-base text-dark-gray">Facebook</p>
-                                        </div>
-                                        <div class="flex flex-col items-center gap-2 w-20 text-center share-app cursor-pointer" data-app="sms">
-                                            <img src="/static/images/smsicon.svg" alt="sms logo" class="w-10 h-10 cursor-pointer" />
-                                            <p class="font-normal text-base text-dark-gray">Message</p>
-                                        </div>
-                                        <div class="flex flex-col items-center gap-2 w-20 text-center share-app cursor-pointer" data-app="gmail">
-                                            <img src="/static/images/gmailicon.svg" alt="gmail logo" class="w-10 h-10 cursor-pointer" />
-                                            <p class="font-normal text-base text-dark-gray">E-mail</p>
-                                        </div>
-                                    </div>
-                                    <div class="pt-4 relative mt-6">
-                                        <input type="text" id="share-link" value="https://avatar.com/shorts/cZKr0CtLuYU?si=RHci"
-                                               class="w-full rounded-md p-4 font-normal text-sm border" disabled />
-                                        <button type="button"
-                                                class="copy-btn absolute right-3 top-6 bg-shazam-blue text-white rounded-md p-2 cursor-pointer"
-                                                data-target="#share-link">Copy</button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <button class="close-popup cursor-pointer" data-popup="appointmentRequestDetail">
-                            <span class="material-symbols-outlined !text-2xl">close</span>
-                        </button>
-                    </div>
-                </div>
 
-                <hr class="mt-4 border-kyc-medium-gray">
-
-                <div class="mt-4 bg-alice-blue rounded-xl p-4 w-[648px] max-w-full h-[196px] flex items-center gap-4">
-                    <div class="flex flex-col">
-                        <img src="/static/images/patient-7.svg" alt="">
-                        <p id="popup-patient-name" class="font-normal text-sm text-center pt-4">Dolly Paris</p>
-                    </div>
-                    <div class="flex flex-col gap-4 w-[180px]">
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg">female</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Gender</p>
-                                <p id="popup-gender" class="font-normal text-sm">Female</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg">hourglass</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Age</p>
-                                <p id="popup-age" class="font-normal text-sm">25</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <img src="/static/images/visit-icon.svg" alt="">
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Visit Type</p>
-                                <p id="popup-visit-type" class="font-normal text-sm">Lab Walk-in</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="flex flex-col gap-4">
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg">call</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Phone no.</p>
-                                <p id="popup-phone" class="font-normal text-sm">+91 7737533456</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg">calendar_today</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Appointment date</p>
-                                <p id="popup-date" class="font-normal text-sm">22/07/2025,12:30 PM</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray bg-white rounded-lg w-6 h-6 flex items-center justify-center">
-                                <img src="/static/images/address-icon.svg" alt="">
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Address</p>
-                                <p id="popup-address" class="font-normal text-sm">123 maple los Angeles, CA 90001 usa</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <hr class="mt-4 border-kyc-medium-gray">
-
-                <div class="pt-4">
-                    <p class="font-semibold text-sm">Medical Information</p>
-                    <div class="pt-4 flex gap-4">
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg">medical_services</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue whitespace-nowrap">Medical Requirement</p>
-                                <p id="popup-medical-requirement" class="font-normal text-sm">RT-PCR</p>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <div class="border border-kyc-medium-gray rounded-lg w-6 h-6 flex items-center justify-center">
-                                <span class="material-symbols-outlined text-shazam-blue !text-lg p-2">details</span>
-                            </div>
-                            <div class="flex flex-col gap-2">
-                                <p class="font-normal text-xs text-ashy-blue">Details</p>
-                                <p id="popup-details" class="font-normal text-sm">Experiencing mild fever, sore throat, and body ache — <br>
-                                    requesting RT-PCR to rule out viral infection.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="my-6 flex items-center justify-between">
-                    <p class="font-normal text-sm">Attachment</p>
-                    <div class="flex items-center gap-2 text-shazam-blue cursor-pointer view-attachment">
-                        <p>image.pdf</p>
-                        <span class="material-symbols-outlined">visibility</span>
-                    </div>
-                </div>
-
-                {# ---- Step 1: Enquiry ---- #}
-                <div class="enquiredDetail">
-                    <div class="flex flex-col mt-4 py-4 gap-4">
-                        <div class="flex justify-center items-center gap-1">
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[138px] h-0.5 flex">
-                                <div class="w-1/2 h-full bg-shazam-blue"></div>
-                                <div class="w-1/2 h-full bg-kyc-medium-gray"></div>
-                            </div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-kyc-medium-gray"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-kyc-medium-gray"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                        </div>
-                        <div class="flex items-center justify-between mx-10">
-                            <p class="pl-6 font-normal text-sm">Enquiry</p>
-                            <p class="pl-2 text-ashy-blue font-normal text-sm">Appointment</p>
-                            <p class="text-ashy-blue font-normal text-sm">Completed</p>
-                            <p class="text-ashy-blue font-normal text-sm">Cancel/Expired</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex flex-col gap-2">
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm">Order ID</p>
-                            <p class="font-normal text-sm">Budget</p>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <p id="popup-order-id" class="font-normal text-sm text-blue-gray">Order #R32512</p>
-                            <p id="popup-budget" class="text-shazam-blue font-medium text-sm">&#8377;500</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex justify-center items-center gap-2 mb-2">
-                        <button class="bg-shazam-blue hover:bg-[#0077E6] text-white rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer accept-button">Accept</button>
-                        {% comment %} <button class="border border-strong-red text-strong-red rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer close-popup" data-popup="appointmentRequestDetail">Reject</button> {% endcomment %}
-                    </div>
-                </div>
-
-                {# ---- Step 2: Accepted ---- #}
-                <div class="acceptedDetail hidden">
-                    <div class="flex flex-col mt-4 py-4 gap-4">
-                        <div class="flex justify-center items-center gap-1">
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-kyc-medium-gray"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                        </div>
-                        <div class="flex items-center justify-between mx-10">
-                            <p class="pl-6 font-normal text-sm">Enquiry</p>
-                            <p class="pl-2 font-normal text-sm">Appointment</p>
-                            <p class="text-ashy-blue font-normal text-sm">Completed</p>
-                            <p class="text-ashy-blue font-normal text-sm">Cancel/Expired</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex flex-col gap-2">
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm">Order ID</p>
-                            <p class="font-normal text-sm">6 km</p>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm text-blue-gray">Order #R32512</p>
-                            <p class="font-normal text-sm">20 mins away</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex justify-between items-center">
-                        <div class="flex gap-2 items-center">
-                            <p class="font-normal text-sm">No Show</p>
-                            <input type="checkbox" class="w-4 h-4 border-2 accent-shazam-blue">
-                        </div>
-                        <p class="font-normal text-sm text-ashy-blue">Patient didn’t show up</p>
-                    </div>
-                    <div class="pt-4 flex justify-between items-center">
-                        <div class="flex gap-2 items-center">
-                            <p class="font-normal text-sm">Home Visit</p>
-                            <p class="font-normal text-sm text-shazam-blue">&#8377;500</p>
-                        </div>
-                        <div class="border border-shazam-blue bg-alice-blue px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer">
-                            <p class="font-normal text-sm">Proforma Bill</p>
-                            <span class="material-symbols-outlined !text-lg">visibility</span>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex justify-center items-center gap-2 mb-2">
-                        <button class="bg-shazam-blue hover:bg-[#0077E6] text-white rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer complete-btn">Complete</button>
-                        <button class="border border-strong-red text-strong-red rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer text-nowrap popup-btn"
-                                data-popup="cancelAppointmentPopup">Cancel Appointment</button>
-                    </div>
-
-                    <div class="cancelAppointmentPopup fixed inset-0 flex items-center justify-center hidden bg-semi-transparent-black">
-                        <div class="bg-white w-[452px] h-[213px] p-5 rounded-2xl flex flex-col gap-4 relative items-center">
-                            <button class="close-popup absolute right-4 top-8 cursor-pointer" data-popup="cancelAppointmentPopup">
-                                <span class="material-symbols-outlined">close</span>
-                            </button>
-                            <div class="w-15 h-15 rounded-full bg-rosewater p-3 flex items-center justify-center">
-                                <img src="/static/images/appointment.svg" alt="">
-                            </div>
-                            <p class="font-normal text-base">Are you sure you want to cancel this appointment ?</p>
-                            <div class="bg-rosewater text-error w-[198px] h-12 rounded-md p-2.5 cursor-pointer cancelAppointmentBtn flex items-center justify-center font-semibold">
-                                Cancel Appointment
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {# ---- Step 3: Complete ---- #}
-                <div class="completeDetail hidden">
-                    <div class="flex flex-col mt-4 py-4 gap-4">
-                        <div class="flex justify-center items-center gap-1">
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                            <div class="w-[138px] h-0.5 bg-kyc-medium-gray"></div>
-                            <div class="w-2 h-2 bg-kyc-medium-gray rounded-full"></div>
-                        </div>
-                        <div class="flex items-center justify-between mx-10">
-                            <p class="pl-6 font-normal text-sm">Enquiry</p>
-                            <p class="pl-2 font-normal text-sm">Appointment</p>
-                            <p class="text-ashy-blue font-normal text-sm">Completed</p>
-                            <p class="text-ashy-blue font-normal text-sm">Cancel/Expired</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex flex-col gap-2">
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm">Order ID</p>
-                            <p class="font-normal text-sm">6 km</p>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm text-blue-gray">Order #R32512</p>
-                            <p class="font-normal text-sm">20 mins away</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex justify-between items-center">
-                        <div class="flex gap-2 items-center">
-                            <p class="font-normal text-sm">No Show</p>
-                            <input type="checkbox" class="w-4 h-4 border-2 accent-shazam-blue" checked>
-                        </div>
-                        <p class="font-normal text-sm text-strong-red">Patient didn’t show up</p>
-                    </div>
-                    <div class="pt-4 flex justify-between items-center">
-                        <div class="flex gap-2 items-center">
-                            <p class="font-normal text-sm">Home Visit</p>
-                            <p class="font-normal text-sm text-shazam-blue">&#8377;500</p>
-                        </div>
-                        <div class="border border-shazam-blue bg-alice-blue px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer">
-                            <p class="font-normal text-sm">Proforma Bill</p>
-                            <span class="material-symbols-outlined !text-lg">visibility</span>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex justify-center items-center gap-2 mb-2">
-                        <button class="bg-shazam-blue hover:bg-[#0077E6] text-white rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer save-btn">Save</button>
-                        <button class="border border-strong-red text-strong-red rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer close-popup text-nowrap"
-                                data-popup="appointmentRequestDetail">Cancel</button>
-                    </div>
-                </div>
-
-                {# ---- Step 4: Missing / No show ---- #}
-                <div class="missingDetails hidden">
-                    <div class="flex flex-col mt-4 py-4 gap-4">
-                        <div class="flex justify-center items-center gap-1">
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[192px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[192px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                        </div>
-                        <div class="flex items-center justify-between mx-20">
-                            <p class="font-normal text-sm">Enquiry</p>
-                            <p class="font-normal text-sm">Appointment</p>
-                            <p class="font-normal text-sm">No Show</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex flex-col gap-2">
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm">Order ID</p>
-                            <p class="font-normal text-sm">Missing Reason</p>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm text-blue-gray">Order #R32512</p>
-                            <p class="font-normal text-sm text-strong-red">Patient didn’t show up</p>
-                        </div>
-                    </div>
-                </div>
-
-                {# ---- Step 5: Cancelled ---- #}
-                <div class="cancelDetails hidden">
-                    <div class="flex flex-col mt-4 py-4 gap-4">
-                        <div class="flex justify-center items-center gap-1">
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[192px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                            <div class="w-[192px] h-0.5 bg-shazam-blue"></div>
-                            <div class="w-2 h-2 bg-shazam-blue rounded-full"></div>
-                        </div>
-                        <div class="flex items-center justify-between mx-20">
-                            <p class="font-normal text-sm">Enquiry</p>
-                            <p class="font-normal text-sm">Appointment</p>
-                            <p class="font-normal text-sm">Cancelled</p>
-                        </div>
-                    </div>
-                    <div class="pt-4 flex flex-col gap-2">
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm">Order ID</p>
-                            <p class="font-normal text-sm">Cancelled by</p>
-                        </div>
-                        <div class="flex justify-between items-center">
-                            <p class="font-normal text-sm text-blue-gray">Order #R32512</p>
-                            <p class="font-normal text-sm text-strong-red">Technician</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {# ---- Attachment popup ---- #}
-            <div class="attachmentPopup hidden fixed inset-0 flex items-center justify-center bg-semi-transparent-black">
-                <div class="bg-white p-5 rounded-2xl w-[600px] h-[699px]">
-                    <div class="flex items-center justify-between">
-                        <p class="font-normal text-sm">Attachment</p>
-                        <span class="material-symbols-outlined cursor-pointer close-attachment">close</span>
-                    </div>
-                    <img src="/static/images/attachment.png" alt="attachment" class="w-full h-full">
-                </div>
-            </div>
-        </div>
     </div>
 </div>
+
+    <div id="doctor-request-detail-modal" class="fixed inset-0 z-[1000] hidden items-center justify-center bg-black/50 p-4" aria-hidden="true">
+        <section role="dialog" aria-modal="true" aria-labelledby="doctor-request-detail-title" class="w-full max-w-xl rounded-2xl bg-white shadow-2xl">
+            <header class="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
+                <h2 id="doctor-request-detail-title" class="text-lg font-semibold text-dark-inky-blue">Appointment Request</h2>
+                <button type="button" class="doctor-request-detail-close rounded-md p-1 text-[#64748B] hover:bg-[#F1F5F9]" aria-label="Close details">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </header>
+            <div id="doctor-request-detail-content" class="grid gap-3 p-5 text-sm"></div>
+            <footer class="flex justify-end gap-2 border-t border-[#E2E8F0] px-5 py-4">
+                <button type="button" class="doctor-request-detail-close rounded-lg border border-[#CBD5E1] px-4 py-2 text-sm text-[#334155]">Close</button>
+                <button type="button" id="doctor-request-detail-submit" class="rounded-lg bg-shazam-blue px-4 py-2 text-sm font-semibold text-white hover:bg-[#006FE0]">Submit Bid</button>
+            </footer>
+        </section>
+    </div>
 {% endblock %}
 
 {% block extra_js %}
@@ -944,4 +589,88 @@
 <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
 <script src="{% static 'js/autobid.js' %}"></script>
 <script src="{% static 'js/doctor-dashboard.js' %}"></script>
+
+<script>
+
+(() => {
+  const section = document.getElementById("overview-section");
+  const tabs = Array.from(document.querySelectorAll(".overview-tab"));
+  if (!section || !tabs.length) return;
+  let activeRequest = 0;
+
+  const setActiveTab = (filter) => {
+    tabs.forEach((tab) => {
+      const active = tab.dataset.filter === filter;
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+      tab.classList.toggle("bg-[#EEF5FF]", active);
+      tab.classList.toggle("text-shazam-blue", active);
+      tab.classList.toggle("text-east-bay", !active);
+      tab.classList.toggle("hover:bg-alice-blue", !active);
+    });
+  };
+
+  const applyOverviewData = (filter, data) => {
+    const apptLabel = document.getElementById("overview-appt-label");
+    const apptCount = document.getElementById("overview-appt-count");
+    const apptSub = document.getElementById("overview-appt-sub");
+    const bidsCount = document.getElementById("overview-bids-count");
+    const bidsSub = document.getElementById("overview-bids-sub");
+    const ordersCount = document.getElementById("overview-orders-count");
+    const ordersSub = document.getElementById("overview-orders-sub");
+    const periodLabel = data.label || (filter === "week" ? "Last 7 Days" : filter === "month" ? "This Month" : "Today");
+    apptLabel.textContent = `${periodLabel} Appointments`;
+    apptCount.textContent = data.total_appointments ?? "0";
+    apptSub.textContent = data.appointments_sub ?? `${data.confirmed_count ?? 0} Confirmed · ${data.pending_count ?? 0} Pending · ${data.completed_count ?? 0} Completed`;
+    bidsCount.textContent = data.pending_requests ?? "0";
+    bidsSub.textContent = `${data.bids_answered ?? 0} bids answered · ${periodLabel}`;
+    ordersCount.textContent = data.ongoing_orders ?? "0";
+    ordersSub.textContent = periodLabel;
+  };
+
+  const fetchFilter = async (filter) => {
+    const requestId = ++activeRequest;
+    const previousFilter = section.dataset.activeFilter || "today";
+    setActiveTab(filter);
+    section.dataset.activeFilter = filter;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("date_filter", filter);
+    window.history.replaceState({}, "", url);
+    const requestUrl = new URL(url);
+    requestUrl.searchParams.set("overview_ajax", "1");
+    section.setAttribute("aria-busy", "true");
+
+    try {
+      const response = await fetch(requestUrl.toString(), {
+        headers: {
+          "X-Requested-With": "XMLHttpRequest",
+          "Accept": "application/json",
+        },
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to load dashboard metrics.");
+      if (requestId === activeRequest) {
+        applyOverviewData(filter, payload);
+      }
+    } catch (error) {
+      if (requestId === activeRequest) {
+        section.dataset.activeFilter = previousFilter;
+        setActiveTab(previousFilter);
+        const rollbackUrl = new URL(window.location.href);
+        rollbackUrl.searchParams.set("date_filter", previousFilter);
+        rollbackUrl.searchParams.delete("overview_ajax");
+        window.history.replaceState({}, "", rollbackUrl);
+        if (window.toastr) window.toastr.error(error.message || "Unable to load dashboard metrics.");
+      }
+    } finally {
+      if (requestId === activeRequest) section.removeAttribute("aria-busy");
+    }
+  };
+
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => fetchFilter(tab.dataset.filter));
+  });
+})();
+
+</script>
 {% endblock %}

@@ -56,7 +56,7 @@
 
     /* ---- Tailwind class tokens (full literals so the Tailwind scanner can see them; shazam-blue comes from your theme) ---- */
     var BTN =
-      "text-sm font-semibold px-[18px] py-[9px] rounded-lg border cursor-pointer transition-colors ";
+      "text-sm font-semibold w-full max-w-[151px] h-[36px] rounded-lg border cursor-pointer transition-colors ";
     var B = {
       def:
         BTN + "border-shazam-blue text-shazam-blue bg-white hover:bg-blue-50",
@@ -68,25 +68,25 @@
       dangero: BTN + "border-[#ff3b3b] text-[#ff3b3b] bg-white hover:bg-red-50",
     };
     var INPUT =
-      "w-full border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 bg-white outline-none focus:border-shazam-blue focus:ring-[3px] focus:ring-blue-100";
+      "w-full border border-[#CBD5E1] rounded-lg px-3.5 py-2.5 text-sm text-black-3 bg-white outline-none";
     var NOTE =
-      "bg-blue-50 border border-blue-100 text-shazam-blue text-[16px] px-4 py-3 rounded-[10px]";
+    "bg-[#EFF6FFE5] border border-[#BFDBFECC] text-shazam-blue heading-12 font-medium px-4 py-3 rounded-xl";
     var PCARD =
-      "flex items-center gap-3.5 bg-slate-50 border border-slate-200 rounded-xl px-[18px] py-3.5 mb-[18px]";
+      "flex items-center gap-3.5 bg-[#F8FAFCB2] border border-[#E2E8F0] rounded-xl px-[18px] py-3.5 mb-[18px]";
     var AV =
       "rounded-full bg-shazam-blue text-white font-semibold flex items-center justify-center shrink-0";
    var SLOT =
   "min-w-[230px] shrink-0 border border-slate-200 border-l-4 border-l-shazam-blue rounded-[10px] px-4 py-3 text-left bg-white shadow-md hover:border-shazam-blue";
     var LI =
       "relative mb-[18px] before:content-[''] before:absolute before:-left-[29px] before:top-1 before:w-2.5 before:h-2.5 before:rounded-full before:bg-shazam-blue";
-    var TAB_BASE = "text-[14px] py-3 border-b-2 whitespace-nowrap";
-    var TAB_ON = "text-shazam-blue border-shazam-blue font-medium";
-    var TAB_OFF = "text-slate-600 border-transparent font-normal";
-    var MAIN_ON = "text-shazam-blue border-shazam-blue font-semibold";
-    var MAIN_OFF = "text-slate-600 border-transparent font-normal";
+    var TAB_BASE = "heading-14 py-3 border-b-2 whitespace-nowrap";
+    var TAB_ON = "text-shazam-blue border-shazam-blue font-bold";
+    var TAB_OFF = "text-east-bay border-transparent font-semibold";
+    var MAIN_ON = "text-facebook-blue border-shazam-blue font-bold";
+    var MAIN_OFF = "text-east-bay border-transparent font-semibold";
     var PILL = {
       completed: "bg-green-50 text-green-700 border-green-200",
-      confirmed: "bg-green-50 text-green-500 border-green-100",
+      confirmed: "bg-info-blue text-shazam-blue border-transparent",
       progress: "bg-amber-50 text-yellow-500 border-yellow-200",
       pending: "bg-orange-50 text-orange-600 border-orange-200",
       awaiting: "bg-amber-50 text-yellow-500 border-yellow-100",
@@ -96,10 +96,17 @@
       missed: "bg-cyan-50 text-cyan-500 border-cyan-100",
       draft: "bg-gray-200 text-gray-500 border-transparent",
     };
+    var MODE_PILL = {
+      "Clinic Visit": "border-kyc-green text-kyc-green",
+      "Home Visit": "border-shazam-blue text-shazam-blue",
+      "Video Call": "border-bright-cyan text-bright-cyan",
+      "Voice Call": "border-fuchsia-pink text-fuchsia-pink",
+      "Hospital Visit": "border-primary-blue1 text-primary-blue1",
+    };
     var SLOT_TXT = {
       completed: "text-green-700",
       progress: "text-yellow-500",
-      confirmed: "text-green-500",
+      confirmed: "text-shazam-blue",
       pending: "text-orange-600",
       cancelled: "text-gray-500",
       missed: "text-cyan-500",
@@ -914,14 +921,16 @@
       } catch (e) {}
     }
 
+    var initialTab = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
+    var allowedTabs = ["today", "upcoming", "pending", "completed", "cancelled", "missed"];
     var S = {
       rows: loadRows(),
-      tab: "today",
+      tab: allowedTabs.indexOf(initialTab) > -1 ? initialTab : "today",
       q: "",
       page: 1,
       size: 8,
       date: TODAY,
-      view: "calendar",
+      view: allowedTabs.indexOf(initialTab) > -1 ? "list" : "calendar",
       cm: "month",
       cd: TODAY,
       calSelected: null,
@@ -935,6 +944,8 @@
       rxFrom: null,
       discardFor: null,
     };
+
+
 
     var OPTS = {
       mode: [
@@ -989,6 +1000,22 @@
         "</span>"
       );
     }
+    function modeCell(a) {
+      var cls = MODE_PILL[a.mode] || "border-ashy-blue text-ashy-blue";
+      var h =
+        '<span class="inline-flex items-center leading-none rounded-full border bg-white font-medium whitespace-nowrap text-xs px-3 py-1 ' +
+        cls +
+        '">' +
+        esc(a.mode) +
+        "</span>";
+      if (a.mode === "Home Visit") {
+        h +=
+          '<div class="text-xs text-ashy-blue mt-1">' +
+          esc(a.dist || "12 km away") +
+          "</div>";
+      }
+      return h;
+    }
     function byId(id) {
       return S.rows.filter(function (a) {
         return a.id === id;
@@ -1015,7 +1042,11 @@
         t.classList.add("hidden");
       }, 2400);
     }
-    function pcard(a, st) {
+    function pcard(a, st, label) {
+      if (!label && (!st || st === "confirmed") && a.status === "confirmed" && a.date > TODAY) {
+        st = "confirmed";
+        label = "Upcoming";
+      }
       st = st || a.status;
       return (
         '<div class="' +
@@ -1027,7 +1058,7 @@
         '</span><div><div class="flex items-center gap-2"><b class="text-base">' +
         esc(a.name) +
         "</b>" +
-        pill(st) +
+        pill(st, label) +
         '</div><div class="text-xs text-slate-500 mt-0.5">' +
         a.id +
         " · " +
@@ -1037,14 +1068,14 @@
     }
     function kv(pairs) {
       return (
-        '<dl class="grid grid-cols-2 gap-x-7 gap-y-[18px] mb-3">' +
+        '<dl class="grid grid-cols-2 gap-x-7 gap-y-4.5 mb-3">' +
         pairs
           .map(function (p) {
             return (
-              '<div><dt class="text-[14px] text-slate-400 mb-[3px]">' +
+              '<div><dt class="heading-12 font-semibold text-ashy-blue mb-0.75">' +
               p[0] +
-              '</dt><dd class="text-sm text-slate-900 font-medium">' +
-              esc(p[1]) +
+              '</dt><dd class="heading-16 text-dark-black font-semibold">' +
+              (p[2] ? p[1] : esc(p[1])) +
               "</dd></div>"
             );
           })
@@ -1063,14 +1094,14 @@
       if (t === "today" && ((S.view !== "calendar" && a.date !== S.date) || isReq(a.status))) return false;
       if (t === "upcoming" && !(a.status === "confirmed" && a.date > TODAY))
         return false;
-      if (t === "pending" && PENDING.indexOf(a.status) < 0) return false;
       if (
         t === "cancelled" &&
         a.status !== "cancelled" &&
-        a.status !== "declined"
+        a.status !== "declined" &&
+        a.status !== "missed"
       )
         return false;
-      if ((t === "completed" || t === "missed") && a.status !== t) return false;
+      if (t === "completed" && a.status !== "completed") return false;
       var q = S.q.toLowerCase();
       if (
         q &&
@@ -1089,53 +1120,47 @@
       return true;
     }
     function actions(a) {
-      var s = a.status,
-        h =
-          '<button type="button" data-act="view" title="View details">' +
-          I.eye +
-          "</button>";
-      if (s === "completed") {
-        if (a.rx && a.rx.final)
-          h +=
-            '<button type="button" data-act="dl" title="Download prescription">' +
-            I.dl +
-            "</button>";
-        else
-          h +=
-            '<button type="button" data-act="rx" title="Write prescription">' +
-            I.doc +
-            "</button>";
-      } else if (s === "progress")
-        h +=
-          '<button type="button" data-act="complete" title="Complete consultation">' +
-          I.check +
-          "</button>";
-      else if (s === "confirmed") {
-        if (a.mode === "Video Call" || a.mode === "Voice Call")
+      var h =
+        '<button type="button" data-act="view" title="View details">' +
+        I.eye +
+        "</button>";
+      if (S.tab === "upcoming") {
+        if (a.mode === "Video Call" || a.mode === "Voice Call") {
           h +=
             '<button type="button" data-act="call" title="Join call">' +
             I.cam +
             "</button>";
-        else
+        } else {
           h +=
             '<button type="button" data-act="start" title="Start appointment">' +
             I.go +
             "</button>";
-      } else if (s === "awaiting")
-        h +=
-          '<button type="button" data-act="bid" class="text-[14px] font-bold text-green-600">Submit Bid</button>';
-      else if (s === "bidsent")
-        h += '<span class="text-[14px] text-slate-500">Bid sent</span>';
-      else if (s === "missed")
-        h +=
-          '<button type="button" data-act="resch" title="Reschedule">' +
-          I.resch +
-          "</button>";
-      else if (s === "cancelled")
-        h +=
-          '<button type="button" data-act="cdet" title="Cancellation details">' +
-          I.cdoc +
-          "</button>";
+        }
+      } else if (S.tab === "completed") {
+        if (a.rx && a.rx.final) {
+          h +=
+            '<button type="button" data-act="dl" title="Download prescription">' +
+            I.dl +
+            "</button>";
+        } else {
+          h +=
+            '<button type="button" data-act="rx" title="Write prescription">' +
+            I.doc +
+            "</button>";
+        }
+      } else if (S.tab === "cancelled") {
+        if (a.status === "missed") {
+          h +=
+            '<button type="button" data-act="resch" title="Reschedule">' +
+            I.resch +
+            "</button>";
+        } else {
+          h +=
+            '<button type="button" data-act="cdet" title="Cancellation details">' +
+            I.cdoc +
+            "</button>";
+        }
+      }
       return (
         '<div class="flex items-center justify-center gap-3">' + h + "</div>"
       );
@@ -1144,34 +1169,41 @@
       var c = {
           today: 0,
           upcoming: 0,
-          pending: 0,
           completed: 0,
           cancelled: 0,
-          missed: 0,
         },
         fees = 0;
       S.rows.forEach(function (a) {
         if (a.date === TODAY && !isReq(a.status)) c.today++;
         if (a.status === "confirmed" && a.date > TODAY) c.upcoming++;
-        if (PENDING.indexOf(a.status) > -1) c.pending++;
         if (a.status === "completed") {
           c.completed++;
           fees += +a.fee || 0;
         }
-        if (a.status === "cancelled" || a.status === "declined") c.cancelled++;
-        if (a.status === "missed") c.missed++;
+        if (
+          a.status === "cancelled" ||
+          a.status === "declined" ||
+          a.status === "missed"
+        )
+          c.cancelled++;
       });
       $$(".apt-tab").forEach(function (b) {
-        b.querySelector(".apt-cnt").textContent = c[b.dataset.tab];
+        var cntEl = b.querySelector(".apt-cnt");
+        if (cntEl) cntEl.textContent = c[b.dataset.tab] || 0;
       });
       var pad = function (n) {
         return n < 10 ? "0" + n : "" + n;
       };
-      $("#aptStatToday").textContent = c.today;
-      $("#aptStatUpcoming").textContent = c.upcoming;
-      $("#aptStatPending").textContent = pad(c.pending);
-      $("#aptStatCompleted").textContent = pad(c.completed);
-      $("#aptFees").textContent = "₹" + fees.toLocaleString("en-IN");
+      var statMap = {
+        "#aptStatToday": c.today,
+        "#aptStatUpcoming": c.upcoming,
+        "#aptStatCompleted": pad(c.completed),
+        "#aptFees": "₹" + fees.toLocaleString("en-IN"),
+      };
+      Object.keys(statMap).forEach(function (sel) {
+        var el = $(sel);
+        if (el) el.textContent = statMap[sel];
+      });
     }
     function render() {
       var list = S.rows.filter(match);
@@ -1183,10 +1215,10 @@
         ? view
             .map(function (a) {
               return (
-                '<tr class="border-b border-slate-100" data-id="' +
+                '<tr class="border-b border-white2" data-id="' +
                 a.id +
                 '">' +
-                '<td class="px-5 py-3"><div class="flex items-center gap-3"><span class="' +
+                '<td class="px-5 py-3 text-center"><div class="flex items-center justify-center gap-3"><span class="' +
                 AV +
                 ' w-9 h-9 text-xs">' +
                 initials(a.name) +
@@ -1211,8 +1243,8 @@
                 " · " +
                 a.dur +
                 " min</div></td>" +
-                '<td class="px-3 py-3 text-center text-[14px]">' +
-                a.mode +
+                '<td class="px-3 py-3 text-center">' +
+                modeCell(a) +
                 "</td>" +
                 '<td class="px-3 py-3 text-center text-[14px]">₹' +
                 a.fee +
@@ -1247,40 +1279,17 @@
         var on = b.dataset.tab === S.tab;
         setCls(b, on, MAIN_ON, MAIN_OFF);
       });
-      var slots = S.rows
-        .filter(function (a) {
-          return a.date === S.date && !isReq(a.status);
-        })
-        .sort(function (x, y) {
-          return x.time < y.time ? -1 : 1;
-        });
-      $("#aptSlots").innerHTML = slots.length
-        ? slots
-            .map(function (a) {
-              var col = SLOT_TXT[a.status];
-              return (
-                '<button type="button" class="apt-slot ' +
-                SLOT +
-                '" data-id="' +
-                a.id +
-                '"><div class="text-[14px] font-semibold">' +
-                fmtTime(a.time) +
-                '</div><div class="text-[14px] font-semibold">' +
-                esc(a.name) +
-                '</div><div class="flex justify-between gap-3 text-[14px]"><span class="text-slate-500">' +
-                a.mode +
-                '</span><span class="' +
-                col +
-                '">' +
-                STATUS[a.status] +
-                "</span></div></button>"
-              );
-            })
-            .join("")
-        : '<p class="text-[14px] text-slate-500">No appointments scheduled for this date.</p>';
-      $("#aptDaily").classList.toggle("hidden", S.tab !== "today" || S.view === "calendar");
+      var bc = $("#aptBreadcrumbTab");
+      if (bc) {
+        bc.textContent =
+          {
+            today: "Today",
+            upcoming: "Upcoming",
+            completed: "Completed",
+            cancelled: "Cancelled / Missed",
+          }[S.tab] || "Today";
+      }
       applyView();
-      $("#aptPendingNote").classList.toggle("hidden", S.tab !== "pending");
       updateCounts();
       saveRows();
     }
@@ -1425,10 +1434,10 @@ var MFULL = ["January","February","March","April","May","June","July","August","
 var VON = "bg-primary-blue text-white font-semibold";
 var VOFF = "bg-white text-slate-700";
 var CK = {
-  clinic: ["bg-blue-50 text-blue-600", "bg-blue-500"],
-  call: ["bg-purple-50 text-purple-600", "bg-purple-500"],
-  home: ["bg-green-50 text-green-600", "bg-green-500"],
-  follow: ["bg-orange-50 text-orange-600", "bg-orange-500"],
+  clinic: ["bg-alice-blue border border-popup-blue text-shazam-blue", "bg-shazam-blue"],
+  call: ["bg-purple-call border border-purple-call-b text-fuchsia-pink", "bg-fuchsia-pink"],
+  home: ["bg-green-call border border-green-call-b text-[#34C759]", "bg-[#34C759]"],
+  follow: ["bg-yellow-call border border-yellow-call-b text-instant-orange", "bg-instant-orange"],
 };
 function iso(d) {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -1448,48 +1457,146 @@ function kind(a) {
   if (a.mode === "Home Visit") return "home";
   return "clinic";
 }
+var CK_DAY_ACCENT = {
+  clinic: { border: "border-l-4 border-l-shazam-blue", icon: "schedule" },
+  call: { border: "border-l-4 border-l-fuchsia-pink", icon: "videocam" },
+  home: { border: "border-l-4 border-l-[#34C759]", icon: "home" },
+  follow: { border: "border-l-4 border-l-instant-orange", icon: "update" },
+};
+function fmtWeekdayDate(isoStr) {
+  var d = toD(isoStr);
+  var w = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
+  return w + ", " + fmtDate(isoStr);
+}
+function fmtTimeRange(timeStr, durMins) {
+  var p = String(timeStr || "09:00").split(":");
+  var sh = parseInt(p[0], 10) || 0;
+  var sm = parseInt(p[1], 10) || 0;
+  var totalEnd = sh * 60 + sm + (parseInt(durMins, 10) || 30);
+  var eh = Math.floor(totalEnd / 60) % 24;
+  var em = totalEnd % 60;
+  var sAp = sh >= 12 ? "PM" : "AM";
+  var eAp = eh >= 12 ? "PM" : "AM";
+  var sStr = (sh % 12 || 12) + ":" + String(sm).padStart(2, "0");
+  var eStr = (eh % 12 || 12) + ":" + String(em).padStart(2, "0");
+  return sAp === eAp
+    ? sStr + " – " + eStr + " " + eAp
+    : sStr + " " + sAp + " – " + eStr + " " + eAp;
+}
+function fmtHourLabel(h) {
+  var hr12 = h % 12 || 12;
+  var ap = h >= 12 ? "PM" : "AM";
+  return String(hr12).padStart(2, "0") + ":00 " + ap;
+}
 function chip(a) {
   var c = CK[kind(a)];
   var selected = S.cm === "day" && S.calSelected && S.calSelected.id === a.id;
   return (
-    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[11px] px-2 py-1 rounded-full ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
-    '<i class="w-1.5 h-1.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="flex items-center gap-1.5 w-full text-left text-[10px] px-2 py-1 rounded-full font-bold ' + c[0] + (selected ? " ring-2 ring-shazam-blue font-semibold" : "") + '">' +
+    '<i class="w-1.5 h-1.5 rounded-full shrink-0 mb-0.5 ' + c[1] + '"></i>' +
     '<span class="truncate">' + fmtTime(a.time) + " – " + a.mode + "</span></button>"
   );
+}
+function daySlotCard(a) {
+  var k = kind(a);
+  var c = CK[k];
+  var acc = CK_DAY_ACCENT[k];
+  var selected = S.calSelected && S.calSelected.id === a.id;
+  var subLabel = (k === "follow" ? "Follow-up" : a.mode) + " • " + a.id;
+  return (
+    '<button type="button" data-cid="' + a.id + '" aria-pressed="' + !!selected + '" class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left transition cursor-pointer ' + c[0] + " " + acc.border + (selected ? "" : " hover:opacity-95") + '">' +
+    '<div class="flex items-center gap-3 min-w-0">' +
+    '<i class="w-2.5 h-2.5 rounded-full shrink-0 ' + c[1] + '"></i>' +
+    '<div class="min-w-0">' +
+    '<p class="text-sm font-bold text-dark-black truncate">' + esc(a.name) + "</p>" +
+    '<p class="text-xs text-ashy-blue mt-0.5 truncate">' + esc(subLabel) + "</p>" +
+    "</div></div>" +
+    '<span class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium shrink-0 whitespace-nowrap">' +
+    '<span class="material-symbols-outlined text-[17px]">' + acc.icon + "</span>" +
+    "<span>" + fmtTimeRange(a.time, a.dur) + "</span>" +
+    "</span></button>"
+  );
+}
+function renderCalDaySchedule(list) {
+  var byHour = {};
+  var minH = 8;
+  var maxH = 18;
+  list.forEach(function (a) {
+    var hr = parseInt(String(a.time || "09:00").split(":")[0], 10);
+    if (!isNaN(hr)) {
+      if (hr < minH) minH = hr;
+      if (hr > maxH) maxH = hr;
+      (byHour[hr] = byHour[hr] || []).push(a);
+    }
+  });
+  var rows = [];
+  for (var h = minH; h <= maxH; h++) {
+    var appts = byHour[h] || [];
+    var bodyHtml = appts.length
+      ? appts.map(daySlotCard).join("")
+      : '<p class="text-xs sm:text-sm italic text-ashy-blue/70 py-1.5">' +
+        (h === 18 ? "End of day consultation shift" : "No scheduled consultation") +
+        "</p>";
+    rows.push(
+      '<div class="grid grid-cols-[78px_minmax(0,1fr)] sm:grid-cols-[96px_minmax(0,1fr)] items-stretch border-b border-[#E2E8F0] last:border-b-0">' +
+      '<div class="px-3 sm:px-4 py-4 text-xs sm:text-sm text-ashy-blue font-medium whitespace-nowrap flex items-start">' +
+      fmtHourLabel(h) +
+      "</div>" +
+      '<div class="py-2.5 pr-3 sm:pr-4 pl-2 space-y-2.5">' +
+      bodyHtml +
+      "</div></div>"
+    );
+  }
+  return rows.join("");
 }
 function renderCalDayDetails(a) {
   var content = $("#calDayDetailsContent");
   if (!a) {
     content.innerHTML =
+      '<div class="flex items-center justify-between gap-2 pb-3">' +
+      '<h3 class="text-base font-bold text-dark-black">Appointment Details</h3>' +
+      '<button type="button" id="calDayDetailsClose" aria-label="Close details" class="text-ashy-blue hover:text-dark-black cursor-pointer">' +
+      '<span class="material-symbols-outlined text-[18px]">close</span></button></div>' +
       '<p class="text-sm text-slate-500">No appointment is available for this date.</p>';
     return;
   }
 
+  var c = CK[kind(a)];
+  var phone = a.phone || "+91 98765 43210";
+  var emailSlug = String(a.name || "patient").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
+  var email = a.email || (emailSlug + "@email.com");
+
   content.innerHTML =
-    '<div class="flex items-start justify-between gap-3 mb-4"><div><p class="text-xs uppercase tracking-wide text-slate-400">Appointment Details</p><h3 class="text-lg font-semibold text-slate-900 mt-1">' +
-    esc(a.name) +
-    '</h3><p class="text-sm text-slate-500">' +
-    esc(a.id) +
-    "</p></div>" +
-    pill(a.status, STATUS[a.status] || "Appointment", true) +
+    '<div class="flex items-center justify-between gap-2 pb-3">' +
+    '<h3 class="text-base font-bold text-dark-black">Appointment Details</h3>' +
+    '<button type="button" id="calDayDetailsClose" aria-label="Close details" class="text-ashy-blue hover:text-dark-black cursor-pointer">' +
+    '<span class="material-symbols-outlined text-[18px]">close</span></button>' +
     "</div>" +
-    kv([
-      ["Patient ID", a.pid],
-      ["Age / Gender", a.age + " / " + a.gender],
-      ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
-      ["Duration", a.dur + " minutes"],
-      ["Consultation mode", a.mode],
-      ["Health issue", a.issue],
-      ["Urgency", a.urgency],
-      ["Fee", "₹" + a.fee],
-      ["Location", a.loc],
-      ["Status", STATUS[a.status] || "Appointment"],
-    ]) +
-    '<button type="button" data-cal-detail="' +
-    a.id +
-    '" class="' +
-    B.def +
-    ' mt-2">Open full details</button>';
+    '<div class="flex items-center gap-3.5 mt-1">' +
+    '<span class="w-12 h-12 rounded-full bg-primary-blue text-white text-sm font-bold flex items-center justify-center shrink-0">' +
+    esc(initials(a.name)) +
+    "</span>" +
+    '<div class="min-w-0">' +
+    '<p class="text-base font-bold text-dark-black leading-tight truncate">' + esc(a.name) + "</p>" +
+    '<p class="text-xs text-ashy-blue mt-0.5">' + esc(a.id) + "</p>" +
+    "</div></div>" +
+    '<div class="mt-4">' +
+    '<span class="inline-block text-xs font-semibold px-3 py-1 rounded-full ' + c[0] + '">' + esc(a.mode) + "</span>" +
+    "</div>" +
+    '<div class="mt-4 space-y-2.5 text-sm text-dark-black">' +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">calendar_today</span><span>' + esc(fmtWeekdayDate(a.date)) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">schedule</span><span>' + esc(fmtTimeRange(a.time, a.dur)) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">location_on</span><span>' + esc(a.loc) + "</span></div>" +
+    "</div>" +
+    '<div class="mt-5 pt-4 border-t border-[#E2E8F0] space-y-2.5 text-sm text-dark-black">' +
+    '<p class="text-sm font-bold text-dark-black">Patient Contact</p>' +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">call</span><span>' + esc(phone) + "</span></div>" +
+    '<div class="flex items-center gap-2.5"><span class="material-symbols-outlined text-[18px] text-ashy-blue">mail</span><span class="truncate">' + esc(email) + "</span></div>" +
+    "</div>" +
+    '<div class="mt-5 space-y-2.5">' +
+    '<button type="button" data-cal-detail="' + a.id + '" class="w-full py-2.5 px-4 rounded-xl bg-primary-blue text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">View Details</button>' +
+    '<button type="button" data-cal-resch="' + a.id + '" class="w-full py-2.5 px-4 rounded-xl border border-primary-blue bg-white text-primary-blue text-sm font-semibold hover:bg-alice-blue transition cursor-pointer">Reschedule</button>' +
+    "</div>";
 }
 function applyView() {
   var isToday = S.tab === "today";
@@ -1500,17 +1607,28 @@ function applyView() {
   ["aptSearchRow", "aptTableBox", "aptPager"].forEach(function (id) {
     $("#" + id).classList.toggle("hidden", cal);
   });
+  var pill = $("#aptViewPill");
+  if (pill) {
+    pill.style.transform = S.view === "table" ? "translateX(100%)" : "translateX(0)";
+  }
   $$(".apt-view").forEach(function (b) {
-    setCls(b, b.dataset.view === S.view, VON, VOFF);
+    setCls(b, b.dataset.view === S.view, "text-white font-bold", "text-east-bay font-semibold");
   });
 }
 function renderCal() {
   var anchor = toD(S.cd), days = [], i, title;
   var isDayView = S.cm === "day";
-  $("#calDayLayout").className = isDayView
-    ? "mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 items-start"
+  var showDaySidebar = isDayView && !S.calDetailsClosed;
+  $("#calDayLayout").className = showDaySidebar
+    ? "mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start"
     : "mt-4 grid grid-cols-1 gap-4 items-start";
-  $("#calDayDetails").classList.toggle("hidden", !isDayView);
+  $("#calDayDetails").classList.toggle("hidden", !showDaySidebar);
+  var scheduleCard = $("#calSchedule") && $("#calSchedule").firstElementChild;
+  if (scheduleCard) {
+    scheduleCard.className = isDayView
+      ? "border border-[#E2E8F0] rounded-2xl overflow-hidden bg-white"
+      : "border-t border-[#E2E8F0] overflow-hidden";
+  }
   if (S.cm === "month") {
     var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     var start = addDays(first, -first.getDay());
@@ -1522,11 +1640,16 @@ function renderCal() {
     title = fmtDate(iso(days[0])) + " – " + fmtDate(iso(days[6]));
   } else {
     days = [anchor];
-    title = fmtDate(S.cd);
+    title = fmtWeekdayDate(S.cd);
   }
   $("#calTitle").textContent = title;
+  var cmPill = $("#calModePill");
+  if (cmPill) {
+    var cmIdx = S.cm === "week" ? 1 : S.cm === "day" ? 2 : 0;
+    cmPill.style.transform = "translateX(" + (cmIdx * 100) + "%)";
+  }
   $$(".cal-mode").forEach(function (b) {
-    setCls(b, b.dataset.cm === S.cm, VON, VOFF);
+    setCls(b, b.dataset.cm === S.cm, "text-white font-semibold", "text-slate-700");
   });
   $("#calHead").classList.toggle("hidden", S.cm === "day");
   $("#calGrid").className = "grid " + (S.cm === "day" ? "grid-cols-1" : "grid-cols-7");
@@ -1549,23 +1672,27 @@ function renderCal() {
   var max = S.cm === "month" ? 2 : 99;
   var minH = S.cm === "month" ? "min-h-[96px]" : "min-h-[260px]";
 
-  $("#calGrid").innerHTML = days
-    .map(function (d) {
-      var k = iso(d);
-      var list = (map[k] || []).sort(function (x, y) { return x.time < y.time ? -1 : 1; });
-      var out = S.cm === "month" && d.getMonth() !== anchor.getMonth();
-      var more = list.length > max
-        ? '<button type="button" data-more="' + k + '" class="text-[11px] text-shazam-blue font-medium mt-1">+' + (list.length - max) + " more</button>"
-        : "";
-      return (
-        '<div class="' + minH + " border-r border-b border-report-e2e8f0e5 p-2 " + (out ? "bg-slate-50 text-slate-400" : "") + '">' +
-        '<span class="inline-flex items-center justify-center w-6 h-6 text-[13px] rounded-full ' +
-        (k === TODAY ? "bg-shazam-blue text-white font-semibold" : "") + '">' + d.getDate() + "</span>" +
-        '<div class="space-y-1 mt-1">' + list.slice(0, max).map(chip).join("") + more + "</div></div>"
-      );
-    })
-    .join("");
-  renderCalDayDetails(isDayView ? S.calSelected : null);
+  if (isDayView) {
+    $("#calGrid").innerHTML = renderCalDaySchedule(selectedDayAppointments);
+  } else {
+    $("#calGrid").innerHTML = days
+      .map(function (d) {
+        var k = iso(d);
+        var list = (map[k] || []).sort(function (x, y) { return x.time < y.time ? -1 : 1; });
+        var out = S.cm === "month" && d.getMonth() !== anchor.getMonth();
+        var more = list.length > max
+          ? '<button type="button" data-more="' + k + '" class="text-[11px] text-shazam-blue font-medium mt-1">+' + (list.length - max) + " more</button>"
+          : "";
+        return (
+          '<div class="' + minH + " border-r border-b border-[#E2E8F0] p-2 " + (out ? "bg-[#F8FAFC4D] text-[#94A3B8]" : "") + '">' +
+          '<span class="w-6 h-6 inline-flex items-center justify-center heading-12 font-bold rounded-full ' +
+          (k === TODAY ? "bg-shazam-blue text-white font-semibold" : "") + '">' + d.getDate() + "</span>" +
+          '<div class="space-y-1 mt-1">' + list.slice(0, max).map(chip).join("") + more + "</div></div>"
+        );
+      })
+      .join("");
+  }
+  renderCalDayDetails(showDaySidebar ? S.calSelected : null);
 }
 function calNav(n) {
   var d = toD(S.cd);
@@ -1598,13 +1725,15 @@ $$(".apt-view").forEach(function (b) {
 $$(".cal-mode").forEach(function (b) {
   b.addEventListener("click", function () {
     S.cm = b.dataset.cm;
+    S.calDetailsClosed = false;
     renderCal();
   });
 });
-$("#calPrev").addEventListener("click", function () { calNav(-1); });
-$("#calNext").addEventListener("click", function () { calNav(1); });
+$("#calPrev").addEventListener("click", function () { S.calDetailsClosed = false; calNav(-1); });
+$("#calNext").addEventListener("click", function () { S.calDetailsClosed = false; calNav(1); });
 $("#calToday").addEventListener("click", function () {
   S.cd = TODAY;
+  S.calDetailsClosed = false;
   renderCal();
 });
 $("#calFilterBtn").addEventListener("click", function () {
@@ -1616,15 +1745,26 @@ document.addEventListener("click", function (e) {
   if (c && c.closest("#calGrid")) {
     if (S.cm === "day") {
       S.calSelected = byId(c.dataset.cid);
+      S.calDetailsClosed = false;
       renderCal();
       return;
     }
     showPop(byId(c.dataset.cid), c);
     return;
   }
+  if (e.target.closest("#calDayDetailsClose")) {
+    S.calDetailsClosed = true;
+    renderCal();
+    return;
+  }
   var calDetail = e.target.closest("[data-cal-detail]");
   if (calDetail) {
     openDetails(byId(calDetail.dataset.calDetail));
+    return;
+  }
+  var calResch = e.target.closest("[data-cal-resch]");
+  if (calResch) {
+    openResch(byId(calResch.dataset.calResch));
     return;
   }
   var vd = e.target.closest("[data-vd]");
@@ -1637,6 +1777,7 @@ document.addEventListener("click", function (e) {
   if (m) {
     S.cd = m.dataset.more;
     S.cm = "day";
+    S.calDetailsClosed = false;
     renderCal();
   }
   if (e.target.closest("[data-popx]") || !e.target.closest("#calPop")) pop.classList.add("hidden");
@@ -1655,7 +1796,7 @@ document.addEventListener("click", function (e) {
           OPTS[k]
             .map(function (o) {
               return (
-                '<button type="button" class="block w-full text-left text-[14px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue ' +
+                '<button type="button" class="block w-full text-left text-[14px] px-3 py-2 rounded-lg hover:bg-blue-50 hover:text-shazam-blue font-semibold' +
                 (o === S.f[k]
                   ? "bg-blue-50 text-shazam-blue"
                   : "text-slate-800") +
@@ -1706,7 +1847,13 @@ document.addEventListener("click", function (e) {
       var a = byId(b.closest("tr").dataset.id);
       S.cur = a;
       ({
-        view: openDetails,
+        view: function (x) {
+          if (S.tab === "today" && S.view === "table" && x.status === "progress") {
+            openComplete(x);
+            return;
+          }
+          openDetails(x);
+        },
         rx: openRx,
         complete: openComplete,
         start: openStart,
@@ -1716,10 +1863,6 @@ document.addEventListener("click", function (e) {
         dl: downloadRx,
         cdet: openCancelDetails,
       })[b.dataset.act](a);
-    });
-    $("#aptSlots").addEventListener("click", function (e) {
-      var b = e.target.closest(".apt-slot");
-      if (b) openDetails(byId(b.dataset.id));
     });
 
     $("#aptExportBtn").addEventListener("click", function () {
@@ -1769,36 +1912,40 @@ document.addEventListener("click", function (e) {
         return;
       }
       var done = a.status === "completed",
-        st = a.status;
-      var tabs = done
+        st = a.status,
+        asDetails =
+          done || (S.tab === "today" && S.view === "table" && st === "confirmed");
+      var tabs = asDetails
         ? [
             ["overview", "Overview"],
             ["summary", "Consultation Summary"],
             ["rx", "Prescription"],
-            ["invoice", "Invoice"],
             ["activity", "Activity"],
           ]
-        : st === "cancelled"
+        : st === "cancelled" || st === "declined"
           ? [
               ["overview", "Overview"],
-              ["cancellation", "Cancellation"],
               ["payment", "Payment Status"],
               ["activity", "Activity"],
             ]
           : st === "missed"
             ? [
                 ["overview", "Overview"],
-                ["noshow", "No-Show Details"],
                 ["activity", "Activity"],
               ]
-            : [
-                ["overview", "Overview"],
-                ["records", "Patient Records"],
-                ["activity", "Activity"],
-              ];
-      $("#dt-title").textContent = done
+            : S.tab === "upcoming"
+              ? [
+                  ["overview", "Overview"],
+                  ["activity", "Activity"],
+                ]
+              : [
+                  ["overview", "Overview"],
+                  ["records", "Patient Records"],
+                  ["activity", "Activity"],
+                ];
+      $("#dt-title").textContent = asDetails
         ? "Completed Consultation"
-        : st === "cancelled"
+        : st === "cancelled" || st === "declined"
           ? "Cancelled Appointment"
           : st === "missed"
             ? "Missed Appointment"
@@ -1822,7 +1969,7 @@ document.addEventListener("click", function (e) {
         })
         .join("");
       var f;
-      if (done)
+      if (asDetails)
         f =
           '<button type="button" class="' +
           B.def +
@@ -1848,11 +1995,9 @@ document.addEventListener("click", function (e) {
       else if (a.status === "missed")
         f =
           '<button type="button" class="' +
-          B.def +
-          '" data-ft="follow">Record Follow-Up</button><button type="button" class="' +
           B.primary +
           '" data-ft="resch">Reschedule</button>';
-      else if (a.status === "cancelled")
+      else if (a.status === "cancelled" || a.status === "declined")
         f =
           '<button type="button" class="' +
           B.gray +
@@ -1933,22 +2078,78 @@ document.addEventListener("click", function (e) {
       var a = S.cur,
         h = "";
       if (p === "overview") {
+        var ovPairs = [
+          ["Patient ID", a.pid],
+          ["Age / Gender", a.age + " / " + a.gender],
+          ["Appointment ID", a.id],
+          ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
+          ["Duration", a.dur + " minutes"],
+          ["Consultation mode", a.mode],
+          ["Health issue", a.issue],
+          [
+            "Urgency",
+            S.tab === "today" &&
+            S.view === "table" &&
+            (a.status === "completed" || a.status === "confirmed")
+              ? a.urgency === "Priority"
+                ? '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-red-50 text-red-500">Priority</span>'
+                : '<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-info-blue text-shazam-blue">Regular Service</span>'
+              : esc(a.urgency),
+            true,
+          ],
+          [
+            a.status === "cancelled" || a.status === "declined"
+              ? "Original fee"
+              : "Fee",
+            "₹" + a.fee,
+          ],
+          ["Location", a.loc],
+          ["Status", STATUS[a.status]],
+          ["Payment", paymentText(a)],
+        ];
+        var extraNote = "";
+        if (a.status === "cancelled" || a.status === "declined") {
+          var ci = a.cancel || cancelInfo("Other", a.date);
+          ovPairs.push(
+            ["Cancelled by", ci.by],
+            ["Cancelled on", ci.on],
+            ["Reason", ci.reason],
+            ["Provider refund status", ci.refund],
+          );
+        } else if (a.status === "missed") {
+          var ns = a.noshow || {
+            cls: "Patient no-show",
+            reason: "Patient did not attend",
+          };
+          ovPairs.push(
+            ["Classification", ns.cls],
+            ["Reason", ns.reason],
+            ["Original appointment", fmtDate(a.date) + " " + fmtTime(a.time)],
+            ["Replacement", a.replacedBy || "Not rescheduled"],
+          );
+          if (a.penaltyApplied) {
+            ovPairs.push(
+              ["Penalty Charged", "Yes"],
+              [
+                "Penalty Amount",
+                "₹" + Number(a.penaltyAmount || MISSED_APPOINTMENT_PENALTY),
+              ],
+            );
+          }
+          extraNote =
+            '<div class="' +
+            NOTE +
+            ' mt-2">No automatic rating deduction is applied.</div>';
+        }
         h =
-          pcard(a, a.status === "completed" ? "confirmed" : a.status) +
-          kv([
-            ["Patient ID", a.pid],
-            ["Age / Gender", a.age + " / " + a.gender],
-            ["Appointment ID", a.id],
-            ["Date / Time", fmtDate(a.date) + " · " + fmtTime(a.time)],
-            ["Duration", a.dur + " minutes"],
-            ["Consultation mode", a.mode],
-            ["Health issue", a.issue],
-            ["Urgency", a.urgency],
-            ["Fee", "₹" + a.fee],
-            ["Location", a.loc],
-            ["Status", STATUS[a.status]],
-            ["Payment", paymentText(a)],
-          ]) +
+          pcard(
+            a,
+            a.status === "completed" && S.tab !== "completed"
+              ? "confirmed"
+              : a.status,
+          ) +
+          kv(ovPairs) +
+          extraNote +
           penaltyNotice(a);
       } else if (p === "records") {
         var prev = S.rows.filter(function (x) {
@@ -1978,7 +2179,7 @@ document.addEventListener("click", function (e) {
             : '<p class="text-[14px] text-slate-500">No earlier records for this patient.</p>');
       } else if (p === "summary") {
         h =
-          '<h4 class="text-[17px] font-bold">Consultation summary</h4><p class="text-[15px] mb-5">' +
+          '<h4 class="heading-18 font-bold text-dark-black">Consultation summary</h4><p class="heading-16 pt-1 font-normal text-dark-black mb-5">' +
           (a.summary ? esc(a.summary) : "No consultation notes recorded.") +
           "</p>" +
           kv([
@@ -1990,15 +2191,12 @@ document.addEventListener("click", function (e) {
             ],
             ["Duration", a.dur + " minutes (sample)"],
             ["Rating", a.rating || "-"],
-          ]) +
-          '<button type="button" class="' +
-          B.def +
-          '" id="dtViewSummary">View Summary</button>';
+          ])
       } else if (p === "rx") {
         var fin = a.rx && a.rx.final;
         h =
           pill(fin ? "completed" : "draft", fin ? "Final" : "Draft", true) +
-          '<h4 class="text-[18px] mt-2 mb-5">Prescription for ' +
+          '<h4 class="heading-18 font-normal mt-2 mb-5 text-dark-black">Prescription for ' +
           esc(a.name) +
           " · " +
           a.id +
@@ -2009,9 +2207,7 @@ document.addEventListener("click", function (e) {
             ? '<button type="button" class="' +
               B.def +
               '" id="dtDlRx">Download</button>'
-            : '<button type="button" class="' +
-              B.def +
-              '" id="dtEditRx">Write / Edit Rx</button>') +
+            : "") +
           "</div>";
       } else if (p === "cancellation") {
         h = cancelKv(a);
@@ -2268,8 +2464,8 @@ document.addEventListener("click", function (e) {
     function openPreview(r) {
       var a = S.cur;
       $("#rxPreviewBody").innerHTML =
-        '<div class="border border-slate-200 rounded-xl p-6"><h4 class="text-[18px] font-semibold text-shazam-blue">MedOCR · Prescription</h4>' +
-        '<p class="text-[14px] text-slate-400 mt-1 mb-4">ILLUSTRATIVE SAMPLE DATA · NOT A CLINICAL DOCUMENT</p>' +
+        '<div class="border border-[#E2E8F0] rounded-xl p-6"><h4 class="heading-20 font-bold text-shazam-blue">MedOCR · Prescription</h4>' +
+        '<p class="heading-12 font-semibold text-ashy-blue mt-1 mb-4">ILLUSTRATIVE SAMPLE DATA · NOT A CLINICAL DOCUMENT</p>' +
         pcard(a) +
         kv([
           ["Date", fmtDate(a.date)],
@@ -2277,7 +2473,7 @@ document.addEventListener("click", function (e) {
           ["Diagnosis", r.dx || "—"],
           ["Status", r.final ? "Final" : "Draft"],
         ]) +
-        '<h4 class="text-[16px] font-bold mt-4 mb-2">Recorded medicines</h4><div class="border border-slate-200 rounded-lg overflow-hidden"><table class="w-full text-[14px]"><thead class="bg-slate-50 text-slate-500 uppercase text-[14px]"><tr><th class="text-left p-3">Medicine</th><th class="text-left p-3">Dose</th><th class="text-left p-3">Frequency</th><th class="text-left p-3">Duration</th></tr></thead><tbody>' +
+        '<h4 class="heading-18 text-dark-black font-bold mt-4 mb-2">Recorded medicines</h4><div class="border border-white2 rounded-lg overflow-hidden"><table class="w-full text-[14px]"><thead class="bg-[#F8FAFCCC] text-ashy-blue uppercase text-[10px]"><tr><th class="text-left p-3">Medicine</th><th class="text-left p-3">Dose</th><th class="text-left p-3">Frequency</th><th class="text-left p-3">Duration</th></tr></thead><tbody>' +
         (r.meds.length
           ? r.meds
               .map(function (m) {
@@ -2295,7 +2491,7 @@ document.addEventListener("click", function (e) {
               })
               .join("")
           : '<tr><td colspan="4" class="p-5 text-center italic text-slate-400">No active medications transcribed yet</td></tr>') +
-        '</tbody></table></div><h4 class="text-[16px] font-bold mt-5">Instructions</h4><p class="text-[14px] mt-1 min-h-[24px]">' +
+        '</tbody></table></div><h4 class="heading-18 text-dark-black font-bold mt-5">Instructions</h4><p class="text-[14px] mt-1 min-h-[24px]">' +
         esc(r.instr) +
         "</p></div>";
       $("#rxEditDraft").classList.toggle("hidden", !!r.final);

@@ -160,1126 +160,6 @@ from ngopost.models import NGOPost
 from services.models import DoctorServiceRate, ServiceDescription
 
 
-
-## Settings
-
-def load_country_codes():
-
-    json_path = os.path.join(settings.BASE_DIR, 'static', 'data', 'countryCodes.json')
-
-    with open(json_path, 'r', encoding='utf-8') as f:
-
-        return json.load(f)
-
-
-
-def normalize_dial_code(value):
-
-    """Return a dial code (e.g. "+91") for the posted country phone code.
-
-
-
-    `countryCodes.js` fills the selects with the ISO country code ("IN") while
-
-    the templates render the dial code ("+91") when JS is unavailable, so both
-
-    shapes can reach the server. Storing the ISO code as `phone_country_code`
-
-    corrupted the profile, so map it back to the dial code before saving.
-
-    """
-
-    if not value:
-
-        return value
-
-    value = str(value).strip()
-
-    if value.startswith("+"):
-
-        return value
-
-    for country in load_country_codes():
-
-        if str(country.get("code", "")).upper() == value.upper():
-
-            return country.get("dial_code") or value
-
-    return value
-
-
-
-
-
-def validate_email_phone(post_data, errors):
-
-    email = post_data.get("email", "").strip()
-
-    if not email:
-
-        errors["email"] = "Email is required."
-
-    else:
-
-        try:
-
-            validate_email(email)
-
-        except ValidationError:
-
-            errors["email"] = "Enter a valid email address."
-
-
-
-    phone_number = post_data.get("phone", "").strip()
-
-    if not re.match(r"^\d{10}$", phone_number):
-        errors["phone"] = "Enter a valid 10-digit Indian mobile number."
-
-
-def validate_settings_location(post_data, errors):
-    pincode = (post_data.get("pincode") or "").strip()
-    if pincode and not re.fullmatch(r"\d{6}", pincode):
-        errors["pincode"] = "Enter a valid 6-digit PIN code."
-
-    country = (post_data.get("country") or "").strip()
-    state = (post_data.get("state") or "").strip()
-    city = (post_data.get("city") or "").strip()
-    if country and not country.replace(".", "").replace("-", "").replace(" ", "").replace("&", "").replace("'", "").isalnum():
-        errors["country"] = "Enter a valid country."
-    if state and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", state):
-        errors["state"] = "Enter a valid state."
-    if city and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", city):
-        errors["city"] = "Enter a valid city."
-
-
-
-@require_http_methods(["GET", "HEAD"])
-
-def serve_document(request, path):
-
-    """
-
-    Serve uploaded media files (MEDIA_ROOT / path) with correct headers:
-
-    - X-Frame-Options: SAMEORIGIN so iframe previews work on the same origin
-
-    - Cache-Control: no-store, no-cache, must-revalidate so browsers do not cache stale headers
-
-    - Correct Content-Type derived from file extension
-
-    - Fallback search by filename across MEDIA_ROOT subfolders
-
-    """
-
-    from urllib.parse import unquote
-
-    unquoted = unquote(path)
-
-    clean_path = str(unquoted).replace("\\", "/").strip().lstrip("/")
-
-    while "//" in clean_path:
-
-        clean_path = clean_path.replace("//", "/")
-
-
-
-    if "pharmacy_docs/" in clean_path:
-
-        idx = clean_path.rfind("pharmacy_docs/")
-
-        clean_path = clean_path[idx:]
-
-
-
-    safe_path = os.path.normpath(clean_path.replace("/", os.sep))
-
-    full_path = os.path.join(settings.MEDIA_ROOT, safe_path)
-
-
-
-    # If full_path does not exist on disk, search anywhere in MEDIA_ROOT for the file by filename
-
-    if not os.path.isfile(full_path):
-
-        target_name = os.path.basename(clean_path).lower()
-
-        found_path = None
-
-        for root, dirs, files in os.walk(settings.MEDIA_ROOT):
-
-            for f in files:
-
-                if f.lower() == target_name:
-
-                    found_path = os.path.join(root, f)
-
-                    break
-
-            if found_path:
-
-                break
-
-        if found_path and os.path.isfile(found_path):
-
-            full_path = found_path
-
-
-
-    if not os.path.isfile(full_path):
-
-        response = HttpResponse(
-
-            '<!DOCTYPE html><html><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:80vh;margin:0;color:#6b7280;text-align:center;">'
-
-            '<div><p style="font-size:16px;font-weight:600;margin-bottom:8px;">Document file not found on server</p>'
-
-            '<p style="font-size:13px;margin:0;">The file has not been uploaded yet or was moved.</p></div>'
-
-            '</body></html>',
-
-            content_type="text/html",
-
-            status=404
-
-        )
-
-        response["X-Frame-Options"] = "SAMEORIGIN"
-
-        return response
-
-
-
-    ext = os.path.splitext(full_path)[1].lower()
-
-    custom_types = {
-
-        '.png': 'image/png',
-
-        '.jpg': 'image/jpeg',
-
-        '.jpeg': 'image/jpeg',
-
-        '.webp': 'image/webp',
-
-        '.gif': 'image/gif',
-
-        '.svg': 'image/svg+xml',
-
-        '.bmp': 'image/bmp',
-
-        '.pdf': 'application/pdf',
-
-    }
-
-    content_type = custom_types.get(ext)
-
-    if not content_type:
-
-        content_type, _ = mimetypes.guess_type(full_path)
-
-    content_type = content_type or "application/octet-stream"
-
-
-
-    if request.method == "HEAD":
-
-        response = HttpResponse(content_type=content_type)
-
-        response["Content-Length"] = str(os.path.getsize(full_path))
-
-    else:
-
-        response = FileResponse(open(full_path, "rb"), content_type=content_type)
-
-
-
-    response["X-Frame-Options"] = "SAMEORIGIN"
-
-    response["Cache-Control"] = "no-store, no-cache, must-revalidate"
-
-    response["Content-Disposition"] = f'inline; filename="{os.path.basename(full_path)}"'
-
-    return response
-
-
-
-
-
-@dashboard_login_required
-
-def settings_page(request):
-
-    user = request.user_obj
-
-    user_type = user.user_type
-
-
-
-    context = get_common_context(request, user)
-
-    context.update(get_base_context(user))
-
-    context["admin_profile_photo_path"] = UserProfile.objects.filter(
-
-        user=user
-
-    ).values_list("profile_photo_path", flat=True).first() or ""
-
-    context["active_main_tab"] = request.GET.get("tab", "settings")
-
-    
-
-    issue_types = IssueType.objects.filter(
-
-        user_types__contains=[user_type]
-
-    )
-
-
-
-    issue_options = IssueOption.objects.filter(issue_type__in=issue_types)
-
-    if user_type != "pharmacy":
-
-        issue_options = issue_options.filter(user_types__contains=[user_type])
-
-    issue_options = issue_options.select_related("issue_type")
-
-
-
-    context.update({
-
-        "issue_types": issue_types,
-
-        "issue_options": issue_options,
-
-    })
-
-
-
-
-
-    user_type_handlers = {
-
-        'ngo': handle_ngo_profile,
-
-        'client': handle_client_profile,
-
-        'advertiser': handle_advertiser_profile,
-
-        'pharmacy': handle_pharmacy_profile,
-
-        'lab': handle_lab_profile,
-
-        'hospital': handle_hospital_profile,
-
-        'doctor': handle_doctor_profile,
-
-    }
-
-
-
-    handler_func = user_type_handlers.get(user.user_type)
-
-    if handler_func:
-
-        context.update(handler_func(user))
-
-
-
-    context['country_codes'] = load_country_codes()
-
-
-
-    # The Subscription tab settles the plan fee from the Advance (prepaid
-
-    # wallet), so render the live balance server-side. The status API refreshes
-
-    # it afterwards, but this avoids flashing a stale/hardcoded value.
-
-    context.update({
-
-        "advance_balance": get_advance_balance(user),
-
-        "subscription_price": SUBSCRIPTION_PRICE,
-
-        "subscription_gst": SUBSCRIPTION_GST,
-
-        "subscription_total": SUBSCRIPTION_TOTAL,
-
-    })
-
-
-
-    template_map = {
-
-        "pharmacy": "settings/pharmacy_seller_settings.html",
-
-        "lab": "settings/lab_seller_settings.html",
-
-        "hospital": "settings/seller_settings.html",
-
-        "doctor": "settings/doctor_settings.html",
-
-    }
-
-
-
-    template_name = template_map.get(
-
-        user.user_type,
-
-        "settings/settings_page.html"
-
-    )
-
-
-
-    return render(request, template_name, context)
-
-
-
-
-
-def get_base_context(user):
-
-
-
-    context = {
-
-        
-
-        'email': user.email,
-
-        'country_code': user.phone_country_code,
-
-        'phone_no': user.phone_number,
-
-        'user_type': user.user_type,
-
-        'created_at': user.created_at,
-
-        'updated_at': (
-
-            timezone.localtime(user.updated_at).strftime("%b. %d, %Y, %I:%M %p")
-
-            if user.updated_at else ""
-
-        ),
-
-        'inapp_notifications': user.inapp_notifications,
-
-        'email_notifications': user.email_notifications,
-
-        'push_notifications': user.push_notifications,
-
-        'regulatory_alerts': user.regulatory_alerts,
-
-        'promotions_and_offers': user.promotions_and_offers,
-
-        'payment_notifications': user.payment_notifications,
-
-        'location_notification': user.location_notification,
-
-        'quite_mode': user.quite_mode,
-
-        'quite_mode_start_time': user.quite_mode_start_time,
-
-        'quite_mode_end_time': user.quite_mode_end_time,
-
-        
-
-        
-
-    }
-
-    return context
-
-
-
-
-
-@dashboard_login_required
-@require_http_methods(["GET", "POST"])
-def hospital_settings_api(request):
-    user = request.user_obj
-    if user.user_type != "hospital":
-        return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
-
-    hospital = HospitalProfile.objects.filter(user=user).select_related(
-        "state", "city", "hospital_timing", "hospital_service",
-    ).first()
-    if not hospital:
-        return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
-
-    record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-    stored = record.data if record and isinstance(record.data, dict) else {}
-
-    if request.method == "GET":
-        settings_payload = dict(stored)
-        settings_payload.setdefault("branches", [])
-        settings_payload.setdefault("team", [{
-            "id": "owner",
-            "name": hospital.owner_name or user.email or "Hospital owner",
-            "email": user.email or "",
-            "role": "Hospital Admin",
-            "branch": "All branches",
-            "status": "Active",
-            "lastActive": "Owner",
-            "owner": True,
-        }])
-        settings_payload.setdefault("roles", [{
-            "name": "Hospital Admin",
-            "branch": "All branches",
-            "member": hospital.owner_name or user.email or "Hospital owner",
-            "email": user.email or "",
-            "status": "Active",
-            "lastActive": "Owner",
-            "owner": True,
-        }])
-        profile_data = stored.get("profile", {})
-        profile_data = profile_data if isinstance(profile_data, dict) else {}
-        documents = stored.get("documents", {})
-        documents = documents if isinstance(documents, dict) else {}
-        def document_payload(path_value):
-            normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
-            full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
-            exists = bool(normalized_path) and os.path.isfile(full_path)
-            return {
-                "path": normalized_path if exists else "",
-                "status": "uploaded" if exists else "missing",
-            }
-        documents = {
-            **documents,
-            "hospital_license": document_payload(hospital.registration_certificate_path),
-            "hospital_pan": document_payload(hospital.pan_doc_path),
-            "hospital_image": document_payload(hospital.hospital_photo_path),
-        }
-        timing = hospital.hospital_timing
-        hospital_hours = ""
-        if timing and timing.open_time and timing.close_time:
-            hospital_hours = (
-                f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
-                f"{timing.close_time.strftime('%I:%M %p')}"
-            )
-        hospital_country = str(hospital.country or "").strip()
-        if hospital_country.isdigit():
-            country_record = CountryOption.objects.filter(
-                id=int(hospital_country),
-                is_active=True,
-            ).only("name").first()
-            hospital_country = country_record.name if country_record else "India"
-        elif not hospital_country or hospital_country.upper() == "NA":
-            hospital_country = "India"
-        stored_notifications = stored.get("notifications", {})
-        stored_notifications = stored_notifications if isinstance(stored_notifications, dict) else {}
-        return JsonResponse({
-            "success": True,
-            "settings": settings_payload,
-            "profile": {
-                **profile_data,
-                "hospital_public_name": hospital.hospital_name or "",
-                "hospital_display_name": hospital.hospital_name or "",
-                "hospital_email": profile_data.get("hospital_email", user.email or ""),
-                "hospital_phone": hospital.contact_no or user.phone_number or "",
-                "legal_business_name": profile_data.get("legal_business_name", ""),
-                "hospital_website": hospital.website_url or "",
-                "address_line1": profile_data.get("address_line1", hospital.address or ""),
-                "address_line2": profile_data.get("address_line2", ""),
-                "address_area": profile_data.get("address_area", ""),
-                "address_city": hospital.city.name if hospital.city else "",
-                "address_state": hospital.state.name if hospital.state else "",
-                "address_pin": hospital.pincode or "",
-                "address_country": hospital_country,
-                "owner_name": hospital.owner_name or "",
-                "hospital_description": profile_data.get("hospital_description", ""),
-                "hospital_short_desc": profile_data.get("hospital_short_desc", ""),
-                "hospital_year": profile_data.get("hospital_year", ""),
-                "is_verified": hospital.is_verified,
-                "verification_status": hospital.verification_status,
-                "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
-                "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
-                "hospital_hours": hospital_hours,
-            },
-            "notifications": {
-                **stored_notifications,
-                "inapp_notifications": user.inapp_notifications,
-                "email_notifications": user.email_notifications,
-                "push_notifications": user.push_notifications,
-                "payment_notifications": user.payment_notifications,
-                "promotions_and_offers": user.promotions_and_offers,
-                "quite_mode": user.quite_mode,
-                "quiet_start": user.quite_mode_start_time.strftime("%H:%M") if user.quite_mode_start_time else "",
-                "quiet_end": user.quite_mode_end_time.strftime("%H:%M") if user.quite_mode_end_time else "",
-            },
-            "documents": documents,
-        })
-
-    try:
-        payload = json.loads(request.body)
-    except json.JSONDecodeError:
-        return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
-
-    if not isinstance(payload, dict):
-        return JsonResponse({"success": False, "message": "Expected a JSON object."}, status=400)
-
-    section = payload.get("section")
-    value = payload.get("data")
-    if payload.get("action") == "remove_logo":
-        return JsonResponse(
-            {"success": False, "message": "Hospital logo is required and cannot be removed."},
-            status=400,
-        )
-    if not isinstance(section, str):
-        return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
-
-    list_sections = {"branches", "team", "roles"}
-    dict_sections = {
-        "profile", "profile_hours", "booking", "admission", "notifications",
-        "documents", "security", "app_pref", "role_permissions",
-    }
-
-    if section in list_sections:
-        if not isinstance(value, list) or len(value) > 200:
-            return JsonResponse({"success": False, "message": "Invalid list data."}, status=400)
-        if section == "team" and not any(
-            isinstance(member, dict) and member.get("owner") is True
-            for member in value
-        ):
-            return JsonResponse({"success": False, "message": "The hospital owner must remain in the team."}, status=400)
-    elif section in dict_sections:
-        if not isinstance(value, dict):
-            return JsonResponse({"success": False, "message": "Invalid section data."}, status=400)
-    else:
-        return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
-
-    if section == "profile" and not hospital.hospital_logo_path:
-        return JsonResponse(
-            {"success": False, "message": "Upload a hospital logo before saving the profile."},
-            status=400,
-        )
-
-    encoded = json.dumps(value, ensure_ascii=False)
-    if len(encoded) > 256_000:
-        return JsonResponse({"success": False, "message": "Settings data is too large."}, status=400)
-
-    if section == "profile":
-        profile_fields = {
-            "hospital_public_name": "hospital_name",
-            "hospital_display_name": "hospital_name",
-            "hospital_phone": "contact_no",
-            "owner_name": "owner_name",
-            "hospital_website": "website_url",
-            "address_pin": "pincode",
-            "address_country": "country",
-        }
-        name = str(value.get("hospital_display_name") or value.get("hospital_public_name") or "").strip()
-        if not name:
-            return JsonResponse({"success": False, "message": "Hospital name is required."}, status=400)
-        if len(name) > 255:
-            return JsonResponse({"success": False, "message": "Hospital name is too long."}, status=400)
-        email = str(value.get("hospital_email", "")).strip()
-        if email:
-            try:
-                validate_email(email)
-            except ValidationError:
-                return JsonResponse({"success": False, "message": "Enter a valid hospital email address."}, status=400)
-        phone = str(value.get("hospital_phone", "")).strip()
-        if phone and not re.fullmatch(r"\+?[0-9][0-9\s-]{8,14}", phone):
-            return JsonResponse({"success": False, "message": "Enter a valid hospital phone number."}, status=400)
-        pin = str(value.get("address_pin", "")).strip()
-        if pin and not re.fullmatch(r"\d{6}", pin):
-            return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
-        for key in ("hospital_email", "legal_business_name", "hospital_description", "hospital_short_desc"):
-            if len(str(value.get(key, ""))) > 500:
-                return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
-        for key, limit in (("hospital_phone", 20), ("hospital_website", 255), ("owner_name", 255),
-                           ("address_pin", 20), ("address_country", 128)):
-            if len(str(value.get(key, ""))) > limit:
-                return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
-
-        city_name = str(value.get("address_city", "")).strip()
-        state_name = str(value.get("address_state", "")).strip()
-        state = State.objects.filter(name__iexact=state_name).first() if state_name else None
-        if state_name and not state:
-            return JsonResponse({"success": False, "message": "Choose a valid state."}, status=400)
-        target_state = state or hospital.state
-        city = City.objects.filter(name__iexact=city_name, state=target_state).first() if city_name and target_state else None
-        if city_name and not city:
-            return JsonResponse({"success": False, "message": "Choose a valid city and state."}, status=400)
-
-        for key, model_field in profile_fields.items():
-            if key in value:
-                setattr(hospital, model_field, str(value[key]).strip())
-        hospital.hospital_name = name
-        hospital.address = ", ".join(
-            part for part in (
-                str(value.get("address_line1", "")).strip(),
-                str(value.get("address_line2", "")).strip(),
-                str(value.get("address_area", "")).strip(),
-            ) if part
-        )
-        if state:
-            hospital.state = state
-        if city:
-            hospital.city = city
-        elif state and not city_name:
-            hospital.city = None
-        with transaction.atomic():
-            hospital.save()
-            stored["profile"] = value
-            record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
-            record.data = stored
-            record.save(update_fields=["data", "updated_at"])
-        return JsonResponse({"success": True, "message": "Hospital profile saved."})
-
-    notification_update_fields = []
-    if section == "notifications":
-        bool_fields = {
-            "inapp_notifications", "email_notifications", "push_notifications",
-            "quite_mode", "booking_updates", "admission_updates",
-            "bed_availability_alerts", "offer_notifications",
-            "document_notifications", "payment_notifications", "promotions_and_offers",
-        }
-        if any(key in value and not isinstance(value[key], bool) for key in bool_fields):
-            return JsonResponse({"success": False, "message": "Notification switches must be true or false."}, status=400)
-        start = value.get("quiet_start", user.quite_mode_start_time)
-        end = value.get("quiet_end", user.quite_mode_end_time)
-        start_time = parse_time(start) if isinstance(start, str) else start
-        end_time = parse_time(end) if isinstance(end, str) else end
-        if (start and not start_time) or (end and not end_time):
-            return JsonResponse({"success": False, "message": "Enter valid quiet-hour times."}, status=400)
-        if value.get("quite_mode", user.quite_mode) and start_time and end_time and start_time == end_time:
-            return JsonResponse({"success": False, "message": "Quiet hours cannot start and end at the same time."}, status=400)
-        for field in (
-            "inapp_notifications", "email_notifications", "push_notifications",
-            "payment_notifications", "promotions_and_offers", "quite_mode",
-        ):
-            if field in value:
-                setattr(user, field, value[field])
-        user.quite_mode_start_time = start_time
-        user.quite_mode_end_time = end_time
-        notification_update_fields = [
-            "inapp_notifications", "email_notifications", "push_notifications",
-            "payment_notifications", "promotions_and_offers", "quite_mode",
-            "quite_mode_start_time", "quite_mode_end_time",
-        ]
-
-    stored[section] = value
-    with transaction.atomic():
-        if notification_update_fields:
-            user.save(update_fields=notification_update_fields)
-        record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
-        record.data = stored
-        record.save(update_fields=["data", "updated_at"])
-    return JsonResponse({"success": True, "message": "Settings saved."})
-
-
-@dashboard_login_required
-@require_POST
-def hospital_settings_upload_api(request):
-    user = request.user_obj
-    if user.user_type != "hospital":
-        return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
-
-    hospital = HospitalProfile.objects.filter(user=user).first()
-    if not hospital:
-        return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
-    upload = request.FILES.get("file")
-    upload_type = request.POST.get("upload_type")
-    if not upload:
-        return JsonResponse({"success": False, "message": "Choose a file to upload."}, status=400)
-
-    hospital_document_fields = {
-        "hospital_logo": ("hospital_logo_path", "hospital_logo_virus_scanned", "hospital_logo"),
-        "hospital_license": ("registration_certificate_path", "registration_doc_virus_scanned", "registration"),
-        "hospital_pan": ("pan_doc_path", "pan_doc_virus_scanned", "pan"),
-        "hospital_image": ("hospital_photo_path", "hospital_photo_virus_scanned", "hospital_image"),
-    }
-    doc_type = request.POST.get("doc_type")
-    if upload_type == "hospital_document":
-        if doc_type not in hospital_document_fields:
-            return JsonResponse({"success": False, "message": "Unsupported hospital document."}, status=400)
-        subdir = hospital_document_fields[doc_type][2]
-    elif upload_type == "branch_logo":
-        subdir = "hospital_branch_logo"
-    elif upload_type == "branch_document":
-        subdir = "hospital_branch_documents"
-    else:
-        return JsonResponse({"success": False, "message": "Unsupported upload type."}, status=400)
-
-    record = None
-    stored = {}
-    branch = None
-    doc_key = request.POST.get("doc_key")
-    if upload_type.startswith("branch_"):
-        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-        stored = record.data if record and isinstance(record.data, dict) else {}
-        branches = stored.get("branches", [])
-        branch_id = request.POST.get("branch_id")
-        branch = next(
-            (item for item in branches if isinstance(item, dict) and str(item.get("id")) == branch_id),
-            None,
-        )
-        if not branch:
-            return JsonResponse({"success": False, "message": "Branch not found."}, status=404)
-        if upload_type == "branch_document" and doc_key not in {
-            "br_business_reg", "br_hospital_reg", "br_medical_cert",
-        }:
-            return JsonResponse({"success": False, "message": "Unsupported branch document."}, status=400)
-
-    file_path, error = validate_and_save_file(
-        upload,
-        subdir,
-        "Hospital branch file",
-        user_type="hospital",
-        user=user,
-    )
-    if error:
-        return JsonResponse({"success": False, "message": error}, status=400)
-
-    clean_path = str(file_path).replace("\\", "/").strip()
-    if upload_type == "hospital_document":
-        field, scanned_field, _subdir = hospital_document_fields[doc_type]
-        setattr(hospital, field, clean_path)
-        setattr(hospital, scanned_field, True)
-        hospital.save(update_fields=[field, scanned_field])
-        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-        document_enabled = True
-        if record and isinstance(record.data, dict):
-            notification_settings = record.data.get("notifications", {})
-            if isinstance(notification_settings, dict):
-                document_enabled = notification_settings.get(
-                    "document_notifications",
-                    True,
-                )
-        if getattr(user, "inapp_notifications", True) and document_enabled:
-            document_labels = {
-                "hospital_logo": "Hospital Logo",
-                "hospital_license": "Hospital Registration Licence",
-                "hospital_pan": "Hospital PAN Document",
-                "hospital_image": "Hospital Photo",
-            }
-            document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
-            document_reference = stable_notification_reference_id(
-                "hospital",
-                doc_type,
-                hospital.pk,
-                clean_path,
-                timezone.now().isoformat(),
-            )
-            Notification.objects.create(
-                user=user,
-                title=f"Document updated: {document_label}",
-                message=f"{document_label} was uploaded successfully.",
-                reference_type="document",
-                reference_id=document_reference,
-                is_read=False,
-                is_active=True,
-            )
-        return JsonResponse({"success": True, "message": "Hospital document uploaded.", "path": clean_path})
-
-    if upload_type == "branch_logo":
-        branch["logo"] = clean_path
-    else:
-        branch.setdefault("docs", {})[doc_key] = {
-            "path": clean_path,
-            "date": timezone.localdate().strftime("%d %b %Y"),
-            "status": "uploaded",
-        }
-    record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
-    record.data = stored
-    record.save(update_fields=["data", "updated_at"])
-    return JsonResponse({
-        "success": True,
-        "message": "File uploaded and saved.",
-        "path": clean_path,
-    })
-
-
-@dashboard_login_required
-@require_GET
-def hospital_settings_document(request, path):
-    user = request.user_obj
-    if user.user_type != "hospital":
-        raise Http404
-
-    hospital = HospitalProfile.objects.filter(user=user).first()
-    if not hospital:
-        raise Http404
-
-    requested_path = str(path).replace("\\", "/").lstrip("/")
-    requested_path = os.path.normpath(requested_path).replace("\\", "/")
-    owned_paths = [
-        hospital.hospital_logo_path,
-        hospital.registration_certificate_path,
-        hospital.pan_doc_path,
-        hospital.hospital_photo_path,
-    ]
-    owned_paths = [
-        str(owned_path).replace("\\", "/").lstrip("/")
-        for owned_path in owned_paths
-        if owned_path
-    ]
-    record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
-    stored = record.data if record and isinstance(record.data, dict) else {}
-    for branch in stored.get("branches", []):
-        if not isinstance(branch, dict):
-            continue
-        if branch.get("logo"):
-            owned_paths.append(str(branch["logo"]).replace("\\", "/").lstrip("/"))
-        documents = branch.get("docs")
-        if isinstance(documents, dict):
-            for document in documents.values():
-                if isinstance(document, dict):
-                    if document.get("path"):
-                        owned_paths.append(str(document["path"]).replace("\\", "/").lstrip("/"))
-    if not requested_path or requested_path not in owned_paths:
-        raise Http404
-
-    media_root = os.path.abspath(settings.MEDIA_ROOT)
-    full_path = os.path.abspath(os.path.join(media_root, requested_path.replace("/", os.sep)))
-    try:
-        if os.path.commonpath([media_root, full_path]) != media_root:
-            raise Http404
-    except ValueError:
-        raise Http404
-    if not os.path.isfile(full_path):
-        raise Http404
-
-    content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
-    response = FileResponse(open(full_path, "rb"), content_type=content_type)
-    response["Content-Disposition"] = f'inline; filename="{os.path.basename(full_path)}"'
-    response["Cache-Control"] = "no-store, no-cache, must-revalidate"
-    response["X-Content-Type-Options"] = "nosniff"
-    return response
-
-
-def get_related_location_name(profile, field_name):
-
-    """Return a location name without failing on a stale foreign-key value."""
-
-    try:
-
-        location = getattr(profile, field_name)
-
-    except (City.DoesNotExist, State.DoesNotExist):
-
-        return ""
-
-
-
-    return location.name if location else ""
-
-
-
-def handle_contact_person(profile_type, profile):
-
-    contact = ContactPerson.objects.filter(profile_type=profile_type, profile=profile).first()
-
-    return {
-
-        'contact_name': contact.name if contact else '',
-
-        'contact_phone_country_code': contact.phone_country_code if contact else '',
-
-        'contact_phone_number': contact.phone_number if contact else '',
-
-        'contact_role': contact.role if contact else ''
-
-    }
-
-
-
-def handle_advertiser_profile(user):
-
-    profile = AdvertiserProfile.objects.filter(user=user).first()
-
-    all_types = AdvertiserType.objects.filter(is_active=True)
-
-    all_services = AdServiceReq.objects.filter(is_active=True)
-
-    data = {
-
-        'company_name': profile.company_name,
-
-        'advertiser_type': profile.advertiser_type,
-
-        'all_types': all_types,
-
-        'services_interested': profile.ad_services_required,
-
-        'all_services': all_services,
-
-        'website_url': profile.website_url,
-
-        'address': profile.address,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'pincode': profile.pincode,
-
-        'brand_description': profile.brand_description,
-
-        'brand_image_path': os.path.basename(profile.brand_image_path),
-
-        'referral_code': profile.referral_code,
-
-        'incorporation_number': profile.incorporation_number,
-
-        'incorporation_doc_path': os.path.basename(profile.incorporation_doc_path),
-
-        'gst_number': profile.gst_number,
-
-        'gst_doc_path': os.path.basename(profile.gst_doc_path),
-
-        'pan_number': profile.pan_number,
-
-        'pan_doc_path': os.path.basename(profile.pan_doc_path),
-
-        'tan_number': profile.tan_number,
-
-        'tan_doc_path': os.path.basename(profile.tan_doc_path),
-
-    }
-
-    data.update(handle_contact_person(user.user_type, user))
-
-    return data
-
-
-
-def handle_client_profile(user):
-
-    profile = ClientProfile.objects.filter(user=user).first()
-
-    all_types = ClientType.objects.filter(is_active=True)
-
-    all_services = ClientService.objects.filter(is_active=True)
-
-
-
-    data = {
-
-        'company_name': profile.company_name,
-
-        'company_type': profile.company_type,
-
-        'all_types': all_types,
-
-        'services_interested': profile.services_interested,
-
-        'all_services': all_services,
-
-        'website_url': profile.website_url,
-
-        'address': profile.address,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'country_options': load_country_codes(),
-
-        'pincode': profile.pincode,
-
-        'referral_code': profile.referral_code,
-
-        'incorporation_number': profile.incorporation_number,
-
-        'incorporation_doc_path': os.path.basename(profile.incorporation_doc_path),
-
-        'gst_number': profile.gst_number,
-
-        'gst_doc_path': os.path.basename(profile.gst_doc_path),
-
-        'pan_number': profile.pan_number,
-
-        'pan_doc_path': os.path.basename(profile.pan_doc_path),
-
-        'tan_number': profile.tan_number,
-
-        'tan_doc_path': os.path.basename(profile.tan_doc_path),
-
-    }
-
-    data.update(handle_contact_person(user.user_type, user))
-
-    return data
-
-
-
-def handle_ngo_profile(user):
-
-    profile = NGOProfile.objects.filter(user=user).first()
-
-    all_services = NGOService.objects.filter(is_active=True)
-
-    data = {
-
-        'ngo_name': profile.ngo_name,
-
-        'ngo_services': profile.ngo_services,
-
-        'all_services': all_services,
-
-        'website_url': profile.website_url,
-
-        'address': profile.address,
-
-        'city': get_related_location_name(profile, 'city'),
-
-        'state': get_related_location_name(profile, 'state'),
-
-        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
-
-        'pincode': profile.pincode,
-
-        'ngo_registration_number': profile.ngo_registration_number,
-
-        'ngo_registration_doc_path': os.path.basename(profile.ngo_registration_doc_path),
-
-        'pan_number': profile.pan_number,
-
-        'pan_doc_path': os.path.basename(profile.pan_doc_path),
-
-        'gst_number': profile.gst_number,
-
-        'gst_doc_path': os.path.basename(profile.gst_doc_path),
-
-        'tan_number': profile.tan_number,
-
-        'tan_doc_path': os.path.basename(profile.tan_doc_path),
-
-        'section8_number': profile.section8_number,
-
-        'section8_doc_path': os.path.basename(profile.section8_doc_path),
-
-        'doc_12a_number': profile.doc_12a_number,
-
-        'doc_12a_path': os.path.basename(profile.doc_12a_path),
-
-        'brand_description': profile.brand_description,
-
-        'brand_image_path': os.path.basename(profile.brand_image_path),
-
-        'referral_code': profile.referral_code,
-
-    }
-
-    data.update(handle_contact_person(user.user_type, user))
-
-    return data
-
-
-
 def handle_pharmacy_profile(user):
 
     profile = PharmacyProfile.objects.filter(user=user).first()
@@ -1592,7 +472,9 @@ def get_lab_sorted_country_codes():
 
 def handle_lab_profile(user):
 
-    profile = LabProfile.objects.filter(user=user).first()
+    # Older deployments may not yet have the optional coordinate columns.
+    # They are not needed by the settings form, so keep them out of this query.
+    profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
 
     all_timings = LabTiming.objects.filter(is_active=True)
 
@@ -2171,6 +1053,2426 @@ def handle_doctor_profile(user):
         'referral_code': profile.referral_code or '',
 
     }
+
+    return data
+
+SETTINGS_SECTIONS_BY_ROLE = {
+    "lab": {
+        "sections": {
+            "profile": "settings/lab/profile.html",
+            "document_preference": "settings/lab/document_preference.html",
+            "notifications": "settings/lab/notification_settings.html",
+            "subscription": "settings/lab/subscription.html",
+            "branches_hours": "settings/lab/branches_hours.html",
+            "payments_method": "settings/lab/payments_method.html",
+            "policies": "settings/lab/policies.html",
+        },
+        "handler": handle_lab_profile,
+        "tab_context_key": "lab_settings_tab",
+    },
+    "hospital": {
+        "sections": {
+            "profile": "settings/hospital/profile.html",
+            "document_preference": "settings/hospital/document_preference.html",
+            "notifications": "settings/hospital/notification_settings.html",
+            "subscription": "settings/hospital/subscription.html",
+            "branches_hours": "settings/hospital/branches_hours.html",
+            "payments_method": "settings/hospital/payments_method.html",
+            "policies": "settings/hospital/policies.html",
+        },
+        "handler": handle_hospital_profile,
+        "tab_context_key": "hospital_settings_tab",
+    },
+    "doctor": {
+        "sections": {
+            "profile": "settings/doctor/profile.html",
+            "document_preference": "settings/doctor/document_preference.html",
+            "notifications": "settings/doctor/notification_settings.html",
+            "subscription": "settings/doctor/subscription.html",
+            "branches_hours": "settings/doctor/branches_hours.html",
+            "payments_method": "settings/doctor/payments_method.html",
+            "policies": "settings/doctor/policies.html",
+        },
+        "handler": handle_doctor_profile,
+        "tab_context_key": "doctor_settings_tab",
+    },
+}
+## Settings
+
+def load_country_codes():
+
+    json_path = os.path.join(settings.BASE_DIR, 'static', 'data', 'countryCodes.json')
+
+    with open(json_path, 'r', encoding='utf-8') as f:
+
+        return json.load(f)
+
+
+
+def normalize_dial_code(value):
+
+    """Return a dial code (e.g. "+91") for the posted country phone code.
+
+
+
+    `countryCodes.js` fills the selects with the ISO country code ("IN") while
+
+    the templates render the dial code ("+91") when JS is unavailable, so both
+
+    shapes can reach the server. Storing the ISO code as `phone_country_code`
+
+    corrupted the profile, so map it back to the dial code before saving.
+
+    """
+
+    if not value:
+
+        return value
+
+    value = str(value).strip()
+
+    if value.startswith("+"):
+
+        return value
+
+    for country in load_country_codes():
+
+        if str(country.get("code", "")).upper() == value.upper():
+
+            return country.get("dial_code") or value
+
+    return value
+
+
+
+
+
+def validate_email_phone(post_data, errors):
+
+    email = post_data.get("email", "").strip()
+
+    if not email:
+
+        errors["email"] = "Email is required."
+
+    else:
+
+        try:
+
+            validate_email(email)
+
+        except ValidationError:
+
+            errors["email"] = "Enter a valid email address."
+
+
+
+    phone_number = post_data.get("phone", "").strip()
+
+    if not re.match(r"^\d{10}$", phone_number):
+        errors["phone"] = "Enter a valid 10-digit Indian mobile number."
+
+
+def validate_settings_location(post_data, errors):
+    pincode = (post_data.get("pincode") or "").strip()
+    if pincode and not re.fullmatch(r"\d{6}", pincode):
+        errors["pincode"] = "Enter a valid 6-digit PIN code."
+
+    country = (post_data.get("country") or "").strip()
+    state = (post_data.get("state") or "").strip()
+    city = (post_data.get("city") or "").strip()
+    if country and not country.replace(".", "").replace("-", "").replace(" ", "").replace("&", "").replace("'", "").isalnum():
+        errors["country"] = "Enter a valid country."
+    if state and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", state):
+        errors["state"] = "Enter a valid state."
+    if city and not re.fullmatch(r"[A-Za-z][A-Za-z0-9 .&'’-]*", city):
+        errors["city"] = "Enter a valid city."
+
+
+
+@require_http_methods(["GET", "HEAD"])
+
+def serve_document(request, path):
+
+    """
+
+    Serve uploaded media files (MEDIA_ROOT / path) with correct headers:
+
+    - X-Frame-Options: SAMEORIGIN so iframe previews work on the same origin
+
+    - Cache-Control: no-store, no-cache, must-revalidate so browsers do not cache stale headers
+
+    - Correct Content-Type derived from file extension
+
+    - Fallback search by filename across MEDIA_ROOT subfolders
+
+    """
+
+    from urllib.parse import unquote
+
+    unquoted = unquote(path)
+
+    clean_path = str(unquoted).replace("\\", "/").strip().lstrip("/")
+
+    while "//" in clean_path:
+
+        clean_path = clean_path.replace("//", "/")
+
+
+
+    if "pharmacy_docs/" in clean_path:
+
+        idx = clean_path.rfind("pharmacy_docs/")
+
+        clean_path = clean_path[idx:]
+
+
+
+    safe_path = os.path.normpath(clean_path.replace("/", os.sep))
+
+    full_path = os.path.join(settings.MEDIA_ROOT, safe_path)
+
+
+
+    # If full_path does not exist on disk, search anywhere in MEDIA_ROOT for the file by filename
+
+    if not os.path.isfile(full_path):
+
+        target_name = os.path.basename(clean_path).lower()
+
+        found_path = None
+
+        for root, dirs, files in os.walk(settings.MEDIA_ROOT):
+
+            for f in files:
+
+                if f.lower() == target_name:
+
+                    found_path = os.path.join(root, f)
+
+                    break
+
+            if found_path:
+
+                break
+
+        if found_path and os.path.isfile(found_path):
+
+            full_path = found_path
+
+
+
+    if not os.path.isfile(full_path):
+
+        response = HttpResponse(
+
+            '<!DOCTYPE html><html><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:80vh;margin:0;color:#6b7280;text-align:center;">'
+
+            '<div><p style="font-size:16px;font-weight:600;margin-bottom:8px;">Document file not found on server</p>'
+
+            '<p style="font-size:13px;margin:0;">The file has not been uploaded yet or was moved.</p></div>'
+
+            '</body></html>',
+
+            content_type="text/html",
+
+            status=404
+
+        )
+
+        response["X-Frame-Options"] = "SAMEORIGIN"
+
+        return response
+
+
+
+    ext = os.path.splitext(full_path)[1].lower()
+
+    custom_types = {
+
+        '.png': 'image/png',
+
+        '.jpg': 'image/jpeg',
+
+        '.jpeg': 'image/jpeg',
+
+        '.webp': 'image/webp',
+
+        '.gif': 'image/gif',
+
+        '.svg': 'image/svg+xml',
+
+        '.bmp': 'image/bmp',
+
+        '.pdf': 'application/pdf',
+
+    }
+
+    content_type = custom_types.get(ext)
+
+    if not content_type:
+
+        content_type, _ = mimetypes.guess_type(full_path)
+
+    content_type = content_type or "application/octet-stream"
+
+
+
+    if request.method == "HEAD":
+
+        response = HttpResponse(content_type=content_type)
+
+        response["Content-Length"] = str(os.path.getsize(full_path))
+
+    else:
+
+        response = FileResponse(open(full_path, "rb"), content_type=content_type)
+
+
+
+    response["X-Frame-Options"] = "SAMEORIGIN"
+
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate"
+
+    response["Content-Disposition"] = f'inline; filename="{os.path.basename(full_path)}"'
+
+    return response
+
+
+
+
+
+@dashboard_login_required
+def settings_page(request):
+    user = request.user_obj
+    user_type = user.user_type
+    if user_type in SETTINGS_SECTIONS_BY_ROLE:
+        return redirect("settings_profile")
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context["admin_profile_photo_path"] = UserProfile.objects.filter(
+        user=user
+    ).values_list("profile_photo_path", flat=True).first() or ""
+    context["active_main_tab"] = request.GET.get("tab", "settings")
+    issue_types = IssueType.objects.filter(
+        user_types__contains=[user_type]
+    )
+    issue_options = IssueOption.objects.filter(issue_type__in=issue_types)
+    if user_type != "pharmacy":
+        issue_options = issue_options.filter(user_types__contains=[user_type])
+    issue_options = issue_options.select_related("issue_type")
+
+    context.update({
+        "issue_types": issue_types,
+        "issue_options": issue_options,
+    })
+
+    user_type_handlers = {
+        'ngo': handle_ngo_profile,
+        'client': handle_client_profile,
+        'advertiser': handle_advertiser_profile,
+        'pharmacy': handle_pharmacy_profile,
+        'lab': handle_lab_profile,
+        'hospital': handle_hospital_profile,
+        'doctor': handle_doctor_profile,
+    }
+
+    handler_func = user_type_handlers.get(user.user_type)
+    if handler_func:
+        context.update(handler_func(user))
+    context['country_codes'] = load_country_codes()
+    # The Subscription tab settles the plan fee from the Advance (prepaid
+
+    # wallet), so render the live balance server-side. The status API refreshes
+
+    # it afterwards, but this avoids flashing a stale/hardcoded value.
+
+    context.update({
+        "advance_balance": get_advance_balance(user),
+        "subscription_price": SUBSCRIPTION_PRICE,
+        "subscription_gst": SUBSCRIPTION_GST,
+        "subscription_total": SUBSCRIPTION_TOTAL,
+    })
+
+    template_map = {
+        "pharmacy": "settings/pharmacy_seller_settings.html",
+        "lab": "settings/lab_seller_settings.html",
+        "hospital": "settings/seller_settings.html",
+        "doctor": "settings/doctor_settings.html",
+    }
+
+    template_name = template_map.get(
+        user.user_type,
+        "settings/settings_page.html"
+    )
+    return render(request, template_name, context)
+
+@dashboard_login_required
+def settings_section(request, section_key="profile"):
+    """Render a settings section template based on user_type."""
+    user = request.user_obj
+    role_config = SETTINGS_SECTIONS_BY_ROLE.get(user.user_type)
+    if not role_config:
+        return redirect("settings_page")
+
+    template_name = role_config["sections"].get(section_key)
+    if not template_name:
+        raise Http404("Settings section not found.")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context.update(role_config["handler"](user))
+    context["sidebar_active"] = "settings"
+    context[role_config["tab_context_key"]] = section_key
+
+    if section_key == "subscription" and user.user_type in {"hospital", "doctor"}:
+        context.update({
+            "subscription_price": SUBSCRIPTION_PRICE,
+            "subscription_gst": SUBSCRIPTION_GST,
+            "subscription_total": SUBSCRIPTION_TOTAL,
+            "advance_balance": get_advance_balance(user),
+        })
+
+    return render(request, template_name, context)
+
+@dashboard_login_required
+def hospital_team_permission(request):
+    """Render the Hospital Team & Permission page."""
+    user = request.user_obj
+    if user.user_type == "doctor":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
+        context["doctor_team_email"] = user.email or "Not provided"
+        context["doctor_team_page"] = True
+        return render(request, "settings/hospital/team_permission.html", context)
+    if user.user_type != "hospital":
+        return redirect("settings_page")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context.update(handle_hospital_profile(user))
+    context["sidebar_active"] = "team_permission"
+    return render(request, "settings/hospital/team_permission.html", context)
+
+
+@dashboard_login_required
+def doctor_team_permission(request):
+    """Render the Doctor Team & Permission page for the signed-in account."""
+    user = request.user_obj
+    if user.user_type != "doctor":
+        return redirect("settings_page")
+
+    context = get_common_context(request, user)
+    context.update(get_base_context(user))
+    context["sidebar_active"] = "team & permission"
+    context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
+    context["doctor_team_email"] = user.email or "Not provided"
+    context["doctor_team_page"] = True
+    return render(request, "settings/hospital/team_permission.html", context)
+
+
+def get_base_context(user):
+
+
+
+    context = {
+
+        
+
+        'email': user.email,
+
+        'country_code': user.phone_country_code,
+
+        'phone_no': user.phone_number,
+
+        'user_type': user.user_type,
+
+        'created_at': user.created_at,
+
+        'updated_at': (
+
+            timezone.localtime(user.updated_at).strftime("%b. %d, %Y, %I:%M %p")
+
+            if user.updated_at else ""
+
+        ),
+
+        'inapp_notifications': user.inapp_notifications,
+
+        'email_notifications': user.email_notifications,
+
+        'push_notifications': user.push_notifications,
+
+        'regulatory_alerts': user.regulatory_alerts,
+
+        'promotions_and_offers': user.promotions_and_offers,
+
+        'payment_notifications': user.payment_notifications,
+
+        'location_notification': user.location_notification,
+
+        'quite_mode': user.quite_mode,
+
+        'quite_mode_start_time': user.quite_mode_start_time,
+
+        'quite_mode_end_time': user.quite_mode_end_time,
+
+        
+
+        
+
+    }
+
+    return context
+
+
+
+
+
+from html.parser import HTMLParser
+
+
+class _PolicySectionParser(HTMLParser):
+    """Extract ordered clause headings, paragraphs, and list items from policy templates."""
+
+    def __init__(self):
+        super().__init__()
+        self.sections = []
+        self._current = None
+        self._tag = None
+        self._buf = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("h2", "p", "li"):
+            self._tag = tag
+            self._buf = []
+
+    def handle_endtag(self, tag):
+        if tag == self._tag:
+            text = " ".join("".join(self._buf).split())
+            if text:
+                if tag == "h2":
+                    self._current = {"title": text, "blocks": []}
+                    self.sections.append(self._current)
+                elif self._current is not None and tag in ("p", "li"):
+                    self._current["blocks"].append({"type": tag, "text": text})
+            self._tag = None
+            self._buf = []
+
+    def handle_data(self, data):
+        if self._tag:
+            self._buf.append(data)
+
+
+HOSPITAL_POLICIES_CONFIG = (
+    {
+        "key": "terms",
+        "title": "Terms of Usage",
+        "template": "settings/templates/settings/partials/terms-conditions.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+    {
+        "key": "privacy",
+        "title": "Privacy Policy",
+        "template": "settings/templates/settings/partials/privacy-policy.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+    {
+        "key": "disclaimer",
+        "title": "Disclaimer",
+        "template": "settings/templates/settings/partials/disclaimer.html",
+        "version": "1.0",
+        "last_updated": "23 Dec 2026",
+    },
+)
+
+
+def _load_policy_sections(template_rel_path):
+    full_path = os.path.join(settings.BASE_DIR, template_rel_path.replace("/", os.sep))
+    try:
+        with open(full_path, "r", encoding="utf-8") as fh:
+            raw_html = fh.read()
+    except OSError:
+        return []
+    parser = _PolicySectionParser()
+    parser.feed(raw_html)
+    parser.close()
+    return parser.sections
+
+
+DOCTOR_POLICIES_SEED = (
+    {
+        "key": "terms",
+        "title": "Terms of Usage",
+        "version": "2.4",
+        "last_updated": "15 Mar 2024",
+        "badge": "Accepted",
+        "sections": [
+            {
+                "title": "1. Acceptance of Terms",
+                "text": "By maintaining an active Doctor Seller account on MedOCR, you agree to comply with these Terms of Usage, applicable medical council guidelines, and platform consultation standards.",
+            },
+            {
+                "title": "2. Medical Credentials & Clinic Accuracy",
+                "text": "Practitioners must keep their medical registration number, degree certificates, practice hours, and consultation fees accurate and current. Expired credentials may pause appointment bookings until renewed.",
+            },
+            {
+                "title": "3. Appointments & Clinical Consultations",
+                "text": "Confirmed appointments and accepted bids must be honored within the scheduled slot. Digital prescriptions and clinical notes should be issued promptly and signed only by the consulting physician.",
+            },
+            {
+                "title": "4. Consultation Fees & Settlements",
+                "text": "Published consultation fees and accepted bid amounts are binding once booked by a patient. Earnings are settled to your verified bank account on the scheduled cycle, net of applicable platform fees and taxes.",
+            },
+        ],
+    },
+    {
+        "key": "privacy",
+        "title": "Privacy Policy",
+        "version": "3.1",
+        "last_updated": "01 Feb 2024",
+        "badge": "Protected",
+        "sections": [
+            {
+                "title": "1. Information We Collect",
+                "text": "We collect practitioner registration details, clinic addresses, bank settlement records, and team role assignments required to operate your doctor portal and verify medical eligibility.",
+            },
+            {
+                "title": "2. Patient & Consultation Confidentiality",
+                "text": "Patient demographics, medical histories, and prescriptions are encrypted in transit and at rest. Doctor sellers may access patient records strictly for clinical care and never for secondary marketing.",
+            },
+            {
+                "title": "3. Data Retention & Access Controls",
+                "text": "Clinical records and consultation audit logs are retained in accordance with national healthcare data standards. You can manage clinic staff permissions and active sessions directly from Settings. Settings workspace.",
+            },
+            {
+                "title": "4. Your Privacy Rights & Contact",
+                "text": "Practitioners may request data exports, profile corrections, or account closure at any time, subject to statutory medical record retention laws. Contact our data protection team via Supports for inquiries.",
+            },
+        ],
+    },
+    {
+        "key": "disclaimer",
+        "title": "Disclaimer",
+        "version": "1.8",
+        "last_updated": "10 Jan 2024",
+        "badge": "Notice",
+        "sections": [
+            {
+                "title": "1. Independent Clinical Judgment",
+                "text": "MedOCR acts solely as a technology marketplace connecting patients with licensed physicians. All diagnoses, prescriptions, and treatment decisions remain the sole clinical responsibility of the consulting doctor.",
+            },
+            {
+                "title": "2. Platform Availability & Estimates",
+                "text": "While we strive for uninterrupted availability, scheduled maintenance or network disruptions may temporarily affect appointment alerts or prescription uploads. Patient lead and bid forecasts are not guaranteed.",
+            },
+            {
+                "title": "3. Regulatory & Telemedicine Compliance",
+                "text": "Doctor sellers are independently responsible for maintaining valid medical council registration, clinic establishment licenses, and compliance with regional telemedicine practice guidelines.",
+            },
+            {
+                "title": "4. Limitation of Liability",
+                "text": "MedOCR is not liable for indirect or consequential damages arising from third-party payment delays, connectivity interruptions, or clinical disputes between patients and partner practitioners.",
+            },
+        ],
+    },
+)
+
+
+def _get_doctor_policies_payload():
+    policies = {}
+    col = settings.MONGO_DB["doctor_policies"]
+    for seed in DOCTOR_POLICIES_SEED:
+        key = seed["key"]
+        doc = None
+        try:
+            doc = col.find_one({"role": "doctor", "key": key})
+            if not doc:
+                col.update_one(
+                    {"role": "doctor", "key": key},
+                    {"$setOnInsert": {"role": "doctor", **seed}},
+                    upsert=True,
+                )
+                doc = col.find_one({"role": "doctor", "key": key})
+        except Exception:
+            doc = None
+        src = doc if isinstance(doc, dict) else seed
+        policies[key] = {
+            "key": key,
+            "title": str(src.get("title") or seed["title"]),
+            "version": str(src.get("version") or seed["version"]),
+            "last_updated": str(src.get("last_updated") or seed["last_updated"]),
+            "badge": str(src.get("badge") or seed["badge"]),
+            "sections": src.get("sections") if isinstance(src.get("sections"), list) else seed["sections"],
+        }
+    return policies
+
+
+def _get_hospital_policies_payload(hospital, stored):
+    acceptances = stored.get("policy_acceptances", {})
+    if not isinstance(acceptances, dict):
+        acceptances = {}
+    policies = {}
+    for cfg in HOSPITAL_POLICIES_CONFIG:
+        key = cfg["key"]
+        current_version = cfg["version"]
+        policy_record = acceptances.get(key, {})
+        if not isinstance(policy_record, dict):
+            policy_record = {}
+        history = policy_record.get("history", [])
+        if not isinstance(history, list):
+            history = []
+        hospital_history = [
+            item for item in history
+            if isinstance(item, dict) and int(item.get("hospital_id") or hospital.pk) == hospital.pk
+        ]
+        matched = next(
+            (item for item in reversed(hospital_history) if str(item.get("version") or "") == current_version),
+            None,
+        )
+        policies[key] = {
+            "key": key,
+            "title": cfg["title"],
+            "version": current_version,
+            "last_updated": cfg["last_updated"],
+            "sections": _load_policy_sections(cfg["template"]),
+            "accepted": bool(matched),
+            "accepted_version": matched.get("version") if matched else None,
+            "accepted_at": matched.get("accepted_at") if matched else None,
+            "history": hospital_history,
+        }
+    return policies
+
+
+DOCTOR_DOCUMENT_FIELD_MAP = {
+    "hospital_license": ("registration_certificate_path", "registration_certificate_virus_scanned", "registration", "registration_number", "Medical License Document"),
+    "admin_identity": ("aadhar_doc_path", "aadhar_doc_virus_scanned", "aadhar", "aadhar_number", "Identity Proof"),
+    "pan_document": ("pan_doc_path", "pan_doc_virus_scanned", "pan", "pan_number", "PAN Document"),
+    "hospital_image": ("clinic_photo_path", "clinic_photo_virus_scanned", "clinic_photo", None, "Clinic Image"),
+    "gst_document": (None, None, "gst", None, "GST Document"),
+}
+
+
+def _safe_delete_doctor_media_file(rel_path):
+    clean = str(rel_path or "").replace("\\", "/").lstrip("/")
+    if not clean or not clean.startswith("doctor_docs/"):
+        return
+    media_root = os.path.abspath(settings.MEDIA_ROOT)
+    full_path = os.path.abspath(os.path.join(media_root, clean.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([media_root, full_path]) == media_root and os.path.isfile(full_path):
+            os.remove(full_path)
+    except Exception:
+        pass
+
+
+def _validate_doctor_upload_content(upload, ext, allowed_mimes):
+    mime = str(getattr(upload, "content_type", "") or "").lower().split(";")[0].strip()
+    if mime and mime not in allowed_mimes and mime != "application/octet-stream":
+        return "Invalid file MIME type."
+    try:
+        pos = upload.tell()
+    except Exception:
+        pos = 0
+    try:
+        header = upload.read(16)
+    finally:
+        try:
+            upload.seek(pos)
+        except Exception:
+            pass
+    if ext == ".pdf":
+        if not header.startswith(b"%PDF-"):
+            return "File content is not a valid PDF."
+    elif ext == ".png":
+        if not header.startswith(b"\x89PNG\r\n\x1a\n"):
+            return "File content is not a valid PNG image."
+    elif ext in {".jpg", ".jpeg"}:
+        if not header.startswith(b"\xff\xd8\xff"):
+            return "File content is not a valid JPG image."
+    return ""
+
+
+def _get_doctor_extra_profile(doctor_id):
+    if not doctor_id:
+        return {}
+    try:
+        doc = settings.MONGO_DB["doctor_profile_settings"].find_one({"doctor_id": int(doctor_id)}) or {}
+        return {
+            "dob": str(doc.get("dob") or ""),
+            "year_established": str(doc.get("year_established") or ""),
+            "website": str(doc.get("website") or ""),
+            "business_registration_ref": str(doc.get("business_registration_ref") or ""),
+            "specialization": str(doc.get("specialization") or ""),
+            "short_bio": str(doc.get("short_bio") or ""),
+            "address_area": str(doc.get("address_area") or ""),
+            "latitude": doc.get("latitude") if doc.get("latitude") not in (None, "") else "",
+            "longitude": doc.get("longitude") if doc.get("longitude") not in (None, "") else "",
+            "gst_number": str(doc.get("gst_number") or ""),
+            "documents": doc.get("documents") if isinstance(doc.get("documents"), dict) else {},
+            "notifications": doc.get("notifications") if isinstance(doc.get("notifications"), dict) else {},
+        }
+    except Exception:
+        return {}
+
+
+def _save_doctor_extra_profile(doctor_id, payload):
+    if not doctor_id:
+        return
+    try:
+        settings.MONGO_DB["doctor_profile_settings"].update_one(
+            {"doctor_id": int(doctor_id)},
+            {"$set": {
+                "doctor_id": int(doctor_id),
+                "dob": payload.get("dob", ""),
+                "year_established": payload.get("year_established", ""),
+                "website": payload.get("website", ""),
+                "business_registration_ref": payload.get("business_registration_ref", ""),
+                "updated_at": timezone.now().isoformat(),
+            }},
+            upsert=True,
+        )
+    except Exception:
+        pass
+
+
+def _build_doctor_documents_payload(doctor, extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else _get_doctor_extra_profile(doctor.pk)
+    docs_meta = extra.get("documents") if isinstance(extra.get("documents"), dict) else {}
+    rejection_reason = str(doctor.rejection_reason or "").strip()
+    is_rejected_profile = (str(doctor.verification_status or "").strip().lower() == "rejected" and bool(rejection_reason))
+    result = {
+        "rejection_reason": rejection_reason,
+        "verification_status": doctor.verification_status or "pending",
+    }
+    for key, (path_field, scanned_field, _subdir, num_field, _label) in DOCTOR_DOCUMENT_FIELD_MAP.items():
+        meta = docs_meta.get(key) if isinstance(docs_meta.get(key), dict) else {}
+        if path_field:
+            path_val = str(getattr(doctor, path_field, "") or "").strip()
+            virus_scanned = bool(getattr(doctor, scanned_field, False))
+        else:
+            path_val = str(meta.get("path") or "").strip()
+            virus_scanned = bool(meta.get("virus_scanned", bool(path_val)))
+        number_val = str(getattr(doctor, num_field, "") or "").strip() if num_field else str(meta.get("number") or extra.get("gst_number") or "").strip()
+        filename_val = str(meta.get("filename") or (os.path.basename(path_val) if path_val else "")).strip()
+        status_val = str(meta.get("status") or "").strip()
+        if not status_val:
+            if not path_val:
+                status_val = "missing"
+            elif is_rejected_profile:
+                status_val = "rejected"
+            else:
+                status_val = "uploaded"
+        result[key] = {
+            "path": path_val,
+            "filename": filename_val,
+            "number": number_val,
+            "status": status_val,
+            "virus_scanned": virus_scanned,
+        }
+    return result
+
+
+def _build_doctor_notifications_payload(user, extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else {}
+    notif_meta = extra.get("notifications") if isinstance(extra.get("notifications"), dict) else {}
+    start_t = getattr(user, "quite_mode_start_time", None)
+    end_t = getattr(user, "quite_mode_end_time", None)
+    return {
+        "inapp_notifications": bool(getattr(user, "inapp_notifications", True)),
+        "booking_updates": bool(notif_meta.get("booking_updates", True)),
+        "admission_updates": bool(notif_meta.get("admission_updates", True)),
+        "bed_availability_alerts": bool(notif_meta.get("bed_availability_alerts", True)),
+        "offer_notifications": bool(notif_meta.get("offer_notifications", True)),
+        "document_notifications": bool(notif_meta.get("document_notifications", True)),
+        "payment_notifications": bool(notif_meta["payment_notifications"]) if "payment_notifications" in notif_meta else bool(getattr(user, "payment_notifications", True)),
+        "promotions_and_offers": bool(notif_meta["promotions_and_offers"]) if "promotions_and_offers" in notif_meta else bool(getattr(user, "promotions_and_offers", True)),
+        "quite_mode": bool(getattr(user, "quite_mode", False)),
+        "quiet_start": start_t.strftime("%H:%M") if start_t else str(notif_meta.get("quiet_start") or "22:00"),
+        "quiet_end": end_t.strftime("%H:%M") if end_t else str(notif_meta.get("quiet_end") or "08:00"),
+    }
+
+
+def _build_doctor_profile_payload(user, doctor, extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else _get_doctor_extra_profile(doctor.pk)
+    country_val = str(doctor.country or "").strip()
+    if country_val == "1" or not country_val:
+        country_val = "India"
+    phone_val = doctor.contact_number or user.phone_number or ""
+    if phone_val and user.phone_country_code and not str(phone_val).startswith("+"):
+        display_phone = f"{user.phone_country_code} {phone_val}"
+    else:
+        display_phone = phone_val
+    return {
+        "full_name": doctor.full_name or "",
+        "clinic_name": doctor.clinic_name or doctor.full_name or "",
+        "qualification": doctor.other_education or (doctor.education.name if doctor.education else ""),
+        "gender": doctor.gender or "",
+        "date_of_birth": extra.get("dob", ""),
+        "registration_number": doctor.registration_number or "",
+        "year_est": extra.get("year_established", ""),
+        "doctor_phone": display_phone,
+        "doctor_email": user.email or "",
+        "hospital_website": extra.get("website", ""),
+        "bussiness_registration_number": extra.get("business_registration_ref", ""),
+        "address_area": extra.get("address_area") or doctor.full_address or "",
+        "address_city": doctor.city.name if doctor.city else "",
+        "address_state": doctor.state.name if doctor.state else "",
+        "address_pin": doctor.pincode or "",
+        "address_country": country_val,
+        "latitude": extra.get("latitude", ""),
+        "longitude": extra.get("longitude", ""),
+        "is_verified": bool(doctor.is_verified),
+        "verification_status": doctor.verification_status or "pending",
+        "hospital_public_name": doctor.full_name or doctor.clinic_name or "",
+        "hospital_logo_path": doctor.profile_photo_path or "",
+        "specialization": extra.get("specialization") or (doctor.specialty.name if doctor.specialty else ""),
+        "hospital_description": extra.get("short_bio", ""),
+        "hospital_short_desc": extra.get("short_bio", ""),
+        "owner_name": doctor.owner_name or doctor.full_name or "",
+    }
+
+
+@dashboard_login_required
+@require_http_methods(["GET", "POST"])
+def doctor_settings_api(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "doctor":
+        return JsonResponse({"success": False, "message": "Doctor access is required."}, status=403)
+
+    doctor = DoctorProfile.objects.filter(user=user).select_related("state", "city", "education", "specialty").first()
+    if not doctor:
+        return JsonResponse({"success": False, "message": "Doctor profile not found."}, status=404)
+
+    if request.method == "GET":
+        extra_doc = _get_doctor_extra_profile(doctor.pk)
+        return JsonResponse({
+            "success": True,
+            "profile": _build_doctor_profile_payload(user, doctor, extra_doc),
+            "documents": _build_doctor_documents_payload(doctor, extra_doc),
+            "notifications": _build_doctor_notifications_payload(user, extra_doc),
+            "policies": _get_doctor_policies_payload(),
+        })
+
+    try:
+        payload = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+
+    if isinstance(payload, dict) and payload.get("action") == "remove_logo":
+        old_logo = doctor.profile_photo_path
+        doctor.profile_photo_path = ""
+        doctor.profile_photo_virus_scanned = False
+        doctor.save(update_fields=["profile_photo_path", "profile_photo_virus_scanned"])
+        if old_logo:
+            _safe_delete_doctor_media_file(old_logo)
+        return JsonResponse({
+            "success": True,
+            "message": "Doctor profile photo removed.",
+            "profile": _build_doctor_profile_payload(user, doctor),
+        })
+
+    if isinstance(payload, dict) and payload.get("action") == "delete_document":
+        doc_type = str(payload.get("doc_type") or "").strip()
+        if doc_type not in DOCTOR_DOCUMENT_FIELD_MAP:
+            return JsonResponse({"success": False, "message": "Unsupported doctor document."}, status=400)
+        path_field, scanned_field, _subdir, _num_field, _label = DOCTOR_DOCUMENT_FIELD_MAP[doc_type]
+        existing_extra = _get_doctor_extra_profile(doctor.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        meta_entry = docs_meta.get(doc_type) if isinstance(docs_meta.get(doc_type), dict) else {}
+        old_path = str(getattr(doctor, path_field, "") or "").strip() if path_field else str(meta_entry.get("path") or "").strip()
+
+        with transaction.atomic():
+            if path_field:
+                setattr(doctor, path_field, "")
+                setattr(doctor, scanned_field, False)
+                doctor.save(update_fields=[path_field, scanned_field])
+            if doc_type in docs_meta:
+                entry_copy = dict(docs_meta[doc_type]) if isinstance(docs_meta[doc_type], dict) else {}
+                entry_copy["path"] = ""
+                entry_copy["filename"] = ""
+                entry_copy["status"] = "missing"
+                entry_copy["virus_scanned"] = False
+                docs_meta[doc_type] = entry_copy
+            settings.MONGO_DB["doctor_profile_settings"].update_one(
+                {"doctor_id": int(doctor.pk)},
+                {"$set": {"doctor_id": int(doctor.pk), "documents": docs_meta, "updated_at": timezone.now().isoformat()}},
+                upsert=True,
+            )
+        if old_path:
+            _safe_delete_doctor_media_file(old_path)
+        updated_extra = _get_doctor_extra_profile(doctor.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Document removed successfully.",
+            "documents": _build_doctor_documents_payload(doctor, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "documents":
+        existing_extra = _get_doctor_extra_profile(doctor.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        incoming_docs = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        for key, item in incoming_docs.items():
+            if key in DOCTOR_DOCUMENT_FIELD_MAP and isinstance(item, dict):
+                prev = dict(docs_meta.get(key) or {}) if isinstance(docs_meta.get(key), dict) else {}
+                if "number" in item:
+                    prev["number"] = str(item.get("number") or "").strip()[:100]
+                docs_meta[key] = prev
+        settings.MONGO_DB["doctor_profile_settings"].update_one(
+            {"doctor_id": int(doctor.pk)},
+            {"$set": {"doctor_id": int(doctor.pk), "documents": docs_meta, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+        updated_extra = _get_doctor_extra_profile(doctor.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Changes saved successfully!",
+            "documents": _build_doctor_documents_payload(doctor, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "notifications":
+        incoming = payload.get("data")
+        if not isinstance(incoming, dict):
+            return JsonResponse({"success": False, "message": "Invalid notification settings payload."}, status=400)
+        from datetime import time as dt_time
+
+        def parse_hhmm(val):
+            s = str(val or "").strip()
+            m = re.fullmatch(r"(\d{2}):(\d{2})", s)
+            if not m:
+                return None
+            hh, mm = int(m.group(1)), int(m.group(2))
+            if not (0 <= hh <= 23 and 0 <= mm <= 59):
+                return None
+            return dt_time(hh, mm)
+
+        existing_extra = _get_doctor_extra_profile(doctor.pk)
+        notif_meta = dict(existing_extra.get("notifications") or {})
+        user_update_fields = []
+
+        bool_user_fields = {
+            "inapp_notifications": "inapp_notifications",
+            "payment_notifications": "payment_notifications",
+            "promotions_and_offers": "promotions_and_offers",
+            "quite_mode": "quite_mode",
+        }
+        bool_meta_keys = [
+            "inapp_notifications",
+            "booking_updates",
+            "admission_updates",
+            "bed_availability_alerts",
+            "offer_notifications",
+            "document_notifications",
+            "payment_notifications",
+            "promotions_and_offers",
+            "quite_mode",
+        ]
+        for key in bool_meta_keys:
+            if key in incoming:
+                if not isinstance(incoming[key], bool):
+                    return JsonResponse({"success": False, "message": f"{key} must be a boolean."}, status=400)
+                notif_meta[key] = incoming[key]
+                if key in bool_user_fields:
+                    setattr(user, bool_user_fields[key], incoming[key])
+                    user_update_fields.append(bool_user_fields[key])
+
+        if "quiet_start" in incoming:
+            parsed_start = parse_hhmm(incoming["quiet_start"])
+            if parsed_start is None:
+                return JsonResponse({"success": False, "message": "Quiet start time must be in HH:MM format."}, status=400)
+            user.quite_mode_start_time = parsed_start
+            user_update_fields.append("quite_mode_start_time")
+            notif_meta["quiet_start"] = parsed_start.strftime("%H:%M")
+
+        if "quiet_end" in incoming:
+            parsed_end = parse_hhmm(incoming["quiet_end"])
+            if parsed_end is None:
+                return JsonResponse({"success": False, "message": "Quiet end time must be in HH:MM format."}, status=400)
+            user.quite_mode_end_time = parsed_end
+            user_update_fields.append("quite_mode_end_time")
+            notif_meta["quiet_end"] = parsed_end.strftime("%H:%M")
+
+        with transaction.atomic():
+            if user_update_fields:
+                user.save(update_fields=list(dict.fromkeys(user_update_fields)))
+            settings.MONGO_DB["doctor_profile_settings"].update_one(
+                {"doctor_id": int(doctor.pk)},
+                {"$set": {"doctor_id": int(doctor.pk), "notifications": notif_meta, "updated_at": timezone.now().isoformat()}},
+                upsert=True,
+            )
+        updated_extra = _get_doctor_extra_profile(doctor.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Notification preferences saved successfully!",
+            "notifications": _build_doctor_notifications_payload(user, updated_extra),
+        })
+
+    if not isinstance(payload, dict) or payload.get("section") != "profile" or not isinstance(payload.get("data"), dict):
+        return JsonResponse({"success": False, "message": "Invalid doctor profile payload."}, status=400)
+
+    value = payload["data"]
+    full_name = str(value.get("full_name") or "").strip() if "full_name" in value else (doctor.full_name or "")
+    qualification = str(value.get("qualification") or "").strip() if "qualification" in value else (doctor.other_education or (doctor.education.name if doctor.education else ""))
+    gender = str(value.get("gender") or "").strip() if "gender" in value else (doctor.gender or "")
+    dob = str(value.get("date_of_birth") or "").strip()
+    reg_number = str(value.get("registration_number") or "").strip() if "registration_number" in value else (doctor.registration_number or "")
+    year_est = str(value.get("year_est") or "").strip()
+    raw_phone = str(value.get("doctor_phone") or "").strip()
+    email = str(value.get("doctor_email") or "").strip() if "doctor_email" in value else (user.email or "")
+    website = str(value.get("hospital_website") or "").strip()
+    business_ref = str(value.get("bussiness_registration_number") or "").strip()
+    specialization = str(value.get("specialization") or "").strip()
+    if "hospital_description" in value:
+        short_bio = str(value.get("hospital_description") or "").strip()
+    elif "hospital_short_desc" in value:
+        short_bio = str(value.get("hospital_short_desc") or "").strip()
+    else:
+        short_bio = ""
+    clinic_name = str(value.get("clinic_name") or "").strip() if "clinic_name" in value else (doctor.clinic_name or full_name)
+    address_area = str(value.get("address_area") or "").strip()
+    address_pin = str(value.get("address_pin") or "").strip()
+    address_country = str(value.get("address_country") or "").strip()
+    city_name = str(value.get("address_city") or "").strip()
+    state_name = str(value.get("address_state") or "").strip()
+
+    if not full_name:
+        return JsonResponse({"success": False, "message": "Full name is required."}, status=400)
+    if len(full_name) > 255:
+        return JsonResponse({"success": False, "message": "Full name is too long."}, status=400)
+    if not qualification:
+        return JsonResponse({"success": False, "message": "Qualification is required."}, status=400)
+    if not reg_number:
+        return JsonResponse({"success": False, "message": "Registration number is required."}, status=400)
+    if len(specialization) > 255:
+        return JsonResponse({"success": False, "message": "Specialization is too long."}, status=400)
+    if len(short_bio) > 300:
+        return JsonResponse({"success": False, "message": "Short bio must be 300 characters or fewer."}, status=400)
+    if gender and gender not in {"Male", "Female", "Other"}:
+        return JsonResponse({"success": False, "message": "Gender must be Male, Female, or Other."}, status=400)
+    if dob:
+        if not re.fullmatch(r"\d{2}/\d{2}/\d{4}", dob):
+            return JsonResponse({"success": False, "message": "Date of birth must be in DD/MM/YYYY format."}, status=400)
+        try:
+            from datetime import datetime
+            datetime.strptime(dob, "%d/%m/%Y")
+        except ValueError:
+            return JsonResponse({"success": False, "message": "Enter a valid date of birth."}, status=400)
+    if year_est:
+        current_year = timezone.localdate().year
+        if not re.fullmatch(r"\d{4}", year_est) or not (1900 <= int(year_est) <= current_year):
+            return JsonResponse({"success": False, "message": f"Year established must be between 1900 and {current_year}."}, status=400)
+
+    if not email:
+        return JsonResponse({"success": False, "message": "Email address is required."}, status=400)
+    try:
+        validate_email(email)
+    except ValidationError:
+        return JsonResponse({"success": False, "message": "Enter a valid email address."}, status=400)
+    if User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+        return JsonResponse({"success": False, "message": "This email address is already registered to another account."}, status=400)
+
+    phone_digits = re.sub(r"\D", "", raw_phone)
+    if "doctor_phone" in value:
+        if len(phone_digits) < 10 or len(phone_digits) > 15:
+            return JsonResponse({"success": False, "message": "Enter a valid public phone number (10 to 15 digits)."}, status=400)
+        local_phone = phone_digits[-10:]
+        if User.objects.filter(phone_number=local_phone).exclude(pk=user.pk).exists():
+            return JsonResponse({"success": False, "message": "This phone number is already registered to another account."}, status=400)
+    else:
+        local_phone = user.phone_number
+
+    if website and not re.match(r"^https?://", website, re.IGNORECASE):
+        return JsonResponse({"success": False, "message": "Website must start with http:// or https://."}, status=400)
+    if address_pin and not re.fullmatch(r"\d{6}", address_pin):
+        return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
+
+    raw_lat = value.get("latitude", value.get("profile_latitude"))
+    raw_lng = value.get("longitude", value.get("profile_longitude"))
+    has_coords = ("latitude" in value or "profile_latitude" in value or "longitude" in value or "profile_longitude" in value)
+    parsed_lat = None
+    parsed_lng = None
+    if has_coords:
+        if (raw_lat not in (None, "")) or (raw_lng not in (None, "")):
+            try:
+                parsed_lat = float(raw_lat)
+                parsed_lng = float(raw_lng)
+                if not (-90 <= parsed_lat <= 90 and -180 <= parsed_lng <= 180):
+                    raise ValueError("out of range")
+            except (TypeError, ValueError):
+                return JsonResponse({"success": False, "message": "Enter valid GPS latitude and longitude."}, status=400)
+
+    state = State.objects.filter(name__iexact=state_name).first() if state_name else None
+    if state_name and not state:
+        return JsonResponse({"success": False, "message": "Choose a valid state."}, status=400)
+    target_state = state or doctor.state
+    city = City.objects.filter(name__iexact=city_name, state=target_state).first() if city_name and target_state else None
+    if city_name and not city:
+        return JsonResponse({"success": False, "message": "Choose a valid city and state."}, status=400)
+
+    existing_extra = _get_doctor_extra_profile(doctor.pk)
+    try:
+        with transaction.atomic():
+            user.email = email
+            if "doctor_phone" in value and local_phone:
+                user.phone_number = local_phone
+                cc_match = re.match(r"^(\+\d{1,4})", raw_phone)
+                if cc_match:
+                    user.phone_country_code = normalize_dial_code(cc_match.group(1))
+            user.save()
+
+            doctor.full_name = full_name
+            if clinic_name:
+                doctor.clinic_name = clinic_name
+            doctor.other_education = qualification
+            if gender:
+                doctor.gender = gender
+            doctor.registration_number = reg_number
+            if "specialization" in value and specialization:
+                matched_spec = DoctorSpeciality.objects.filter(name__iexact=specialization).first()
+                if matched_spec:
+                    doctor.specialty = matched_spec
+            if "doctor_phone" in value and local_phone:
+                doctor.contact_number = local_phone
+            if "address_area" in value:
+                doctor.full_address = address_area
+            if "address_pin" in value:
+                doctor.pincode = address_pin
+            if address_country:
+                doctor.country = address_country
+            if state:
+                doctor.state = state
+            if city:
+                doctor.city = city
+            doctor.save()
+    except Exception as exc:
+        return JsonResponse({"success": False, "message": str(exc)}, status=400)
+
+    extra_payload = {
+        "dob": dob if "date_of_birth" in value else existing_extra.get("dob", ""),
+        "year_established": year_est if "year_est" in value else existing_extra.get("year_established", ""),
+        "website": website if "hospital_website" in value else existing_extra.get("website", ""),
+        "business_registration_ref": business_ref if "bussiness_registration_number" in value else existing_extra.get("business_registration_ref", ""),
+        "specialization": specialization if "specialization" in value else existing_extra.get("specialization", (doctor.specialty.name if doctor.specialty else "")),
+        "short_bio": short_bio if ("hospital_description" in value or "hospital_short_desc" in value) else existing_extra.get("short_bio", ""),
+        "address_area": address_area if "address_area" in value else existing_extra.get("address_area", ""),
+        "latitude": (round(parsed_lat, 6) if parsed_lat is not None else "") if has_coords else existing_extra.get("latitude", ""),
+        "longitude": (round(parsed_lng, 6) if parsed_lng is not None else "") if has_coords else existing_extra.get("longitude", ""),
+    }
+    try:
+        settings.MONGO_DB["doctor_profile_settings"].update_one(
+            {"doctor_id": int(doctor.pk)},
+            {"$set": {"doctor_id": int(doctor.pk), **extra_payload, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+    except Exception:
+        pass
+
+    return JsonResponse({
+        "success": True,
+        "message": "Doctor profile saved.",
+        "profile": _build_doctor_profile_payload(user, doctor, extra_payload),
+    })
+
+
+@dashboard_login_required
+@require_POST
+def doctor_settings_upload_api(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "doctor":
+        return JsonResponse({"success": False, "message": "Doctor access is required."}, status=403)
+
+    doctor = DoctorProfile.objects.filter(user=user).select_related("state", "city", "education", "specialty").first()
+    if not doctor:
+        return JsonResponse({"success": False, "message": "Doctor profile not found."}, status=404)
+
+    upload = request.FILES.get("file")
+    if not upload:
+        return JsonResponse({"success": False, "message": "Choose a file to upload."}, status=400)
+
+    upload_type = str(request.POST.get("upload_type") or "").strip()
+    doc_type = str(request.POST.get("doc_type") or "").strip()
+    ext = os.path.splitext(getattr(upload, "name", "") or "")[1].lower()
+
+    if upload_type == "doctor_document":
+        if doc_type not in DOCTOR_DOCUMENT_FIELD_MAP:
+            return JsonResponse({"success": False, "message": "Unsupported doctor document."}, status=400)
+        if ext not in {".pdf", ".jpg", ".jpeg", ".png"}:
+            return JsonResponse({"success": False, "message": "Only PDF, JPG, JPEG, and PNG files are allowed."}, status=400)
+        if getattr(upload, "size", 0) > 1 * 1024 * 1024:
+            return JsonResponse({"success": False, "message": "Maximum file size is 1MB."}, status=400)
+        content_err = _validate_doctor_upload_content(
+            upload, ext, {"application/pdf", "image/jpeg", "image/jpg", "image/png"}
+        )
+        if content_err:
+            return JsonResponse({"success": False, "message": content_err}, status=400)
+
+        path_field, scanned_field, subdir_prefix, _num_field, label = DOCTOR_DOCUMENT_FIELD_MAP[doc_type]
+        file_path, error = validate_and_save_file(
+            upload,
+            f"{subdir_prefix}/{doctor.pk}",
+            label,
+            user_type="doctor",
+            user=user,
+        )
+        if error:
+            return JsonResponse({"success": False, "message": error}, status=400)
+
+        clean_path = str(file_path).replace("\\", "/").strip()
+        existing_extra = _get_doctor_extra_profile(doctor.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        prev_entry = docs_meta.get(doc_type) if isinstance(docs_meta.get(doc_type), dict) else {}
+        old_path = str(getattr(doctor, path_field, "") or "").strip() if path_field else str(prev_entry.get("path") or "").strip()
+
+        doc_entry = {
+            "path": clean_path,
+            "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
+            "status": "uploaded",
+            "virus_scanned": True,
+            "number": prev_entry.get("number", ""),
+        }
+        try:
+            with transaction.atomic():
+                if path_field:
+                    setattr(doctor, path_field, clean_path)
+                    setattr(doctor, scanned_field, True)
+                    doctor.save(update_fields=[path_field, scanned_field])
+                docs_meta[doc_type] = doc_entry
+                settings.MONGO_DB["doctor_profile_settings"].update_one(
+                    {"doctor_id": int(doctor.pk)},
+                    {"$set": {"doctor_id": int(doctor.pk), "documents": docs_meta, "updated_at": timezone.now().isoformat()}},
+                    upsert=True,
+                )
+        except Exception as exc:
+            _safe_delete_doctor_media_file(clean_path)
+            return JsonResponse({"success": False, "message": str(exc)}, status=500)
+
+        if old_path and old_path != clean_path:
+            _safe_delete_doctor_media_file(old_path)
+
+        updated_extra = _get_doctor_extra_profile(doctor.pk)
+        docs_payload = _build_doctor_documents_payload(doctor, updated_extra)
+        return JsonResponse({
+            "success": True,
+            "message": f"{label} uploaded.",
+            "path": clean_path,
+            "document": docs_payload[doc_type],
+            "documents": docs_payload,
+        })
+
+    if ext not in {".png", ".jpg", ".jpeg"}:
+        return JsonResponse({"success": False, "message": "Only PNG and JPG images are allowed."}, status=400)
+    if getattr(upload, "size", 0) > 2 * 1024 * 1024:
+        return JsonResponse({"success": False, "message": "Profile photo must be 2 MB or smaller."}, status=400)
+    content_err = _validate_doctor_upload_content(upload, ext, {"image/jpeg", "image/jpg", "image/png"})
+    if content_err:
+        return JsonResponse({"success": False, "message": content_err}, status=400)
+
+    file_path, error = validate_and_save_file(
+        upload,
+        f"profile_photo/{doctor.pk}",
+        "Doctor profile photo",
+        user_type="doctor",
+        user=user,
+    )
+    if error:
+        return JsonResponse({"success": False, "message": error}, status=400)
+
+    clean_path = str(file_path).replace("\\", "/").strip()
+    old_logo = str(doctor.profile_photo_path or "").strip()
+    doctor.profile_photo_path = clean_path
+    doctor.profile_photo_virus_scanned = True
+    doctor.save(update_fields=["profile_photo_path", "profile_photo_virus_scanned"])
+    if old_logo and old_logo != clean_path:
+        _safe_delete_doctor_media_file(old_logo)
+
+    return JsonResponse({
+        "success": True,
+        "message": "Doctor profile photo uploaded.",
+        "path": clean_path,
+        "profile": _build_doctor_profile_payload(user, doctor),
+    })
+
+
+@dashboard_login_required
+@require_GET
+@xframe_options_sameorigin
+def doctor_settings_document(request, path):
+    import urllib.parse
+
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "doctor":
+        raise Http404
+
+    doctor = DoctorProfile.objects.filter(user=user).first()
+    if not doctor:
+        raise Http404
+
+    def normalize_rel_path(val):
+        raw = urllib.parse.unquote(str(val or "")).replace("\\", "/").lstrip("/")
+        if not raw:
+            return ""
+        return os.path.normpath(raw).replace("\\", "/")
+
+    requested_path = normalize_rel_path(path)
+    owned_paths = [
+        normalize_rel_path(p)
+        for p in [
+            doctor.profile_photo_path,
+            doctor.registration_certificate_path,
+            doctor.aadhar_doc_path,
+            doctor.pan_doc_path,
+            doctor.clinic_photo_path,
+        ]
+        if p
+    ]
+    extra = _get_doctor_extra_profile(doctor.pk)
+    docs_meta = extra.get("documents") if isinstance(extra.get("documents"), dict) else {}
+    for entry in docs_meta.values():
+        if isinstance(entry, dict) and entry.get("path"):
+            owned_paths.append(normalize_rel_path(entry["path"]))
+
+    if not requested_path or requested_path not in owned_paths:
+        raise Http404
+
+    media_root = os.path.abspath(settings.MEDIA_ROOT)
+    full_path = os.path.abspath(os.path.join(media_root, requested_path.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([media_root, full_path]) != media_root:
+            raise Http404
+    except ValueError:
+        raise Http404
+
+    if not os.path.isfile(full_path):
+        raise Http404
+
+    content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
+    disposition = "attachment" if str(request.GET.get("download") or "").strip() in {"1", "true", "yes"} else "inline"
+    response = FileResponse(open(full_path, "rb"), content_type=content_type)
+    response["Content-Disposition"] = f'{disposition}; filename="{os.path.basename(full_path)}"'
+    return response
+
+
+@dashboard_login_required
+@require_http_methods(["GET", "POST"])
+def hospital_settings_api(request):
+    user = request.user_obj
+    if user.user_type == "doctor":
+        # HospitalSettings is a shared JSON preference store. Reserve a high
+        # key range for Doctor accounts so their team data cannot overlap a
+        # normal HospitalProfile primary key.
+        doctor_settings_key = 1_000_000_000_000 + user.pk
+        record = HospitalSettings.objects.filter(hospital_id=doctor_settings_key).first()
+        stored = record.data if record and isinstance(record.data, dict) else {}
+        owner_profile = UserProfile.objects.filter(user=user).first()
+        owner_name = " ".join(filter(None, [
+            getattr(owner_profile, "first_name", ""),
+            getattr(owner_profile, "last_name", ""),
+        ])) or user.email or "Doctor account"
+        owner_member = {
+            "id": "owner",
+            "name": owner_name,
+            "email": user.email or "",
+            "role": "Doctor Owner",
+            "branch": "All locations",
+            "status": "Active",
+            "lastActive": "Owner",
+            "owner": True,
+        }
+        if request.method == "GET":
+            payload = dict(stored)
+            team = payload.get("team") if isinstance(payload.get("team"), list) else [owner_member]
+            roles = payload.get("roles") if isinstance(payload.get("roles"), list) else [dict(owner_member)]
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in team):
+                team.insert(0, owner_member)
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in roles):
+                roles.insert(0, dict(owner_member))
+            payload.update({"team": team, "roles": roles})
+            return JsonResponse({"success": True, "settings": payload})
+
+        try:
+            payload = json.loads(request.body or "{}")
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+        section = payload.get("section")
+        value = payload.get("data")
+        if section in {"team", "roles"}:
+            if not isinstance(value, list) or len(value) > 200:
+                return JsonResponse({"success": False, "message": "Invalid team data."}, status=400)
+            if not any(isinstance(member, dict) and member.get("owner") is True for member in value):
+                return JsonResponse({"success": False, "message": "The Doctor owner must remain in the team."}, status=400)
+        elif section == "role_permissions":
+            if not isinstance(value, dict):
+                return JsonResponse({"success": False, "message": "Invalid permissions."}, status=400)
+        else:
+            return JsonResponse({"success": False, "message": "Unknown team settings section."}, status=400)
+        stored[section] = value
+        HospitalSettings.objects.update_or_create(
+            hospital_id=doctor_settings_key,
+            defaults={"data": stored},
+        )
+        return JsonResponse({"success": True, "message": "Team settings saved."})
+
+    if user.user_type != "hospital":
+        return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
+
+    if request.method == "GET":
+        hospital = HospitalProfile.objects.filter(user=user).select_related(
+            "state", "city", "hospital_timing", "hospital_type", "hospital_service",
+        ).first()
+    else:
+        hospital = HospitalProfile.objects.filter(user=user).first()
+    if not hospital:
+        return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
+
+    record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+    stored = record.data if record and isinstance(record.data, dict) else {}
+
+    if request.method == "GET":
+        settings_payload = dict(stored)
+
+        # Add real last login time for team members
+        team_members = settings_payload.get("team", [])
+
+        for member in team_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                   linked_user.last_login.isoformat()
+                   if linked_user and linked_user.last_login
+                   else None
+                )
+        settings_payload.setdefault("branches", [])
+        settings_payload.setdefault("team", [{
+            "id": "owner",
+            "name": hospital.owner_name or user.email or "Hospital owner",
+            "email": user.email or "",
+            "role": "Hospital Admin",
+            "branch": "All branches",
+            "status": "Active",
+            "lastActive": "Owner",
+            "owner": True,
+        }])
+        settings_payload.setdefault("roles", [{
+            "name": "Hospital Admin",
+            "branch": "All branches",
+            "member": hospital.owner_name or user.email or "Hospital owner",
+            "email": user.email or "",
+            "status": "Active",
+            "lastActive": "Owner",
+            "owner": True,
+        }])
+        # Add real last login time for role members
+        role_members = settings_payload.get("roles", [])
+
+        for member in role_members:
+            if not isinstance(member, dict):
+                continue
+
+            member_email = str(member.get("email") or "").strip()
+
+            if member_email:
+                linked_user = User.objects.filter(
+                    email__iexact=member_email
+                ).only("last_login").first()
+
+                member["lastActiveAt"] = (
+                    linked_user.last_login.isoformat()
+                    if linked_user and linked_user.last_login
+                    else None
+                )
+        profile_data = stored.get("profile", {})
+        profile_data = profile_data if isinstance(profile_data, dict) else {}
+        documents = stored.get("documents", {})
+        documents = documents if isinstance(documents, dict) else {}
+        def document_payload(path_value, stored_doc=None, virus_scanned=False, number=""):
+            normalized_path = str(path_value or "").replace("\\", "/").lstrip("/")
+            full_path = os.path.abspath(os.path.join(settings.MEDIA_ROOT, normalized_path.replace("/", os.sep)))
+            exists = bool(normalized_path) and os.path.isfile(full_path)
+            meta = stored_doc if isinstance(stored_doc, dict) else {}
+            if not exists and meta.get("path"):
+                alt_path = str(meta.get("path") or "").replace("\\", "/").lstrip("/")
+                alt_full = os.path.abspath(os.path.join(settings.MEDIA_ROOT, alt_path.replace("/", os.sep)))
+                if alt_path and os.path.isfile(alt_full):
+                    normalized_path = alt_path
+                    exists = True
+            filename = meta.get("filename") or (os.path.basename(normalized_path) if exists else "")
+            status_val = meta.get("status") or ("uploaded" if exists else "missing")
+            return {
+                "path": normalized_path if exists else "",
+                "filename": filename if exists else "",
+                "status": status_val if exists else "missing",
+                "virus_scanned": bool(virus_scanned or meta.get("virus_scanned")) if exists else False,
+                "number": str(number or meta.get("number") or ""),
+            }
+        documents = {
+            **documents,
+            "hospital_license": document_payload(
+                hospital.registration_certificate_path,
+                documents.get("hospital_license"),
+                hospital.registration_doc_virus_scanned,
+                hospital.registration_no,
+            ),
+            "admin_identity": document_payload(
+                hospital.aadhar_doc_path,
+                documents.get("admin_identity"),
+                hospital.aadhar_doc_virus_scanned,
+                hospital.aadhar_card_no,
+            ),
+            "gst_document": document_payload(
+                (documents.get("gst_document") or {}).get("path", ""),
+                documents.get("gst_document"),
+            ),
+            "pan_document": document_payload(
+                hospital.pan_doc_path,
+                documents.get("pan_document") or documents.get("hospital_pan"),
+                hospital.pan_doc_virus_scanned,
+                hospital.pan_card_no,
+            ),
+            "hospital_pan": document_payload(
+                hospital.pan_doc_path,
+                documents.get("hospital_pan"),
+                hospital.pan_doc_virus_scanned,
+                hospital.pan_card_no,
+            ),
+            "hospital_image": document_payload(
+                hospital.hospital_photo_path,
+                documents.get("hospital_image"),
+                hospital.hospital_photo_virus_scanned,
+            ),
+        }
+        timing = hospital.hospital_timing
+        hospital_hours = ""
+        if timing and timing.open_time and timing.close_time:
+            hospital_hours = (
+                f"{timing.days}: {timing.open_time.strftime('%I:%M %p')} - "
+                f"{timing.close_time.strftime('%I:%M %p')}"
+            )
+        from services.models import HospitalServiceRateCard
+
+        hospital_service_tags = []
+        configured_services = HospitalServiceRateCard.objects.filter(
+            hospital=hospital,
+            is_active=True,
+        ).exclude(
+            category__name__isnull=True,
+        ).exclude(
+            category__name="",
+        ).order_by(
+            "category__name",
+        ).values_list(
+            "category__name",
+            flat=True,
+        ).distinct()
+        for service_name in (
+            hospital.hospital_type.name if hospital.hospital_type else "",
+            hospital.hospital_service.name if hospital.hospital_service else "",
+            *configured_services,
+        ):
+            service_name = str(service_name or "").strip()
+            if service_name and service_name not in hospital_service_tags:
+                hospital_service_tags.append(service_name)
+        hospital_country = str(hospital.country or "").strip()
+        if hospital_country.isdigit():
+            country_record = CountryOption.objects.filter(
+                id=int(hospital_country),
+                is_active=True,
+            ).only("name").first()
+            hospital_country = country_record.name if country_record else "India"
+        elif not hospital_country or hospital_country.upper() == "NA":
+            hospital_country = "India"
+        stored_notifications = stored.get("notifications", {})
+        stored_notifications = stored_notifications if isinstance(stored_notifications, dict) else {}
+        return JsonResponse({
+            "success": True,
+            "settings": settings_payload,
+            "profile": {
+                **profile_data,
+                "hospital_public_name": hospital.hospital_name or "",
+                "hospital_display_name": hospital.hospital_name or "",
+                "hospital_email": profile_data.get("hospital_email", user.email or ""),
+                "hospital_phone": hospital.contact_no or user.phone_number or "",
+                "legal_business_name": profile_data.get("legal_business_name", ""),
+                "hospital_website": hospital.website_url or "",
+                "address_line1": profile_data.get("address_line1", hospital.address or ""),
+                "address_line2": profile_data.get("address_line2", ""),
+                "address_area": profile_data.get("address_area", ""),
+                "address_city": hospital.city.name if hospital.city else "",
+                "address_state": hospital.state.name if hospital.state else "",
+                "address_pin": hospital.pincode or "",
+                "address_country": hospital_country,
+                "owner_name": hospital.owner_name or "",
+                "hospital_description": profile_data.get("hospital_description", ""),
+                "hospital_short_desc": profile_data.get("hospital_short_desc", ""),
+                "hospital_year": profile_data.get("hospital_year", ""),
+                "is_verified": hospital.is_verified,
+                "verification_status": hospital.verification_status,
+                "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
+                "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
+                "hospital_service_tags": hospital_service_tags,
+                "hospital_hours": hospital_hours,
+            },
+            "notifications": {
+                **stored_notifications,
+                "inapp_notifications": user.inapp_notifications,
+                "email_notifications": user.email_notifications,
+                "push_notifications": user.push_notifications,
+                "payment_notifications": user.payment_notifications,
+                "promotions_and_offers": user.promotions_and_offers,
+                "quite_mode": user.quite_mode,
+                "quiet_start": user.quite_mode_start_time.strftime("%H:%M") if user.quite_mode_start_time else "",
+                "quiet_end": user.quite_mode_end_time.strftime("%H:%M") if user.quite_mode_end_time else "",
+            },
+            "documents": documents,
+            "document_preferences": stored.get("document_preferences", {}) if isinstance(stored.get("document_preferences"), dict) else {},
+            "policies": _get_hospital_policies_payload(hospital, stored),
+        })
+
+    try:
+        payload = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+
+    if not isinstance(payload, dict):
+        return JsonResponse({"success": False, "message": "Expected a JSON object."}, status=400)
+
+    section = payload.get("section")
+    value = payload.get("data")
+    if payload.get("action") == "remove_logo":
+        return JsonResponse(
+            {"success": False, "message": "Hospital logo is required and cannot be removed."},
+            status=400,
+        )
+    if not isinstance(section, str):
+        return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
+
+    if section == "accept_policy":
+        if not isinstance(value, dict):
+            return JsonResponse({"success": False, "message": "Invalid policy acceptance payload."}, status=400)
+        policy_type = str(value.get("policy_type") or "").strip().lower()
+        requested_version = str(value.get("version") or "").strip()
+        policy_cfg = next((cfg for cfg in HOSPITAL_POLICIES_CONFIG if cfg["key"] == policy_type), None)
+        if not policy_cfg:
+            return JsonResponse({"success": False, "message": "Invalid policy type."}, status=400)
+        current_version = policy_cfg["version"]
+        if requested_version != current_version:
+            return JsonResponse(
+                {"success": False, "message": "Policy version is outdated. Please refresh and review the latest version."},
+                status=400,
+            )
+        with transaction.atomic():
+            record, _ = HospitalSettings.objects.select_for_update().get_or_create(hospital_id=hospital.pk)
+            current_stored = record.data if isinstance(record.data, dict) else {}
+            acceptances = current_stored.get("policy_acceptances")
+            if not isinstance(acceptances, dict):
+                acceptances = {}
+            policy_entry = acceptances.get(policy_type)
+            if not isinstance(policy_entry, dict):
+                policy_entry = {}
+            history = policy_entry.get("history")
+            if not isinstance(history, list):
+                history = []
+            already_accepted = any(
+                isinstance(item, dict)
+                and int(item.get("hospital_id") or hospital.pk) == hospital.pk
+                and str(item.get("version") or "") == current_version
+                for item in history
+            )
+            if already_accepted:
+                return JsonResponse(
+                    {"success": False, "message": "This policy version has already been accepted."},
+                    status=409,
+                )
+            acceptance_entry = {
+                "hospital_id": hospital.pk,
+                "policy_type": policy_type,
+                "version": current_version,
+                "accepted_at": timezone.now().isoformat(),
+                "accepted_by_user_id": user.pk,
+            }
+            history.append(acceptance_entry)
+            acceptances[policy_type] = {
+                "current_version": current_version,
+                "accepted_at": acceptance_entry["accepted_at"],
+                "history": history,
+            }
+            current_stored["policy_acceptances"] = acceptances
+            record.data = current_stored
+            record.save(update_fields=["data", "updated_at"])
+        return JsonResponse({
+            "success": True,
+            "message": f"{policy_cfg['title']} (v{current_version}) accepted.",
+            "policies": _get_hospital_policies_payload(hospital, current_stored),
+        })
+
+    list_sections = {"branches", "team", "roles"}
+    dict_sections = {
+        "profile", "profile_hours", "booking", "admission", "notifications",
+        "documents", "document_preferences", "security", "app_pref", "role_permissions",
+    }
+
+    if section in list_sections:
+        if not isinstance(value, list) or len(value) > 200:
+            return JsonResponse({"success": False, "message": "Invalid list data."}, status=400)
+        if section == "branches":
+            deduped = []
+            seen_ids = {}
+            for item in value:
+                item_id = item.get("id") if isinstance(item, dict) else None
+                if item_id and item_id in seen_ids:
+                    deduped[seen_ids[item_id]] = item
+                else:
+                    if item_id:
+                        seen_ids[item_id] = len(deduped)
+                    deduped.append(item)
+            value = deduped
+        if section == "team" and not any(
+            isinstance(member, dict) and member.get("owner") is True
+            for member in value
+        ):
+            return JsonResponse({"success": False, "message": "The hospital owner must remain in the team."}, status=400)
+    elif section in dict_sections:
+        if not isinstance(value, dict):
+            return JsonResponse({"success": False, "message": "Invalid section data."}, status=400)
+    else:
+        return JsonResponse({"success": False, "message": "Unknown Settings section."}, status=400)
+
+    encoded = json.dumps(value, ensure_ascii=False)
+    if len(encoded) > 256_000:
+        return JsonResponse({"success": False, "message": "Settings data is too large."}, status=400)
+
+    if section == "profile":
+        profile_fields = {
+            "hospital_public_name": "hospital_name",
+            "hospital_display_name": "hospital_name",
+            "hospital_phone": "contact_no",
+            "owner_name": "owner_name",
+            "hospital_website": "website_url",
+            "address_pin": "pincode",
+            "address_country": "country",
+        }
+        name = str(value.get("hospital_display_name") or value.get("hospital_public_name") or "").strip()
+        if not name:
+            return JsonResponse({"success": False, "message": "Hospital name is required."}, status=400)
+        if len(name) > 255:
+            return JsonResponse({"success": False, "message": "Hospital name is too long."}, status=400)
+        email = str(value.get("hospital_email", "")).strip()
+        if email:
+            try:
+                validate_email(email)
+            except ValidationError:
+                return JsonResponse({"success": False, "message": "Enter a valid hospital email address."}, status=400)
+        phone = str(value.get("hospital_phone", "")).strip()
+        if phone and not re.fullmatch(r"\+?[0-9][0-9\s-]{8,14}", phone):
+            return JsonResponse({"success": False, "message": "Enter a valid hospital phone number."}, status=400)
+        pin = str(value.get("address_pin", "")).strip()
+        if pin and not re.fullmatch(r"\d{6}", pin):
+            return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
+        for key in ("hospital_email", "legal_business_name", "hospital_description", "hospital_short_desc"):
+            if len(str(value.get(key, ""))) > 500:
+                return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
+        for key, limit in (("hospital_phone", 20), ("hospital_website", 255), ("owner_name", 255),
+                           ("address_pin", 20), ("address_country", 128)):
+            if len(str(value.get(key, ""))) > limit:
+                return JsonResponse({"success": False, "message": "A profile field is too long."}, status=400)
+        for coord_key, min_v, max_v, label in (("latitude", -90.0, 90.0, "latitude"), ("longitude", -180.0, 180.0, "longitude")):
+            raw_coord = value.get(coord_key)
+            if raw_coord not in (None, ""):
+                try:
+                    coord_val = float(raw_coord)
+                except (TypeError, ValueError):
+                    return JsonResponse({"success": False, "message": f"Invalid {label} coordinate."}, status=400)
+                if not (min_v <= coord_val <= max_v):
+                    return JsonResponse({"success": False, "message": f"Invalid {label} coordinate."}, status=400)
+                value[coord_key] = round(coord_val, 6)
+            elif coord_key in value:
+                value[coord_key] = ""
+
+        city_name = str(value.get("address_city", "")).strip()
+        state_name = str(value.get("address_state", "")).strip()
+        state = State.objects.filter(name__iexact=state_name).first() if state_name else None
+        if state_name and not state:
+            return JsonResponse({"success": False, "message": "Choose a valid state."}, status=400)
+        target_state = state or hospital.state
+        city = City.objects.filter(name__iexact=city_name, state=target_state).first() if city_name and target_state else None
+        if city_name and not city:
+            return JsonResponse({"success": False, "message": "Choose a valid city and state."}, status=400)
+
+        for key, model_field in profile_fields.items():
+            if key in value:
+                setattr(hospital, model_field, str(value[key]).strip())
+        hospital.hospital_name = name
+        hospital.address = ", ".join(
+            part for part in (
+                str(value.get("address_line1", "")).strip(),
+                str(value.get("address_line2", "")).strip(),
+                str(value.get("address_area", "")).strip(),
+            ) if part
+        )
+        if state:
+            hospital.state = state
+        if city:
+            hospital.city = city
+        elif state and not city_name:
+            hospital.city = None
+        with transaction.atomic():
+            hospital.save()
+            stored["profile"] = value
+            record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
+            record.data = stored
+            record.save(update_fields=["data", "updated_at"])
+        return JsonResponse({"success": True, "message": "Hospital profile saved."})
+
+    notification_update_fields = []
+    if section == "notifications":
+        bool_fields = {
+            "inapp_notifications", "email_notifications", "push_notifications",
+            "quite_mode", "booking_updates", "admission_updates",
+            "bed_availability_alerts", "offer_notifications",
+            "document_notifications", "payment_notifications", "promotions_and_offers",
+        }
+        if any(key in value and not isinstance(value[key], bool) for key in bool_fields):
+            return JsonResponse({"success": False, "message": "Notification switches must be true or false."}, status=400)
+        start = value.get("quiet_start", user.quite_mode_start_time)
+        end = value.get("quiet_end", user.quite_mode_end_time)
+        start_time = parse_time(start) if isinstance(start, str) else start
+        end_time = parse_time(end) if isinstance(end, str) else end
+        if (start and not start_time) or (end and not end_time):
+            return JsonResponse({"success": False, "message": "Enter valid quiet-hour times."}, status=400)
+        if value.get("quite_mode", user.quite_mode) and start_time and end_time and start_time == end_time:
+            return JsonResponse({"success": False, "message": "Quiet hours cannot start and end at the same time."}, status=400)
+        for field in (
+            "inapp_notifications", "email_notifications", "push_notifications",
+            "payment_notifications", "promotions_and_offers", "quite_mode",
+        ):
+            if field in value:
+                setattr(user, field, value[field])
+        user.quite_mode_start_time = start_time
+        user.quite_mode_end_time = end_time
+        notification_update_fields = [
+            "inapp_notifications", "email_notifications", "push_notifications",
+            "payment_notifications", "promotions_and_offers", "quite_mode",
+            "quite_mode_start_time", "quite_mode_end_time",
+        ]
+
+    if section == "documents" and stored.get("documents") == value:
+        return JsonResponse({"success": True, "message": "Settings saved.", "documents": value})
+    if section == "document_preferences" and stored.get("document_preferences") == value:
+        return JsonResponse({"success": True, "message": "Settings saved.", "document_preferences": value})
+
+    previous_documents = stored.get("documents", {}) if section == "documents" and isinstance(stored.get("documents"), dict) else {}
+    stored[section] = value
+    with transaction.atomic():
+        if notification_update_fields:
+            user.save(update_fields=notification_update_fields)
+        record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
+        record.data = stored
+        record.save(update_fields=["data", "updated_at"])
+    if section == "documents":
+        for doc_key, doc_val in value.items():
+            if not isinstance(doc_val, dict):
+                continue
+            new_status = str(doc_val.get("status") or "").strip().lower()
+            prev_val = previous_documents.get(doc_key) if isinstance(previous_documents.get(doc_key), dict) else {}
+            old_status = str(prev_val.get("status") or "").strip().lower()
+            if new_status != old_status and new_status in {"verified", "approved", "rejected"}:
+                doc_label = doc_key.replace("_", " ").title()
+                doc_ref = stable_notification_reference_id("hospital", doc_key, hospital.pk, new_status, timezone.now().isoformat())
+                create_notification(
+                    user,
+                    f"Document {new_status}: {doc_label}",
+                    f"{doc_label} status is now {new_status}.",
+                    "document",
+                    doc_ref,
+                    preference_field="document_notifications",
+                )
+    resp_payload = {"success": True, "message": "Settings saved."}
+    if section == "documents":
+        resp_payload["documents"] = value
+    elif section == "document_preferences":
+        resp_payload["document_preferences"] = value
+    elif section == "notifications":
+        resp_payload["notifications"] = {
+            **value,
+            "inapp_notifications": user.inapp_notifications,
+            "email_notifications": user.email_notifications,
+            "push_notifications": user.push_notifications,
+            "payment_notifications": user.payment_notifications,
+            "promotions_and_offers": user.promotions_and_offers,
+            "quite_mode": user.quite_mode,
+            "quiet_start": user.quite_mode_start_time.strftime("%H:%M") if user.quite_mode_start_time else "",
+            "quiet_end": user.quite_mode_end_time.strftime("%H:%M") if user.quite_mode_end_time else "",
+        }
+    return JsonResponse(resp_payload)
+
+
+@dashboard_login_required
+@require_POST
+def hospital_settings_upload_api(request):
+    user = request.user_obj
+    if user.user_type != "hospital":
+        return JsonResponse({"success": False, "message": "Hospital access is required."}, status=403)
+
+    hospital = HospitalProfile.objects.filter(user=user).first()
+    if not hospital:
+        return JsonResponse({"success": False, "message": "Hospital profile not found."}, status=404)
+    upload = request.FILES.get("file")
+    upload_type = request.POST.get("upload_type")
+    if not upload:
+        return JsonResponse({"success": False, "message": "Choose a file to upload."}, status=400)
+
+    hospital_document_fields = {
+        "hospital_logo": ("hospital_logo_path", "hospital_logo_virus_scanned", "hospital_logo"),
+        "hospital_license": ("registration_certificate_path", "registration_doc_virus_scanned", "registration"),
+        "admin_identity": ("aadhar_doc_path", "aadhar_doc_virus_scanned", "aadhar"),
+        "hospital_pan": ("pan_doc_path", "pan_doc_virus_scanned", "pan"),
+        "pan_document": ("pan_doc_path", "pan_doc_virus_scanned", "pan"),
+        "hospital_image": ("hospital_photo_path", "hospital_photo_virus_scanned", "hospital_image"),
+    }
+    doc_type = request.POST.get("doc_type")
+    if upload_type == "hospital_document":
+        if doc_type == "hospital_logo":
+            logo_ext = os.path.splitext(getattr(upload, "name", "") or "")[1].lower()
+            if logo_ext not in {".png", ".jpg", ".jpeg"}:
+                return JsonResponse({"success": False, "message": "Only PNG and JPG images are allowed."}, status=400)
+            if getattr(upload, "size", 0) > 2 * 1024 * 1024:
+                return JsonResponse({"success": False, "message": "Logo must be 2 MB or smaller."}, status=400)
+        if doc_type == "gst_document":
+            subdir = "gst"
+        elif doc_type in hospital_document_fields:
+            subdir = hospital_document_fields[doc_type][2]
+        else:
+            return JsonResponse({"success": False, "message": "Unsupported hospital document."}, status=400)
+    elif upload_type == "branch_logo":
+        subdir = "hospital_branch_logo"
+    elif upload_type == "branch_document":
+        subdir = "hospital_branch_documents"
+    else:
+        return JsonResponse({"success": False, "message": "Unsupported upload type."}, status=400)
+
+    record = None
+    stored = {}
+    branch = None
+    doc_key = request.POST.get("doc_key")
+    is_draft_branch_doc = False
+    if upload_type.startswith("branch_"):
+        if upload_type == "branch_document" and doc_key not in {
+            "br_business_reg", "br_hospital_reg", "br_medical_cert",
+        }:
+            return JsonResponse({"success": False, "message": "Unsupported branch document."}, status=400)
+        record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+        stored = record.data if record and isinstance(record.data, dict) else {}
+        branches = stored.get("branches", [])
+        branch_id = str(request.POST.get("branch_id") or "").strip()
+        if upload_type == "branch_document" and branch_id in {"", "draft"}:
+            is_draft_branch_doc = True
+        else:
+            branch = next(
+                (item for item in branches if isinstance(item, dict) and str(item.get("id")) == branch_id),
+                None,
+            )
+            if not branch:
+                return JsonResponse({"success": False, "message": "Branch not found."}, status=404)
+
+    file_path, error = validate_and_save_file(
+        upload,
+        subdir,
+        "Hospital branch file",
+        user_type="hospital",
+        user=user,
+    )
+    if error:
+        return JsonResponse({"success": False, "message": error}, status=400)
+
+    clean_path = str(file_path).replace("\\", "/").strip()
+    if upload_type == "hospital_document":
+        with transaction.atomic():
+            if doc_type != "gst_document":
+                field, scanned_field, _subdir = hospital_document_fields[doc_type]
+                setattr(hospital, field, clean_path)
+                setattr(hospital, scanned_field, True)
+                hospital.save(update_fields=[field, scanned_field])
+            record, _ = HospitalSettings.objects.select_for_update().get_or_create(hospital_id=hospital.pk)
+            rec_data = record.data if isinstance(record.data, dict) else {}
+            docs_meta = rec_data.get("documents", {})
+            if not isinstance(docs_meta, dict):
+                docs_meta = {}
+            doc_entry = {
+                "path": clean_path,
+                "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
+                "status": "uploaded",
+                "virus_scanned": True,
+            }
+            docs_meta[doc_type] = doc_entry
+            rec_data["documents"] = docs_meta
+            record.data = rec_data
+            record.save(update_fields=["data", "updated_at"])
+        document_labels = {
+            "hospital_logo": "Hospital Logo",
+            "hospital_license": "Hospital Registration License",
+            "hospital_pan": "Hospital PAN Document",
+            "hospital_image": "Hospital Photo",
+        }
+        document_label = document_labels.get(doc_type, doc_type.replace("_", " ").title())
+        document_reference = stable_notification_reference_id(
+            "hospital",
+            doc_type,
+            hospital.pk,
+            clean_path,
+            timezone.now().isoformat(),
+        )
+        create_notification(
+            user,
+            f"Document updated: {document_label}",
+            f"{document_label} was uploaded successfully.",
+            "document",
+            document_reference,
+            preference_field="document_notifications",
+        )
+        resp_body = {"success": True, "message": "Hospital document uploaded.", "path": clean_path, "document": doc_entry}
+        if doc_type == "hospital_logo":
+            resp_body["hospital_logo_path"] = clean_path
+        return JsonResponse(resp_body)
+
+    if upload_type == "branch_logo":
+        branch["logo"] = clean_path
+        doc_entry = None
+    else:
+        doc_entry = {
+            "path": clean_path,
+            "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
+            "date": timezone.localdate().strftime("%d %b %Y"),
+            "status": "uploaded",
+        }
+        if is_draft_branch_doc:
+            return JsonResponse({
+                "success": True,
+                "message": "Document uploaded successfully.",
+                "path": clean_path,
+                "document": doc_entry,
+            })
+        branch.setdefault("docs", {})[doc_key] = doc_entry
+    record, _ = HospitalSettings.objects.get_or_create(hospital_id=hospital.pk)
+    record.data = stored
+    record.save(update_fields=["data", "updated_at"])
+    resp = {
+        "success": True,
+        "message": "Document uploaded successfully." if upload_type == "branch_document" else "File uploaded and saved.",
+        "path": clean_path,
+    }
+    if doc_entry is not None:
+        resp["document"] = doc_entry
+    return JsonResponse(resp)
+
+
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+
+
+@dashboard_login_required
+@require_GET
+@xframe_options_sameorigin
+def hospital_settings_document(request, path):
+    import urllib.parse
+
+    user = request.user_obj
+    if user.user_type != "hospital":
+        raise Http404
+
+    hospital = HospitalProfile.objects.filter(user=user).first()
+    if not hospital:
+        raise Http404
+
+    def normalize_rel_path(val):
+        raw = urllib.parse.unquote(str(val or "")).replace("\\", "/").lstrip("/")
+        if not raw:
+            return ""
+        return os.path.normpath(raw).replace("\\", "/")
+
+    requested_path = normalize_rel_path(path)
+    owned_paths = [
+        hospital.hospital_logo_path,
+        hospital.registration_certificate_path,
+        hospital.aadhar_doc_path,
+        hospital.pan_doc_path,
+        hospital.hospital_photo_path,
+    ]
+    owned_paths = [
+        normalize_rel_path(owned_path)
+        for owned_path in owned_paths
+        if owned_path
+    ]
+    record = HospitalSettings.objects.filter(hospital_id=hospital.pk).first()
+    stored = record.data if record and isinstance(record.data, dict) else {}
+    stored_docs = stored.get("documents")
+    if isinstance(stored_docs, dict):
+        for document in stored_docs.values():
+            if isinstance(document, dict) and document.get("path"):
+                owned_paths.append(normalize_rel_path(document["path"]))
+    for branch in stored.get("branches", []):
+        if not isinstance(branch, dict):
+            continue
+        if branch.get("logo"):
+            owned_paths.append(normalize_rel_path(branch["logo"]))
+        documents = branch.get("docs")
+        if isinstance(documents, dict):
+            for document in documents.values():
+                if isinstance(document, dict):
+                    if document.get("path"):
+                        owned_paths.append(normalize_rel_path(document["path"]))
+    if not requested_path or requested_path not in owned_paths:
+        raise Http404
+
+    media_root = os.path.abspath(settings.MEDIA_ROOT)
+    full_path = os.path.abspath(os.path.join(media_root, requested_path.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([media_root, full_path]) != media_root:
+            raise Http404
+    except ValueError:
+        raise Http404
+    if not os.path.isfile(full_path):
+        raise Http404
+
+    if full_path.lower().endswith(".pdf"):
+        content_type = "application/pdf"
+    else:
+        content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
+    response = FileResponse(open(full_path, "rb"), content_type=content_type)
+    response["Content-Disposition"] = f'inline; filename="{os.path.basename(full_path)}"'
+    response["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+def get_related_location_name(profile, field_name):
+
+    """Return a location name without failing on a stale foreign-key value."""
+
+    try:
+
+        location = getattr(profile, field_name)
+
+    except (City.DoesNotExist, State.DoesNotExist):
+
+        return ""
+
+
+
+    return location.name if location else ""
+
+
+
+def handle_contact_person(profile_type, profile):
+
+    contact = ContactPerson.objects.filter(profile_type=profile_type, profile=profile).first()
+
+    return {
+
+        'contact_name': contact.name if contact else '',
+
+        'contact_phone_country_code': contact.phone_country_code if contact else '',
+
+        'contact_phone_number': contact.phone_number if contact else '',
+
+        'contact_role': contact.role if contact else ''
+
+    }
+
+
+
+def handle_advertiser_profile(user):
+
+    profile = AdvertiserProfile.objects.filter(user=user).first()
+
+    all_types = AdvertiserType.objects.filter(is_active=True)
+
+    all_services = AdServiceReq.objects.filter(is_active=True)
+
+    data = {
+
+        'company_name': profile.company_name,
+
+        'advertiser_type': profile.advertiser_type,
+
+        'all_types': all_types,
+
+        'services_interested': profile.ad_services_required,
+
+        'all_services': all_services,
+
+        'website_url': profile.website_url,
+
+        'address': profile.address,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'pincode': profile.pincode,
+
+        'brand_description': profile.brand_description,
+
+        'brand_image_path': os.path.basename(profile.brand_image_path),
+
+        'referral_code': profile.referral_code,
+
+        'incorporation_number': profile.incorporation_number,
+
+        'incorporation_doc_path': os.path.basename(profile.incorporation_doc_path),
+
+        'gst_number': profile.gst_number,
+
+        'gst_doc_path': os.path.basename(profile.gst_doc_path),
+
+        'pan_number': profile.pan_number,
+
+        'pan_doc_path': os.path.basename(profile.pan_doc_path),
+
+        'tan_number': profile.tan_number,
+
+        'tan_doc_path': os.path.basename(profile.tan_doc_path),
+
+    }
+
+    data.update(handle_contact_person(user.user_type, user))
+
+    return data
+
+
+
+def handle_client_profile(user):
+
+    profile = ClientProfile.objects.filter(user=user).first()
+
+    all_types = ClientType.objects.filter(is_active=True)
+
+    all_services = ClientService.objects.filter(is_active=True)
+
+
+
+    data = {
+
+        'company_name': profile.company_name,
+
+        'company_type': profile.company_type,
+
+        'all_types': all_types,
+
+        'services_interested': profile.services_interested,
+
+        'all_services': all_services,
+
+        'website_url': profile.website_url,
+
+        'address': profile.address,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'country_options': load_country_codes(),
+
+        'pincode': profile.pincode,
+
+        'referral_code': profile.referral_code,
+
+        'incorporation_number': profile.incorporation_number,
+
+        'incorporation_doc_path': os.path.basename(profile.incorporation_doc_path),
+
+        'gst_number': profile.gst_number,
+
+        'gst_doc_path': os.path.basename(profile.gst_doc_path),
+
+        'pan_number': profile.pan_number,
+
+        'pan_doc_path': os.path.basename(profile.pan_doc_path),
+
+        'tan_number': profile.tan_number,
+
+        'tan_doc_path': os.path.basename(profile.tan_doc_path),
+
+    }
+
+    data.update(handle_contact_person(user.user_type, user))
+
+    return data
+
+
+
+def handle_ngo_profile(user):
+
+    profile = NGOProfile.objects.filter(user=user).first()
+
+    all_services = NGOService.objects.filter(is_active=True)
+
+    data = {
+
+        'ngo_name': profile.ngo_name,
+
+        'ngo_services': profile.ngo_services,
+
+        'all_services': all_services,
+
+        'website_url': profile.website_url,
+
+        'address': profile.address,
+
+        'city': get_related_location_name(profile, 'city'),
+
+        'state': get_related_location_name(profile, 'state'),
+
+        'country': 'India' if str(profile.country) == '1' else (str(profile.country) if profile.country else 'NA'),
+
+        'pincode': profile.pincode,
+
+        'ngo_registration_number': profile.ngo_registration_number,
+
+        'ngo_registration_doc_path': os.path.basename(profile.ngo_registration_doc_path),
+
+        'pan_number': profile.pan_number,
+
+        'pan_doc_path': os.path.basename(profile.pan_doc_path),
+
+        'gst_number': profile.gst_number,
+
+        'gst_doc_path': os.path.basename(profile.gst_doc_path),
+
+        'tan_number': profile.tan_number,
+
+        'tan_doc_path': os.path.basename(profile.tan_doc_path),
+
+        'section8_number': profile.section8_number,
+
+        'section8_doc_path': os.path.basename(profile.section8_doc_path),
+
+        'doc_12a_number': profile.doc_12a_number,
+
+        'doc_12a_path': os.path.basename(profile.doc_12a_path),
+
+        'brand_description': profile.brand_description,
+
+        'brand_image_path': os.path.basename(profile.brand_image_path),
+
+        'referral_code': profile.referral_code,
+
+    }
+
+    data.update(handle_contact_person(user.user_type, user))
 
     return data
 
@@ -2933,34 +4235,20 @@ def update_user_document(request):
     profile.save()
     if user_type in {"hospital", "lab", "doctor", "pharmacy"}:
         document_label = doc_type.replace('_', ' ').title()
-        document_enabled = True
-        if user_type == "hospital":
-            hospital_record = HospitalSettings.objects.filter(
-                hospital_id=profile.pk
-            ).first()
-            if hospital_record and isinstance(hospital_record.data, dict):
-                notification_settings = hospital_record.data.get("notifications", {})
-                if isinstance(notification_settings, dict):
-                    document_enabled = notification_settings.get(
-                        "document_notifications",
-                        True,
-                    )
-        if getattr(user, "inapp_notifications", True) and document_enabled:
-            document_reference = stable_notification_reference_id(
-                user_type,
-                doc_type,
-                profile.pk,
-                timezone.now().isoformat(),
-            )
-            Notification.objects.create(
-                user=user,
-                title=f"Document updated: {document_label}",
-                message=f"{document_label} was uploaded successfully.",
-                reference_type="document",
-                reference_id=document_reference,
-                is_read=False,
-                is_active=True,
-            )
+        document_reference = stable_notification_reference_id(
+            user_type,
+            doc_type,
+            profile.pk,
+            timezone.now().isoformat(),
+        )
+        create_notification(
+            user,
+            f"Document updated: {document_label}",
+            f"{document_label} was uploaded successfully.",
+            "document",
+            document_reference,
+            preference_field="document_notifications",
+        )
 
     print("[DEBUG SUCCESS] profile.save() executed smoothly without an exception crash.")
 
@@ -4589,6 +5877,10 @@ def update_doctor_profile(request):
 
     user = request.user_obj
 
+    if getattr(user, "user_type", "") != "doctor":
+
+        return JsonResponse({"success": False, "message": "Doctor access is required."}, status=403)
+
 
 
     validate_email_phone(post_data, errors)
@@ -4596,11 +5888,43 @@ def update_doctor_profile(request):
 
 
 
-    required_fields = ["clinic_name", "city", "state", "pincode"]
+    full_name = (post_data.get("full_name") or "").strip()
+    clinic_name = (post_data.get("clinic_name") or full_name).strip()
+    qualification = (post_data.get("qualification") or "").strip()
+    gender = (post_data.get("gender") or "").strip()
+    reg_number = (post_data.get("registration_number") or "").strip()
+    dob = (post_data.get("dob") or "").strip()
+    year_est = (post_data.get("year_established") or "").strip()
+    website = (post_data.get("website") or "").strip()
+    business_ref = (post_data.get("business_registration_ref") or "").strip()
 
+    if not full_name and "full_name" in post_data:
+        errors["full_name"] = "Full name is required."
+    if not clinic_name:
+        errors["clinic_name"] = "Clinic or doctor name is required."
+    if "qualification" in post_data and not qualification:
+        errors["qualification"] = "Qualification is required."
+    if "registration_number" in post_data and not reg_number:
+        errors["registration_number"] = "Registration number is required."
+    if gender and gender not in {"Male", "Female", "Other"}:
+        errors["gender"] = "Choose a valid gender."
+    if dob:
+        if not re.fullmatch(r"\d{2}/\d{2}/\d{4}", dob):
+            errors["dob"] = "Enter date of birth in DD/MM/YYYY format."
+        else:
+            try:
+                from datetime import datetime
+                datetime.strptime(dob, "%d/%m/%Y")
+            except ValueError:
+                errors["dob"] = "Enter a valid date of birth."
+    if year_est:
+        current_year = timezone.localdate().year
+        if not re.fullmatch(r"\d{4}", year_est) or not (1900 <= int(year_est) <= current_year):
+            errors["year_established"] = f"Enter a valid year between 1900 and {current_year}."
+    if website and not re.match(r"^https?://", website, re.IGNORECASE):
+        errors["website"] = "Enter a valid website URL starting with http:// or https://."
 
-
-    for field in required_fields:
+    for field in ["city", "state", "pincode"]:
 
         if not post_data.get(field):
 
@@ -4674,19 +5998,31 @@ def update_doctor_profile(request):
 
 
 
-            doctor_profile.clinic_name = post_data.get("clinic_name")
+            if full_name:
+
+                doctor_profile.full_name = full_name
+
+            if gender:
+
+                doctor_profile.gender = gender
+
+            if "qualification" in post_data:
+
+                doctor_profile.other_education = qualification
+
+            doctor_profile.clinic_name = clinic_name
 
 
 
-            doctor_profile.registration_number = post_data.get(
+            if "registration_number" in post_data:
 
-                "registration_number"
-
-            )
+                doctor_profile.registration_number = reg_number
 
 
 
-            doctor_profile.full_address = post_data.get("address")
+            if "address" in post_data:
+
+                doctor_profile.full_address = post_data.get("address")
 
             # ---------------- STATE ----------------
 
@@ -4756,7 +6092,9 @@ def update_doctor_profile(request):
 
 
 
-            doctor_profile.alt_contact_number = post_data.get("alt_contact_number")
+            if "alt_contact_number" in post_data:
+
+                doctor_profile.alt_contact_number = post_data.get("alt_contact_number")
 
 
 
@@ -4778,11 +6116,21 @@ def update_doctor_profile(request):
 
 
 
-            doctor_profile.owner_name = post_data.get("owner_name")
+            if "owner_name" in post_data:
+
+                doctor_profile.owner_name = post_data.get("owner_name")
 
 
 
             doctor_profile.save()
+
+            existing_extra = _get_doctor_extra_profile(doctor_profile.pk)
+            _save_doctor_extra_profile(doctor_profile.pk, {
+                "dob": dob if "dob" in post_data else existing_extra.get("dob", ""),
+                "year_established": year_est if "year_established" in post_data else existing_extra.get("year_established", ""),
+                "website": website if "website" in post_data else existing_extra.get("website", ""),
+                "business_registration_ref": business_ref if "business_registration_ref" in post_data else existing_extra.get("business_registration_ref", ""),
+            })
 
 
 
@@ -5420,6 +6768,8 @@ def seller_subscription_status(request):
 
         "price": float(sub.price),
 
+        "gst": float(SUBSCRIPTION_GST),
+
         "expiry_date": sub.expiry_date.strftime("%d/%m/%Y") if sub.expiry_date else None,
 
         "days_left": days_left,
@@ -5497,7 +6847,11 @@ def subscribe_subscription(request):
 
 
         new_balance = current_balance - SUBSCRIPTION_TOTAL
-
+        doctor_points_earned = (
+            round(SUBSCRIPTION_PRICE * Decimal("0.0028"), 2)
+            if user.user_type in {"doctor", "hospital"}
+            else Decimal("0.00")
+        )
         WalletTransaction.objects.create(
 
             user=user,
@@ -5510,7 +6864,7 @@ def subscribe_subscription(request):
 
             transaction_type="DEBIT",
 
-            points_earned=Decimal("0.00"),
+            points_earned=doctor_points_earned,
 
             current_balance=new_balance,
 
@@ -5564,11 +6918,7 @@ def subscribe_subscription(request):
 
         "advance_balance": float(new_balance),
 
-        # Spending the balance is a DEBIT, so no points are granted here
-
-        # (points are awarded on Advance recharge, see add_advance_amount).
-
-        "points_earned": 0,
+        "points_earned": float(doctor_points_earned) if user.user_type in {"doctor", "hospital"} else 0,
 
     })
 
@@ -5597,6 +6947,208 @@ def cancel_subscription(request):
 
 
     return JsonResponse({"success": True})
+
+
+def _ensure_aware(dt):
+    if dt is not None and timezone.is_naive(dt):
+        return timezone.make_aware(dt, timezone.get_current_timezone())
+    return dt
+
+
+def _match_seller_subscription_transactions(user, subs):
+    txns = list(
+        WalletTransaction.objects.filter(
+            user=user,
+            order_id__startswith="SUB-",
+        ).order_by("-created_at", "-pk")
+    )
+    used_txn_ids = set()
+    matched = {}
+    for sub in subs:
+        sub_created = _ensure_aware(sub.created_at)
+        best_txn = None
+        best_diff = None
+        for txn in txns:
+            if txn.pk in used_txn_ids:
+                continue
+            diff = (sub_created - _ensure_aware(txn.created_at)).total_seconds()
+            if -10 <= diff <= 120:
+                if best_diff is None or abs(diff) < best_diff:
+                    best_diff = abs(diff)
+                    best_txn = txn
+        if best_txn is not None:
+            used_txn_ids.add(best_txn.pk)
+        matched[sub.pk] = best_txn
+    return matched
+
+
+@dashboard_login_required
+def seller_subscription_history(request):
+    user = request.user_obj
+    seller_type = getattr(user, "user_type", None)
+    seller_profile_id = get_seller_profile_id(user)
+    if not seller_profile_id:
+        return JsonResponse({"success": True, "history": []})
+
+    subs = list(
+        SellerSubscription.objects.filter(
+            seller_type=seller_type,
+            seller_profile_id=seller_profile_id,
+            is_enabled=True,
+        ).order_by("-created_at", "-pk")
+    )
+    matched_txns = _match_seller_subscription_transactions(user, subs)
+
+    seller_code = getattr(user, "referral_code", None) or "HEALTH2025"
+    now = timezone.now()
+    history = []
+    for sub in subs:
+        txn = matched_txns.get(sub.pk)
+        txn_type = str(getattr(txn, "transaction_type", "") or "").strip().upper() if txn else ""
+        if txn and txn_type in {"FAILED", "PENDING", "CANCELLED"}:
+            continue
+
+        has_paid_txn = bool(txn and txn_type in {"DEBIT", "PAID", "SUCCESS"})
+        purchase_id = txn.order_id if (txn and txn.order_id) else f"SUB-{sub.pk}"
+        paid_amount = txn.amount if has_paid_txn else sub.price
+        created_local = timezone.localtime(_ensure_aware(sub.created_at))
+        expiry_aware = _ensure_aware(sub.expiry_date)
+        expiry_local = timezone.localtime(expiry_aware) if expiry_aware else None
+
+        if expiry_local:
+            days = max(1, (expiry_local.date() - created_local.date()).days)
+            validity = f"{days} Days"
+        else:
+            validity = f"{SUBSCRIPTION_VALIDITY_DAYS} Days"
+
+        if sub.is_active and expiry_aware and expiry_aware >= now:
+            status_label = "Active"
+        elif expiry_aware and expiry_aware < now:
+            status_label = "Expired"
+        else:
+            status_label = "Cancelled"
+
+        plan_label = sub.plan_name if "plan" in str(sub.plan_name).lower() else f"{sub.plan_name} Plan"
+        history.append({
+            "id": sub.pk,
+            "purchase_id": purchase_id,
+            "txn_id": txn.tranx_id if txn else "",
+            "plan_name": plan_label,
+            "amount": f"₹{paid_amount:,.2f}".rstrip("0").rstrip(".") if paid_amount is not None else "₹0",
+            "amount_value": float(paid_amount or 0),
+            "validity": validity,
+            "start_date": created_local.strftime("%d/%m/%Y"),
+            "end_date": expiry_local.strftime("%d/%m/%Y") if expiry_local else "",
+            "iso_date": created_local.strftime("%Y-%m-%d"),
+            "payment_date": created_local.strftime("%d/%m/%Y, %H:%M"),
+            "status": status_label,
+            "payment_status": "Paid" if has_paid_txn else "Recorded",
+            "billing_cycle": "Monthly (Prepaid Wallet)",
+            "auto_bid": "Enabled" if sub.autobid_enabled else "Disabled",
+            "seller_code": seller_code,
+            "has_invoice": has_paid_txn,
+            "invoice_url": f"/settings/subscription/invoice/{sub.pk}/" if has_paid_txn else None,
+        })
+
+    return JsonResponse({"success": True, "history": history})
+
+
+@dashboard_login_required
+def seller_subscription_invoice(request, sub_id):
+    user = request.user_obj
+    seller_profile_id = get_seller_profile_id(user)
+    if not seller_profile_id:
+        return JsonResponse({"success": False, "message": "Seller profile not found."}, status=404)
+
+    sub = SellerSubscription.objects.filter(
+        pk=sub_id,
+        seller_type=user.user_type,
+        seller_profile_id=seller_profile_id,
+        is_enabled=True,
+    ).first()
+    if not sub:
+        return JsonResponse({"success": False, "message": "Subscription record not found."}, status=404)
+
+    all_subs = list(
+        SellerSubscription.objects.filter(
+            seller_type=user.user_type,
+            seller_profile_id=seller_profile_id,
+            is_enabled=True,
+        ).order_by("-created_at", "-pk")
+    )
+    txn = _match_seller_subscription_transactions(user, all_subs).get(sub.pk)
+    txn_type = str(getattr(txn, "transaction_type", "") or "").strip().upper() if txn else ""
+    if not txn or txn_type not in {"DEBIT", "PAID", "SUCCESS"}:
+        return JsonResponse({"success": False, "message": "Invoice is not available for this subscription."}, status=404)
+
+    created_local = timezone.localtime(_ensure_aware(sub.created_at))
+    expiry_aware = _ensure_aware(sub.expiry_date)
+    expiry_local = timezone.localtime(expiry_aware) if expiry_aware else None
+    hospital = HospitalProfile.objects.filter(pk=seller_profile_id).only("hospital_name", "address").first() if user.user_type == "hospital" else None
+    buyer_name = (hospital.hospital_name if hospital and hospital.hospital_name else None) or getattr(user, "email", "") or "MedOCR Seller"
+    buyer_gst = getattr(hospital, "gst_number", None) or getattr(hospital, "gst_no", None) or "N/A"
+    buyer_addr = (hospital.address if hospital and hospital.address else None) or "N/A"
+    invoice_no = f"INV/{txn.order_id}"
+    base_price = sub.price or Decimal("0.00")
+    total_paid = txn.amount or base_price
+    gst_amount = max(Decimal("0.00"), total_paid - base_price)
+
+    if request.GET.get("format") == "json":
+        return JsonResponse({
+            "success": True,
+            "invoice_no": invoice_no,
+            "purchase_id": txn.order_id,
+            "txn_id": txn.tranx_id,
+            "plan_name": sub.plan_name,
+            "base_price": str(base_price),
+            "gst_amount": str(gst_amount),
+            "total_paid": str(total_paid),
+            "purchase_date": created_local.strftime("%d %b %Y, %I:%M %p"),
+            "valid_until": expiry_local.strftime("%d %b %Y") if expiry_local else "-",
+            "buyer_name": buyer_name,
+        })
+
+    from django.utils.html import escape
+    html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>{escape(invoice_no)} - Subscription Invoice</title>
+<style>
+  body {{ font-family: Arial, sans-serif; color: #0f172a; margin: 32px; }}
+  .box {{ max-width: 720px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 28px; }}
+  h1 {{ margin: 0 0 4px; font-size: 22px; color: #0058bd; }}
+  .muted {{ color: #64748b; font-size: 13px; }}
+  table {{ width: 100%; border-collapse: collapse; margin-top: 20px; }}
+  th, td {{ border: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; font-size: 14px; }}
+  th {{ background: #f8fafc; }}
+  .total {{ font-weight: bold; font-size: 16px; }}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>MedOCR Subscription Invoice</h1>
+    <p class="muted">Invoice No: {escape(invoice_no)} &bull; Purchase ID: {escape(txn.order_id or '')}</p>
+    <p class="muted">Transaction ID: {escape(txn.tranx_id)} &bull; Date: {escape(created_local.strftime('%d %b %Y, %I:%M %p'))}</p>
+    <hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;" />
+    <p><strong>Billed To:</strong> {escape(buyer_name)}<br/>
+    <span class="muted">GSTIN: {escape(buyer_gst)} &bull; Address: {escape(buyer_addr)}</span></p>
+    <table>
+      <thead><tr><th>Description</th><th>Validity</th><th>Amount</th></tr></thead>
+      <tbody>
+        <tr><td>{escape(sub.plan_name)} Subscription</td><td>{escape(created_local.strftime('%d %b %Y'))} – {escape(expiry_local.strftime('%d %b %Y') if expiry_local else '-')}</td><td>&#8377;{base_price:.2f}</td></tr>
+        <tr><td colspan="2">GST</td><td>&#8377;{gst_amount:.2f}</td></tr>
+        <tr class="total"><td colspan="2">Total Paid (Prepaid Wallet)</td><td>&#8377;{total_paid:.2f}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>"""
+    resp = HttpResponse(html, content_type="text/html; charset=utf-8")
+    if request.GET.get("download") == "1":
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(txn.order_id or sub.pk))
+        resp["Content-Disposition"] = f'attachment; filename="Invoice-{safe_id}.html"'
+    return resp
 
 
 
@@ -5937,4 +7489,3 @@ def verify_phone_otp(request):
             "message": "Invalid request data."
 
         }, status=400)
-

@@ -2,586 +2,187 @@
 {% load static %}
 {% block title %}Home{% endblock %}
 {% block content %}
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<!-- ================= SKELETON (unchanged) ================= -->
-<div id="pharmacy-page-skeleton" class="hidden flex flex-col gap-5 p-6 animate-pulse" style="display: none" aria-hidden="true">
-  <div class="bg-white rounded-[10px] p-5 space-y-6">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div class="space-y-3">
-        <div class="h-5 w-24 rounded bg-gray-200"></div>
-        <div class="h-4 w-36 rounded bg-gray-200"></div>
-      </div>
-      <div class="space-y-3 sm:w-48">
-        <div class="h-4 w-32 rounded bg-gray-200 sm:ml-auto"></div>
-        <div class="h-4 w-28 rounded bg-gray-200 sm:ml-auto"></div>
-      </div>
-    </div>
-    <div class="flex flex-col gap-3 lg:flex-row ml-3">
-      <div class="h-[330px] w-full rounded-lg bg-gray-200 lg:w-[80%]"></div>
-      <div class="h-[330px] w-full rounded-lg bg-gray-200 lg:w-[20%]"></div>
-    </div>
-    <div class="ml-3 space-y-4">
-      <div class="flex justify-between">
-        <div class="h-5 w-28 rounded bg-gray-200"></div>
-        <div class="h-8 w-8 rounded bg-gray-200"></div>
-      </div>
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <div class="h-32 rounded-lg bg-gray-200"></div>
-        <div class="h-32 rounded-lg bg-gray-200"></div>
-        <div class="h-32 rounded-lg bg-gray-200"></div>
-      </div>
-    </div>
-    <div class="ml-3 h-44 rounded-lg bg-gray-200"></div>
-  </div>
+<div id="pharmacy-page-skeleton" class="hidden flex flex-col gap-5 p-6 animate-pulse [&_div]:rounded-lg" style="display:none" aria-hidden="true">
+<div class="h-12 w-48 bg-gray-200"></div><div class="h-[275px] bg-gray-200"></div>
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-4"><div class="h-36 bg-gray-200"></div><div class="h-36 bg-gray-200"></div><div class="h-36 bg-gray-200"></div><div class="h-36 bg-gray-200"></div></div>
+<div class="h-[360px] bg-gray-200"></div>
 </div>
 
-<!--Main Content (container classes unchanged)-->
-<div class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-6 overflow-y-auto scroll ">
-  <div class="show-sidebar-toggle hidden fixed top-34 left-0 z-50 h-10 w-10 bg-transparent-dodger-blue items-center justify-center rounded-r-md cursor-pointer">
-    <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
-  </div>
+<div class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-6 overflow-y-auto scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden">
+<div class="show-sidebar-toggle hidden fixed top-34 left-0 z-50 h-10 w-10 bg-transparent-dodger-blue items-center justify-center rounded-r-md cursor-pointer"><span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span></div>
 
-  <div class=" px-2 sm:px-4 py-4 hh flex flex-col gap-5">
-    
-    <!-- 1. HEADER -->
-    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="material-symbols-outlined text-gray-600">home</span>
-          <h1 class="m-0 text-xl font-medium text-gray-800">Home</h1>
-        </div>
-        <div id="date" class="text-xs text-gray-500 mt-1">{% now "l, d F Y" %}</div>
-        <p class="text-sm text-gray-400 mt-0.5">Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}</p>
-      </div>
-      <div id="infoSection" class="flex items-center gap-5 flex-wrap">
-        <div id="location" class="flex items-center gap-1 text-[11px] text-gray-500">
-          <span class="material-symbols-outlined text-[15px]">location_on</span>
-          <span id="location-text" data-profile-location="true">
-            {% if hospital_profile.city %}{{ hospital_profile.city.name }}{% endif %}
-            {% if hospital_profile.state %}{% if hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}
-            {% if not hospital_profile.city and not hospital_profile.state %}
-              {% if hospital_profile.address %}{{ hospital_profile.address|truncatechars:50 }}{% else %}Location not provided{% endif %}
-            {% endif %}
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <p class="text-[11px] font-medium text-gray-700">Auto Bid</p>
-          <label class="relative inline-block w-12 h-6 cursor-pointer mt-1">
-            <input type="checkbox" id="autobid-toggle" class="sr-only peer" aria-label="Enable Auto Bid" />
-            <div class="w-11 h-4 rounded-full bg-gray-300 peer-checked:bg-teal-200 transition-colors mt-0.5"></div>
-            <div class="absolute -top-0.5 left-0 w-6 h-6 bg-gray-500 rounded-full transition-transform peer-checked:translate-x-6 peer-checked:bg-teal-600"></div>
-          </label>
-          <a href="{% url 'settings_page' %}" class="text-[11px] text-blue-500 hover:underline">Configure</a>
-        </div>
-      </div>
-    </div>
+<div class="hh [&_*:not(.material-symbols-outlined)]:[font-family:Nunito,sans-serif]! flex flex-col gap-4 w-full max-w-[1600px] mx-auto p-0">
 
-    <!-- 2. BANNER + ADMIN (Banner Only) -->
- <div class="relative min-h-[200px] w-full overflow-hidden rounded-[14px] bg-[#0A84FF] p-6 md:p-7 text-white">
-    <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_65%_15%,rgba(255,255,255,0.28),transparent_55%)]"></div>
+<!-- Header -->
+<div class="flex flex-col lg:flex-row justify-between items-start gap-4">
+<div>
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-[22px]!">home</span><h1 class="heading-24 m-0 font-semibold! leading-[36px]! text-[#111827]">Home</h1></div>
+<div id="date" class="text-[14px]! leading-[19.5px]! font-medium! text-darkk-gray!">{% now "l, d F Y" %}</div>
+<div class="heading-12 font-normal! text-[#9CA3AF]">Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}</div>
+</div>
+<div id="infoSection" class="flex items-center gap-5 flex-wrap lg:mt-3">
+<div id="location" class="flex items-center gap-1 heading-13 font-normal! text-darkk-gray!"><span class="material-symbols-outlined text-[15px]!">location_on</span>
+<span id="location-text" data-profile-location="true">{% if hospital_profile.city %}{{ hospital_profile.city.name }}{% endif %}{% if hospital_profile.state %}{% if hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}{% if not hospital_profile.city and not hospital_profile.state %}{{ hospital_profile.address|default:"Location not provided"|truncatechars:50 }}{% endif %}</span></div>
+<div class="flex items-center gap-2">
+<span class="heading-13 font-normal text-cloud-burst">Auto Bid</span>
+<label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" id="autobid-toggle" class="sr-only peer" aria-label="Enable Auto Bid" /><div class="w-9 h-5 rounded-full bg-gray-300 peer-checked:bg-header-blue peer-disabled:opacity-60 transition-colors"></div><div class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"></div></label>
+<a href="{% url 'settings_page' %}" class="heading-13 font-medium text-header-blue hover:underline">Configure</a>
+</div></div></div>
 
-    <div class="relative z-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-        <!-- Left content block -->
-        <div class="flex items-start gap-5">
-          
-            <div class="min-w-0 space-y-3 text-[13px] leading-6 text-white/95">
-                <!-- Main heading (18px) + ID -->
-                <div class="flex flex-wrap items-baseline gap-3">
-                    <h2 class="m-0 text-[18px] font-bold leading-snug text-white">
-                        {{ hospital_profile.hospital_name|default:user_display_name|default:"Hospital" }}
-                    </h2>
-                    <span class="text-[13px] font-normal text-white/80">
-                        {% if masked_hospital_id %}Hospital ID {{ masked_hospital_id }}{% endif %}
-                    </span>
-                </div>
+<!-- Banner -->
+<div class="relative w-full shrink-0 overflow-hidden text-white rounded-[8px] h-[275px] bg-[linear-gradient(135deg,#1A73E8_0%,#0B5FCC_100%)]">
+<img src="{% static 'images/hospital-dashboard.jpg' %}" alt="Hospital" class="absolute inset-0 w-full h-full object-cover">
+<div class="absolute inset-x-0 bottom-0 flex flex-col md:flex-row md:items-end justify-between gap-4 bg-[rgba(0,0,0,0.45)] backdrop-blur-[6px] p-[16px] min-h-[98px]">
+<div class="min-w-0">
+<div class="flex items-center gap-2"><span class="material-symbols-outlined balance-icon">home</span><h2 class="heading-16 font-semibold m-0 text-white">{{ hospital_profile.hospital_name|default:user_display_name|default:"Hospital" }}</h2></div>
+<div class="heading-14 font-semibold text-white max-w-[420px] mt-[8px]">{% if hospital_profile.address or hospital_profile.city or hospital_profile.state or hospital_profile.pincode %}{{ hospital_profile.address|default:"" }}{% if hospital_profile.city %}{% if hospital_profile.address %}, {% endif %}{% firstof hospital_profile.city.name hospital_profile.city %}{% endif %}{% if hospital_profile.state %}{% if hospital_profile.address or hospital_profile.city %}, {% endif %}{% firstof hospital_profile.state.name hospital_profile.state %}{% endif %}{% if hospital_profile.pincode %} – {{ hospital_profile.pincode }}{% endif %}{% else %}Address not provided{% endif %}</div>
+</div>
+<a href="{% url 'settings_page' %}" class="heading-12 shrink-0 text-white border border-white/60 bg-white/10 hover:bg-white/20 rounded-[8px] px-[14px] py-[8px]">View Hospital Profile</a>
+</div></div>
 
-                <!-- Contact person & role -->
-                <p class="m-0 text-[13px] text-white/95">
-                    {{ contact_person.name|default:hospital_contact_name|default:"Administrator not provided" }} · {{ contact_person.role|default:"Role not provided" }}
-                </p>
-                 <!-- Contact person & role -->
-                <p class="m-0 mb-1 text-[13px] text-white/95 font-medium">
-                    {% if hospital_contact_phone %}<span>{{ hospital_contact_phone }}</span>{% else %}<span>Phone not provided</span>{% endif %}
-                    {% if masked_registration_no %}<span>Registration {{ masked_registration_no }}</span>{% endif %}
-                </p>
-                <!-- Safe Address -->
-                <p class="m-0 max-w-[680px] text-[13px] text-white/95">
-                    {% firstof hospital_profile.address "" as addr_line %}
-                    {% firstof hospital_profile.city.name hospital_profile.city "" as city_val %}
-                    {% firstof hospital_profile.state.name hospital_profile.state "" as state_val %}
-                    {% firstof hospital_profile.pincode "" as pin_val %}
-
-                    {% if addr_line or city_val or state_val or pin_val %}
-                        {% if addr_line %}{{ addr_line }}{% endif %}
-                        {% if city_val %}{% if addr_line %}, {% endif %}{{ city_val }}{% endif %}
-                        {% if state_val %}{% if addr_line or city_val %}, {% endif %}{{ state_val }}{% endif %}
-                        {% if pin_val %}{% if addr_line or city_val or state_val %} — {% endif %}{{ pin_val }}{% endif %}
-                    {% else %}
-                        Address not provided
-                    {% endif %}
-                </p>
-
-                <!-- Service tags -->
-                <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                    {% for service_tag in hospital_service_tags|slice:":3" %}
-                        <span class="rounded-full px-3 py-1 text-[12px] font-medium
-                            {% if forloop.counter == 1 %}bg-sky-100 text-blue-700
-                            {% elif forloop.counter == 2 %}bg-purple-100 text-purple-700
-                            {% else %}bg-emerald-100 text-emerald-700{% endif %}">
-                            {{ service_tag }}
-                        </span>
-                    {% empty %}
-                        <span class="text-[12px] text-white/80">No services configured</span>
-                    {% endfor %}
-                    {% if hospital_service_tags|length > 3 %}
-                        <span class="rounded-full bg-white px-3 py-1 text-[12px] font-medium text-slate-700">
-                            +{{ hospital_service_tags|length|add:"-3" }} More
-                        </span>
-                    {% endif %}
-                </div>
-
-                <!-- Hours -->
-                <div class="flex flex-wrap items-center gap-6 pt-1 text-[13px] text-white">
-                    <div>
-                        <span class="text-white/80">OPD / Hours</span>
-                        <span class="ml-1.5 font-bold">{{ hospital_hours|default:"Hours not configured" }}</span>
-                    </div>
-                    <div>
-                        <span class="text-white/80">Emergency requests</span>
-                        <span class="ml-1.5 font-bold">{{ emergency_request_count|default:0 }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Action button -->
-        <div class="shrink-0">
-            <a href="{% url 'settings_page' %}"
-               class="inline-block rounded-lg border border-white/80 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-white/10">
-                View Hospital Profile
-            </a>
-        </div>
-    </div>
+<!-- Overview -->
+<div class="flex flex-col gap-[10px]">
+<div class="flex justify-between items-center gap-4">
+<p class="heading-16 font-normal! leading-[24px]! text-[#111827]">Overview</p>
+<div class="flex items-center gap-1 [&>button]:bg-transparent [&>button]:text-darkk-gray [&>button]:shadow-none [&>button]:text-[12px] [&>button]:px-3 [&>button]:py-1.5 [&>button]:rounded-lg [&>button[aria-pressed=true]]:bg-[#E8F0FE]! [&>button[aria-pressed=true]]:text-header-blue!" id="hh-date-pills">
+<button type="button" data-filter="today" aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}">Today</button>
+<button type="button" data-filter="week" aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}">Last 7 Days</button>
+<button type="button" data-filter="month" aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}">This Month</button>
+</div>
+<div class="relative dropdown hidden"><p id="hospital-home-filter-label"></p><button class="filterToggle" type="button"></button><div class="filterDropdown hospital-home-filter hidden"><div data-filter="today"></div><div data-filter="week"></div><div data-filter="month"></div><div data-filter="custom"></div></div><div class="datepicker-container hidden"><div class="datepicker-inline"></div></div></div>
 </div>
 
-    <!-- 3. OVERVIEW HEADER (Today, Last 7 Days, This Month) -->
-    <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mt-2">
-      <p class="text-lg font-medium text-gray-800 m-0">Overview</p>
-      <div class="flex items-center gap-1 bg-gray-200/60 p-1 rounded-lg" id="hh-date-pills">
-        <button type="button" data-filter="today" aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'today' or not date_filter %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Today</button>
-        <button type="button" data-filter="week" aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'week' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">Last 7 Days</button>
-        <button type="button" data-filter="month" aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}" class="px-4 py-1.5 rounded-md text-sm font-medium transition-all {% if date_filter == 'month' %}bg-white text-gray-800 shadow-sm{% else %}text-gray-500 hover:text-gray-700{% endif %}">This Month</button>
-      </div>
-      
-      <!-- Hidden dropdown for original JS logic -->
-      <div class="relative dropdown hidden">
-        <p id="hospital-home-filter-label"></p>
-        <button class="filterToggle" type="button"></button>
-        <div class="filterDropdown hospital-home-filter hidden">
-          <div data-filter="today"></div>
-          <div data-filter="week"></div>
-          <div data-filter="month"></div>
-          <div data-filter="custom"></div>
-        </div>
-        <div class="datepicker-container hidden">
-          <div class="datepicker-inline"></div>
-        </div>
-      </div>
-    </div>
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:bg-white [&>div]:border [&>div]:border-header-2 [&>div]:rounded-xl [&>div]:p-4 [&>div]:flex [&>div]:items-start [&>div]:gap-3 [&>div]:min-h-[142.5px] [&_.ic]:rounded-lg [&_.ic]:flex [&_.ic]:items-center [&_.ic]:justify-center [&_.ic]:shrink-0 [&_.ic]:size-[36px] [&_.lb]:text-[13px] [&_.lb]:leading-[19.5px] [&_.lb]:text-darkk-gray [&_.lb]:mb-[4px] [&_.vl]:text-[28px] [&_.vl]:leading-[42px] [&_.vl]:font-bold [&_.vl]:text-[#111827] [&_.sb]:text-[10.4px] [&_.sb]:leading-[15.6px] [&_.sb]:text-darkk-gray [&_.sb]:mt-[8px]">
+<div><span class="ic material-symbols-outlined text-[20px]! bg-[#E8F1FD] text-primary-blue1">event_available</span><div>
+<div class="lb"><span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span></div>
+<div id="overview-booking-count" class="vl">{{ overview_appointment_count|default:0 }}</div>
+<div id="overview-booking-breakdown" class="sb">{{ upcoming_count|default:0 }} Upcoming · {{ checked_in_count|default:past_count|default:0 }} Checked In · {{ progress_count|default:0 }} In Progress · {{ completed_count|default:0 }} Completed</div></div></div>
+<div><span class="ic material-symbols-outlined text-[20px]! bg-[#E8F1FD] text-primary-blue1">description</span><div><div class="lb"><span id="overview-request-label">{% if date_filter == "week" %}Requests · Last 7 Days{% elif date_filter == "month" %}Requests · This Month{% elif date_filter == "today" or not date_filter %}Today Requests{% else %}Requests · Selected{% endif %}</span></div><div id="overview-request-count" class="vl">{{ request_count|default:0 }}</div><div id="overview-request-breakdown" class="sb">{{ new_requests|default:0 }} New · {{ draft_requests|default:0 }} Drafts · {{ submitted_requests|default:0 }} Bids Submitted</div></div></div>
+<div><span class="ic material-symbols-outlined text-[20px]! bg-[#F3E8FF] text-[#9333EA]">bed</span><div><div class="lb">Bed Occupancy</div><div class="vl">{{ bed_occupancy_percent|default:0 }}%</div><div class="sb">{{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds</div></div></div>
+<div><span class="ic material-symbols-outlined text-[20px]! bg-[#FEF3C7] text-[#D97706]">task_alt</span><div><div class="lb">Customer Rating</div><div class="vl">{% if customer_rating %}{{ customer_rating }}/5{% else %}—{% endif %}</div><div class="sb">{% if review_count %}<span class="text-[#9CA3AF]">★★★★☆</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}</div></div></div>
+</div></div>
 
-    <!-- 4. KPI STRIP / OVERVIEW CARDS -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Card 1 -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-start gap-4">
-        <div class="bg-blue-50 text-blue-500 rounded-lg p-2.5 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">calendar_today</span>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mb-1">
-            <span id="overview-booking-label">{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings · Selected{% endif %}</span>
-            <span class="material-symbols-outlined text-[14px] text-gray-400">info</span>
-          </p>
-          <p id="overview-booking-count" class="text-2xl font-bold text-gray-800 m-0 leading-tight">{{ overview_appointment_count|default:0 }}</p>
-          <p id="overview-booking-breakdown" class="text-[11px] text-gray-400 mt-1 mb-0">
-            {{ upcoming_count|default:0 }} Upcoming · {{ past_count|default:0 }} Past · {{ completed_count|default:0 }} Completed
-          </p>
-        </div>
-      </div>
-      <!-- Card 2 -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-start gap-4">
-        <div class="bg-indigo-50 text-indigo-500 rounded-lg p-2.5 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">description</span>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mb-1">
-            Open Service Requests <span class="material-symbols-outlined text-[14px] text-gray-400">info</span>
-          </p>
-          <p class="text-2xl font-bold text-gray-800 m-0 leading-tight">{{ request_count|default:0 }}</p>
-          <p class="text-[11px] text-gray-400 mt-1 mb-0">
-            {{ new_requests|default:0 }} New · {{ submitted_requests|default:0 }} Bids Submitted
-          </p>
-        </div>
-      </div>
-      <!-- Card 3 -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-start gap-4">
-        <div class="bg-purple-50 text-purple-500 rounded-lg p-2.5 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">bed</span>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mb-1">
-            Bed Occupancy <span class="material-symbols-outlined text-[14px] text-gray-400">info</span>
-          </p>
-          <p class="text-2xl font-bold text-gray-800 m-0 leading-tight">{{ bed_occupancy_percent|default:0 }}%</p>
-          <p class="text-[11px] text-gray-400 mt-1 mb-0">
-            {{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds
-          </p>
-        </div>
-      </div>
-      <!-- Card 4 -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex items-start gap-4">
-        <div class="bg-amber-50 text-amber-500 rounded-lg p-2.5 flex items-center justify-center shrink-0">
-          <span class="material-symbols-outlined text-[24px]">star</span>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium flex items-center gap-1 mb-1">
-            Customer Rating <span class="material-symbols-outlined text-[14px] text-gray-400">info</span>
-          </p>
-          <p class="text-2xl font-bold text-gray-800 m-0 leading-tight">{% if customer_rating %}{{ customer_rating }}<span class="text-sm font-normal text-gray-500">/5</span>{% else %}—{% endif %}</p>
-          <p class="text-[11px] text-gray-400 mt-1 mb-0 flex items-center gap-1">
-            {% if review_count %}<span class="flex text-amber-400 text-[10px]">&#9733;&#9733;&#9733;&#9733;&#9733;</span> · {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
-          </p>
-        </div>
-      </div>
-    </div>
+<!-- Schedule + Performance -->
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[721.64fr_454.36fr]">
+<div class="bg-white border border-header-2 rounded-xl flex flex-col lg:min-h-[359.5px]">
+<div class="flex justify-between items-start px-[16px] pt-[16px] mb-[10px]">
+<div><p class="heading-16 font-normal! text-[#111827]">Today Schedule</p><div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">{% now "d F Y" %} · {{ total_appointments_today|default:0 }} bookings</div></div>
+<a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="heading-13 font-medium text-header-blue hover:underline mt-[4px]">View All Bookings →</a>
+</div>
+<div class="flex gap-6 px-4 border-b border-header-2 [&>button]:text-[12px] [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:text-[9px] [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-[#E8F0FE]!" id="schedule-tabs">
+<button type="button" data-tab="upcoming" class="schedule-tab active text-darkk-gray border-transparent">Upcoming <span>{{ schedule_tab_counts.upcoming }}</span></button>
+<button type="button" data-tab="past" class="schedule-tab text-darkk-gray border-transparent">Checked In <span>{{ schedule_tab_counts.past }}</span></button>
+<button type="button" data-tab="progress" class="schedule-tab text-darkk-gray border-transparent">In Progress <span>{{ schedule_tab_counts.progress }}</span></button>
+<button type="button" data-tab="completed" class="schedule-tab text-darkk-gray border-transparent">Completed <span>{{ schedule_tab_counts.completed }}</span></button>
+</div>
+<div class="flex-1 flex flex-col min-h-[200px] px-[16px] pb-[16px]">
+{% for appointment in scheduled_appointments %}
+<div class="schedule-row flex items-center gap-3 py-3 border-b border-gray-100 last:border-0" data-state="{{ appointment.schedule_state|default:'upcoming' }}">
+<span class="w-28 shrink-0 text-[11px] leading-[16.5px] text-darkk-gray">{{ appointment.schedule_time }}</span>
+<span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %} text-[11px] font-bold">{{ appointment.patient_initials|default:"?" }}</span>
+<div class="flex-1 min-w-0"><div class="heading-13 font-bold! text-[#111827] truncate">{{ appointment.patient_name }}</div><div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div></div>
+<span class="hh-pill px-2! py-1! rounded-full! text-[11px]! font-normal! {% if appointment.schedule_state == 'completed' %}hh-blue{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %}">{% if appointment.schedule_state == "past" %}Checked In{% elif appointment.schedule_state == "progress" %}In Progress{% elif appointment.schedule_state == "completed" %}Completed{% else %}Confirmed{% endif %}</span>
+<button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View appointment details">visibility</button>
+</div>
+{% endfor %}
+<p id="schedule-filter-empty" class="text-center py-6 text-[11px] text-[#9CA3AF]"{% if scheduled_appointments %} style="display:none"{% endif %}>No appointments in this schedule category</p>
+</div></div>
 
-    <!-- 5. ATTENTION STRIP -->
-    <div class="bg-amber-100/50 border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-          <div class="flex items-center gap-2 text-sm  font-medium">
-            <span class="material-symbols-outlined text-[20px] ">warning</span>
-            {{ attention_count }} items need attention
-          </div>
-          <div class="flex flex-wrap items-center gap-3 text-xs">
-            <span class="bg-white px-2.5 py-1 rounded-full border border-amber-200 text-amber-700 font-medium">{{ new_requests }} new service requests</span>
-            <span class=" px-2.5 py-1 rounded-full  text-amber-700 font-medium">{{ submitted_requests }} bids awaiting response</span>
-          </div>
-      </div>
-      <a href="{% url 'appointment' %}" class="text-xs font-semibold text-blue-600 hover:underline shrink-0">Review →</a>
-    </div>
+<div class="bg-white border border-header-2 rounded-xl p-4 flex flex-col lg:min-h-[359.5px] gap-[7px]">
+<div class="flex justify-between items-start"><div><p class="heading-16 font-normal! text-[#111827]">This Week Performance</p><div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">{{ week_range }}</div></div><span class="material-symbols-outlined balance-icon text-cloud-burst">bar_chart</span></div>
+<div class="grid grid-cols-2 gap-3 [&>div]:rounded-lg [&>div]:p-3 [&>div]:bg-[#F9FAFB] [&_b]:block [&_b]:text-[20px] [&_b]:leading-[30px] [&_span]:text-[10.4px] [&_span]:text-darkk-gray">
+<div><b class="text-pharmaceutical-green">{{ bids_won }}</b><span>Bids Won</span></div>
+<div><b class="text-[#B91C1C]">{{ bids_lost }}</b><span>Bids Lost</span></div>
+<div><b class="text-[#111827]">{{ bids_answered }}</b><span>Bids Answered</span></div>
+<div><b class="text-[#111827]">{{ docs_shared|default:0 }}</b><span>Docs Shared</span></div>
+</div>
+<div class="mt-auto">
+<div class="flex justify-between mb-2 heading-13 font-medium"><span>Resolved Bid Win Rate</span><b>{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b></div>
+<div class="w-full rounded-full overflow-hidden h-[8px] bg-[#E5E7EB]"><div class="h-full rounded-full bg-pharmaceutical-green" style="width:{% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"></div></div>
+<div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[8px]">{{ bids_won }} wins divided by {{ bids_answered }} answered bids · Average response <b class="text-[#111827]">{% if avg_response_minutes != None %}{{ avg_response_minutes }} min{% else %}—{% endif %}</b></div>
+</div></div></div>
 
-    <!-- 6. SCHEDULE + PERFORMANCE -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mt-2">
-      <!-- Today Schedule -->
-            <!-- Today Schedule -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col">
-        <div class="flex justify-between items-start mb-4">
-          <div>
-            <p class="text-base font-medium text-gray-800 m-0">Today Schedule</p>
-            <p class="text-xs text-gray-400 mt-1 mb-0">{% now "d F Y" %} · {{ total_appointments_today|default:0 }} bookings</p>
-          </div>
-          <a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="text-xs font-semibold text-blue-600 hover:underline mt-1">View All Bookings →</a>
-        </div>
-        
-        <!-- Tabs -->
-        <div class="flex border-b border-gray-200 mb-4 gap-6" id="schedule-tabs">
-          <button type="button" data-tab="upcoming" class="schedule-tab active pb-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-2 transition-colors">
-            Upcoming <span class="bg-blue-100 text-blue-700 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ schedule_tab_counts.upcoming }}</span>
-          </button>
-          <button type="button" data-tab="past" class="schedule-tab pb-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-2 transition-colors">
-            Past <span class="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ schedule_tab_counts.past }}</span>
-          </button>
-          <button type="button" data-tab="progress" class="schedule-tab pb-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-2 transition-colors">
-            In Progress <span class="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ schedule_tab_counts.progress }}</span>
-          </button>
-          <button type="button" data-tab="completed" class="schedule-tab pb-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-2 transition-colors">
-            Completed <span class="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ schedule_tab_counts.completed }}</span>
-          </button>
-        </div>
+<!-- Beds and Services -->
+<div class="bg-white border border-header-2 rounded-xl p-4">
+<div class="flex justify-between items-start mb-3"><div><p class="heading-16 font-normal! text-[#111827]">Beds and Services</p><div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">Operational availability{% if bed_updated_at %} · Updated {{ bed_updated_at }}{% endif %}</div></div><a href="{% url 'services' %}" class="heading-13 font-medium text-header-blue hover:underline">View Beds and Services →</a></div>
+<div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4 [&_small]:block [&_small]:text-[11px] [&_small]:mb-[4px] [&_b]:text-[16px]">
+<div><small class="text-darkk-gray">Total</small><b>{{ bed_capacity }}</b></div><div><small class="text-primary-blue1">Occupied</small><b>{{ occupied_beds }}</b></div><div><small class="text-pharmaceutical-green">Available</small><b>{{ available_beds }}</b></div><div><small class="text-[#B45309]">Cleaning</small><b>{{ cleaning_beds }}</b></div><div><small class="text-darkk-gray">Maintenance</small><b>{{ maintenance_beds }}</b></div>
+</div>
+<div class="overflow-x-auto rounded-lg"><table class="w-full text-left border-collapse [&_th]:bg-[#F9FAFB] [&_th]:text-[10px] [&_th]:font-medium [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
+<thead><tr><th>Category</th><th>Total</th><th>Occupied</th><th>Available</th><th>Cleaning</th><th>Maintenance</th></tr></thead>
+<tbody class="divide-y divide-gray-100">
+{% for room in bed_inventory_by_room %}<tr><td class="font-bold!">{{ room.name }}</td><td>{{ room.total }}</td><td>{{ room.occupied }}</td><td class="text-pharmaceutical-green!">{{ room.available }}</td><td class="text-[#B45309]!">{{ room.cleaning }}</td><td>{{ room.maintenance }}</td></tr>
+{% empty %}<tr><td colspan="6" class="text-center">No bed inventory configured</td></tr>{% endfor %}
+</tbody></table></div>
+<div class="flex flex-col sm:flex-row justify-between items-center gap-3 mt-4">
+<div class="text-[10px] text-darkk-gray">{% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Capacity is subject to staff confirmation.{% endif %}</div>
+<div class="flex flex-wrap items-center gap-2">
+{% for chip in facility_status_chips %}<span class="hh-pill px-2! py-1! rounded-full! text-[11px]! font-normal! {% if chip.tone == 'warn' %}hh-yellow{% else %}hh-green{% endif %}">{{ chip.label }}</span>{% endfor %}
+</div></div></div>
 
-        <div class="flex-1 flex flex-col gap-3 min-h-[200px]">
-          {% for appointment in scheduled_appointments %}
-          <div class="schedule-row flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors border border-transparent hover:border-gray-100" data-state="{{ appointment.schedule_state|default:'upcoming' }}">
-            <span class="text-[11px] font-medium text-gray-500 w-24 shrink-0">{{ appointment.schedule_time }}</span>
-            <span class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold shrink-0">{{ appointment.patient_initials|default:"?" }}</span>
-            <div class="flex-1 min-w-0">
-              <p class="text-sm font-semibold text-gray-800 m-0 truncate">{{ appointment.patient_name }}</p>
-              <p class="text-[11px] text-gray-500 m-0 truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</p>
-            </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium {% if appointment.schedule_state == 'completed' %}bg-blue-50 text-blue-600{% elif appointment.schedule_state == 'past' %}bg-yellow-50 text-yellow-600{% else %}bg-green-50 text-green-600{% endif %}">
-              {% if appointment.schedule_state == "past" %}Past{% elif appointment.schedule_state == "progress" %}In Progress{% else %}{{ appointment.schedule_state|title }}{% endif %}
-            </span>
-            <button type="button" class="material-symbols-outlined text-gray-400 hover:text-gray-600 text-[18px] cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View appointment details">visibility</button>
-          </div>
-          {% empty %}
-          {% endfor %}
-          <p id="schedule-filter-empty" class="text-xs text-gray-400 text-center py-6 m-0" {% if scheduled_appointments %}style="display: none;"{% endif %}>No appointments in this schedule category</p>
-        </div>
-        
-        <a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="text-xs font-semibold text-blue-600 hover:underline inline-block mt-4">View all bookings →</a>
-      </div>
+<!-- Service Requests -->
+<div class="bg-white border border-header-2 rounded-xl p-4">
+<div class="flex justify-between items-start pb-[10px]"><div><p class="heading-16 font-normal! text-[#111827]">Service Requests</p><div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">New opportunities from customers</div></div><a href="{% url 'offers' %}" class="heading-13 font-medium text-header-blue hover:underline">View All Offers and Bids →</a></div>
+<div class="flex border-b border-header-2 mb-3 gap-6 [&>button]:text-[12px] [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:text-[9px] [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-[#E8F0FE]!" id="request-tabs">
+<button type="button" data-tab="all" class="request-tab active text-darkk-gray border-transparent">All <span class="hh-count">{{ request_tab_counts.all|default:0 }}</span></button>
+<button type="button" data-tab="new" class="request-tab text-darkk-gray border-transparent">New <span class="hh-count">{{ request_tab_counts.new|default:0 }}</span></button>
+<button type="button" data-tab="draft" class="request-tab text-darkk-gray border-transparent">Draft <span class="hh-count">{{ request_tab_counts.draft|default:0 }}</span></button>
+<button type="button" data-tab="submitted" class="request-tab text-darkk-gray border-transparent">Bid Submitted <span class="hh-count">{{ request_tab_counts.submitted|default:0 }}</span></button>
+</div>
+<div class="flex flex-col md:flex-row gap-3 mb-3 md:items-center [&_select]:bg-white [&_select]:border [&_select]:border-gray-200 [&_select]:rounded-lg [&_select]:px-3 [&_select]:md:w-[120px] [&_select]:h-[36px] [&_select]:text-[11px]">
+<div class="flex items-center border border-gray-200 rounded-lg px-3 flex-1 h-[36px] focus-within:border-header-blue"><span class="material-symbols-outlined text-gray-500">search</span><input id="request-search" type="text" placeholder="Search request ID, customer or service" class="w-full border-none outline-none ml-2 bg-transparent text-[11px]" /></div>
+<select id="request-service-filter" aria-label="Filter by service"><option value="">All</option>{% for service in request_service_options %}<option value="{{ service|lower }}">{{ service }}</option>{% endfor %}</select>
+<select id="request-visit-filter" aria-label="Filter by visit type"><option value="">All</option>{% for visit_type in request_visit_options %}<option value="{{ visit_type|lower }}">{{ visit_type }}</option>{% endfor %}</select>
+<select id="request-status-filter" aria-label="Filter by bid status"><option value="">All</option><option value="new">New</option><option value="draft">Draft</option><option value="submitted">Bid Submitted</option></select>
+<button type="button" id="request-reset" class="heading-13 font-medium text-header-blue whitespace-nowrap hover:underline">Reset Filters</button>
+</div>
+<div class="overflow-x-auto rounded-lg"><table class="w-full text-left border-collapse min-w-[1080px] table-fixed [&_th]:bg-[#F9FAFB] [&_th]:text-[11px] [&_th]:leading-[16.5px] [&_th]:font-bold [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]">
+<thead><tr><th class="w-[15%]">Request / Customer</th><th class="w-[15%]">Service</th><th class="w-[13%]">Preferred Date/Time</th><th class="w-[12%]">Visit Type</th><th class="w-[9%]">Priority</th><th class="w-[8%]">Budget</th><th class="w-[8%]">Time Left</th><th class="w-[12%]">Bid Status</th><th class="w-[8%]">Actions</th></tr></thead>
+<tbody class="divide-y divide-gray-100">
+{% for appointment in appointment_requests %}
+<tr class="appointment-row request-row cursor-pointer hover:bg-gray-50" data-status="{{ appointment.request_state|lower }}" data-service="{{ appointment.service_filter_value }}" data-visit="{{ appointment.visit_filter_value }}">
+<td><button type="button" class="appointment-detail-btn hover:underline cursor-pointer border-0 bg-transparent p-0 text-header-blue text-[10px] font-bold" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}">REQ-HS{{ appointment.id }}</button>
+<div class="flex items-center gap-2 mt-[4px]"><span class="size-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-orange-600' 'bg-purple-600' 'bg-teal-700' 'bg-green-600' 'bg-pink-600' 'bg-slate-600' 'bg-cyan-600' %} text-[8px] font-bold">{{ appointment.patient_initials|default:"?" }}</span><b>{{ appointment.patient_name }}</b></div></td>
+<td><b>{{ appointment.service_name|truncatechars:30 }}</b>{% if appointment.service_note %}<div class="text-[8.5px] text-[#B45309]">{{ appointment.service_note }}</div>{% endif %}</td>
+<td>{% if appointment.preferred_date_from %}{{ appointment.preferred_date_from|date:"d M" }}<br><span class="text-[9px] text-darkk-gray">{{ appointment.preferred_date_from|date:"h:i A" }}</span>{% else %}Not scheduled{% endif %}</td>
+<td>{{ appointment.visit_mode_display|default:"Not specified" }}</td>
+<td>{% if appointment.service_mode|lower == "emergency" %}<span class="hh-pill hh-red px-2! py-1! rounded-full! text-[11px]! font-normal!">Priority</span>{% else %}<span class="hh-pill hh-gray px-2! py-1! rounded-full! text-[11px]! font-normal!">Standard</span>{% endif %}</td>
+<td class="font-bold text-header-blue!">{% if appointment.budget is not None %}₹{{ appointment.budget|floatformat:0 }}{% else %}—{% endif %}</td>
+<td class="{% if appointment.time_left_tone == 'ok' %}text-pharmaceutical-green!{% else %}text-[#B91C1C]!{% endif %}">{{ appointment.time_left|default:"—" }}</td>
+<td>{% if appointment.request_state|lower == 'submitted' or appointment.request_state|lower == 'bid_submitted' %}<span class="hh-pill hh-purple px-2! py-1! rounded-full! text-[11px]! font-normal!">Bid Submitted</span>{% elif appointment.request_state|lower == 'draft' %}<span class="hh-pill hh-yellow px-2! py-1! rounded-full! text-[11px]! font-normal!">Draft</span>{% else %}<span class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! font-normal!">New</span>{% endif %}</td>
+<td class="text-center"><div class="relative inline-block">
+<button type="button" class="request-action-toggle material-symbols-outlined cursor-pointer border-0 bg-transparent p-0 text-[20px]!" aria-haspopup="menu" aria-expanded="false" aria-label="Open actions for request REQ-HS{{ appointment.id }}">more_horiz</button>
+<div role="menu" class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-header-2 rounded-xl shadow-lg py-2 [&>button]:block [&>button]:w-full [&>button]:text-left [&>button]:px-4 [&>button]:py-2 [&>button]:text-[13px] [&>button]:cursor-pointer [&>button:hover]:bg-frost-white [&>button:disabled]:opacity-40">
+<button type="button" role="menuitem" class="appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="false">View Bid</button>
+<button type="button" role="menuitem" class="appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="true"{% if appointment.request_state != 'new' %} disabled{% endif %}>Submit Bid</button>
+</div></div></td>
+</tr>
+{% empty %}<tr><td colspan="9" class="text-center">No service requests are currently available</td></tr>{% endfor %}
+<tr id="request-filter-empty" style="display:none"><td colspan="9" class="text-center">No requests match these filters</td></tr>
+</tbody></table></div>
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-[16px]">
+<span id="request-showing" class="text-[10.4px] text-darkk-gray">Showing 1–{{ appointment_requests|length }} of {{ request_tab_counts.all|default:0 }}</span>
+<div class="flex items-center gap-2 text-[11px] text-cloud-burst [&>*:not(span)]:bg-white [&>*:not(span)]:border [&>*:not(span)]:border-gray-200 [&>*:not(span)]:rounded-md [&>*:not(span)]:h-[28px] [&>button]:px-3">
+<select id="request-page-size" aria-label="Rows per page"><option value="8" selected>8</option><option value="12">12</option><option value="24">24</option></select>
+<button type="button" id="request-prev">Previous</button><span id="request-page-label">{{ request_page|default:1 }}/{{ request_pages|default:1 }}</span><button type="button" id="request-next">Next</button>
+</div></div></div>
 
-      <!-- This Week Performance -->
-      <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 flex flex-col">
-        <div class="flex justify-between items-start mb-4">
-          <div>
-            <p class="text-base font-medium text-gray-800 m-0">This Week Performance</p>
-            <p class="text-xs text-gray-400 mt-1 mb-0">{{ week_range }}</p>
-          </div>
-          <span class="material-symbols-outlined text-gray-400 text-[20px]">bar_chart</span>
-        </div>
-        
-        <div class="grid grid-cols-2 gap-3 mb-5">
-          <div class="bg-gray-50 rounded-lg p-3 text-center border border-gray-100">
-            <b class="block text-xl font-bold text-green-600">{{ bids_won }}</b>
-            <span class="text-[11px] text-gray-500 font-medium">Bids Won</span>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 text-center border border-gray-100">
-            <b class="block text-xl font-bold text-red-500">{{ bids_lost }}</b>
-            <span class="text-[11px] text-gray-500 font-medium">Bids Lost</span>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 text-center border border-gray-100">
-            <b class="block text-xl font-bold text-gray-800">{{ bids_answered }}</b>
-            <span class="text-[11px] text-gray-500 font-medium">Bids Answered</span>
-          </div>
-          <div class="bg-gray-50 rounded-lg p-3 text-center border border-gray-100">
-            <b class="block text-xl font-bold text-gray-800">{{ active_bids|default:0 }}</b>
-            <span class="text-[11px] text-gray-500 font-medium">Active Bids</span>
-          </div>
-        </div>
-        
-        <div class="mt-auto">
-          <div class="flex justify-between text-xs font-medium text-gray-700 mb-2">
-            <span>Resolved Bid Win Rate</span>
-            <b>{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
-          </div>
-          <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
-            <div class="bg-green-600 h-full rounded-full" style="width: {% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"></div>
-          </div>
-          <p class="text-[11px] text-gray-400 mt-3 mb-0 leading-relaxed">
-            {{ bids_won }} wins divided by {{ bids_answered }} answered bids · Average response
-            <b class="text-gray-700">{% if avg_response_minutes != None %}{{ avg_response_minutes }} min{% else %}—{% endif %}</b>
-          </p>
-        </div>
-      </div>
-    </div>
+<!-- Market Trends -->
+<div class="bg-white border border-header-2 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-[16px] px-[16px] pb-[25px]">
+<div><p class="heading-16 font-normal! text-[#111827]">Market Trends — Hospital Insights</p>
+<div class="flex flex-col gap-2 mt-[9px] text-[13px] leading-[19.5px] text-[#111827] [&>div]:flex [&>div]:items-center [&>div]:gap-2 [&_.material-symbols-outlined]:text-pharmaceutical-green">
+<div><span class="material-symbols-outlined">check_circle</span>Most requested service this week: <b>{{ top_service }}</b></div>
+<div><span class="material-symbols-outlined">check_circle</span>Preferred visit window: <b>{{ preferred_visit_window }}</b></div>
+<div><span class="material-symbols-outlined">check_circle</span>Resolved bid win rate: <b>{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>{% if market_insight_note %}<span class="text-[9px] text-darkk-gray">({{ market_insight_note }})</span>{% endif %}</div>
+</div></div>
+<a href="{% url 'reports' %}" class="bg-white hover:bg-gray-50 shrink-0 heading-12 border border-[#D1D5DB] rounded-[8px] px-[16px] py-[8px]">View Reports</a>
+</div>
 
-    <!-- 7. BEDS AND FACILITIES -->
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mt-1">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-        <div>
-          <p class="text-base font-medium text-gray-800 m-0">Beds and Facilities</p>
-          <p class="text-xs text-gray-400 mt-1 mb-0">Current operational availability</p>
-        </div>
-        <a href="{% url 'history' %}" class="text-xs font-semibold text-blue-600 hover:underline">View Occupancy History →</a>
-      </div>
-      
-      <!-- Metrics row -->
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        <div>
-          <p class="text-xs text-gray-500 font-medium mb-1">Total</p>
-          <p class="text-xl font-bold text-gray-800 m-0">{{ bed_capacity }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-blue-600 font-medium mb-1">Occupied</p>
-          <p class="text-xl font-bold text-gray-800 m-0">{{ occupied_beds }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-green-600 font-medium mb-1">Available</p>
-          <p class="text-xl font-bold text-gray-800 m-0">{{ available_beds }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-orange-500 font-medium mb-1">Cleaning</p>
-          <p class="text-xl font-bold text-gray-800 m-0">{{ cleaning_beds }}</p>
-        </div>
-        <div>
-          <p class="text-xs text-gray-500 font-medium mb-1">Maintenance</p>
-          <p class="text-xl font-bold text-gray-800 m-0">{{ maintenance_beds }}</p>
-        </div>
-      </div>
-
-      <!-- Table -->
-      <div class="overflow-x-auto rounded-lg border border-gray-200">
-        <table class="w-full text-left text-sm text-gray-600">
-          <thead class="bg-gray-50 text-[11px] uppercase text-gray-500 font-semibold border-b border-gray-200">
-            <tr>
-              <th class="px-4 py-3">Category</th>
-              <th class="px-4 py-3">Total</th>
-              <th class="px-4 py-3">Occupied</th>
-              <th class="px-4 py-3">Available</th>
-              <th class="px-4 py-3">Cleaning</th>
-              <th class="px-4 py-3">Maintenance</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            {% for room in bed_inventory_by_room %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-4 py-3 font-semibold text-gray-800">{{ room.name }}</td>
-              <td class="px-4 py-3">{{ room.total }}</td>
-              <td class="px-4 py-3">{{ room.occupied }}</td>
-              <td class="px-4 py-3 text-green-600">{{ room.available }}</td>
-              <td class="px-4 py-3 text-orange-500">{{ room.cleaning }}</td>
-              <td class="px-4 py-3">{{ room.maintenance }}</td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="6" class="px-4 py-6 text-center text-xs text-gray-400">No bed inventory configured</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      
-      <div class="flex flex-col sm:flex-row justify-between items-center gap-3 mt-4">
-        <p class="text-[11px] text-gray-400 m-0">
-          {% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Live operational bed status.{% endif %}
-        </p>
-        <div class="flex items-center gap-2">
-          <a href="{% url 'services' %}" class="border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg px-3 py-1.5 text-xs font-medium ml-2">Manage Beds &amp; Facilities</a>
-        </div>
-      </div>
-    </div>
-
-       <!-- 8. SERVICE REQUESTS -->
-       <!-- 8. SERVICE REQUESTS -->
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mt-1">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
-        <div>
-          <p class="text-base font-medium text-gray-800 m-0">Service Requests</p>
-          <p class="text-xs text-gray-400 mt-1 mb-0">Showing the latest {{ appointment_requests|length }} open opportunities</p>
-        </div>
-        <a href="{% url 'appointment' %}" class="text-xs font-semibold text-blue-600 hover:underline">View All Offers and Bids →</a>
-      </div>
-      
-      <!-- Tabs -->
-      <div class="flex border-b border-gray-200 mb-4 gap-6" id="request-tabs">
-        <button type="button" data-tab="all" class="request-tab active pb-2 text-sm font-medium text-blue-600 border-b-2 border-blue-600 flex items-center gap-2 transition-colors">
-          All <span class="bg-blue-100 text-blue-700 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ request_tab_counts.all|default:0 }}</span>
-        </button>
-        <button type="button" data-tab="new" class="request-tab pb-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-2 transition-colors">
-          New <span class="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ request_tab_counts.new|default:0 }}</span>
-        </button>
-        <button type="button" data-tab="submitted" class="request-tab pb-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-800 flex items-center gap-2 transition-colors">
-          Bid Submitted <span class="bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full hh-count">{{ request_tab_counts.submitted|default:0 }}</span>
-        </button>
-      </div>
-
-      <!-- Search & Filters -->
-      <div class="flex flex-col md:flex-row gap-3 mb-4">
-        <div class="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-2 flex-1 shadow-sm focus-within:ring-2 focus-within:ring-blue-100 focus-within:border-blue-400 transition-all">
-          <span class="material-symbols-outlined text-gray-400 text-[18px]">search</span>
-          <input id="request-search" type="text" placeholder="Search request ID, customer or service" class="w-full border-none outline-none text-sm ml-2 text-gray-700 placeholder-gray-400 bg-transparent" />
-        </div>
-        <select id="request-service-filter" class="bg-white border border-gray-200 text-gray-600 text-sm rounded-lg px-3 py-2 outline-none focus:border-blue-400 min-w-[100px] shadow-sm" aria-label="Filter by service">
-            <option value="">All</option>
-            {% for service in request_service_options %}<option value="{{ service|lower }}">{{ service }}</option>{% endfor %}
-        </select>
-        <select id="request-visit-filter" class="bg-white border border-gray-200 text-gray-600 text-sm rounded-lg px-3 py-2 outline-none focus:border-blue-400 min-w-[100px] shadow-sm" aria-label="Filter by visit type">
-            <option value="">All</option>
-            {% for visit_type in request_visit_options %}<option value="{{ visit_type|lower }}">{{ visit_type }}</option>{% endfor %}
-        </select>
-        <select id="request-status-filter" class="bg-white border border-gray-200 text-gray-600 text-sm rounded-lg px-3 py-2 outline-none focus:border-blue-400 min-w-[100px] shadow-sm" aria-label="Filter by bid status">
-            <option value="">All</option>
-            <option value="new">New</option>
-            <option value="submitted">Bid Submitted</option>
-        </select>
-        <button type="button" id="request-reset" class="text-blue-500 hover:text-blue-700 font-medium text-sm px-2 py-2 whitespace-nowrap transition-colors">Reset Filters</button>
-      </div>
-
-      <!-- Table -->
-      <div class="overflow-x-auto rounded-lg border border-gray-200">
-        <table class="w-full min-w-[1080px] table-fixed text-left text-sm text-gray-600">
-          <thead class="bg-gray-50 text-[11px] uppercase text-gray-500 font-semibold border-b border-gray-200">
-            <tr>
-              <th class="w-[16%] px-4 py-3">Request / Customer</th>
-              <th class="w-[15%] px-4 py-3">Service</th>
-              <th class="w-[15%] px-4 py-3">Preferred Date/Time</th>
-              <th class="w-[10%] px-4 py-3">Visit Type</th>
-              <th class="w-[8%] px-4 py-3">Priority</th>
-              <th class="w-[8%] px-4 py-3">Budget</th>
-              <th class="w-[8%] px-4 py-3">Time Left</th>
-              <th class="w-[12%] px-4 py-3">Bid Status</th>
-              <th class="w-[8%] px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-100">
-            {% for appointment in appointment_requests %}
-            <tr class="appointment-row request-row hover:bg-gray-50 transition-colors" data-status="{{ appointment.request_state|lower }}" data-service="{{ appointment.service_filter_value }}" data-visit="{{ appointment.visit_filter_value }}">
-              <td class="px-4 py-3">
-                <button type="button" class="appointment-detail-btn text-blue-600 font-medium hover:underline cursor-pointer border-0 bg-transparent p-0" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request REQ-HS{{ appointment.id }} details">REQ-HS{{ appointment.id }}</button>
-                <div class="flex items-center gap-2 mt-1">
-                  <span class="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-[10px] font-bold shrink-0">{{ appointment.patient_initials|default:"?" }}</span>
-                  <b class="text-gray-800 text-xs">{{ appointment.patient_name }}</b>
-                </div>
-              </td>
-              <td class="px-4 py-3 font-semibold text-gray-800 text-xs">
-                {{ appointment.service_name|truncatechars:30 }}
-              </td>
-              <td class="px-4 py-3 text-xs">
-                {% if appointment.preferred_date_from %}
-                  {{ appointment.preferred_date_from|date:"d M" }}<br><span class="text-gray-400 text-[10px]">{{ appointment.preferred_date_from|date:"h:i A" }}</span>
-                {% else %}
-                  Not scheduled
-                {% endif %}
-              </td>
-              <td class="px-4 py-3 text-xs">{{ appointment.visit_mode_display|default:"Not specified" }}</td>
-              <td class="px-4 py-3">
-                {% if appointment.service_mode|lower == "emergency" %}
-                  <span class="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[10px] font-medium border border-red-100">Emergency</span>
-                {% else %}
-                  <span class="inline-flex min-w-7 justify-center rounded-full border border-gray-200 bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">—</span>
-                {% endif %}
-              </td>
-              <td class="px-4 py-3 text-blue-600 font-semibold text-xs">
-                {% if appointment.budget is not None %}&#8377;{{ appointment.budget|floatformat:2 }}{% else %}—{% endif %}
-              </td>
-              <td class="px-4 py-3 text-xs">—</td>
-              <td class="px-4 py-3">
-                {% if appointment.request_state|lower == 'submitted' or appointment.request_state|lower == 'bid_submitted' %}
-                  <span class="bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-full text-[10px] font-medium">Bid Submitted</span>
-                {% else %}
-                  <span class="bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full text-[10px] font-medium">New</span>
-                {% endif %}
-              </td>
-              <td class="px-4 py-3">
-                <div class="flex items-center gap-2">
-                  <button type="button" class="material-symbols-outlined text-gray-400 hover:text-gray-600 text-[18px] cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}" aria-label="View request details">visibility</button>
-                </div>
-              </td>
-            </tr>
-            {% empty %}
-            <tr><td colspan="9" class="text-center py-8 text-gray-400 text-xs">No service requests are currently available</td></tr>
-            {% endfor %}
-            <tr id="request-filter-empty" style="display: none">
-              <td colspan="9" class="text-center py-8 text-gray-400 text-xs">No requests match these filters</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- 9. MARKET TRENDS -->
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mt-1 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-      <div>
-        <p class="text-base font-medium text-gray-800 m-0">Market Trends — Hospital Insights</p>
-        <div class="flex flex-col gap-2 mt-3">
-          <p class="flex items-center gap-2 text-sm text-gray-600 m-0">
-            <span class="material-symbols-outlined text-green-500 text-[18px]">check_circle</span>
-            Most requested service this week: <b class="text-gray-800">{{ top_service }}</b>
-          </p>
-          <p class="flex items-center gap-2 text-sm text-gray-600 m-0">
-            <span class="material-symbols-outlined text-green-500 text-[18px]">check_circle</span>
-            Preferred visit window: <b class="text-gray-800">{{ preferred_visit_window }}</b>
-          </p>
-          <p class="flex items-center gap-2 text-sm text-gray-600 m-0">
-            <span class="material-symbols-outlined text-green-500 text-[18px]">check_circle</span>
-            Resolved bid win rate: <b class="text-gray-800">{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b>
-          </p>
-        </div>
-      </div>
-      <a href="{% url 'reports' %}" class="border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 rounded-lg px-4 py-2 text-sm font-medium transition-colors shrink-0">View Reports</a>
-    </div>
-
-    {% include "offers/partials/request_details_modal.html" with read_only=True %}
-
-
+</div>
+</div>
+{% include "offers/partials/request_details_modal.html" with read_only=False %}
 {% endblock %}
 
 {% block extra_js %}

@@ -3,7 +3,7 @@ from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.db.models import Value
 from django.db.models.functions import Concat
 from django.utils import timezone
@@ -142,13 +142,18 @@ def _hospital_booking_local_datetime(value):
 
 
 def _hospital_booking_status(appointment, state, now=None):
+    hospital_bid = getattr(appointment, "hospital_booking_bid", None)
     if appointment.status == HospitalAppointmentStatus.COMPLETED:
         return "Completed"
-    if appointment.status == HospitalAppointmentStatus.CANCELLED:
+    if appointment.status == HospitalAppointmentStatus.CANCELLED or (
+        hospital_bid and hospital_bid.bid_status == HospitalBidStatus.CANCELLED
+    ):
         return "Cancelled"
     if appointment.status == HospitalAppointmentStatus.NO_SHOW:
         return "Missed"
-    if appointment.status == HospitalAppointmentStatus.PENDING:
+    if appointment.status == HospitalAppointmentStatus.PENDING and not (
+        hospital_bid and hospital_bid.bid_status == HospitalBidStatus.ACCEPTED
+    ):
         return "Awaiting confirmation"
     persisted = state.get("status")
     if persisted in HOSPITAL_BOOKING_WORKFLOW_STATUSES:
@@ -206,6 +211,9 @@ def _serialize_hospital_booking(appointment, state=None, now=None):
     amount = appointment.accepted_total_amount
     if amount is None and appointment.accepted_bid:
         amount = appointment.accepted_bid.total_bid_amount
+    hospital_bid = getattr(appointment, "hospital_booking_bid", None)
+    if amount is None and hospital_bid:
+        amount = hospital_bid.total_bid_amount
     activity = state.get("activities", [])
     if not isinstance(activity, list):
         activity = []
@@ -293,13 +301,33 @@ def hospital_bookings_api(request):
         collection = _hospital_booking_state_collection()
         if request.method == "GET":
             appointments = list(
-                HospitalAppointments.objects.filter(accepted_hospital=hospital)
+                HospitalAppointments.objects.filter(
+                    Q(accepted_hospital=hospital)
+                    | Q(accepted_bid__hospital=hospital)
+                    | Q(
+                        bids__hospital=hospital,
+                        bids__bid_status__in=[HospitalBidStatus.ACCEPTED, HospitalBidStatus.CANCELLED],
+                    )
+                ).distinct()
                 .select_related(
                     "user__userprofile", "service_type", "description", "category",
                     "bed_room", "address__city", "address__state", "accepted_bid",
                 )
+                .prefetch_related(
+                    Prefetch(
+                        "bids",
+                        queryset=HospitalBidding.objects.filter(hospital=hospital).order_by("-created_at"),
+                        to_attr="hospital_booking_bids",
+                    )
+                )
                 .order_by("preferred_date_from", "id")
             )
+            for appointment in appointments:
+                appointment.hospital_booking_bid = (
+                    appointment.accepted_bid
+                    if appointment.accepted_bid_id and appointment.accepted_bid.hospital_id == hospital.id
+                    else next(iter(appointment.hospital_booking_bids), None)
+                )
             booking_ids = [appointment.id for appointment in appointments]
             state_by_id = {}
             if booking_ids:
@@ -561,14 +589,25 @@ def appointment_view(request):
     user = request.user_obj
     user_type = user.user_type
 
-    menu_items = SettingMenu.objects.filter(
-        is_active=True,
-        user_types__contains=[user_type]
-    ).order_by("order")
-
     context = get_common_context(request, user)
     context["theme_colors"] = get_theme_colors(user_type)
-    context["sidebar_menu"] = menu_items
+
+    children_qs = SettingMenu.objects.filter(
+        is_active=True,
+        user_types__contains=[user_type],
+    ).order_by("order", "id")
+
+    context["sidebar_menu"] = (
+        SettingMenu.objects.filter(
+            is_active=True,
+            parent__isnull=True,
+            user_types__contains=[user_type],
+        )
+        .prefetch_related(
+            Prefetch("children", queryset=children_qs, to_attr="active_children")
+        )
+        .order_by("order", "id")
+    )
 
     stats = get_appointment_stats(user_type, user)
 
@@ -834,6 +873,17 @@ def appointment_details(request, appointment_id):
         # profile. Keep the details endpoint usable for those records too.
         profile = getattr(appointment.user, "userprofile", None)
         address = appointment.address
+        doctor_profile = DoctorProfile.objects.filter(user=user).first()
+        own_bid = (
+            DoctorBidding.objects.filter(
+                appointment=appointment,
+                doctor=doctor_profile,
+                is_active=True,
+            )
+            .order_by("-created_at")
+            .first()
+            if doctor_profile else None
+        )
 
         full_address = ""
 
@@ -873,6 +923,13 @@ def appointment_details(request, appointment_id):
                 ),
                 "details": appointment.description or "",
                 "budget": float(appointment.budget or 0),
+                "status": appointment.status or "",
+                "your_bid": ({
+                    "amount": float(own_bid.total_bid_amount),
+                    "status": own_bid.bid_status,
+                    "remarks": own_bid.remarks or "",
+                    "updated_at": own_bid.updated_at.strftime("%d/%m/%Y, %I:%M %p"),
+                } if own_bid else None),
                 "order_id": f"DOC-{appointment.id}",
                 "profile_photo": profile.profile_photo_path or "" if profile else "",
             }
@@ -1295,6 +1352,48 @@ def place_bid(request):
         room_charges = room_rate.price if room_rate else 0
         total_bid_amount = service_charges + room_charges
         match_score = 80 + (20 if room_rate else 0)
+        if request.POST.get("action") == "save_draft":
+            with transaction.atomic():
+                locked_appointment = HospitalAppointments.objects.select_for_update().filter(
+                   id=appointment.id,
+                   status=HospitalAppointmentStatus.PENDING,
+                ).first()
+
+                if not locked_appointment:
+                    return JsonResponse({
+                       "success": False,
+                        "message": "Appointment not found or already closed"
+                    }, status=409)
+
+                bid = HospitalBidding.objects.filter(
+                    appointment=locked_appointment,
+                    hospital=hospital,
+                    bid_status=HospitalBidStatus.DRAFT,
+                ).first()
+
+                if bid:
+                   bid.service_charges = service_charges
+                   bid.room_charges = room_charges
+                   bid.total_bid_amount = total_bid_amount
+                   bid.save()
+                else:
+                   bid = HospitalBidding.objects.create(
+                        appointment=locked_appointment,
+                        hospital=hospital,
+                        service_charges=service_charges,
+                        room_charges=room_charges,
+                        total_bid_amount=total_bid_amount,
+                        delivery_time=30,
+                        remarks="Hospital bid saved as draft",
+                        bid_status=HospitalBidStatus.DRAFT,
+                        is_active=True,
+                    )
+
+            return JsonResponse({
+               "success": True,
+               "message": "Draft saved successfully",
+               "bid_id": bid.id,
+            })
 
         if request.POST.get("preview") == "true":
             return JsonResponse({

@@ -11,8 +11,16 @@ class DoctorBidStatus(models.TextChoices):
     COMPLETED = "completed", "Completed"
 
 
+# class HospitalBidStatus(models.TextChoices):
+#     PENDING = "pending", "Pending"
+#     ACCEPTED = "accepted", "Accepted"
+#     REJECTED = "rejected", "Rejected"
+#     CANCELLED = "cancelled", "Cancelled"
+#     COMPLETED = "completed", "Completed"
+
 class HospitalBidStatus(models.TextChoices):
     PENDING = "pending", "Pending"
+    DRAFT = "draft", "Draft"
     ACCEPTED = "accepted", "Accepted"
     REJECTED = "rejected", "Rejected"
     CANCELLED = "cancelled", "Cancelled"

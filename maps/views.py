@@ -145,7 +145,7 @@ def map_view(request):
     elif user.user_type == 'pharmacy':
         profile = PharmacyProfile.objects.filter(user=user).first()
     elif user.user_type == 'lab':
-        profile = LabProfile.objects.filter(user=user).first()
+        profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
     elif user.user_type == 'doctor':
         profile = DoctorProfile.objects.filter(user=user).first()
     elif user.user_type == 'hospital':

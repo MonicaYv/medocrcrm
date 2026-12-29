@@ -4,19 +4,41 @@ document.addEventListener("DOMContentLoaded", () => {
   const page = $("#offers-page");
   if (!page) return;
 
+  const dateTimeDisplay = $("#offers-page-date-time");
+  if (dateTimeDisplay) {
+    const updatePageDateTime = () => {
+      dateTimeDisplay.textContent = new Intl.DateTimeFormat("en-IN", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }).format(new Date());
+    };
+    updatePageDateTime();
+    window.setInterval(updatePageDateTime, 60 * 1000);
+  }
+
   const tabs = $$(".ob-tab");
   const panels = $$(".ob-panel");
-  const search = $("#offer-search");
+  const search = $("#ob-search");
   const modeFilter = $("#offer-mode-filter");
+  const submitBidModal = $("#submit-bid-modal");
   const requestModal = $("#request-modal");
   const bidDetailsModal = $("#bid-details-modal");
   const withdrawBidModal = $("#withdraw-bid-modal");
   const acceptedDetailsModal = $("#accepted-details-modal");
   const acceptedUpdateStatusModal = $("#accepted-update-status-modal");
+  const startConsultationModal = $("#start-consultation-modal");
   const completedDetailsModal = $("#completed-details-modal");
   const appointmentDetailsModal = $("#appointment-details-modal");
   const successModal = $("#bid-success-modal");
   const csrfToken = $('#bid-csrf input[name="csrfmiddlewaretoken"]').value;
+  const pageState = {
+    "new-requests": { page: 1, size: 8 },
+    "my-bids": { page: 1, size: 8 },
+    accepted: { page: 1, size: 8 },
+    rejected: { page: 1, size: 8 },
+  };
   const state = {
     activeTab: "new-requests",
     data: null,
@@ -74,21 +96,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function setTab(name) {
     state.activeTab = name;
+    closeAllRowMenus();
     tabs.forEach((tab) => {
       const active = tab.dataset.tab === name;
       tab.dataset.on = String(active);
       tab.classList.toggle("border-shazam-blue", active);
       tab.classList.toggle("text-shazam-blue", active);
       tab.classList.toggle("border-transparent", !active);
-      tab.classList.toggle("text-slate-600", !active);
+      tab.classList.toggle("text-east-bay", !active);
+      tab.classList.toggle("font-bold", active);
       const badge = $("[data-badge]", tab);
       if (badge) {
         badge.classList.toggle("bg-shazam-blue", active);
-        badge.classList.toggle("border-shazam-blue", active);
         badge.classList.toggle("text-white", active);
-        badge.classList.toggle("bg-white", !active);
-        badge.classList.toggle("border-slate-200", !active);
-        badge.classList.toggle("text-slate-700", !active);
+        badge.classList.toggle("bg-white2", !active);
+        badge.classList.toggle("text-east-bay", !active);
       }
     });
     panels.forEach((panel) => panel.classList.toggle("hidden", panel.id !== `tab-${name}`));
@@ -99,10 +121,10 @@ document.addEventListener("DOMContentLoaded", () => {
   function currentRows() {
     if (!state.data) return [];
     return {
-      "new-requests": state.data.requests,
-      "my-bids": state.data.my_bids,
-      accepted: state.data.accepted,
-      completed: state.data.completed,
+      "new-requests": state.data.requests || [],
+      "my-bids": state.data.my_bids || [],
+      accepted: state.data.accepted || [],
+      rejected: state.data.rejected || [],
     }[state.activeTab] || [];
   }
 
@@ -129,11 +151,71 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function emptyRow(colspan, message) {
-    return `<tr><td colspan="${colspan}" class="px-4 py-10 text-center text-slate-500">${escapeHtml(message)}</td></tr>`;
+    return `<tr><td colspan="${colspan}" class="px-4 py-10 text-center text-sm text-ashy-blue">${escapeHtml(message)}</td></tr>`;
   }
 
-  function button(action, id, label, icon = "visibility") {
-    return `<button type="button" data-action="${action}" data-id="${id}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" class="inline-flex items-center justify-center rounded-md px-2 py-1 text-shazam-blue hover:bg-blue-50"><span class="material-symbols-outlined text-xl">${icon}</span></button>`;
+  const rowMenuParents = new WeakMap();
+  function closeRowMenu(menu) {
+    if (!menu) return;
+    menu.classList.add("hidden");
+    menu.removeAttribute("style");
+    const parent = rowMenuParents.get(menu);
+    if (parent && menu.parentElement === document.body) parent.appendChild(menu);
+  }
+  function closeAllRowMenus(except = null) {
+    $$("[data-row-menu]").forEach((menu) => {
+      if (menu !== except) closeRowMenu(menu);
+    });
+    $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+  }
+  function openRowMenu(trigger) {
+    const wrapper = trigger.closest("[data-row-actions]");
+    const menu = wrapper ? $("[data-row-menu]", wrapper) : null;
+    if (!menu) return;
+    const isOpening = menu.classList.contains("hidden");
+    closeAllRowMenus();
+    if (!isOpening) return;
+    if (!rowMenuParents.has(menu)) rowMenuParents.set(menu, menu.parentElement);
+    document.body.appendChild(menu);
+    menu.classList.remove("hidden");
+    const rect = trigger.getBoundingClientRect();
+    const menuRect = menu.getBoundingClientRect();
+    const menuWidth = menuRect.width || 160;
+    const menuHeight = menuRect.height || 92;
+    const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
+    const left = Math.min(maxLeft, Math.max(12, rect.right - menuWidth));
+    let top = rect.bottom + 4;
+    if (top + menuHeight > window.innerHeight - 12) {
+      top = Math.max(12, rect.top - menuHeight - 4);
+    }
+    menu.style.position = "fixed";
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.right = "auto";
+    menu.style.bottom = "auto";
+    menu.style.margin = "0";
+    menu.style.zIndex = "100";
+    trigger.setAttribute("aria-expanded", "true");
+  }
+
+  function actionDropdown(items) {
+    const buttons = items.map(({ action, id, label, danger = false, disabled = false }) => `
+      <button
+        type="button"
+        data-action="${action}"
+        data-id="${id}"
+        ${disabled ? "disabled" : ""}
+        class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium ${danger ? "text-strong-red hover:bg-soft-pink" : "text-dark-black hover:bg-alice-blue1"} disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+      >${escapeHtml(label)}</button>
+    `).join("");
+    return `<div class="relative inline-block" data-row-actions>
+      <button type="button" data-row-menu-trigger aria-expanded="false" aria-label="Row actions" class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-east-bay hover:bg-alice-blue1 cursor-pointer">
+        <span class="material-symbols-outlined text-xl">more_horiz</span>
+      </button>
+      <div data-row-menu class="hidden w-40 rounded-xl border border-kyc-medium-gray bg-white p-1.5 shadow-lg">
+        ${buttons}
+      </div>
+    </div>`;
   }
 
   function patientCell(name, detail = "") {
@@ -144,9 +226,9 @@ document.addEventListener("DOMContentLoaded", () => {
       .map((part) => part.charAt(0))
       .join("")
       .toUpperCase() || "?";
-    return `<div class="mx-auto flex w-48 items-center gap-2 text-left">
-      <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-[15px] font-semibold text-white">${escapeHtml(initials)}</span>
-      <span><span class="block text-[16px] font-semibold leading-tight text-black">${escapeHtml(name)}</span>${detail ? `<span class="block text-[15px] text-gray-400">${escapeHtml(detail)}</span>` : ""}</span>
+    return `<div class="mx-auto flex w-48 items-center justify-center gap-2.5 text-center">
+      <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">${escapeHtml(initials)}</span>
+      <span class="min-w-0"><span class="block truncate text-sm font-semibold leading-tight text-dark-black">${escapeHtml(name)}</span>${detail ? `<span class="block truncate text-xs text-ashy-blue">${escapeHtml(detail)}</span>` : ""}</span>
     </div>`;
   }
 
@@ -154,33 +236,37 @@ document.addEventListener("DOMContentLoaded", () => {
     const label = titleCase(mode);
     const normalized = String(mode || "").toLowerCase();
     const color = normalized.includes("clinic")
-      ? "bg-emerald-50 text-emerald-700"
+      ? "bg-mint-cream text-green-dark"
       : normalized.includes("home")
-        ? "bg-amber-50 text-amber-700"
-        : "bg-sky-50 text-sky-700";
-    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(label || "Not specified")}</span>`;
+        ? "bg-peach text-burnt-orange"
+        : "bg-alice-blue1 text-shazam-blue";
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}">${escapeHtml(label || "Not specified")}</span>`;
   }
 
   function statusBadge(status) {
     const normalized = String(status || "").toLowerCase();
     const colors = {
-      pending: "bg-amber-50 text-amber-700",
-      accepted: "bg-sky-100 text-shazam-blue",
-      completed: "bg-emerald-50 text-emerald-700",
-      rejected: "bg-rose-50 text-rose-700",
-      cancelled: "bg-slate-100 text-slate-600",
-      expired: "bg-rose-50 text-rose-700",
+      pending: "bg-peach text-burnt-orange",
+      new: "bg-peach text-burnt-orange",
+      accepted: "bg-light-mint-green text-kyc-green",
+      won: "bg-light-mint-green text-kyc-green",
+      completed: "bg-light-mint-green text-green-dark",
+      rejected: "bg-soft-pink text-strong-red",
+      cancelled: "bg-very-light-gray text-dark-gray",
+      expired: "bg-soft-pink text-strong-red",
     };
-    const color = colors[normalized] || "bg-slate-100 text-slate-600";
-    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(titleCase(status))}</span>`;
+    const color = colors[normalized] || "bg-very-light-gray text-dark-gray";
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}">${escapeHtml(titleCase(status))}</span>`;
   }
 
   function serviceBadge(service) {
     const normalized = String(service || "").toLowerCase();
-    const color = normalized.includes("emergency")
-      ? "bg-rose-50 text-rose-700"
-      : "bg-sky-50 text-sky-700";
-    return `<span class="inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[15px] ${color}">${escapeHtml(titleCase(service) || "Not specified")}</span>`;
+    const isPriority = normalized.includes("emergency") || normalized.includes("quick");
+    const color = isPriority
+      ? "bg-soft-pink text-strong-red"
+      : "bg-alice-blue1 text-shazam-blue";
+    const label = normalized.includes("emergency") ? "Quick Service" : (normalized ? "Regular Service" : "Standard");
+    return `<span class="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${color}">${escapeHtml(label)}</span>`;
   }
 
   function clockTime(value) {
@@ -190,71 +276,113 @@ document.addEventListener("DOMContentLoaded", () => {
     return `${hour % 12 || 12}:${match[2]} ${hour >= 12 ? "PM" : "AM"}`;
   }
 
+  function paginateRows(tabName, rows) {
+    const p = pageState[tabName] || (pageState[tabName] = { page: 1, size: 8 });
+    const total = rows.length;
+    const pageCount = Math.max(1, Math.ceil(total / p.size));
+    p.page = Math.min(Math.max(1, p.page), pageCount);
+    const start = (p.page - 1) * p.size;
+    const end = Math.min(start + p.size, total);
+    const footer = $(`[data-pagination="${tabName}"]`);
+    if (footer) {
+      const showing = $(".ob-showing", footer);
+      if (showing) {
+        showing.textContent = total ? `Showing ${start + 1}-${end} of ${total}` : "Showing 0 of 0";
+      }
+      const label = $(`[data-page-label="${tabName}"]`, footer);
+      if (label) label.textContent = `${p.page}/${pageCount}`;
+      const prev = $(`[data-page-prev="${tabName}"]`, footer);
+      if (prev) prev.disabled = p.page <= 1;
+      const next = $(`[data-page-next="${tabName}"]`, footer);
+      if (next) next.disabled = p.page >= pageCount;
+    }
+    return rows.slice(start, end);
+  }
+
   function renderRequests() {
-    const rows = state.data.requests.filter(rowMatches);
+    const allRows = (state.data.requests || []).filter(rowMatches);
+    const rows = paginateRows("new-requests", allRows);
     $("#requests-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.id}" class="hover:bg-slate-50">
-        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.request_id)}</td>
-        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
-        <td class="max-w-64 px-2 py-3 text-black">${escapeHtml(item.health_issue)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.requested_at || "Not specified")}</td>
-        <td class="px-2 py-3">${visitTypeBadge(item.consultation_mode)}</td>
-        <td class="px-2 py-3">${serviceBadge(item.service_type)}</td>
-        <td class="whitespace-nowrap px-2 py-3 text-shazam-blue">${money(item.budget)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(clockTime(item.scheduled_time))}</td>
-        <td class="px-2 py-3">${statusBadge(item.status)}</td>
-        <td class="whitespace-nowrap px-2 py-3">
-          ${button("view-request-bid", item.id, "View Bid")}
+      <tr data-id="${item.id}" class="hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
+        <td class="max-w-56 px-4 py-3 text-dark-black">${escapeHtml(item.health_issue)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.requested_at || "Not specified")}</td>
+        <td class="px-4 py-3">${visitTypeBadge(item.consultation_mode)}</td>
+        <td class="px-4 py-3">${serviceBadge(item.service_type)}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${money(item.budget)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(clockTime(item.scheduled_time))}</td>
+        <td class="px-4 py-3">${statusBadge(item.status === "Pending" ? "New" : item.status)}</td>
+        <td class="whitespace-nowrap px-4 py-3">
+          ${actionDropdown([
+            { action: "view-request-bid", id: item.id, label: "View Bid" },
+            { action: "open-submit-bid", id: item.id, label: "Submit Bid" },
+          ])}
         </td>
       </tr>`).join("") : emptyRow(10, "No matching open requests.");
   }
 
   function renderMyBids() {
-    const rows = state.data.my_bids.filter(rowMatches);
+    const allRows = (state.data.my_bids || []).filter(rowMatches);
+    const rows = paginateRows("my-bids", allRows);
     $("#my-bids-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
-        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.bid_number)}</td>
-        <td class="whitespace-nowrap px-2 py-3 font-medium text-shazam-blue">${escapeHtml(item.request_id)}</td>
-        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
-        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
-        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.submitted_at)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${money(item.budget)}</td>
-        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
-        <td class="whitespace-nowrap px-2 py-3">
-          ${button("view-bid", item.bid_id, "View bid")}
+      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.submitted_at)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-black">${money(item.budget)}</td>
+        <td class="px-4 py-3">${statusBadge(item.bid_status)}</td>
+        <td class="whitespace-nowrap px-4 py-3">
+          ${actionDropdown([
+            { action: "view-bid", id: item.bid_id, label: "View Bid" },
+            { action: "withdraw-bid", id: item.bid_id, label: "Withdraw Bid", danger: true, disabled: !item.is_editable },
+          ])}
         </td>
       </tr>`).join("") : emptyRow(9, "No matching bids.");
   }
 
   function renderAccepted() {
-    const rows = state.data.accepted.filter(rowMatches);
+    const allRows = (state.data.accepted || []).filter(rowMatches);
+    const rows = paginateRows("accepted", allRows);
     $("#accepted-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
-        <td class="px-2 py-3"><span class="block font-semibold text-black">${escapeHtml(item.purpose)}</span><span class="block text-[15px] text-gray-400">${escapeHtml(item.patient_name)}</span></td>
-        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
-        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
-        <td class="whitespace-nowrap px-2 py-3">${money(item.budget)}</td>
-        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
-        <td class="px-2 py-3">${button("view-accepted", item.bid_id, "View accepted appointment")}</td>
+      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
+        <td class="px-4 py-3 text-center"><span class="block font-semibold text-dark-black">${escapeHtml(item.purpose)}</span><span class="block text-xs text-ashy-blue">${escapeHtml(item.patient_name)}</span></td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.budget)}</td>
+        <td class="px-4 py-3">${statusBadge(item.bid_status)}</td>
+        <td class="px-4 py-3">
+          ${actionDropdown([
+            { action: "view-accepted", id: item.bid_id, label: "View Details" },
+            { action: "update-accepted-status", id: item.bid_id, label: "Update Status" },
+          ])}
+        </td>
       </tr>`).join("") : emptyRow(7, "No matching accepted bids.");
   }
 
-  function renderCompleted() {
-    const rows = state.data.completed.filter(rowMatches);
-    $("#completed-body").innerHTML = rows.length ? rows.map((item) => `
-      <tr data-id="${item.bid_id}" class="hover:bg-slate-50">
-        <td class="px-2 py-3"><span class="block font-semibold text-black">${escapeHtml(item.purpose)}</span>${item.description !== item.purpose ? `<span class="block text-[15px] text-gray-400">${escapeHtml(item.description)}</span>` : ""}</td>
-        <td class="px-2 py-3">${patientCell(item.patient_name)}</td>
-        <td class="px-2 py-3">${escapeHtml(item.location || "Not specified")}</td>
-        <td class="px-2 py-3">${visitTypeBadge(item.proposal_mode)}</td>
-        <td class="whitespace-nowrap px-2 py-3">${escapeHtml(item.proposed_at || item.scheduled_at || "Not specified")}</td>
-        <td class="px-2 py-3 text-slate-500">Not rated</td>
-        <td class="whitespace-nowrap px-2 py-3 font-semibold text-shazam-blue">${money(item.total_bid_amount)}</td>
-        <td class="px-2 py-3">${statusBadge(item.bid_status)}</td>
-        <td class="px-2 py-3">${button("view-completed", item.bid_id, "View completed consultation")}</td>
-      </tr>`).join("") : emptyRow(9, "No matching completed consultations.");
+  function renderRejected() {
+    const allRows = (state.data.rejected || []).filter(rowMatches);
+    const rows = paginateRows("rejected", allRows);
+    $("#rejected-body").innerHTML = rows.length ? rows.map((item) => `
+      <tr data-id="${item.bid_id}" class="hover:bg-frosted-cloud">
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${escapeHtml(item.bid_number)}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-shazam-blue">${escapeHtml(item.request_id)}</td>
+        <td class="px-4 py-3">${patientCell(item.patient_name)}</td>
+        <td class="whitespace-nowrap px-4 py-3 font-semibold text-dark-black">${money(item.total_bid_amount)}</td>
+        <td class="px-4 py-3">${visitTypeBadge(item.proposal_mode)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-gray">${escapeHtml(item.submitted_at)}</td>
+        <td class="whitespace-nowrap px-4 py-3 text-dark-black">${money(item.budget)}</td>
+        <td class="px-4 py-3">${statusBadge("rejected")}</td>
+        <td class="whitespace-nowrap px-4 py-3">
+          ${actionDropdown([
+            { action: "view-rejected-bid", id: item.bid_id, label: "View Bid" },
+          ])}
+        </td>
+      </tr>`).join("") : emptyRow(9, "No matching rejected bids.");
   }
 
   function renderCounts() {
@@ -274,15 +402,15 @@ document.addEventListener("DOMContentLoaded", () => {
     renderRequests();
     renderMyBids();
     renderAccepted();
-    renderCompleted();
+    renderRejected();
     populateModeFilters();
   }
 
   function populateModeFilters() {
     const previous = modeFilter.value;
     const modes = new Set(state.data.available_modes);
-    ["requests", "my_bids", "accepted", "completed"].forEach((key) => {
-      state.data[key].forEach((item) => {
+    ["requests", "my_bids", "accepted", "rejected"].forEach((key) => {
+      (state.data[key] || []).forEach((item) => {
         const mode = item.proposal_mode || item.consultation_mode;
         if (mode) modes.add(mode);
       });
@@ -299,7 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
     renderRequests();
     renderMyBids();
     renderAccepted();
-    renderCompleted();
+    renderRejected();
   }
 
   async function loadOffers() {
@@ -313,7 +441,7 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#requests-body").innerHTML = "";
     $("#my-bids-body").innerHTML = "";
     $("#accepted-body").innerHTML = "";
-    $("#completed-body").innerHTML = "";
+    $("#rejected-body").innerHTML = "";
     $("#offers-loading").classList.remove("hidden");
     hideError($("#offers-error"));
     try {
@@ -337,8 +465,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function fillModeOptions(selectedMode) {
-    const select = $("#bid-mode");
+  function fillModeOptions(selectedMode, select = $("#bid-mode")) {
+    if (!select) return;
     const modes = new Set(state.data.available_modes);
     if (selectedMode) modes.add(selectedMode);
     select.innerHTML = '<option value="">Select visit type</option>' +
@@ -350,6 +478,105 @@ document.addEventListener("DOMContentLoaded", () => {
         (option) => option.value.toLowerCase() === selectedMode.toLowerCase(),
       );
       if (matching) select.value = matching.value;
+    }
+  }
+
+  function showSubmitBidStep(step) {
+    const isReview = step === "review";
+    $("#sb-modal-title").textContent = isReview ? "Review Your Bid" : "Submit Your Bid";
+    $("#submit-bid-step-1").classList.toggle("hidden", isReview);
+    $("#submit-bid-step-2").classList.toggle("hidden", !isReview);
+    $("#sb-footer-step-1").classList.toggle("hidden", isReview);
+    $("#sb-footer-step-2").classList.toggle("hidden", !isReview);
+    $$(".sb-step-tab").forEach((btn) => {
+      const active = btn.dataset.sbStep === step;
+      btn.classList.toggle("border-shazam-blue", active);
+      btn.classList.toggle("text-shazam-blue", active);
+      btn.classList.toggle("font-semibold", active);
+      btn.classList.toggle("border-transparent", !active);
+      btn.classList.toggle("text-east-bay", !active);
+    });
+  }
+
+  function openSubmitBid(item) {
+    state.selectedRequest = item;
+    state.editingBid = null;
+    $("#sb-req-header").textContent = `${item.request_id} · ${item.patient_name}`;
+    $("#sb-req-purpose").textContent = item.health_issue || item.purpose || "Consultation";
+    $("#sb-req-meta").textContent = `Patient budget: ${money(item.budget)} · ${titleCase(item.consultation_mode) || "Clinic Visit"}`;
+    $("#sb-fee").value = item.budget ? Number(item.budget) : "";
+    fillModeOptions(item.consultation_mode, $("#sb-mode"));
+    $("#sb-date").value = item.scheduled_date || "";
+    $("#sb-time").value = item.scheduled_time || "";
+    $("#sb-note").value = "";
+    $("#sb-reviewed").checked = false;
+    $("#sb-submit-btn").disabled = false;
+    $("#sb-submit-btn").textContent = "Submit Bid";
+    hideError($("#sb-form-error"));
+    hideError($("#sb-review-error"));
+    showSubmitBidStep("details");
+    showModal(submitBidModal);
+  }
+
+  function reviewSubmitBid() {
+    const fields = [$("#sb-fee"), $("#sb-mode"), $("#sb-date"), $("#sb-time")];
+    const invalid = fields.find((f) => !f.reportValidity());
+    if (invalid) return;
+    $("#sb-review-fee").textContent = money($("#sb-fee").value);
+    $("#sb-review-mode").textContent = titleCase($("#sb-mode").value);
+    $("#sb-review-budget").textContent = money(state.selectedRequest.budget);
+    $("#sb-review-time").textContent = `${$("#sb-date").value} · ${clockTime($("#sb-time").value)}`;
+    $("#sb-review-note").textContent = $("#sb-note").value.trim() || "—";
+    hideError($("#sb-form-error"));
+    hideError($("#sb-review-error"));
+    showSubmitBidStep("review");
+  }
+
+  async function submitNewBid() {
+    if (state.saving) return;
+    if (!$("#sb-reviewed").checked) {
+      showError("Please confirm that you reviewed this offer and your availability.", $("#sb-review-error"));
+      return;
+    }
+    state.saving = true;
+    const submitBtn = $("#sb-submit-btn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Submitting…";
+    hideError($("#sb-review-error"));
+    const formData = new FormData();
+    formData.set("appointment_id", String(state.selectedRequest.id));
+    formData.set("service_charges", $("#sb-fee").value);
+    formData.set("consultation_mode", $("#sb-mode").value);
+    formData.set("proposed_date", $("#sb-date").value);
+    formData.set("proposed_time", $("#sb-time").value);
+    formData.set("note_to_patient", $("#sb-note").value.trim());
+    formData.set("reviewed", "true");
+    try {
+      const response = await fetch(page.dataset.bidUrl, {
+        method: "POST",
+        headers: csrfHeaders,
+        body: formData,
+        credentials: "same-origin",
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Unable to submit this bid.");
+      }
+      const savedBidId = payload.bid && payload.bid.bid_id;
+      if (!savedBidId) {
+        throw new Error("Bid was saved but its ID was not returned.");
+      }
+      state.savedBidId = Number(savedBidId);
+      $("#bid-success-number").textContent = `Bid ID: BID-${savedBidId}`;
+      closeModal(submitBidModal);
+      await loadOffers();
+      showModal(successModal);
+    } catch (error) {
+      showError(error.message || "Unable to submit this bid.", $("#sb-review-error"));
+    } finally {
+      state.saving = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit Bid";
     }
   }
 
@@ -368,7 +595,7 @@ document.addEventListener("DOMContentLoaded", () => {
       button.classList.toggle("text-shazam-blue", active);
       button.classList.toggle("font-semibold", active);
       button.classList.toggle("border-transparent", !active);
-      button.classList.toggle("text-slate-600", !active);
+      button.classList.toggle("text-east-bay", !active);
     });
   }
 
@@ -424,7 +651,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tab.classList.toggle("text-shazam-blue", active);
       tab.classList.toggle("font-semibold", active);
       tab.classList.toggle("border-transparent", !active);
-      tab.classList.toggle("text-slate-600", !active);
+      tab.classList.toggle("text-east-bay", !active);
     });
     $$("[data-bid-panel]").forEach((panel) => {
       panel.classList.toggle("hidden", panel.dataset.bidPanel !== tabName);
@@ -438,6 +665,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const hasBid = item.bid_id !== undefined && item.bid_id !== null;
     const status = String(item.bid_status || "").toLowerCase();
     state.selectedBid = item;
+    const patientName = item.username || item.patient_name || "Patient";
+    const initials = patientName.trim().split(/\s+/).slice(0, 2)
+      .map((part) => part.charAt(0)).join("").toUpperCase() || "?";
+    $("#details-patient-initials").textContent = initials;
+    const statusBadgeEl = $("#details-status-badge");
+    const bannerEl = $("#details-status-banner");
+    if (statusBadgeEl) {
+      const badgeStyles = {
+        accepted: ["Won", "bg-light-mint-green px-4 py-2 rounded-full text-kyc-green text-sm font-semibold"],
+        pending: ["Pending", "bg-peach px-4 py-2 rounded-full text-burnt-orange text-sm font-semibold"],
+        rejected: ["Rejected", "bg-soft-pink px-4 py-2 rounded-full text-strong-red text-sm font-semibold"],
+        cancelled: ["Cancelled", "bg-very-light-gray px-4 py-2 rounded-full text-dark-gray text-sm font-semibold"],
+        expired: ["Expired", "bg-soft-pink px-4 py-2 rounded-full text-strong-red text-sm font-semibold"],
+      };
+      const [label, cls] = badgeStyles[status] || ["Pending", "bg-peach px-4 py-2 rounded-full text-burnt-orange text-sm font-semibold"];
+      statusBadgeEl.textContent = label;
+      statusBadgeEl.className = cls;
+    }
+    if (bannerEl) {
+      if (status === "rejected") {
+        bannerEl.textContent = "This bid was rejected by the patient.";
+        bannerEl.className = "bg-soft-pink w-full rounded-xl border border-soft-coral text-strong-red text-sm font-normal mt-3 py-3 flex items-center px-3";
+      } else if (status === "pending") {
+        bannerEl.textContent = "Your bid has been submitted and is awaiting the patient's decision.";
+        bannerEl.className = "bg-alice-blue1 w-full rounded-xl border border-pale-blue1 text-shazam-blue text-sm font-normal mt-3 py-3 flex items-center px-3";
+      } else {
+        bannerEl.textContent = "The sample patient accepted your offer. View the linked appointment for confirmation details.";
+        bannerEl.className = "bg-white w-full rounded-xl border border-kyc-green text-kyc-green text-sm font-normal mt-3 py-3 flex items-center px-3";
+      }
+    }
     $("#details-bid-id").textContent = item.bid_number || (hasBid ? `BID-${item.bid_id}` : "Not available");
     $("#details-request-id").textContent = item.request_id || "Not available";
     $("#details-user-name").textContent = item.username || item.patient_name || "Not available";
@@ -479,9 +736,16 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#bid-activity-message").textContent = "";
     $("#bid-activity-message").classList.add("hidden");
     const editable = hasBid && status === "pending" && item.is_editable;
-    $("[data-bid-details-action='withdraw']").disabled = !editable;
-    $("[data-bid-details-action='edit']").disabled = !editable;
-    $("[data-bid-details-action='simulate']").disabled = !hasBid;
+    const footerEl = $("#bid-details-footer");
+    if (footerEl) footerEl.classList.toggle("hidden", !editable);
+    $$("[data-bid-details-action='withdraw']").forEach((btn) => {
+      btn.disabled = !editable;
+      btn.classList.toggle("hidden", !editable);
+    });
+    $$("[data-bid-details-action='edit']").forEach((btn) => {
+      btn.disabled = !editable;
+      btn.classList.toggle("hidden", !editable);
+    });
     setBidDetailsTab("overview");
     showModal(bidDetailsModal);
   }
@@ -489,23 +753,25 @@ document.addEventListener("DOMContentLoaded", () => {
   function syncAcceptedStatusControls() {
     $$('input[name="accepted-next-status"]').forEach((input) => {
       const label = input.closest("label");
-      label.classList.toggle("border-blue-200", input.checked);
-      label.classList.toggle("bg-blue-50", input.checked);
-      label.classList.toggle("border-slate-200", !input.checked);
+      label.classList.toggle("border-pale-blue1", input.checked);
+      label.classList.toggle("bg-alice-blue1", input.checked);
+      label.classList.toggle("border-kyc-medium-gray", !input.checked);
       label.classList.toggle("bg-white", !input.checked);
     });
     $$('input[name="accepted-arrival-time"]').forEach((input) => {
       const label = input.closest("label");
       label.classList.toggle("border-shazam-blue", input.checked);
-      label.classList.toggle("bg-blue-50", input.checked);
+      label.classList.toggle("bg-alice-blue1", input.checked);
       label.classList.toggle("text-shazam-blue", input.checked);
-      label.classList.toggle("border-slate-200", !input.checked);
+      label.classList.toggle("border-kyc-medium-gray", !input.checked);
       label.classList.toggle("bg-white", !input.checked);
-      label.classList.toggle("text-slate-800", !input.checked);
+      label.classList.toggle("text-dark-black", !input.checked);
     });
     const selectedStatus = $('input[name="accepted-next-status"]:checked');
     if (selectedStatus) {
-      $("#accepted-confirm-status").textContent = `Confirm ${selectedStatus.value}`;
+      $("#accepted-confirm-status").textContent = selectedStatus.value === "Start Consultation"
+        ? "Start Consultation"
+        : `Confirm ${selectedStatus.value}`;
     }
   }
 
@@ -517,10 +783,8 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#accepted-modal-request-id").textContent = item.request_id || "Request ID unavailable";
     $("#accepted-patient-initials").textContent = initials || "?";
     $("#accepted-patient-name").textContent = patientName;
-    $("#accepted-patient-context").textContent = [
-      item.speciality,
-      item.location,
-    ].filter(Boolean).join(" · ") || "Appointment details";
+    const contextText = [item.speciality, item.location].filter(Boolean).join(" · ") || "Appointment details";
+    $("#accepted-patient-context").innerHTML = `<span class="material-symbols-outlined text-sm text-shazam-blue">location_on</span><span>${escapeHtml(contextText)}</span>`;
     $("#accepted-primary").textContent = item.health_issue || item.purpose || "Not specified";
     $("#accepted-purpose").textContent = item.health_issue || item.purpose || "Not specified";
     $("#accepted-visit-type").textContent =
@@ -757,19 +1021,108 @@ document.addEventListener("DOMContentLoaded", () => {
     await loadOffers();
   }
 
+  function openStartConsultation(item) {
+    if (!item) return;
+    state.selectedAccepted = item;
+    const mode = titleCase(item.proposal_mode || item.consultation_mode) || "Video Consultation";
+    $("#sc-subtitle").textContent = [item.request_id, mode].filter(Boolean).join(" · ");
+    $("#sc-mode").textContent = mode;
+    $("#sc-datetime").textContent = `${item.proposed_at || item.scheduled_at || "Scheduled"} · ${item.health_issue || item.purpose || ""}`;
+    showModal(startConsultationModal);
+  }
+
   tabs.forEach((tab) => tab.addEventListener("click", () => setTab(tab.dataset.tab)));
-  $("#offer-search").addEventListener("input", applyFilters);
+  search.addEventListener("input", () => {
+    if (pageState[state.activeTab]) pageState[state.activeTab].page = 1;
+    applyFilters();
+  });
   $("#offer-filter-toggle").addEventListener("click", (event) => {
     const button = event.currentTarget;
     const expanded = button.getAttribute("aria-expanded") === "true";
     button.setAttribute("aria-expanded", String(!expanded));
     $("#offer-filter-panel").classList.toggle("hidden", expanded);
     button.classList.toggle("border-shazam-blue", !expanded);
-    button.classList.toggle("bg-blue-50", !expanded);
+    button.classList.toggle("bg-alice-blue1", !expanded);
     button.classList.toggle("text-shazam-blue", !expanded);
   });
   ["#offer-mode-filter", "#offer-urgency", "#offer-date-from", "#offer-date-to", "#offer-price-min", "#offer-price-max"]
-    .forEach((selector) => $(selector).addEventListener("input", applyFilters));
+    .forEach((selector) => $(selector).addEventListener("input", () => {
+      if (pageState[state.activeTab]) pageState[state.activeTab].page = 1;
+      applyFilters();
+    }));
+
+  $$("[data-page-size]").forEach((select) => {
+    select.addEventListener("change", () => {
+      const tab = select.dataset.pageSize;
+      pageState[tab] = { page: 1, size: Number(select.value) || 8 };
+      applyFilters();
+    });
+  });
+  $$("[data-page-prev]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.pagePrev;
+      if (pageState[tab] && pageState[tab].page > 1) {
+        pageState[tab].page -= 1;
+        applyFilters();
+      }
+    });
+  });
+  $$("[data-page-next]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.pageNext;
+      if (pageState[tab]) {
+        pageState[tab].page += 1;
+        applyFilters();
+      }
+    });
+  });
+
+  $("#ob-export")?.addEventListener("click", () => {
+    const rows = currentRows().filter(rowMatches);
+    if (!rows.length) {
+      showError("No records available to export for the current tab.");
+      return;
+    }
+    const headers = ["Request ID", "Bid ID", "Patient", "Health Issue", "Mode", "Budget", "Bid Amount", "Status"];
+    const csvRows = [
+      headers.join(","),
+      ...rows.map((r) => [
+        r.request_id || "",
+        r.bid_number || "",
+        r.patient_name || "",
+        r.health_issue || r.purpose || "",
+        r.proposal_mode || r.consultation_mode || "",
+        r.budget || "",
+        r.total_bid_amount || "",
+        r.bid_status || r.status || "",
+      ].map((v) => `"${String(v).replaceAll('"', '""')}"`).join(",")),
+    ];
+    const blob = new Blob([csvRows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `doctor-offers-${state.activeTab}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  $("#sb-review-btn").addEventListener("click", reviewSubmitBid);
+  $("#sb-back-btn").addEventListener("click", () => showSubmitBidStep("details"));
+  $("#sb-submit-btn").addEventListener("click", submitNewBid);
+  $("#sb-reviewed").addEventListener("change", () => hideError($("#sb-review-error")));
+  $$("[data-sb-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.dataset.sbStep === "review") reviewSubmitBid();
+      else showSubmitBidStep("details");
+    });
+  });
+
+  $("#sc-start-appointment").addEventListener("click", () => {
+    const baseUrl = page.dataset.appointmentsUrl || "/appointments/";
+    window.location.href = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}tab=upcoming`;
+  });
   $("#review-bid").addEventListener("click", reviewRequest);
   $("#cancel-review").addEventListener("click", () => showRequestStep("request"));
   $("#save-bid").addEventListener("click", saveBid);
@@ -797,6 +1150,11 @@ document.addEventListener("DOMContentLoaded", () => {
   );
   $("#accepted-confirm-status").addEventListener("click", () => {
     const nextStatus = $('input[name="accepted-next-status"]:checked').value;
+    if (nextStatus === "Start Consultation") {
+      closeModal(acceptedUpdateStatusModal);
+      if (state.selectedAccepted) openStartConsultation(state.selectedAccepted);
+      return;
+    }
     const arrivalTime = $('input[name="accepted-arrival-time"]:checked').value;
     const shouldShareLocation = $("#accepted-share-location").checked;
     const shareLocation = shouldShareLocation
@@ -824,7 +1182,17 @@ document.addEventListener("DOMContentLoaded", () => {
       else showRequestStep("request");
     });
   });
+  document.addEventListener("scroll", () => closeAllRowMenus(), true);
   document.addEventListener("click", (event) => {
+    const menuTrigger = event.target.closest("[data-row-menu-trigger]");
+    if (menuTrigger) {
+      event.stopPropagation();
+      openRowMenu(menuTrigger);
+      return;
+    }
+    if (!event.target.closest("[data-row-menu]")) {
+      closeAllRowMenus();
+    }
     const confirmWithdraw = event.target.closest("[data-confirm-withdraw-bid]");
     if (confirmWithdraw) {
       const item = state.selectedBid;
@@ -861,11 +1229,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (bidDetailsAction) {
       const item = state.selectedBid;
       if (!item) return;
-      if (bidDetailsAction.dataset.bidDetailsAction === "view-appointment") {
-        viewAppointment(item).catch((error) =>
-          showError(error.message || "Unable to load appointment details.")
-        );
-      } else if (bidDetailsAction.dataset.bidDetailsAction === "edit") {
+      if (bidDetailsAction.dataset.bidDetailsAction === "edit") {
         if (item.bid_status !== "pending" || !item.is_editable) return;
         closeModal(bidDetailsModal);
         openRequest(item, item);
@@ -875,19 +1239,15 @@ document.addEventListener("DOMContentLoaded", () => {
         hideError($("#withdraw-bid-error"));
         closeModal(bidDetailsModal);
         showModal(withdrawBidModal);
-      } else if (bidDetailsAction.dataset.bidDetailsAction === "simulate") {
-        const message = $("#bid-activity-message");
-        message.textContent =
-          "Decision simulation is unavailable for saved bids. No bid status was changed.";
-        message.classList.remove("hidden");
       }
       return;
     }
     const action = event.target.closest("[data-action]");
     if (action) {
+      closeAllRowMenus();
       if (action.dataset.action === "view-saved-bid") {
         const bids = state.data
-          ? [...state.data.my_bids, ...state.data.accepted, ...state.data.completed]
+          ? [...(state.data.my_bids || []), ...(state.data.accepted || []), ...(state.data.rejected || [])]
           : [];
         const savedBid = bids.find((bid) => bid.bid_id === state.savedBidId);
         closeModal(successModal);
@@ -901,16 +1261,38 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const id = Number(action.dataset.id);
       if (action.dataset.action === "view-request-bid") {
-        const item = state.data.requests.find((row) => row.id === id);
+        const item = (state.data.requests || []).find((row) => row.id === id);
         if (item) openRequest(item);
+      } else if (action.dataset.action === "open-submit-bid") {
+        const item = (state.data.requests || []).find((row) => row.id === id);
+        if (item) openSubmitBid(item);
+      } else if (action.dataset.action === "withdraw-bid") {
+        const item = (state.data.my_bids || []).find((row) => row.bid_id === id);
+        if (item && item.bid_status === "pending" && item.is_editable) {
+          state.selectedBid = item;
+          hideError($("#withdraw-bid-error"));
+          showModal(withdrawBidModal);
+        }
       } else if (action.dataset.action === "view-accepted") {
-        const item = state.data.accepted.find((row) => row.bid_id === id);
+        const item = (state.data.accepted || []).find((row) => row.bid_id === id);
         if (item) openAcceptedDetails(item);
-      } else if (action.dataset.action === "view-completed") {
-        const item = state.data.completed.find((row) => row.bid_id === id);
-        if (item) openCompletedDetails(item);
+      } else if (action.dataset.action === "update-accepted-status") {
+        const item = (state.data.accepted || []).find((row) => row.bid_id === id);
+        if (item) {
+          state.selectedAccepted = item;
+          $("#status-modal-subtitle").textContent = [
+            item.request_id,
+            titleCase(item.proposal_mode || item.consultation_mode),
+          ].filter(Boolean).join(" · ");
+          $("#accepted-status-preview-note").classList.add("hidden");
+          syncAcceptedStatusControls();
+          showModal(acceptedUpdateStatusModal);
+        }
+      } else if (action.dataset.action === "view-rejected-bid") {
+        const item = (state.data.rejected || []).find((row) => row.bid_id === id);
+        if (item) openBidDetails(item);
       } else {
-        const item = [...state.data.my_bids, ...state.data.accepted, ...state.data.completed]
+        const item = [...(state.data.my_bids || []), ...(state.data.accepted || []), ...(state.data.rejected || [])]
           .find((row) => row.bid_id === id);
         if (item) openBidDetails(item);
       }
@@ -963,13 +1345,14 @@ document.addEventListener("DOMContentLoaded", () => {
       setBidDetailsTab(bidTab.dataset.bidTab);
     }
     if (event.key === "Escape") {
+      closeAllRowMenus();
       if (!withdrawBidModal.classList.contains("hidden")) {
         closeModal(withdrawBidModal);
         if (state.selectedBid) showModal(bidDetailsModal);
       } else if (!appointmentDetailsModal.classList.contains("hidden")) {
         closeModal(appointmentDetailsModal);
       } else {
-        [requestModal, bidDetailsModal, successModal].forEach(closeModal);
+        [submitBidModal, requestModal, bidDetailsModal, acceptedDetailsModal, acceptedUpdateStatusModal, startConsultationModal, successModal].forEach(closeModal);
       }
     }
   });

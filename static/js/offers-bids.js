@@ -6,7 +6,9 @@
   const tabs = $$(".ob-tab");
   const panels = $$(".ob-panel");
   const controls = $("#list-controls");
+  const emergencyResponseWindowMs = 15 * 60 * 1000;
   let currentTab = "new-requests";
+  let showEmergencyRequestsDueSoonOnly = false;
 
   function showTab(name) {
     currentTab = name;
@@ -15,6 +17,8 @@
       const on = t.dataset.tab === name;
       t.dataset.active.split(" ").forEach((c) => t.classList.toggle(c, on));
       t.classList.toggle("border-transparent", !on);
+      t.classList.toggle("font-semibold", !on);
+      t.classList.toggle("font-bold", on);
     });
     controls.classList.toggle("hidden", name === "auto-bid");
     // urgency filter only exists on New Requests
@@ -22,7 +26,20 @@
     resetFilters();
   }
   tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
-  $$("[data-tab-jump]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tabJump)));
+  $$("[data-tab-jump]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const tab = button.dataset.tabJump;
+      showTab(tab);
+      if (tab === "new-requests") {
+        showEmergencyRequestsDueSoonOnly = true;
+        applyFilters();
+        $("#tab-new-requests table")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      }
+    });
+  });
 
   /* =====================  FILTERS  ===================== */
   const searchInput = $("#ob-search");
@@ -69,9 +86,20 @@
       if (F.to && d.date > F.to) ok = false;
       if (F.min !== "" && +d.price < +F.min) ok = false;
       if (F.max !== "" && +d.price > +F.max) ok = false;
+      if (currentTab === "new-requests" && showEmergencyRequestsDueSoonOnly) {
+        const deadline = Number(d.emergencyResponseDeadline);
+        const remaining = deadline - Date.now();
+        if (
+          !deadline ||
+          remaining <= 0 ||
+          remaining > emergencyResponseWindowMs
+        ) {
+          ok = false;
+        }
+      }
       if (ok) matches.push(tr);
     });
-    const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 8 });
+    const pagination = pageState[currentTab] || (pageState[currentTab] = { page: 1, size: 5 });
     const pageCount = Math.max(1, Math.ceil(matches.length / pagination.size));
     pagination.page = Math.min(pagination.page, pageCount);
     const start = (pagination.page - 1) * pagination.size;
@@ -119,6 +147,7 @@
 
   function resetFilters() {
     F = { ...DEFAULTS };
+    showEmergencyRequestsDueSoonOnly = false;
     if (pageState[currentTab]) pageState[currentTab].page = 1;
     searchInput.value = "";
     $$("[data-dd]").forEach((dd) => {
@@ -221,8 +250,48 @@
     m.classList.add("hidden");
     m.classList.remove("flex");
   }
+  const rowMenuParents = new WeakMap();
+  const rowMenuByTrigger = new WeakMap();
+  function closeRowMenu(menu) {
+    if (!menu) return;
+    menu.classList.add("hidden");
+    menu.removeAttribute("style");
+    const parent = rowMenuParents.get(menu);
+    if (parent && menu.parentElement === document.body) parent.appendChild(menu);
+  }
+  function openRowMenu(trigger) {
+    const menu = rowMenuByTrigger.get(trigger);
+    if (!menu) return;
+    $$("[data-row-menu]").forEach((otherMenu) => {
+      if (otherMenu !== menu) closeRowMenu(otherMenu);
+    });
+    if (!rowMenuParents.has(menu)) rowMenuParents.set(menu, menu.parentElement);
+    document.body.appendChild(menu);
+    menu.classList.remove("hidden");
+
+    const rect = trigger.getBoundingClientRect();
+    const gap = 4;
+    const menuWidth = menu.getBoundingClientRect().width || 144;
+    const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
+    const left = Math.min(maxLeft, Math.max(12, rect.right - menuWidth));
+    const menuHeight = menu.getBoundingClientRect().height || 92;
+    let top = rect.bottom + gap;
+    if (top + menuHeight > window.innerHeight - 12) {
+      top = rect.top - menuHeight - gap;
+    }
+    top = Math.max(12, top);
+    menu.style.position = "fixed";
+    menu.style.left = `${left}px`;
+    menu.style.top = `${top}px`;
+    menu.style.right = "auto";
+    menu.style.bottom = "auto";
+    menu.style.zIndex = "100";
+    trigger.setAttribute("aria-expanded", "true");
+  }
   function closeAll() {
     $$(".ob-modal").forEach(closeModal);
+    $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+    $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
   }
 
   /* ---------- Accepted appointment calendar ---------- */
@@ -248,10 +317,10 @@
     if (dateTime) dateTime.textContent = `${selectedAppointmentDate.getDate()} ${selectedAppointmentDate.toLocaleDateString("en-US", { month: "short" })} ${selectedAppointmentDate.getFullYear()}, ${selectedAppointmentTime || "Time not set"}`;
     if (selectedLabel) {
       const isReferenceDate = appointmentDateKey(selectedAppointmentDate) === appointmentDateKey(new Date());
-      selectedLabel.textContent = `${isReferenceDate ? "Today" : selectedAppointmentDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · ${selectedAppointmentTime || "5:00 PM"}`;
+      selectedLabel.textContent = `${isReferenceDate ? "Today" : selectedAppointmentDate.toLocaleDateString("en-US", { weekday: "short", day: "numeric", month: "short" })} · ${selectedAppointmentTime || "Time not set"}`;
     }
     const summaryTime = $("#appointment-summary-time");
-    if (summaryTime) summaryTime.textContent = selectedLabel?.textContent.replace(" · ", ", ") || "Today, 5:00 PM";
+    if (summaryTime) summaryTime.textContent = selectedLabel?.textContent.replace(" · ", ", ") || "Time not set";
   };
   function configureAppointmentCalendar(record) {
     if (record.date) {
@@ -265,6 +334,10 @@
     const summary = $("#appointment-summary-time");
     if (dateTime) dateTime.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
     if (summary) summary.textContent = `${formatDate(record.date)}, ${selectedAppointmentTime || "Time not set"}`;
+    setText($("#appointment-service"), record.service);
+    setText($("#appointment-mode"), record.mode);
+    setText($("#appointment-status"), record.status || record.bid_status || "Status unavailable");
+    setText($("#appointment-hospital-name"), offersData?.hospital_name);
   }
   $("[data-calendar-prev]")?.addEventListener("click", () => {
     appointmentCalendarMonth = new Date(appointmentCalendarMonth.getFullYear(), appointmentCalendarMonth.getMonth() - 1, 1);
@@ -329,6 +402,10 @@
 
   /* ---------- Open / close wiring ---------- */
   document.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-row-menu-trigger]") && !e.target.closest("[data-row-menu]")) {
+      $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+      $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+    }
     const action = e.target.closest("[data-action]");
     if (action) {
       e.preventDefault();
@@ -365,6 +442,7 @@
       if (target === "request-details" && currentRecord) populateRequestDetails(currentRecord);
       if (target === "submit-bid" && currentRecord) populateBidForm(currentRecord);
       if (target === "my-bid-awaiting-details" && currentRecord) populateBidDetails("my-bid-awaiting-details", currentRecord);
+      if (target === "my-bid-rejected" && currentRecord) populateBidDetails("my-bid-rejected", currentRecord);
       if (target === "my-bid-accepted-details" && currentRecord) populateBidDetails("my-bid-accepted-details", currentRecord);
       if (target === "completed-request-details" && currentRecord) populateBidDetails("completed-request-details", currentRecord);
       if (target === "completion-record" && currentRecord) populateBidDetails("completion-record", currentRecord);
@@ -395,6 +473,10 @@
     }
     if (e.target.classList.contains("ob-modal")) closeModal(e.target);
   });
+  document.addEventListener("scroll", () => {
+    $$("[data-row-menu]").forEach((menu) => closeRowMenu(menu));
+    $$("[data-row-menu-trigger]").forEach((trigger) => trigger.setAttribute("aria-expanded", "false"));
+  }, true);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeAll();
   });
@@ -548,7 +630,7 @@ async function loadNewRequests() {
                 class="hover:bg-gray-50">
 
             <td class="px-3 py-3">
-                <div class="flex items-center justify-center gap-3">
+                <div class="flex items-start justify-start gap-3">
                     <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-xs font-semibold text-white">
                         ${initials}
                     </span>
@@ -1120,7 +1202,7 @@ loadMyBids();
 
   function customerCell(record) {
     const ageGender = [record.age ? `${record.age} yrs` : "", record.gender].filter(Boolean).join(" · ");
-    return `<td class="py-3 px-4"><div class="flex items-center justify-center gap-3">
+    return `<td class="py-4 px-5"><div class="flex items-start justify-start gap-3">
       <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">${escapeHtml(record.initials || "C")}</span>
       <div><p class="font-semibold text-shazam-blue text-xs">${escapeHtml(record.request_id)}</p><p class="font-semibold text-dark-black text-sm">${escapeHtml(record.customer)}</p><p class="text-xs font-medium text-grayish-blue-slate">${escapeHtml(ageGender || "Customer")}</p></div>
     </div></td>`;
@@ -1142,16 +1224,86 @@ loadMyBids();
     return `${escapeHtml(formatDate(record.date))}<br>${escapeHtml(record.time || "Time not set")}`;
   }
 
+  function emergencyResponseDeadline(record) {
+    if (
+      String(record.service_mode || "").trim().toLowerCase() !== "emergency" ||
+      !record.created_at
+    ) return "";
+
+    const createdAt = new Date(record.created_at);
+    if (Number.isNaN(createdAt.getTime())) return "";
+
+    return String(createdAt.getTime() + emergencyResponseWindowMs);
+  }
+
+  function emergencyTimeLeftCell(deadline) {
+    if (!deadline) {
+      return `<td class="py-4 px-5 text-center text-popup-label text-sm">No deadline</td>`;
+    }
+
+    return `<td class="py-4 px-5 text-center text-sm font-semibold text-[#B45309]">
+      <span data-emergency-deadline="${escapeHtml(deadline)}"></span>
+    </td>`;
+  }
+
+  function updateEmergencyCountdowns() {
+    let dueSoonCount = 0;
+    let expiredUrgentRequest = false;
+    $$("[data-emergency-deadline]").forEach((timer) => {
+      const deadline = Number(timer.dataset.emergencyDeadline);
+      const remainingSeconds = Math.ceil((deadline - Date.now()) / 1000);
+      if (remainingSeconds <= 0) {
+        if (timer.textContent !== "Expired") {
+          expiredUrgentRequest = true;
+        }
+        timer.textContent = "Expired";
+        timer.classList.remove("text-[#B45309]");
+        timer.classList.add("text-[#B91C1C]");
+        return;
+      }
+
+      if (remainingSeconds * 1000 <= emergencyResponseWindowMs) {
+        dueSoonCount += 1;
+      }
+      const minutes = Math.floor(remainingSeconds / 60);
+      const seconds = remainingSeconds % 60;
+      timer.textContent = `${minutes}m ${String(seconds).padStart(2, "0")}s`;
+    });
+
+    const warning = $("[data-expiry-warning]")?.closest(".mx-4");
+    const message = $("[data-expiry-message]");
+    if (warning) warning.classList.toggle("hidden", dueSoonCount === 0);
+    if (message) {
+      message.textContent =
+        `${dueSoonCount} request${dueSoonCount === 1 ? "" : "s"} ` +
+        "expire within 15 minutes.";
+    }
+    if (expiredUrgentRequest && showEmergencyRequestsDueSoonOnly) {
+      applyFilters();
+    }
+  }
+
   function newRequestRow(record) {
     const key = keyFor(record);
-    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
-      ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
-      <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
-      <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
-      <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td><td class="py-3 px-4 text-center text-popup-label text-sm">Open</td>
-      <td class="py-3 px-4 text-center">${statusPill("New")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="request-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
-      <button type="button" data-action="share-request" data-record-id="${escapeHtml(record.id)}" title="Share" class="text-golden-yellow cursor-pointer"><span class="material-symbols-outlined">share_windows</span></button></div></td></tr>`;
+    const deadline = emergencyResponseDeadline(record);
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-emergency-response-deadline="${escapeHtml(deadline)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
+      ${customerCell(record)}<td class="py-4 px-5 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
+      <td class="py-4 px-5 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-4 px-5 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
+      <td class="py-4 px-5 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
+      <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td>${emergencyTimeLeftCell(deadline)}
+      <td class="py-4 px-5 text-center">${statusPill("New")}</td>
+      <td class="relative py-4 px-5 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="request-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          <button type="button" role="menuitem" data-open="submit-bid" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">Submit Bid</button>
+        </div>
+      </td></tr>`;
   }
 
   function myBidRow(record) {
@@ -1163,7 +1315,8 @@ loadMyBids();
     const details = status === "Accepted" ? "my-bid-accepted-details"
       : status === "Awaiting" ? "my-bid-awaiting-details" : "my-bid-rejected";
     const withdraw = status === "Awaiting"
-      ? `<button type="button" data-open="withdraw-bid-confirmation" data-record-key="${escapeHtml(key)}" title="Withdraw" class="text-[#FF383C] cursor-pointer"><span class="material-symbols-outlined">block</span></button>`
+      ? `<button type="button" role="menuitem" data-open="withdraw-bid-confirmation" data-record-key="${escapeHtml(key)}"
+          class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">Withdraw Bid</button>`
       : "";
     return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-price="${escapeHtml(record.bid_amount || 0)}" data-date="${escapeHtml(record.date)}" data-status="${escapeHtml(status)}" class="hover:bg-gray-50">
       ${customerCell(record)}<td class="py-3 px-4 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
@@ -1171,8 +1324,18 @@ loadMyBids();
       <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td>
       <td class="py-3 px-4 text-center text-popup-label text-sm">${escapeHtml(record.available_date ? formatDate(record.available_date) : "—")}</td>
-      <td class="py-3 px-4 text-center">${statusPill(status)}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="${details}" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>${withdraw}</div></td></tr>`;
+      <td class="py-3 px-4 text-center">${statusPill(status)}</td>
+      <td class="relative py-3 px-4 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="${details}" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          ${withdraw}
+        </div>
+      </td></tr>`;
   }
 
   function acceptedRow(record) {
@@ -1182,9 +1345,19 @@ loadMyBids();
       <td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-3 px-4 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
       <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td><td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td>
-      <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td><td class="py-3 px-4 text-center"><div class="flex items-center justify-center gap-3">
-      <button type="button" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}" title="View" class="text-shazam-blue cursor-pointer"><span class="material-symbols-outlined">visibility</span></button>
-      <button type="button" data-open="appointment-details" data-record-key="${escapeHtml(key)}" title="Appointment details" class="text-kyc-green cursor-pointer"><span class="material-symbols-outlined">calendar_today</span></button></div></td></tr>`;
+      <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td>
+      <td class="relative py-3 px-4 text-center">
+        <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
+          class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
+          <span class="material-symbols-outlined text-xl">more_horiz</span>
+        </button>
+        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-40 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+          <button type="button" role="menuitem" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
+          <button type="button" role="menuitem" data-open="appointment-details" data-record-key="${escapeHtml(key)}"
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">Appointment</button>
+        </div>
+      </td></tr>`;
   }
 
   function completedRow(record) {
@@ -1209,8 +1382,22 @@ loadMyBids();
       recordsById.set(keyFor(record), record);
       tbody.insertBefore(wrapper.firstElementChild, empty || null);
     });
+    $$("[data-row-menu-trigger]", $(`#tab-${tab}`)).forEach((trigger) => {
+      const menu = trigger.parentElement.querySelector("[data-row-menu]");
+      if (menu) rowMenuByTrigger.set(trigger, menu);
+      trigger.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const menu = rowMenuByTrigger.get(trigger);
+        if (menu && !menu.classList.contains("hidden") && menu.parentElement === document.body) {
+          closeRowMenu(menu);
+          trigger.setAttribute("aria-expanded", "false");
+          return;
+        }
+        openRowMenu(trigger);
+      });
+    });
     if (empty) empty.classList.toggle("hidden", records.length > 0);
-    pageState[tab] = { page: 1, size: pageState[tab]?.size || 8 };
+    pageState[tab] = { page: 1, size: pageState[tab]?.size || 5 };
   }
 
   function setText(element, value) {
@@ -1364,17 +1551,40 @@ loadMyBids();
 
   function populateBidDetails(modalId, record) {
     const modal = $(`#${modalId}`);
-    configureCallButton(modal.querySelector("[data-call-customer]"), record);
-    const requestId = $$("p", modal).find((element) => /^REQ-H/.test(element.textContent.trim()));
-    setText(requestId, record.request_id);
-    setText(modal.querySelector(".bg-gray-50 p.text-sm.font-semibold"), record.customer);
-    $$("p", modal).filter((element) =>
-      ["Wound Dressing", "General Physician Consultation"].includes(element.textContent.trim())
-    )
-      .forEach((element) => setText(element, record.service));
-    setText(modal.querySelector("p.text-sm.font-bold"), currency(record.bid_amount));
-    const schedule = $$("p", modal).find((element) => element.textContent.includes("29 Sep"));
-    setText(schedule, `${formatDate(record.date)}, ${record.time || "Time not set"}`);
+    const body = modal?.querySelector(".min-h-0.flex-1");
+    if (!body) return;
+    const fields = [
+      ["Status", record.status || record.bid_status],
+      ["Service", record.service],
+      ["Category", record.category],
+      ["Visit type", record.mode],
+      ["Requested date", record.date_to
+        ? `${formatDate(record.date)} - ${formatDate(record.date_to)}`
+        : formatDate(record.date)],
+      ["Requested time", record.time],
+      ["Department", record.department],
+      ["Room", record.room],
+      ["Address", record.address],
+      ["Customer budget", currency(record.budget)],
+      ["Your bid", currency(record.bid_amount)],
+      ["Available date", record.available_date ? formatDate(record.available_date) : "Not provided"],
+      ["Available time", record.available_time],
+      ["Remarks", record.remarks],
+    ];
+    if (modalId === "completion-record" || modalId === "completed-request-details") {
+      fields.push(["Final amount", currency(record.final_amount || record.bid_amount)]);
+      fields.push(["Completed on", record.completed_at ? new Date(record.completed_at).toLocaleString("en-IN") : "Not recorded"]);
+    }
+    body.innerHTML = `<div class="flex items-center gap-3 rounded-xl bg-gray-50 p-3">
+      <span class="flex h-11 w-11 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">${escapeHtml(record.initials || "C")}</span>
+      <div class="min-w-0 flex-1"><p class="text-xs font-semibold text-shazam-blue">${escapeHtml(record.request_id)}</p>
+      <p class="font-semibold text-dark-black">${escapeHtml(record.customer)}</p>
+      <p class="text-xs text-grayish-blue-slate">${escapeHtml([record.age ? `${record.age} yrs` : "", record.gender, record.phone].filter(Boolean).join(" · ") || "Customer")}</p></div>
+      <a data-call-customer aria-label="Call customer" class="flex h-8 w-8 items-center justify-center rounded-lg border border-kyc-medium-gray text-shazam-blue"><span class="material-symbols-outlined text-base">call</span></a>
+    </div>
+    <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">${fields.map(([label, value]) => `<div class="rounded-lg border border-gray-100 p-2.5"><p class="text-xs text-ashy-blue">${escapeHtml(label)}</p><p class="mt-1 break-words text-sm font-medium text-dark-black">${escapeHtml(value || "Not provided")}</p></div>`).join("")}</div>
+    <div class="mt-3 rounded-xl border border-gray-100 bg-gray-50 p-3"><p class="text-sm font-semibold text-dark-black">Requirement</p><p class="mt-1 text-sm text-gray-600">${escapeHtml(record.requirement || "No additional requirements were provided.")}</p></div>`;
+    configureCallButton(body.querySelector("[data-call-customer]"), record);
   }
 
   const labelKeyByText = [
@@ -1630,9 +1840,6 @@ loadMyBids();
     setText($("[data-hospital-name]"), data.hospital_name);
     const today = new Date(`${data.today}T00:00:00`);
     setText($("[data-page-date]"), today.toLocaleDateString("en-IN", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }));
-    const warning = $("[data-expiry-warning]")?.closest(".mx-4");
-    if (warning) warning.classList.toggle("hidden", data.stats.new_requests === 0);
-    setText($("[data-expiry-message]"), `${data.stats.new_requests} request${data.stats.new_requests === 1 ? "" : "s"} waiting for your response.`);
   }
 
   function bindPagination() {
@@ -1643,8 +1850,8 @@ loadMyBids();
       const select = $("select", footer);
       const buttons = $$("button", footer);
       select?.addEventListener("change", () => {
-        pageState[tab] = pageState[tab] || { page: 1, size: 8 };
-        pageState[tab].size = Number(select.value) || 8;
+        pageState[tab] = pageState[tab] || { page: 1, size: 5 };
+        pageState[tab].size = Number(select.value) || 5;
         pageState[tab].page = 1;
         const previous = currentTab;
         currentTab = tab;
@@ -1682,232 +1889,12 @@ loadMyBids();
   }
 
   function changePage(tab, amount) {
-    pageState[tab] = pageState[tab] || { page: 1, size: 8 };
+    pageState[tab] = pageState[tab] || { page: 1, size: 5 };
     pageState[tab].page = Math.max(1, pageState[tab].page + amount);
     const previous = currentTab;
     currentTab = tab;
     applyFilters();
     currentTab = previous;
-  }
-
-  function sampleData() {
-    const dateAfter = (days) => {
-      const date = new Date();
-      date.setDate(date.getDate() + days);
-      return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
-    };
-    const makeRecord = (record) => ({
-      is_demo: true,
-      priority: "Standard",
-      date_to: "",
-      date: dateAfter(1),
-      time: "10:30 AM",
-      age: null,
-      gender: "",
-      phone: "xxxx-xx-4021",
-      address: "Sample address, Pune, Maharashtra",
-      room: "General Ward",
-      category: "Outpatient Care",
-      requirement: "Sample preview record for demonstrating the Offers & Bids page.",
-      ...record,
-    });
-    const newRequests = [
-      makeRecord({
-        id: -901,
-        request_id: "REQ-H3901",
-        customer: "Ananya Deshmukh",
-        initials: "AD",
-        age: 32,
-        gender: "F",
-        phone: "xxxx-xx-1842",
-        service: "Wound Dressing",
-        category: "OPD / Daycare",
-        mode: "Hospital Visit",
-        budget: "1800.00",
-        time: "09:45 AM",
-        room: "Day-care Unit",
-        address: "Kothrud, Pune, Maharashtra",
-        requirement: "Regular dressing for a post-operative wound; patient prefers a morning slot.",
-      }),
-      makeRecord({
-        id: -902,
-        request_id: "REQ-H3902",
-        customer: "Siddharth Kulkarni",
-        initials: "SK",
-        age: 46,
-        gender: "M",
-        phone: "xxxx-xx-7615",
-        service: "Orthopaedic Consultation",
-        category: "Orthopaedics",
-        mode: "Hospital Visit",
-        priority: "Urgent",
-        budget: "3200.00",
-        time: "01:15 PM",
-        room: "Orthopaedic OPD",
-        address: "Baner, Pune, Maharashtra",
-        requirement: "Consultation for a recent knee injury. Imaging is available for review.",
-      }),
-    ];
-    const myBids = [
-      makeRecord({
-        id: -903,
-        bid_id: -1903,
-        request_id: "REQ-H3887",
-        customer: "Meera Patil",
-        initials: "MP",
-        age: 58,
-        gender: "F",
-        phone: "xxxx-xx-9304",
-        service: "Day-care Infusion",
-        category: "Day-care",
-        mode: "Hospital Visit",
-        budget: "6500.00",
-        bid_amount: "6200.00",
-        bid_status: "pending",
-        available_date: dateAfter(2),
-        available_time: "10:00",
-        department: "Day-care Unit",
-        remarks: "Consultation and infusion chair available.",
-        time: "10:00 AM",
-      }),
-      makeRecord({
-        id: -904,
-        bid_id: -1904,
-        request_id: "REQ-H3879",
-        customer: "Rahul Jadhav",
-        initials: "RJ",
-        age: 41,
-        gender: "M",
-        phone: "xxxx-xx-1179",
-        service: "General Medicine Consultation",
-        category: "General Medicine",
-        mode: "Hospital Visit",
-        budget: "1200.00",
-        bid_amount: "1100.00",
-        bid_status: "rejected",
-        available_date: dateAfter(-1),
-        time: "04:30 PM",
-      }),
-    ];
-    const accepted = [
-      makeRecord({
-        id: -905,
-        bid_id: -1905,
-        request_id: "REQ-H3862",
-        customer: "Priya Nair",
-        initials: "PN",
-        age: 35,
-        gender: "F",
-        phone: "xxxx-xx-2861",
-        service: "Planned Admission",
-        category: "Inpatient Admission",
-        mode: "Hospital Visit",
-        budget: "18500.00",
-        bid_amount: "17800.00",
-        bid_status: "accepted",
-        available_date: dateAfter(3),
-        available_time: "11:30",
-        department: "Inpatient Department",
-        time: "11:30 AM",
-      }),
-    ];
-    const completed = [
-      makeRecord({
-        id: -906,
-        bid_id: -1906,
-        request_id: "REQ-H3814",
-        customer: "Vikram Shah",
-        initials: "VS",
-        age: 63,
-        gender: "M",
-        phone: "xxxx-xx-6043",
-        service: "Minor Procedure - Suturing",
-        category: "Minor Procedures",
-        mode: "Hospital Visit",
-        budget: "4200.00",
-        bid_amount: "3900.00",
-        final_amount: "3900.00",
-        bid_status: "completed",
-        date: dateAfter(-4),
-        completed_at: new Date().toISOString(),
-        time: "03:00 PM",
-      }),
-    ];
-    return {
-      demo: true,
-      hospital_name: "Maharashtra Multispeciality",
-      today: dateAfter(0),
-      new_requests: newRequests,
-      my_bids: myBids,
-      accepted,
-      completed,
-      drafts: [],
-      settings: {},
-      stats: {
-        new_requests: newRequests.length,
-        my_bids: myBids.length,
-        accepted: accepted.length,
-        completed: completed.length,
-        submitted_today: 1,
-        awaiting: 1,
-        unattended: newRequests.length,
-        answered: 2,
-        wins: 1,
-        lost: 1,
-        expired: 0,
-        withdrawn: 0,
-        win_rate: 50,
-      },
-    };
-  }
-
-  function renderSampleData() {
-    const data = offersData;
-    if (!data?.demo) return;
-    const bidStatuses = data.my_bids.map((bid) => bid.bid_status);
-    const wins = data.accepted.length
-      + data.completed.length
-      + bidStatuses.filter((status) => status === "accepted" || status === "completed").length;
-    const lost = bidStatuses.filter((status) => status === "rejected" || status === "cancelled").length;
-    const answered = wins + lost;
-    data.stats = {
-      ...data.stats,
-      new_requests: data.new_requests.length,
-      my_bids: data.my_bids.length,
-      accepted: data.accepted.length,
-      completed: data.completed.length,
-      unattended: data.new_requests.filter((item) => !draftsByAppointment.has(String(item.id))).length,
-      awaiting: bidStatuses.filter((status) => status === "pending").length,
-      answered,
-      wins,
-      lost,
-      withdrawn: bidStatuses.filter((status) => status === "cancelled").length,
-      win_rate: answered ? Math.round((wins * 100) / answered) : 0,
-    };
-    recordsById.clear();
-    renderRows("new-requests", data.new_requests, newRequestRow);
-    renderRows("my-bids", data.my_bids, myBidRow);
-    renderRows("accepted", data.accepted, acceptedRow);
-    renderRows("completed", data.completed, completedRow);
-    updateStats(data);
-    populateFilterOptions([
-      ...data.new_requests,
-      ...data.my_bids,
-      ...data.accepted,
-      ...data.completed,
-    ]);
-    setText($("[data-expiry-message]"), "Sample data · changes stay on this page only.");
-    applyFilters();
-  }
-
-  function useSampleData() {
-    offersData = sampleData();
-    draftsByAppointment.clear();
-    renderSampleData();
   }
 
   async function refreshOffers() {
@@ -1922,6 +1909,7 @@ loadMyBids();
     renderRows("accepted", data.accepted || [], acceptedRow);
     renderRows("completed", data.completed || [], completedRow);
     updateStats(data);
+    updateEmergencyCountdowns();
     initializeAutoSettings(data.settings || {});
     populateFilterOptions([
       ...(data.new_requests || []),
@@ -1939,6 +1927,8 @@ loadMyBids();
       const empty = $("tr[data-empty]", tbody);
       if (empty) empty.classList.remove("hidden");
     });
+    ["my-bid-awaiting-details", "my-bid-rejected", "my-bid-accepted-details", "completed-request-details", "completion-record"]
+      .forEach((id) => $(`#${id} .min-h-0.flex-1`)?.replaceChildren());
   }
 
   $("#ob-export")?.addEventListener("click", () => {
@@ -1976,6 +1966,7 @@ loadMyBids();
     bindPagination();
     bindAutoSettings();
     clearInitialRows();
+    window.setInterval(updateEmergencyCountdowns, 1000);
     refreshOffers().catch((error) => {
       ["new-requests", "my-bids", "accepted", "completed"].forEach((tab) => {
         const empty = $(`#tab-${tab} tbody tr[data-empty] td`);

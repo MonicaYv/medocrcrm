@@ -49,47 +49,54 @@
     .otp-resend-row { justify-content: center; }
   }
 </style>
-<h1>Verify OTP</h1>
+<h1>Verify Email OTP</h1>
 <p class="otp-meta">
-  Provided OTP sent to {{ masked_phone }}
-  <a href="#">Edit</a>
+  Provided OTP sent to <strong id="id_otp_email">{{ email }}</strong>
+  <a href="{% url 'new_signup' %}">Change</a>
 </p>
 
-<form method="post" action="#" id="id_otp_form">
+<form method="post" action="{% url 'new_otp_verify' %}" id="id_otp_form">
   {% csrf_token %}
-  <input type="hidden" name="phone" value="{{ phone }}">
 
   <div class="otp-inputs">
-    <input type="text" name="otp_1" inputmode="numeric" maxlength="1" required autofocus>
+    <input type="text" name="otp_1" inputmode="numeric" maxlength="1" autocomplete="one-time-code" required autofocus>
     <input type="text" name="otp_2" inputmode="numeric" maxlength="1" required>
     <input type="text" name="otp_3" inputmode="numeric" maxlength="1" required>
     <input type="text" name="otp_4" inputmode="numeric" maxlength="1" required>
+    <input type="text" name="otp_5" inputmode="numeric" maxlength="1" required>
+    <input type="text" name="otp_6" inputmode="numeric" maxlength="1" required>
   </div>
+
+  {% if error_message %}
+  <p id="id_otp_error" style="color:#dc2626; font-size:13px; margin-top:10px; text-align:center;">{{ error_message }}</p>
+  {% else %}
+  <p id="id_otp_error" style="color:#dc2626; font-size:13px; margin-top:10px; text-align:center; display:none;"></p>
+  {% endif %}
 
   <div class="otp-resend-row">
     <span id="id_resend_timer">Resend in 00:34</span>
     <a href="#" id="id_resend_link">Resend Code</a>
   </div>
 
-  <button type="submit" class="btn btn-primary">Done</button>
+  <button type="submit" class="btn btn-primary" id="id_verify_otp_btn">Verify OTP</button>
 </form>
-
-<div class="otp-alt-actions">
-  <a href="#"?channel=sms">Get OTP on SMS</a>
-  <span>|</span>
-  <a href="#"?channel=call">Get OTP on Call</a>
-</div>
 
 {% endblock %}
 
 {% block extra_js %}
 <script>
   (function () {
-    // Auto-advance between OTP boxes
-    var inputs = document.querySelectorAll('.otp-inputs input');
+    // Auto-advance between 6 OTP boxes
+    var inputs = Array.from(document.querySelectorAll('.otp-inputs input'));
+    var form = document.getElementById('id_otp_form');
+    var errorEl = document.getElementById('id_otp_error');
+
     inputs.forEach(function (input, index) {
       input.addEventListener('input', function () {
-        this.value = this.value.replace(/[^0-9]/g, '');
+        if (errorEl) {
+          errorEl.style.display = 'none';
+        }
+        this.value = this.value.replace(/[^0-9]/g, '').slice(0, 1);
         if (this.value && index < inputs.length - 1) {
           inputs[index + 1].focus();
         }
@@ -99,7 +106,37 @@
           inputs[index - 1].focus();
         }
       });
+      input.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var digits = (e.clipboardData.getData('text') || '')
+          .replace(/[^0-9]/g, '')
+          .slice(0, inputs.length)
+          .split('');
+        digits.forEach(function (d, idx) {
+          if (inputs[idx]) {
+            inputs[idx].value = d;
+          }
+        });
+        if (inputs[digits.length]) {
+          inputs[digits.length].focus();
+        } else if (inputs.length) {
+          inputs[inputs.length - 1].focus();
+        }
+      });
     });
+
+    if (form) {
+      form.addEventListener('submit', function (e) {
+        var code = inputs.map(function (i) { return i.value; }).join('');
+        if (code.length !== 6) {
+          e.preventDefault();
+          if (errorEl) {
+            errorEl.textContent = 'Please enter a valid 6-digit OTP.';
+            errorEl.style.display = 'block';
+          }
+        }
+      });
+    }
 
     // Resend countdown
     var seconds = 34;
@@ -120,9 +157,12 @@
     }, 1000);
 
     resendLink.addEventListener('click', function (e) {
+      e.preventDefault();
       if (!resendLink.classList.contains('is-enabled')) {
-        e.preventDefault();
+        return;
       }
+      inputs.forEach(function (inp) { inp.value = ''; });
+      if (inputs[0]) inputs[0].focus();
     });
   })();
 </script>

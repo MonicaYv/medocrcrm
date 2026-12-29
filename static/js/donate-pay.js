@@ -1,4 +1,19 @@
 document.addEventListener("DOMContentLoaded", function () {
+    const paymentOptions = document.querySelectorAll(".payment-method-option");
+    const updatePaymentSelection = function () {
+        paymentOptions.forEach(function (option) {
+            const radio = option.querySelector('input[type="radio"]');
+            const selected = radio && radio.checked;
+            option.classList.toggle("border-blue-500", selected);
+            option.classList.toggle("bg-blue-50", selected);
+            option.classList.toggle("border-gray-200", !selected);
+        });
+    };
+    paymentOptions.forEach(function (option) {
+        const radio = option.querySelector('input[type="radio"]');
+        if (radio) radio.addEventListener("change", updatePaymentSelection);
+    });
+    updatePaymentSelection();
 
     // Donation Popup Functions
     window.openPopup = function (event) {
@@ -62,6 +77,22 @@ document.addEventListener("DOMContentLoaded", function () {
         donationInput.addEventListener('change', updateBreakdown);
         updateBreakdown();
     }
+
+    document.querySelectorAll(".donation-amount-preset").forEach(function (button) {
+        button.addEventListener("click", function () {
+            if (!donationInput) return;
+            donationInput.value = button.dataset.donationPreset;
+            updateBreakdown();
+            document.querySelectorAll(".donation-amount-preset").forEach(function (preset) {
+                const selected = preset === button;
+                preset.classList.toggle("border-blue-500", selected);
+                preset.classList.toggle("bg-blue-50", selected);
+                preset.classList.toggle("text-blue-600", selected);
+                preset.classList.toggle("border-gray-300", !selected);
+                preset.classList.toggle("text-gray-600", !selected);
+            });
+        });
+    });
 
     // CSRF helper function
     function getCookie(name) {

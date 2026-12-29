@@ -1140,3 +1140,123 @@ function observeCards(containerId, cardClass, callback) {
   observer.observe(container, { childList: true, subtree: true });
 }
 })();
+// Load AFTER ngopoints.js
+(function () {
+  const palette = ['#0a7cf7', '#1e4d92', '#28a745', '#3aafa9', '#ff6f61'];
+
+  // Figma chart look; also applies after date filtering
+  if (window.Chart) {
+    Chart.register({
+      id: 'figmaStyle',
+      beforeUpdate(chart) {
+        if (chart.canvas.id !== 'referralChart') return;
+        chart.options.maintainAspectRatio = false;
+        ['x', 'y'].forEach(axis => {
+          const scale = (chart.options.scales[axis] ||= {});
+          scale.ticks ||= {};
+          scale.ticks.color = '#1f1f1f';
+          scale.ticks.padding = 8;
+          scale.ticks.font = { family: 'Nunito', size: 15 };
+          scale.grid ||= {};
+          scale.grid.color = '#d1d5db';
+          scale.grid.tickColor = '#1f1f1f';
+          scale.border ||= {};
+          scale.border.color = '#d1d5db';
+        });
+        chart.data.datasets.forEach((d, i) => {
+          const c = palette[i % palette.length];
+          const box = document.querySelector(`#referralCustomLegend [data-index="${i}"]`);
+          Object.assign(d, { borderColor: c, pointBorderColor: c, pointHoverBorderColor: c,
+            pointBackgroundColor: '#fff', borderWidth: 1.5, pointRadius: 3.5, clip: false, hidden: box ? !box.checked : false });
+        });
+        const max = Math.max(0, ...chart.data.datasets.flatMap(d => d.data.map(Number)));
+        chart.options.scales.y.ticks.stepSize = max > 100 ? 200 : 5;
+      }
+    });
+  }
+
+  $('#referralCustomLegend').on('change', 'input', () => window.referralChart && window.referralChart.update());
+
+  // Tabs + breadcrumb. The URL hash keeps the tab after reload and Back/Forward.
+  const $tabs = $('.rw-tabs button');
+  const findTab = name => $tabs.filter((i, el) => el.dataset.tab === name);
+
+  function showTab(name) {
+    const $tab = findTab(name);
+    $tab.addClass('rw-on').siblings().removeClass('rw-on');
+    $('#rwCrumb').text($tab.text().trim());
+    $('.rw .tab-content').addClass('hidden').filter('.' + name).removeClass('hidden');
+  }
+
+  $tabs.on('click', function () {
+    const name = this.dataset.tab;
+    showTab(name);
+    if (location.hash !== '#' + name) history.pushState(null, '', '#' + name);
+  });
+
+  $('#rwCrumbRoot').on('click', function (e) {
+    e.preventDefault();
+    findTab('points').trigger('click');
+  });
+
+  // click() (not showTab) so each tab also loads its data
+  function openFromHash() {
+    const name = location.hash.slice(1) || $tabs.filter('.rw-on').data('tab') || 'points';
+    if (findTab(name).length) findTab(name).trigger('click');
+  }
+  $(window).on('popstate', openFromHash);
+  $(openFromHash);
+
+  // Rewards Claimed pagination: same Previous / numbers / Next as All Rewards.
+  // Runs after ngopoints.js has inserted the server's response.
+  $(document).ajaxSuccess(function (event, xhr, settings) {
+    if (!settings.url.includes('/points/claimed-coupons/ajax/')) return;
+
+    const current = Number(new URL(settings.url, location.origin).searchParams.get('page')) || 1;
+    const $server = $('<div>').html((xhr.responseJSON && xhr.responseJSON.pagination) || '');
+    const found = $server.find('[data-page], a, button').map((i, el) =>
+      Number(el.dataset.page || el.textContent.trim()) || 0).get();
+    const total = Math.max(current, 1, ...found);
+
+    const button = (page, text, disabled, active) =>
+      `<button type="button" class="claimed-pagination-btn${active ? ' is-active' : ''}" data-page="${page}"` +
+      `${disabled ? ' disabled' : ''}${active ? ' aria-current="page"' : ''}>${text}</button>`;
+
+    // first, last and the pages around the current one
+    let html = button(current - 1, 'Previous', current === 1);
+    let last = 0;
+    for (let page = 1; page <= total; page++) {
+      if (page !== 1 && page !== total && Math.abs(page - current) > 1) continue;
+      if (page - last > 1) html += '<span>...</span>';
+      html += button(page, page, false, page === current);
+      last = page;
+    }
+    html += button(current + 1, 'Next', current === total);
+
+    $('#claimed-pagination-container').addClass('rw-pages').html(html);
+  });
+
+  // Create coupon
+  $('#createCouponForm').on('submit', async function (e) {
+    e.preventDefault();
+    const data = new FormData(this);
+    if (data.get('end_date') < data.get('start_date')) return toastr.error('End date must be after start date.');
+    if (data.get('discount_type') === 'percentage' && Number(data.get('discount_value')) > 100) {
+      return toastr.error('Percentage cannot be more than 100.');
+    }
+    const $btn = $(this).find('[type=submit]').prop('disabled', true);
+    try {
+      const res = await fetch(this.action, {
+        method: 'POST', body: data,
+        headers: { 'X-CSRFToken': data.get('csrfmiddlewaretoken') }
+      });
+      if (!res.ok) throw new Error();
+      toastr.success('Coupon created.');
+      this.reset();
+    } catch (err) {
+      toastr.error('Could not create the coupon.');
+    } finally {
+      $btn.prop('disabled', false);
+    }
+  });
+})();

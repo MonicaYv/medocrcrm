@@ -275,13 +275,7 @@ Completion Center{% endblock %} {% block header %}
               id="hos_email"
               name="hos_email"
               value="{{ user.email|default:'' }}"
-              {%
-              if
-              auth_method=""
-              ="google"
-              %}readonly{%
-              endif
-              %}
+              {% if auth_method == 'google' %}readonly{% endif %}
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm {% if auth_method == 'google' %}bg-slate-50 cursor-not-allowed{% endif %}"
               placeholder="Email Address"
               required
@@ -306,7 +300,7 @@ Completion Center{% endblock %} {% block header %}
                   type="hidden"
                   id="hos_country_code_val"
                   name="hos_country_code_val"
-                  value="+91"
+                  value="{{ phone_country_code|default:'+91' }}"
                 />
                 <!-- Dropdown List -->
                 <div
@@ -463,8 +457,7 @@ Completion Center{% endblock %} {% block header %}
                 if
                 hospital_profile
                 and
-                hospital_profile.hospital_type_id=""
-                ="hospital_type.id"
+                hospital_profile.hospital_type_id == hospital_type.id
                 %}
                 selected
                 {%
@@ -497,8 +490,7 @@ Completion Center{% endblock %} {% block header %}
                 if
                 hospital_profile
                 and
-                hospital_profile.hospital_service_id=""
-                ="hospital_service.id"
+                hospital_profile.hospital_service_id == hospital_service.id
                 %}
                 selected
                 {%
@@ -546,8 +538,7 @@ Completion Center{% endblock %} {% block header %}
                 if
                 hospital_profile
                 and
-                hospital_profile.hospital_timing_id=""
-                ="hospital_time.id"
+                hospital_profile.hospital_timing_id == hospital_time.id
                 %}
                 selected
                 {%
@@ -589,10 +580,9 @@ Completion Center{% endblock %} {% block header %}
                 value="{{ country.id }}"
                 {%
                 if
-                contact_person
+                hospital_profile
                 and
-                contact_person.country=""
-                ="country.name"
+                hospital_profile.country == country.name
                 %}
                 selected
                 {%
@@ -722,7 +712,7 @@ Completion Center{% endblock %} {% block header %}
                   name="hos-country-dropdown-btn"
                   class="w-full h-12 rounded-md border border-dark-gray bg-white flex items-center justify-between px-3 text-slate-700 text-sm focus:outline-none transition-all"
                 >
-                  <span id="selected-code">+91</span>
+                  <span id="selected-code">{{ contact_person.phone_country_code|default:'+91' }}</span>
                   <span class="material-symbols-outlined text-lg"
                     >expand_more</span
                   >
@@ -731,7 +721,7 @@ Completion Center{% endblock %} {% block header %}
                   type="hidden"
                   id="hos_phone_country_code"
                   name="hos_phone_country_code"
-                  value="+91"
+                  value="{{ contact_person.phone_country_code|default:'+91' }}"
                 />
                 <!-- Dropdown List -->
                 <div
@@ -888,10 +878,9 @@ Completion Center{% endblock %} {% block header %}
                 value="{{ country.id }}"
                 {%
                 if
-                hospital_profile
+                contact_person
                 and
-                hospital_profile.country=""
-                ="country.name"
+                contact_person.country == country.name
                 %}
                 selected
                 {%
