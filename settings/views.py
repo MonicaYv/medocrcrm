@@ -1504,7 +1504,13 @@ def hospital_team_permission(request):
 
     context = get_common_context(request, user)
     context.update(get_base_context(user))
+    # context.update(handle_hospital_profile(user))
+    # context["sidebar_active"] = "team_permission"
     context.update(handle_hospital_profile(user))
+
+   
+    context["hospital_team_email"] = user.email or "Not provided"
+
     context["sidebar_active"] = "team_permission"
     return render(request, "settings/hospital/team_permission.html", context)
 

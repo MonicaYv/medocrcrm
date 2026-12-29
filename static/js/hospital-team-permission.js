@@ -544,18 +544,7 @@
                     ${escapeHtml(role)}
                 </span>
 
-                ${status === "Active" ? `
-                    <button type="button"
-                        class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
-
-                        <span class="material-symbols-outlined text-[13px]">
-                            add
-                        </span>
-
-                        Invite Member
-
-                    </button>
-                ` : ""}
+              
 
             </div>
 
@@ -634,13 +623,7 @@
                         </span>
                     </div>
 
-                    ${status === "Active" ? `
-                        <button type="button"
-                            class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-green-100 text-green-600 text-[10px] font-semibold hover:bg-green-200 transition cursor-pointer">
-                            <span class="material-symbols-outlined text-[13px]">add</span>
-                            Invite Member
-                        </button>
-                    ` : ""}
+                   
 
                 </div>
             </td>
@@ -751,17 +734,7 @@
         });
     }
 
-    // Also allow clicking inline "Invite Member +" buttons inside Team/Roles tables
-    $root.addEventListener("click", function (e) {
-        const btn = e.target.closest("button");
-        if (!btn || btn === $inviteBtn) return;
-        const text = (btn.textContent || "").replace(/\s+/g, " ").trim();
-        if (text.startsWith("Invite Member")) {
-            const row = btn.closest("tr");
-            const rowRole = row ? row.getAttribute("data-role") : "";
-            openInviteModal(rowRole || "Admission Manager");
-        }
-    });
+   
 
     if ($closeInviteBtn) $closeInviteBtn.addEventListener("click", closeInviteModal);
     if ($inviteCancelBtn) $inviteCancelBtn.addEventListener("click", closeInviteModal);
