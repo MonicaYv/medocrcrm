@@ -2,6 +2,19 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
+  const dateTimeDisplay = $("#offers-page-date-time");
+  if (dateTimeDisplay) {
+    const updatePageDate = () => {
+      dateTimeDisplay.textContent = new Intl.DateTimeFormat("en-IN", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+      }).format(new Date());
+    };
+    updatePageDate();
+    window.setInterval(updatePageDate, 60 * 1000);
+  }
   /* =====================  MAIN TABS  ===================== */
   const tabs = $$(".ob-tab");
   const panels = $$(".ob-panel");
