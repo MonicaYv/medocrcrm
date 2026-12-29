@@ -1263,3 +1263,247 @@ transactionModal?.addEventListener("click", function (event) {
     initialize();
   }
 })();
+
+// Load AFTER Chart.js and BEFORE lab-reports-dashboard.js
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const root = $("labReportsRoot");
+  if (!root) return;
+
+  /* header */
+  root.firstElementChild.textContent = "Home  ›  Reports";
+  root.querySelectorAll("header p").forEach((p) => {
+    if (p.textContent.includes("Sunrise")) p.classList.add("lab-address");
+  });
+  $("labReportCompare").closest("label").classList.add("lab-compare");
+  $("labReportExportToggle").insertAdjacentHTML("beforeend", '<span class="material-symbols-outlined">keyboard_arrow_down</span>');
+
+  /* KPI icons: change ICON_SIZE to make them bigger or smaller */
+  const ICON_SIZE = "30px";
+  const icons = { currency_rupee: "paid", inventory_2: "work", timer: "check_circle" };
+  root.querySelectorAll(".metric-card .material-symbols-outlined").forEach((icon) => {
+    const name = icon.textContent.trim();
+    if (icons[name]) icon.textContent = icons[name];
+    // set on the element so the page's "!text-[18px]" class cannot override it
+    icon.style.setProperty("font-size", ICON_SIZE, "important");
+  });
+
+  /* charts, including the ones created later for Order and Bids views */
+  if (window.Chart) {
+    Chart.defaults.font.family = "Nunito";
+    Chart.register({
+      id: "labFigma",
+      beforeUpdate(chart) {
+        const id = chart.canvas.id;
+        if (!id.startsWith("lab")) return;
+        const type = chart.config.type;
+        if (type === "doughnut") chart.options.rotation = 33;
+        if (type === "bar") chart.data.datasets.forEach((d) => { d.barThickness = 36; d.borderRadius = 8; });
+        if (/(Revenue|Order|Bid)TrendChart$/.test(id)) {
+          chart.data.datasets.forEach((d) => { d.tension = 0; d.pointRadius = 0; });
+          const suffix = id === "labRevenueTrendChart" ? "k" : "";
+          chart.options.scales.y.ticks.callback = (v) => (v ? Math.round(v) + suffix : "0");
+        }
+      },
+    });
+  }
+
+  /* export popup: date boxes open a From / To popup */
+  const modal = $("labReportExportModal");
+  modal.querySelector("h2").textContent = "Export Offers & Bids";
+  modal.querySelector('[aria-label="Close export dialog"] span').textContent = "cancel";
+  const start = $("labReportExportStartDate");
+  const end = $("labReportExportEndDate");
+  const fieldset = start.closest("fieldset");
+  const oldGrid = start.closest(".grid");
+
+  const dates = document.createElement("div");
+  dates.className = "lab-dates";
+  dates.innerHTML = `
+    <button type="button" class="lab-date" aria-label="Start date"></button>
+    <button type="button" class="lab-date" aria-label="End date"></button>
+    <div class="lab-range hidden">
+      <label>From</label><label>To</label>
+      <button type="button" data-cancel>Cancel</button>
+      <button type="button" data-apply>Apply</button>
+    </div>`;
+  const range = dates.querySelector(".lab-range");
+  const [fromLabel, toLabel] = range.querySelectorAll("label");
+  fromLabel.appendChild(start);
+  toLabel.appendChild(end);
+  start.className = end.className = "";
+  fieldset.appendChild(dates);
+  oldGrid.remove();
+
+  const boxes = dates.querySelectorAll(".lab-date");
+  const show = (value) => value
+    ? new Date(value + "T00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    : "Select date";
+  const refresh = () => { boxes[0].textContent = show(start.value); boxes[1].textContent = show(end.value); };
+  let saved = [];
+  const close = (restore) => {
+    if (restore && !range.classList.contains("hidden")) [start.value, end.value] = saved;
+    range.classList.add("hidden");
+    refresh();
+  };
+
+  boxes.forEach((box) => box.addEventListener("click", () => {
+    if (range.classList.contains("hidden")) saved = [start.value, end.value];
+    range.classList.remove("hidden");
+  }));
+  range.querySelector("[data-cancel]").addEventListener("click", () => close(true));
+  range.querySelector("[data-apply]").addEventListener("click", () => {
+    if (!start.value || !end.value || start.value > end.value) {
+      end.setCustomValidity("To date must be on or after From date.");
+      end.reportValidity();
+      end.setCustomValidity("");
+      return;
+    }
+    close(false);
+  });
+  // runs after the dashboard script has filled in the dates
+  $("labReportExportToggle").addEventListener("click", () => setTimeout(() => close(false)));
+})();
+
+// In renderBidsView(): replace from `bidCategoryChart = new Chart(` up to `bidsViewInitialized = true;`
+bidCategoryChart = new Chart(document.getElementById("labBidCategoryChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Hematology", "Biochemistry", "Thyroid", "Other", "Diabetes"],
+          datasets: [{
+            data: [64, 68, 65, 85, 78], // arc sizes copied from Figma
+            backgroundColor: ["#0088ff", "#dde1e4", "#fae9cc", "#ddd8f5", "#c2efe4"],
+            borderWidth: 0,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          rotation: 33,
+          cutout: "66%",
+          plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        },
+        plugins: [{
+          id: "labBidCategoryCenterLabel",
+          afterDraw(chart) {
+            const { ctx, chartArea } = chart;
+            const x = (chartArea.left + chartArea.right) / 2;
+            const y = (chartArea.top + chartArea.bottom) / 2;
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#17243a";
+            ctx.font = "700 18px Nunito";
+            ctx.fillText("320", x, y - 6);
+            ctx.fillStyle = "#475569";
+            ctx.font = "18px Nunito";
+            ctx.fillText("Total Bids", x, y + 22);
+            ctx.restore();
+          },
+        }],
+      });
+
+      const line = (label, color, data) => ({
+        label, data,
+        borderColor: color,
+        backgroundColor: color,
+        pointBackgroundColor: color,
+        pointRadius: 4,
+        borderWidth: 2,
+        tension: 0,
+        clip: false,
+      });
+
+      bidConversionChart = new Chart(document.getElementById("labBidConversionChart"), {
+        type: "line",
+        data: {
+          datasets: [
+            line("Current Period", "#2563eb", [
+              { x: -0.14, y: 26 }, { x: 0.71, y: 30 }, { x: 1.4, y: 33 }, { x: 1.99, y: 36 },
+            ]),
+            line("Previous Period", "#10b981", []), // Figma shows no green line
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { title: () => "", label: (c) => `${c.dataset.label}: ${c.parsed.y}%` } },
+          },
+          scales: {
+            x: {
+              type: "linear",
+              min: -0.15,
+              max: 3.2,
+              afterBuildTicks: (axis) => { axis.ticks = [0, 1, 2, 3].map((value) => ({ value })); },
+              grid: { display: false },
+              border: { display: false },
+              ticks: { color: "#697586", font: { size: 12, weight: 600 }, callback: (v) => `Week ${v + 1}` },
+            },
+            y: {
+              min: 0,
+              max: 75,
+              grid: { color: "#f1f3f6" },
+              border: { display: false },
+              ticks: { stepSize: 25, color: "#94a3b8", font: { size: 11 }, callback: (v) => `${v}%` },
+            },
+          },
+        },
+      });
+      
+      // Load AFTER lab-reports-dashboard.js
+(function () {
+  "use strict";
+  const circle = '<circle cx="12" cy="12" r="10"/>';
+  const dollar = circle + '<path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8M12 18V6"/>';
+  // name used in the HTML/JS -> [shape, colour]
+  const icons = {
+    paid: [dollar, "#0088ff"],
+    trending_up: ['<path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/>', "#34c759"],
+    schedule: [circle + '<path d="M12 6v6H8"/>', "#ffcc00"],
+    undo: ['<path d="M9 14L4 9l5-5M4 9h12a4 4 0 0 1 4 4v7"/>', "#ff383c"],
+    work: ['<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2M2 13h20M12 12v2"/>', "#0088ff"],
+    check_circle: [circle + '<path d="M9 12l2 2 4-4"/>', "#34c759"],
+    cancel: [circle + '<path d="M15 9l-6 6M9 9l6 6"/>', "#ff383c"],
+    sell: ['<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><path d="M7.5 7.5h.01"/>', "#0088ff"],
+    bar_chart: ['<path d="M6 20v-6M12 20V4M18 20V10"/>', "#0f172a"],
+    calendar_month: ['<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>'],
+    download: ['<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'],
+    keyboard_arrow_down: ['<path d="M6 9l6 6 6-6"/>'],
+    arrow_forward: ['<path d="M5 12h14M12 5l7 7-7 7"/>'],
+    info: [circle + '<path d="M12 16v-4M12 8h.01"/>'],
+  };
+  const root = document.getElementById("labReportsRoot");
+  if (!root) return;
+  root.querySelectorAll(".material-symbols-outlined").forEach((el) => {
+    let name = el.textContent.trim();
+    const card = el.closest(".metric-card");
+    if (!card && name === "schedule") name = "info"; // SLA note
+    if (!icons[name]) return;
+    let [shape, color] = icons[name];
+    // 5th card of Order view and Bids view is purple in Figma
+    if (card && card.parentElement.children.length === 5 && card === card.parentElement.lastElementChild) color = "#6155f5";
+    el.outerHTML = `<svg class="li" viewBox="0 0 24 24" fill="none" stroke="${color || "currentColor"}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
+  });
+
+  if (!window.Chart) return;
+  const blue = (c) => (c === "#1683ff" ? "#0088ff" : c);
+  Chart.defaults.color = "#4a5565";
+  Chart.register({
+    id: "labFigmaColours",
+    beforeUpdate(chart) {
+      if (!chart.canvas.id.startsWith("lab")) return;
+      chart.data.datasets.forEach((d) => {
+        ["borderColor", "backgroundColor", "pointBackgroundColor", "pointBorderColor"].forEach((key) => {
+          if (Array.isArray(d[key])) d[key] = d[key].map(blue);
+          else if (d[key]) d[key] = blue(d[key]);
+        });
+        if (chart.config.type === "bar") { d.barThickness = 38; d.borderRadius = 8; }
+      });
+      Object.values(chart.options.scales || {}).forEach((scale) => {
+        if (scale.ticks) { scale.ticks.color = "#4a5565"; scale.ticks.font = { family: "Nunito", size: 12, weight: 500 }; }
+      });
+    },
+  });
+})();
