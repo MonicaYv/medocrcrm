@@ -1,4 +1,3 @@
-
 import json
 
 from django.http import JsonResponse
@@ -68,11 +67,21 @@ def toggle_autobid(request):
         .first()
     )
 
+    def ineligible_response(message):
+        if request.method == "GET":
+            return JsonResponse(
+                {
+                    "success": True,
+                    "autobid_enabled": False,
+                    "can_use_autobid": False,
+                    "detail": message,
+                },
+                status=200,
+            )
+        return JsonResponse({"detail": message}, status=403)
+
     if not subscription:
-        return JsonResponse(
-            {"detail": "Upgrade to Premium to use Autobid"},
-            status=403,
-        )
+        return ineligible_response("Upgrade to Premium to use Autobid")
 
     # Check subscription expiration safely
     expiry_date = subscription.expiry_date
@@ -85,26 +94,21 @@ def toggle_autobid(request):
             )
 
         if expiry_date < timezone.now():
-            return JsonResponse(
-                {"detail": "Subscription expired. Upgrade to Premium"},
-                status=403,
-            )
+            return ineligible_response("Upgrade to Premium to use Autobid")
 
     # Premium plan required
     if (
         not subscription.plan_name
         or subscription.plan_name.lower() != "premium"
     ):
-        return JsonResponse(
-            {"detail": "Autobid is only available for Premium users"},
-            status=403,
-        )
+        return ineligible_response("Autobid is only available for Premium users")
 
     # GET: Return current Autobid status
     if request.method == "GET":
         return JsonResponse({
             "success": True,
             "autobid_enabled": subscription.autobid_enabled,
+            "can_use_autobid": True,
         })
 
     # POST: Parse request body
@@ -137,6 +141,7 @@ def toggle_autobid(request):
     return JsonResponse({
         "success": True,
         "autobid_enabled": enable,
+        "can_use_autobid": True,
         "message": (
             "Autobid enabled" if enable else "Autobid disabled"
         ),

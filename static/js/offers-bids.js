@@ -2077,6 +2077,13 @@ loadMyBids();
     });
   }
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedTab = urlParams.get("tab");
+  const validTab = requestedTab && $(`.ob-tab[data-tab="${requestedTab}"]`)
+    ? requestedTab
+    : "new-requests";
+
   showSubtab("bd-overview");
-  showTab("new-requests");
+  showTab(validTab);
 });
+

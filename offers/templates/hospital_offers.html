@@ -31,12 +31,6 @@
         <p class="heading-14 text-ashy-blue font-medium">
           Review service requests, submit bids, and manage your hospital offers.
         </p>
-        <p class="heading-14 text-ashy-blue font-medium" data-page-date>
-          Loading date...
-        </p>
-        <p class="heading-14 font-bold text-black" data-hospital-name>
-          Loading hospital...
-        </p>
       </div>
       <button type="button" id="ob-export"
         class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 heading-12 text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
@@ -1195,5 +1189,5 @@
 
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/offers-bids.js' %}?v=20261229-row-menu-fixed-below-3"></script>
+<script src="{% static 'js/offers-bids.js' %}"></script>
 {% endblock %}
