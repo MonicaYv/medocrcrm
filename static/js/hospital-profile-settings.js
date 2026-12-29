@@ -316,7 +316,7 @@
         var verified = profile.is_verified === true;
         var verification = $('#identity-verification');
         if (verification) {
-            verification.textContent = verified ? 'Verified' : (profile.verification_status || 'Verification pending');
+            verification.textContent = verified ? 'Verified' : (profile.verification_status_display || profile.verification_status || 'Verification pending');
             verification.classList.toggle('blue', verified);
             verification.classList.toggle('gray', !verified);
         }
@@ -339,7 +339,7 @@
         }
         if (identityBadge) {
             identityBadge.textContent = verified ? 'Verified'
-                : (profile.verification_status ? profile.verification_status.replace(/(^|\s)\S/g, function (part) { return part.toUpperCase(); }) : 'Pending');
+                : (profile.verification_status_display || (profile.verification_status ? profile.verification_status.replace(/(^|\s)\S/g, function (part) { return part.toUpperCase(); }) : 'Pending'));
             identityBadge.classList.toggle('bg-veri', verified);
             identityBadge.classList.toggle('text-shazam-blue', verified);
             identityBadge.classList.toggle('bg-slate-100', !verified);

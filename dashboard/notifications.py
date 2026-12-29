@@ -51,9 +51,24 @@ def create_notification(
                         return None
         except Exception:
             pass
-    if getattr(user, "user_type", None) == "doctor" and getattr(user, "quite_mode", False):
+    if getattr(user, "user_type", None) in {"doctor", "hospital"} and getattr(user, "quite_mode", False):
         start_t = getattr(user, "quite_mode_start_time", None)
         end_t = getattr(user, "quite_mode_end_time", None)
+        if (not start_t or not end_t) and getattr(user, "user_type", None) == "hospital":
+            try:
+                from django.utils.dateparse import parse_time
+                from registration.models import HospitalProfile
+                from hospital_settings.models import HospitalSettings
+
+                hospital = HospitalProfile.objects.filter(user=user).only("id").first()
+                if hospital:
+                    record = HospitalSettings.objects.filter(hospital_id=hospital.pk).only("data").first()
+                    notif = (record.data or {}).get("notifications", {}) if record and isinstance(record.data, dict) else {}
+                    if isinstance(notif, dict):
+                        start_t = start_t or parse_time(str(notif.get("quiet_start") or ""))
+                        end_t = end_t or parse_time(str(notif.get("quiet_end") or ""))
+            except Exception:
+                pass
         if start_t and end_t:
             from django.utils import timezone
 

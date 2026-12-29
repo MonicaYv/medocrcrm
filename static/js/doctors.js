@@ -1,6 +1,6 @@
 $(function () {
   const BASE = "/staff/hospital/doctors/";
-  const FALLBACK = "/static/images/coolen-Smith.jpg";
+  const FALLBACK = "/static/images/avatar.svg";
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const SESSIONS = ["Morning", "Afternoon", "Evening"];
   const PER_PAGE = 8;
@@ -191,7 +191,7 @@ $(function () {
     .on("change", ".day-check", function () {
       const day = dayOf(this);
       slots[day] = this.checked ? [{ session: "Morning", start: "09:00", end: "13:00" }] : [];
-      openDay = null;
+      openDay = this.checked ? day : (openDay === day ? null : openDay);
       renderDays();
     })
     .on("click", ".toggle-time", function () {

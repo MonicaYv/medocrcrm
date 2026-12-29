@@ -319,13 +319,31 @@ def get_donate_bill(request, donation_id):
     return JsonResponse(response_data)
 
 
+# @dashboard_login_required
+# def get_platform_bill(request, donation_id):
+#     response_data = _get_donation_document_data(request.user_obj, donation_id)
+#     if response_data is None:
+#         return JsonResponse({"error": "Donation not found."}, status=404)
+#     # response_data["pay_mode"] = f"₹{response_data['pay_mode']}"
+#     return JsonResponse(response_data)
+
+
 @dashboard_login_required
+@require_GET
 def get_platform_bill(request, donation_id):
-    response_data = _get_donation_document_data(request.user_obj, donation_id)
+    response_data = _get_donation_document_data(
+        request.user_obj, donation_id
+    )
+
     if response_data is None:
-        return JsonResponse({"error": "Donation not found."}, status=404)
-    response_data["pay_mode"] = f"₹{response_data['pay_mode']}"
+        return JsonResponse(
+            {"error": "Donation not found."},
+            status=404
+        )
+
     return JsonResponse(response_data)
+
+
 
 @dashboard_login_required
 @require_POST

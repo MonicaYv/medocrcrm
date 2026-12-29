@@ -151,25 +151,16 @@
     <div class="flex flex-col gap-6">
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {% for item in new_coupons %}
-        <article data-coupon class="rw-coupon flex flex-col pb-3">
+        <article data-coupon data-coupon-id="{{ item.id }}" class="rw-coupon flex flex-col pb-3">
           <img src="{% static 'images/medicine-img.jpg' %}" alt="" class="h-50 w-full object-cover">
           <div class="flex-1 px-5 py-2"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3 class="text-dark-gray">{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
           <div class="border-t border-gray-color px-5 pt-2">
-            <div class="max-w-43"><p class="rw-redeemed"><span>Redeemed</span><span>{{ item.redeemed }}/{{ item.limit }}</span></p><progress class="rw-progress" value="{{ item.redeemed }}" max="{{ item.limit }}"></progress></div>
-            <button type="button" data-copy="{{ item.code }}" class="rw-copy mt-4 w-full"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+            <p class="rw-redeemed"><span>Code copies</span><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span></p>
+            <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="rw-copy mt-4 w-full"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
           </div>
         </article>
         {% empty %}
-        {% for i in "123" %}
-        <article data-coupon class="rw-coupon flex flex-col pb-3">
-          <img src="{% static 'images/medicine-img.jpg' %}" alt="" class="h-50 w-full object-cover">
-          <div class="flex-1 px-5 py-2"><p class="rw-category">Category : Brand name</p><h3 class="text-dark-gray">25% Off Premium Supplements</h3><p class="rw-desc">Complete health assessment including blood work, cardiac evaluation, and nutritionist consultation</p></div>
-          <div class="border-t border-gray-color px-5 pt-2">
-            <div class="max-w-43"><p class="rw-redeemed"><span>Redeemed</span><span>50/100</span></p><progress class="rw-progress" value="50" max="100"></progress></div>
-            <button type="button" data-copy="#123GHJSAI" class="rw-copy mt-4 w-full"><span data-label>#123GHJSAI</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
-          </div>
-        </article>
-        {% endfor %}
+        <p class="rw-empty">No active coupons.</p>
         {% endfor %}
       </div>
       <nav aria-label="Pagination" class="rw-pages"><button type="button" disabled>Previous</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></nav>
@@ -177,19 +168,13 @@
       <h2 class="rw-heading mt-2">Popular Coupons</h2>
       <div class="flex flex-col gap-2.5">
         {% for item in popular_coupons %}
-        <article data-coupon class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
+        <article data-coupon data-coupon-id="{{ item.id }}" class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
           <div class="flex-1"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3>{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
-          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Redeemed</span><span>{{ item.redeemed }}/{{ item.limit }}</span></p><progress class="rw-progress" value="{{ item.redeemed }}" max="{{ item.limit }}"></progress></div>
-          <button type="button" data-copy="{{ item.code }}" class="rw-copy"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Code copies</span><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span></p></div>
+          <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="rw-copy"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
         </article>
         {% empty %}
-        {% for i in "1234" %}
-        <article data-coupon class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
-          <div class="flex-1"><p class="rw-category">Category : Brand name</p><h3>25% Off Premium Supplements</h3><p class="rw-desc">Complete health assessment including blood work, cardiac evaluation, and nutritionist consultation</p></div>
-          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Redeemed</span><span>50/100</span></p><progress class="rw-progress" value="50" max="100"></progress></div>
-          <button type="button" data-copy="#123GHJSAI" class="rw-copy"><span data-label>#123GHJSAI</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
-        </article>
-        {% endfor %}
+        <p class="rw-empty">No active coupons.</p>
         {% endfor %}
       </div>
       <p id="rewardsEmpty" class="rw-empty hidden">No matching coupons.</p>

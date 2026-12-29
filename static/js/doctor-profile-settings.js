@@ -584,9 +584,18 @@
      * Profile edit mode, sync, counter, discard
      * ------------------------------------------------------------------ */
     var initialValues = {};
+    var initialCoords = { latitude: '', longitude: '' };
 
     function profileFields() { return profilePanel ? $$('.settings-field', profilePanel) : []; }
-    function snapshotProfile() { profileFields().forEach(function (f) { initialValues[f.id] = f.value; }); }
+    function snapshotProfile() {
+        profileFields().forEach(function (f) { initialValues[f.id] = f.value; });
+        var latEl = document.getElementById('profile_latitude');
+        var lngEl = document.getElementById('profile_longitude');
+        initialCoords = {
+            latitude: latEl ? latEl.value : '',
+            longitude: lngEl ? lngEl.value : ''
+        };
+    }
 
     function setCardEditing(card, editing) {
         if (!card) { return; }
@@ -901,6 +910,40 @@
                 if (initialValues.hasOwnProperty(f.id)) { f.value = initialValues[f.id]; }
                 setError(f, '');
             });
+
+            // 1. Clear pending unsaved logo selection and resync logo previews
+            pendingLogo = null;
+            var logoInputEl = $('#logo-input');
+            if (logoInputEl) { logoInputEl.value = ''; }
+            showFileError('logo-error', '');
+            var restoredName = nameForProfile();
+            paintAvatar($('#logo-avatar'), currentLogo, restoredName);
+            paintAvatar($('#identity-avatar'), currentLogo, restoredName);
+            syncSidebarLogo(currentLogo, restoredName);
+
+            // 2. Repopulate City dropdown for restored State and restore City
+            var primaryLocationEl = $('#hospital-primary-location');
+            if (primaryLocationEl) {
+                applyLocationValues(
+                    primaryLocationEl,
+                    initialValues.address_country || 'India',
+                    initialValues.address_state || '',
+                    initialValues.address_city || ''
+                );
+            }
+
+            // 3. Restore coordinates and refresh map preview
+            var latInputEl = document.getElementById('profile_latitude');
+            var lngInputEl = document.getElementById('profile_longitude');
+            var restoredLat = initialCoords.latitude !== '' ? initialCoords.latitude : ((serverState && serverState.profile && serverState.profile.latitude != null) ? serverState.profile.latitude : '');
+            var restoredLng = initialCoords.longitude !== '' ? initialCoords.longitude : ((serverState && serverState.profile && serverState.profile.longitude != null) ? serverState.profile.longitude : '');
+            if (latInputEl) { latInputEl.value = restoredLat; }
+            if (lngInputEl) { lngInputEl.value = restoredLng; }
+            syncPreviewMap(restoredLat, restoredLng);
+
+            // 4. Refresh name-related UI elements
+            applyNameToUi();
+
             lockAllCards();
             updateCounter();
             toast('Changes discarded.', 'info');

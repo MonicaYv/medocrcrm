@@ -6,11 +6,15 @@
   const find = (selector) => document.querySelector(selector);
   const reportUrl = dashboard.dataset.reportUrl;
   const exportUrl = dashboard.dataset.exportUrl;
-  const state = { filter: "month", visitType: "", view: "Revenue View", data: null, requestId: 0, charts: {} };
+  const state = { filter: "month", startDate: "", endDate: "", visitType: "", view: "Revenue View", data: null, requestId: 0, charts: {} };
   const colors = ["#0088FF", "#635BFF", "#34C759", "#FFCC00", "#FF383C", "#8391A7"];
   const currencyStats = new Set(["revenue_total", "active_bid_value", "average_completed_fee", "average_bid_amount"]);
   const percentageStats = new Set(["completion_rate", "bid_acceptance_rate", "top_channel_share"]);
   const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
+  const localToday = () => {
+    const date = new Date();
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
 
   function formatCurrency(value) {
     const amount = Number(value);
@@ -68,13 +72,6 @@
       setText("doctorReportCollection", selected ? selected.label : "All modes");
     }
 
-    const branchMenu = byId("doctorReportBranchOptions");
-    if (branchMenu) {
-      const branch = doctor.branch || "Clinic not specified";
-      branchMenu.textContent = "";
-      appendOption(branchMenu, branch, "data-report-branch", branch, true);
-      setText("doctorReportBranch", branch);
-    }
   }
 
   const compareOn = () => Boolean(byId("doctorReportCompare") && byId("doctorReportCompare").checked);
@@ -133,7 +130,7 @@
     tbody.textContent = "";
     if (!items.length) {
       const cell = tbody.insertRow().insertCell();
-      cell.colSpan = 7;
+      cell.colSpan = 6;
       cell.textContent = "No appointment activity in this period.";
       return;
     }
@@ -158,16 +155,6 @@
       addText(`${item.amount_label || "Amount"}: ${formatCurrency(item.amount)}`);
       addPill(item.status, statusTone(item.status));
 
-      const action = row.insertCell();
-      if (!item.detail_url) {
-        action.textContent = "—";
-        return;
-      }
-      const link = element("a", "doctor-payouts-action");
-      link.href = item.detail_url;
-      link.setAttribute("aria-label", "View appointment");
-      link.appendChild(element("span", "material-symbols-outlined", "visibility"));
-      action.appendChild(link);
     });
   }
 
@@ -189,47 +176,34 @@
     });
   }
 
-  function renderTurnaround(tat) {
+  function renderTurnaround(statuses) {
     const legend = byId("doctorAppointmentOutcomeLegend");
     const bar = byId("doctorAppointmentOutcomeBar");
     if (!legend || !bar) return;
-
-    // Figma headings (set here so the HTML does not need editing)
-    const card = legend.closest(".doctor-order-tat");
-    if (card) {
-      const setText = (selector, text) => {
-        const node = card.querySelector(selector);
-        if (node) node.textContent = text;
-      };
-      setText("h2", "Turnaround Time");
-      setText(".doctor-reports-card-description", "Completed orders by report completion time");
-      setText(".doctor-order-tat-note", "SLA target varies by test and package");
-    }
-
     legend.textContent = "";
     bar.textContent = "";
-    bar.setAttribute("aria-label", "Turnaround time distribution");
-    const show = (value, unit = "") => (value === null || value === undefined ? "—" : `${value}${unit}`);
-
-    [
-      [`Avg TAT : ${show(tat.avg_hours, " hours")}`, "#0088FF"],
-      [`With SLA : ${show(tat.within_sla_pct, "%")}`, "#22A447"],
-      [`Overdue: ${show(tat.overdue, " orders")}`, "#E5243B"],
-    ].forEach(([text, color]) => {
-      const chip = element("span", "", text);
+    bar.setAttribute("aria-label", "Appointment status distribution");
+    const items = Array.isArray(statuses) ? statuses : [];
+    const total = items.reduce((sum, item) => sum + (Number(item.count) || 0), 0);
+    if (!total) {
+      legend.textContent = "No appointment status data for this period.";
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    items.forEach((item, index) => {
+      const count = Number(item.count) || 0;
+      const color = colors[index % colors.length];
+      const chip = element("span", "", item.label + ": " + count);
       chip.style.color = color;
       legend.appendChild(chip);
-    });
-
-    const counts = tat.buckets || [];
-    const total = counts.reduce((sum, n) => sum + n, 0);
-    [["0-4 hrs", "#34C759"], ["4-8 hrs", "#0088FF"], ["8 - 24 hrs", "#FF922E"], ["24 hrs", "#FF383C"]]
-      .forEach(([label, color], i) => {
+      if (count) {
         const segment = element("span");
-        segment.append(element("strong", "", label), show(counts[i], " orders"));
-        segment.style.cssText = `width:${total ? (counts[i] * 100) / total : 25}%;background:${color}`;
+        segment.append(element("strong", "", item.label), count + " appointments");
+        segment.style.cssText = "width:" + ((count * 100) / total) + "%;background:" + color;
         bar.appendChild(segment);
-      });
+      }
+    });
   }
 
   const pointLabels = {
@@ -316,7 +290,7 @@
     const labelsOf = (rows) => rows.map((row) => row.label);
 
     // Runs first so a chart error cannot leave this card empty
-    renderTurnaround(data.turnaround || {});
+    renderTurnaround(data.status_breakdown || []);
 
     line("doctorConsultationRevenueChart", trend, [["Completed Revenue", (r) => r.revenue], ["Active Bid Value", (r) => r.active_value]], true);
     line("doctorPayoutRefundChart", trend, [["Completed", (r) => r.completed], ["Cancelled / Missed", (r) => r.cancelled + r.missed]]);
@@ -362,11 +336,15 @@
     if (!reportUrl) return showError("The report data URL is not configured.");
     const requestId = ++state.requestId;
     const params = new URLSearchParams({ filter: state.filter, visit_type: state.visitType });
+    if (state.filter === "custom") { params.set("start_date", state.startDate); params.set("end_date", state.endDate); }
     dashboard.setAttribute("aria-busy", "true");
     showError("");
     try {
       const response = await fetch(`${reportUrl}?${params}`, { credentials: "same-origin", headers: { Accept: "application/json" } });
-      const data = await response.json();
+      const body = await response.text();
+      let data;
+      try { data = JSON.parse(body); }
+      catch (_) { throw new Error("Report endpoint returned non-JSON (" + response.status + "): " + body.slice(0, 220)); }
       if (!response.ok) throw new Error(data.error || `Report request failed (${response.status}).`);
       if (requestId === state.requestId) renderReport(data);
     } catch (error) {
@@ -419,18 +397,63 @@
     if (label) label.textContent = option.dataset.reportView || option.textContent.trim();
 
     const { reportFilter, reportMode, reportView } = option.dataset;
-    if (reportFilter) {
+    if (reportFilter === "custom") {
+      state.filter = "custom";
+      const custom = byId("doctorReportCustomRange");
+      if (custom) custom.classList.remove("hidden");
+      const start = byId("doctorReportStartDate");
+      const end = byId("doctorReportEndDate");
+      const maxDate = localToday();
+      if (start) start.max = maxDate;
+      if (end) end.max = maxDate;
+      return;
+    } else if (reportFilter) {
       state.filter = reportFilter;
+      state.startDate = "";
+      state.endDate = "";
+      const custom = byId("doctorReportCustomRange");
+      if (custom) custom.classList.add("hidden");
       loadReport();
     } else if (reportMode !== undefined) {
       state.visitType = reportMode;
       loadReport();
     } else if (reportView !== undefined) {
+      const visibleViewLabel = byId("doctorReportViewText");
+      if (visibleViewLabel) visibleViewLabel.textContent = option.textContent.trim();
       applyReportView(reportView);
     }
     setOpen(dropdown, false);
     dropdown.querySelector("[data-doctor-report-dropdown-toggle]").focus();
   });
+
+  const applyDateRange = byId("applyDoctorReportRange");
+  if (applyDateRange) {
+    applyDateRange.addEventListener("click", () => {
+      const start = byId("doctorReportStartDate");
+      const end = byId("doctorReportEndDate");
+      const error = byId("doctorReportDateError");
+      const message = !start || !end || !start.value || !end.value
+        ? "Choose both a start date and an end date."
+        : start.value > end.value
+          ? "Start date must be on or before end date."
+          : end.value > localToday()
+            ? "End date cannot be in the future."
+            : "";
+      if (error) error.textContent = message;
+      if (message) return;
+      state.filter = "custom";
+      state.startDate = start.value;
+      state.endDate = end.value;
+      const custom = byId("doctorReportCustomRange");
+      if (custom) custom.classList.add("hidden");
+      const dropdown = applyDateRange.closest(".doctor-reports-dropdown");
+      setOpen(dropdown, false);
+      loadReport();
+    });
+  }
+
+  const refresh = byId("refreshDoctorReport");
+  if (refresh) refresh.addEventListener("click", loadReport);
 
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".doctor-reports-dropdown")) closeDropdowns();
@@ -471,6 +494,76 @@
       exportButton.focus();
     };
 
+    const rangeToggle = byId("exportRangeToggle");
+    const rangePopup = byId("exportRangePopup");
+    const rangeStart = byId("doctorReportExportStart");
+    const rangeEnd = byId("doctorReportExportEnd");
+    const rangeText = byId("exportRangeText");
+    const rangeError = byId("doctorReportExportError");
+    let savedRange = [];
+    const localISO = (date) => {
+      const copy = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return copy.toISOString().slice(0, 10);
+    };
+    const defaultRange = () => {
+      const endDate = new Date();
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - 29);
+      return [localISO(startDate), localISO(endDate)];
+    };
+    const showRangeError = (message) => {
+      if (rangeError) {
+        rangeError.textContent = message;
+        rangeError.classList.toggle("hidden", !message);
+      }
+    };
+    const setRangeOpen = (open) => {
+      if (rangePopup) rangePopup.hidden = !open;
+      if (rangeToggle) rangeToggle.setAttribute("aria-expanded", String(open));
+    };
+    const updateRangeText = () => {
+      if (!rangeText || !rangeStart || !rangeEnd || !rangeStart.value || !rangeEnd.value) return;
+      rangeText.textContent = rangeStart.value + " ? " + rangeEnd.value;
+    };
+    if (rangeToggle && rangePopup && rangeStart && rangeEnd) {
+      const maxDate = localISO(new Date());
+      rangeStart.max = maxDate;
+      rangeEnd.max = maxDate;
+      rangeToggle.addEventListener("click", () => {
+        if (rangePopup.hidden) {
+          if (!rangeStart.value || !rangeEnd.value) [rangeStart.value, rangeEnd.value] = defaultRange();
+          savedRange = [rangeStart.value, rangeEnd.value];
+          updateRangeText();
+          showRangeError("");
+          setRangeOpen(true);
+        } else {
+          [rangeStart.value, rangeEnd.value] = savedRange;
+          setRangeOpen(false);
+        }
+      });
+      const cancelRange = rangePopup.querySelector("[data-range-cancel]");
+      if (cancelRange) cancelRange.addEventListener("click", () => {
+        [rangeStart.value, rangeEnd.value] = savedRange;
+        showRangeError("");
+        setRangeOpen(false);
+      });
+      const applyRange = rangePopup.querySelector("[data-range-apply]");
+      if (applyRange) applyRange.addEventListener("click", () => {
+        const message = !rangeStart.value || !rangeEnd.value
+          ? "Choose both an export start date and end date."
+          : rangeStart.value > rangeEnd.value
+            ? "Start date must be on or before end date."
+            : rangeEnd.value > maxDate
+              ? "End date cannot be in the future."
+              : "";
+        showRangeError(message);
+        if (message) return;
+        updateRangeText();
+        setRangeOpen(false);
+      });
+      updateRangeText();
+    }
+
     exportButton.addEventListener("click", () => {
       overlay.hidden = false;
       exportButton.setAttribute("aria-expanded", "true");
@@ -491,6 +584,7 @@
 
     if (generate) {
       generate.addEventListener("click", async () => {
+        if (rangePopup && !rangePopup.hidden) return showExportError("Apply or cancel the export date range first.");
         if (!exportUrl) return showExportError("The report export URL is not configured.");
         showExportError("");
         const type = overlay.querySelector('[data-report-type][aria-pressed="true"]');
@@ -575,133 +669,18 @@
     Chart.defaults.color = "#8391A7";
   }
 
+  const query = new URLSearchParams(window.location.search);
+  const requestedFilter = query.get("filter");
+  if (["today", "week", "30days", "month", "all"].includes(requestedFilter)) state.filter = requestedFilter;
+  if (requestedFilter === "custom") {
+    state.filter = "custom";
+    state.startDate = query.get("start_date") || "";
+    state.endDate = query.get("end_date") || "";
+  }
+  document.querySelectorAll("[data-report-filter]").forEach((option) => {
+    option.setAttribute("aria-selected", String(option.dataset.reportFilter === state.filter));
+  });
   closeDropdowns();
   applyReportView(state.view);
   loadReport();
-})();
-
-// Load BEFORE doctor-reports.js
-(function () {
-  const dashboard = document.getElementById("doctorReportsDashboard");
-  if (!dashboard) return;
-
-  // true = always show the static report. false = only when the API fails.
-  const ALWAYS_STATIC = false;
-  const HOME_URL = "/dashboard/";
-
-  /* ---------- Static (sample) report ---------- */
-  const weeks = ["Week 1", "Week 2", "Week 3", "Week 4"];
-  const rows = (keys, values) => weeks.map((label, i) =>
-    Object.fromEntries([["label", label], ...keys.map((k, n) => [k, values[n][i]])]));
-  const activity = (date, id, patient, issue, mode, amount, status) =>
-    ({ date, appointment_id: id, patient, issue, mode, amount, status, detail_url: null });
-
-  const SAMPLE = {
-    doctor: { name: "Sample Doctor", specialty: "General Physician", location: "Sample Clinic", branch: "Sample Clinic" },
-    range_label: "Sample month", range_start: "2026-12-01", range_end: "2026-12-24",
-    collection_types: [],
-    stats: {
-      revenue_total: 16800, average_completed_fee: 600, active_bid_value: 4200, active_bids: 7,
-      completed_bids: 28, total_bids: 45, accepted_bids: 32, unsuccessful_bids: 10,
-      average_bid_amount: 600, bid_acceptance_rate: 71,
-      total_appointments: 40, completed_appointments: 28, scheduled_appointments: 7,
-      cancelled_appointments: 3, missed_appointments: 2, cancelled_missed_count: 5,
-      completion_rate: 70, top_channel: "Clinic Visit", top_channel_share: 50, recent_activity_count: 4,
-    },
-    comparison: { revenue_change_pct: 12, appointments_change_pct: 8 },
-    revenue_trend: rows(["revenue", "active_value", "appointments", "completed", "cancelled", "missed"],
-      [[3000, 4200, 5400, 4200], [1200, 1800, 600, 600], [8, 10, 12, 10], [5, 7, 9, 7], [1, 1, 0, 1], [0, 1, 1, 0]]),
-    bid_trend: rows(["submitted", "accepted"], [[9, 11, 14, 11], [6, 8, 11, 7]]),
-    mode_breakdown: [
-      { label: "Clinic Visit", revenue: 8400, count: 20 },
-      { label: "Video Call", revenue: 5400, count: 12 },
-      { label: "Home Visit", revenue: 3000, count: 8 },
-    ],
-    status_breakdown: [
-      { label: "Completed", count: 28 }, { label: "Scheduled", count: 7 },
-      { label: "Cancelled", count: 3 }, { label: "Missed", count: 2 },
-    ],
-    top_issues: [["Fever", 12], ["Back pain", 9], ["Diabetes", 8], ["Hypertension", 6], ["Migraine", 5]]
-      .map(([label, count]) => ({ label, count })),
-    bid_outcomes: { Completed: 28, Accepted: 4, Pending: 3, Rejected: 10 },
-    turnaround: { avg_hours: 6, within_sla_pct: 93, overdue: 2, buckets: [12, 9, 5, 2] },
-    recent_activity: [
-      activity("24 Dec 2026", "SAMPLE-004", "Sample Patient D", "Fever", "Clinic Visit", 600, "Pending"),
-      activity("22 Dec 2026", "SAMPLE-003", "Sample Patient C", "Migraine", "Video Call", 600, "Completed"),
-      activity("20 Dec 2026", "SAMPLE-002", "Sample Patient B", "Back pain", "Home Visit", 600, "Completed"),
-      activity("18 Dec 2026", "SAMPLE-001", "Sample Patient A", "Diabetes", "Clinic Visit", 600, "Cancelled"),
-    ],
-  };
-
-  function setNotice(show) {
-    let note = document.getElementById("doctorReportSampleNotice");
-    if (!note) {
-      note = document.createElement("p");
-      note.id = "doctorReportSampleNotice";
-      note.className = "doctor-reports-sample";
-      note.textContent = "Showing a static sample report. These are not your real records.";
-      dashboard.querySelector(".doctor-reports-header").after(note);
-    }
-    note.hidden = !show;
-  }
-
-  const realFetch = window.fetch.bind(window);
-  const reportUrl = dashboard.dataset.reportUrl;
-  const sampleResponse = () => {
-    setNotice(true);
-    return new Response(JSON.stringify(SAMPLE), { headers: { "Content-Type": "application/json" } });
-  };
-
-  window.fetch = async function (input, init) {
-    if (!reportUrl || !String(input).startsWith(reportUrl + "?")) return realFetch(input, init);
-    if (ALWAYS_STATIC) return sampleResponse();
-    try {
-      const response = await realFetch(input, init);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      await response.clone().json(); // throws if the server sent an error page
-      setNotice(false);
-      return response;
-    } catch (error) {
-      console.error("Report API failed, showing the static report.", error);
-      return sampleResponse();
-    }
-  };
-
-  /* ---------- Breadcrumb ---------- */
-  const views = { revenue: "Revenue View", order: "Order View", bid: "Bid View" };
-  const old = dashboard.querySelector(".doctor-reports-breadcrumb");
-  const label = document.getElementById("doctorReportView");
-  if (!old || !label) return;
-
-  const nav = document.createElement("nav");
-  nav.className = "doctor-reports-breadcrumb";
-  nav.setAttribute("aria-label", "Breadcrumb");
-  nav.innerHTML = `<ol><li><a href="${HOME_URL}">Home</a></li><li><a href="#revenue" data-crumb-root>Reports</a></li><li aria-current="page"></li></ol>`;
-  old.replaceWith(nav);
-  const current = nav.querySelector("[aria-current]");
-
-  const keyOf = (view) => Object.keys(views).find((k) => views[k] === view);
-  const select = (key) => {
-    const view = views[key] || views.revenue;
-    if (label.textContent.trim() === view) return;
-    dashboard.querySelector(`[data-report-view="${view}"]`).click();
-  };
-
-  // Runs whenever the view dropdown changes
-  const sync = () => {
-    const view = label.textContent.trim();
-    current.textContent = view;
-    const hash = "#" + keyOf(view);
-    const isStart = !location.hash && hash === "#revenue";
-    if (!isStart && location.hash !== hash) history.pushState(null, "", hash);
-  };
-  new MutationObserver(sync).observe(label, { childList: true, characterData: true, subtree: true });
-  current.textContent = label.textContent.trim();
-
-  nav.querySelector("[data-crumb-root]").addEventListener("click", (event) => {
-    event.preventDefault();
-    select("revenue");
-  });
-  window.addEventListener("popstate", () => select(location.hash.slice(1)));
-  document.addEventListener("DOMContentLoaded", () => select(location.hash.slice(1)));
 })();

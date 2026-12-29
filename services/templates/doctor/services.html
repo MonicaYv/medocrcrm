@@ -10,7 +10,7 @@
         <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
     </div>
 
-    <div class="bg-white px-2 sm:px-4 py-4 space-y-5">
+   <div class="px-2 sm:px-4">
         <!-- Header -->
         <div class="flex flex-col gap-3 sm:gap-0 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-col gap-2">
@@ -383,24 +383,9 @@
 {% endblock %}
 
 {% block extra_js %}
+{{ doctor_data|json_script:"doctor-service-data" }}
 <script>
-window.DOCTOR_DATA = {
-  categories: [
-    {% for c in service_categories %}
-      { id: {{ c.id }}, name: "{{ c.name }}" },
-    {% endfor %}
-  ],
-  services: [
-    {% for s in service_descriptions %}
-      { id: {{ s.id }}, name: "{{ s.name }}", category_id: {{ s.category_id }} },
-    {% endfor %}
-  ],
-  visit_types: [
-    {% for v in visit_types %}
-      { id: {{ v.id }}, name: "{{ v.name }}" },
-    {% endfor %}
-  ]
-};
+window.DOCTOR_DATA = JSON.parse(document.getElementById('doctor-service-data').textContent);
 </script>
 
 <script src="/static/js/tabs.js"></script>

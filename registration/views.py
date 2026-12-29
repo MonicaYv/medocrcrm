@@ -3937,7 +3937,15 @@ def save_doctor_step_1(request):
     #     value for value in education_ids
     #     if value != "other"
     # ]
-    selected_education_values = request.POST.getlist("doc_education_values")
+    selected_education_values = [
+        str(value).strip()
+        for value in request.POST.getlist("doc_education_values")
+        if str(value).strip()
+    ]
+    if not selected_education_values:
+        single_education = str(request.POST.get("doc_education_value") or "").strip()
+        if single_education:
+            selected_education_values = [single_education]
 
     other_selected = "other" in selected_education_values
 

@@ -604,6 +604,32 @@ def handle_lab_profile(user):
 
 
 
+def hospital_verification_status_display(profile):
+    """Show submitted hospital KYC as under review while retaining its review state."""
+    status = str(profile.verification_status or "pending").strip().lower()
+    if profile.is_verified or status == "approved":
+        return "Verified"
+    if status == "rejected":
+        return "Rejected"
+
+    required_fields = (
+        profile.hospital_name,
+        profile.registration_no,
+        profile.registration_certificate_path,
+        profile.aadhar_card_no,
+        profile.aadhar_doc_path,
+        profile.pan_card_no,
+        profile.pan_doc_path,
+        profile.hospital_logo_path,
+        profile.hospital_photo_path,
+    )
+    contact_submitted = ContactPerson.objects.filter(
+        profile_id=profile.user_id,
+        profile_type="hospital",
+    ).exists()
+    return "Under Review" if all(required_fields) and contact_submitted else "Pending"
+
+
 def handle_hospital_profile(user):
 
     profile = HospitalProfile.objects.filter(user=user).first()
@@ -633,6 +659,7 @@ def handle_hospital_profile(user):
             "phone_for_otp": "",
             "is_verified": False,
             "verification_status": "pending",
+            "verification_status_display": "Pending",
             "rejection_reason": "",
             "verified_at": None,
             "referral_code": "",
@@ -733,6 +760,8 @@ def handle_hospital_profile(user):
         'is_verified': profile.is_verified,
 
         'verification_status': profile.verification_status,
+
+        'verification_status_display': hospital_verification_status_display(profile),
 
         'rejection_reason': profile.rejection_reason,
 
@@ -1437,7 +1466,7 @@ def settings_section(request, section_key="profile"):
 
 @dashboard_login_required
 def hospital_team_permission(request):
-    """Render the Hospital Team & Permission page."""
+    """Render the Team & Permission page for supported workspace owners."""
     user = request.user_obj
     if user.user_type == "doctor":
         context = get_common_context(request, user)
@@ -1446,7 +1475,23 @@ def hospital_team_permission(request):
         context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
         context["doctor_team_email"] = user.email or "Not provided"
         context["doctor_team_page"] = True
-        return render(request, "settings/hospital/team_permission.html", context)
+        return render(request, "settings/doctor/team_permission.html", context)
+    if user.user_type == "lab":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["lab_team_name"] = context.get("user_display_name") or context.get("email") or "Lab account"
+        context["lab_team_email"] = user.email or "Not provided"
+        context["lab_team_page"] = True
+        return render(request, "settings/lab/team_permission.html", context)
+    if user.user_type == "pharmacy":
+        context = get_common_context(request, user)
+        context.update(get_base_context(user))
+        context["sidebar_active"] = "team & permission"
+        context["pharmacy_team_name"] = context.get("user_display_name") or context.get("email") or "Pharmacy account"
+        context["pharmacy_team_email"] = user.email or "Not provided"
+        context["pharmacy_team_page"] = True
+        return render(request, "settings/pharmacy/team_permission.html", context)
     if user.user_type != "hospital":
         return redirect("settings_page")
 
@@ -1470,7 +1515,7 @@ def doctor_team_permission(request):
     context["doctor_team_name"] = context.get("user_display_name") or context.get("email") or "Doctor account"
     context["doctor_team_email"] = user.email or "Not provided"
     context["doctor_team_page"] = True
-    return render(request, "settings/hospital/team_permission.html", context)
+    return render(request, "settings/doctor/team_permission.html", context)
 
 
 def get_base_context(user):
@@ -1815,6 +1860,7 @@ def _get_doctor_extra_profile(doctor_id):
             "gst_number": str(doc.get("gst_number") or ""),
             "documents": doc.get("documents") if isinstance(doc.get("documents"), dict) else {},
             "notifications": doc.get("notifications") if isinstance(doc.get("notifications"), dict) else {},
+            "practice_locations": doc.get("practice_locations") if isinstance(doc.get("practice_locations"), list) else [],
         }
     except Exception:
         return {}
@@ -1875,6 +1921,85 @@ def _build_doctor_documents_payload(doctor, extra_doc=None):
             "virus_scanned": virus_scanned,
         }
     return result
+
+
+def _validate_hhmm(value, default="09:00"):
+    s = str(value or default).strip()
+    m = re.fullmatch(r"(\d{2}):(\d{2})", s)
+    if not m:
+        return None
+    hh, mm = int(m.group(1)), int(m.group(2))
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return f"{hh:02d}:{mm:02d}"
+
+
+def _normalize_doctor_practice_locations(raw_locations, require_pin=True):
+    if not isinstance(raw_locations, list):
+        return None, "Practice locations must be a list."
+
+    normalized = []
+    for idx, item in enumerate(raw_locations):
+        if not isinstance(item, dict):
+            return None, "Each practice location must be an object."
+        name = str(item.get("name") or "").strip()[:160]
+        address = str(item.get("address") or "").strip()[:300]
+        pin = str(item.get("pin") or "").strip()
+        full_address = str(item.get("fullAddress") or "").strip()[:500]
+        if not name or not address:
+            return None, "Location name and address are required."
+        if require_pin:
+            if not re.fullmatch(r"\d{6}", pin):
+                return None, "Please enter a valid 6-digit PIN code."
+        elif pin and not re.fullmatch(r"\d{6}", pin):
+            return None, "Please enter a valid 6-digit PIN code."
+
+        raw_hours = item.get("hours") if isinstance(item.get("hours"), dict) else {}
+        wd_open = bool(raw_hours.get("wdOpen", True))
+        sun_open = bool(raw_hours.get("sunOpen", False))
+        wd_s1_from = _validate_hhmm(raw_hours.get("wdSlot1From"), "09:00")
+        wd_s1_to = _validate_hhmm(raw_hours.get("wdSlot1To"), "13:00")
+        wd_s2_from = _validate_hhmm(raw_hours.get("wdSlot2From"), "16:00")
+        wd_s2_to = _validate_hhmm(raw_hours.get("wdSlot2To"), "20:00")
+        sun_from = _validate_hhmm(raw_hours.get("sunFrom"), "09:00")
+        sun_to = _validate_hhmm(raw_hours.get("sunTo"), "13:00")
+
+        if None in (wd_s1_from, wd_s1_to, wd_s2_from, wd_s2_to, sun_from, sun_to):
+            return None, "Operating hours must be in HH:MM format."
+        if wd_open and (wd_s1_from >= wd_s1_to or wd_s2_from >= wd_s2_to):
+            return None, "Weekday start time must be before end time."
+        if sun_open and sun_from >= sun_to:
+            return None, "Sunday start time must be before end time."
+
+        loc_id = str(item.get("id") or "").strip()[:64] or f"loc-{idx + 1}"
+        normalized.append({
+            "id": loc_id,
+            "name": name,
+            "address": address,
+            "pin": pin,
+            "fullAddress": full_address,
+            "badge": "Primary" if idx == 0 else "Secondary",
+            "hours": {
+                "wdOpen": wd_open,
+                "wdSlot1From": wd_s1_from,
+                "wdSlot1To": wd_s1_to,
+                "wdSlot2From": wd_s2_from,
+                "wdSlot2To": wd_s2_to,
+                "sunOpen": sun_open,
+                "sunFrom": sun_from,
+                "sunTo": sun_to,
+            },
+        })
+    return normalized, None
+
+
+def _build_doctor_practice_locations_payload(extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else {}
+    raw = extra.get("practice_locations")
+    if not isinstance(raw, list):
+        return []
+    normalized, err = _normalize_doctor_practice_locations(raw, require_pin=False)
+    return normalized if not err and normalized is not None else []
 
 
 def _build_doctor_notifications_payload(user, extra_doc=None):
@@ -1955,6 +2080,7 @@ def doctor_settings_api(request):
             "profile": _build_doctor_profile_payload(user, doctor, extra_doc),
             "documents": _build_doctor_documents_payload(doctor, extra_doc),
             "notifications": _build_doctor_notifications_payload(user, extra_doc),
+            "practice_locations": _build_doctor_practice_locations_payload(extra_doc),
             "policies": _get_doctor_policies_payload(),
         })
 
@@ -2109,6 +2235,24 @@ def doctor_settings_api(request):
             "success": True,
             "message": "Notification preferences saved successfully!",
             "notifications": _build_doctor_notifications_payload(user, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "practice_locations":
+        incoming = payload.get("data")
+        if isinstance(incoming, dict):
+            incoming = incoming.get("locations")
+        normalized_locations, loc_err = _normalize_doctor_practice_locations(incoming)
+        if loc_err:
+            return JsonResponse({"success": False, "message": loc_err}, status=400)
+        settings.MONGO_DB["doctor_profile_settings"].update_one(
+            {"doctor_id": int(doctor.pk)},
+            {"$set": {"doctor_id": int(doctor.pk), "practice_locations": normalized_locations, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+        return JsonResponse({
+            "success": True,
+            "message": "Practice locations saved successfully!",
+            "practice_locations": normalized_locations,
         })
 
     if not isinstance(payload, dict) or payload.get("section") != "profile" or not isinstance(payload.get("data"), dict):
@@ -2460,23 +2604,37 @@ def doctor_settings_document(request, path):
 @require_http_methods(["GET", "POST"])
 def hospital_settings_api(request):
     user = request.user_obj
-    if user.user_type == "doctor":
-        # HospitalSettings is a shared JSON preference store. Reserve a high
-        # key range for Doctor accounts so their team data cannot overlap a
-        # normal HospitalProfile primary key.
-        doctor_settings_key = 1_000_000_000_000 + user.pk
-        record = HospitalSettings.objects.filter(hospital_id=doctor_settings_key).first()
+    if user.user_type in {"doctor", "lab", "pharmacy"}:
+        # Reserve separate key ranges so non-hospital team settings do not
+        # overlap HospitalProfile records or each other.
+        owner_offset = {
+            "doctor": 1_000_000_000_000,
+            "lab": 2_000_000_000_000,
+            "pharmacy": 3_000_000_000_000,
+        }[user.user_type]
+        owner_settings_key = owner_offset + user.pk
+        owner_role = {
+            "doctor": "Doctor Owner",
+            "lab": "Lab Owner",
+            "pharmacy": "Pharmacy Owner",
+        }[user.user_type]
+        owner_label = {
+            "doctor": "Doctor account",
+            "lab": "Lab account",
+            "pharmacy": "Pharmacy account",
+        }[user.user_type]
+        record = HospitalSettings.objects.filter(hospital_id=owner_settings_key).first()
         stored = record.data if record and isinstance(record.data, dict) else {}
         owner_profile = UserProfile.objects.filter(user=user).first()
         owner_name = " ".join(filter(None, [
             getattr(owner_profile, "first_name", ""),
             getattr(owner_profile, "last_name", ""),
-        ])) or user.email or "Doctor account"
+        ])) or user.email or owner_label
         owner_member = {
             "id": "owner",
             "name": owner_name,
             "email": user.email or "",
-            "role": "Doctor Owner",
+            "role": owner_role,
             "branch": "All locations",
             "status": "Active",
             "lastActive": "Owner",
@@ -2503,7 +2661,7 @@ def hospital_settings_api(request):
             if not isinstance(value, list) or len(value) > 200:
                 return JsonResponse({"success": False, "message": "Invalid team data."}, status=400)
             if not any(isinstance(member, dict) and member.get("owner") is True for member in value):
-                return JsonResponse({"success": False, "message": "The Doctor owner must remain in the team."}, status=400)
+                return JsonResponse({"success": False, "message": "The workspace owner must remain in the team."}, status=400)
         elif section == "role_permissions":
             if not isinstance(value, dict):
                 return JsonResponse({"success": False, "message": "Invalid permissions."}, status=400)
@@ -2511,7 +2669,7 @@ def hospital_settings_api(request):
             return JsonResponse({"success": False, "message": "Unknown team settings section."}, status=400)
         stored[section] = value
         HospitalSettings.objects.update_or_create(
-            hospital_id=doctor_settings_key,
+            hospital_id=owner_settings_key,
             defaults={"data": stored},
         )
         return JsonResponse({"success": True, "message": "Team settings saved."})
@@ -2718,6 +2876,7 @@ def hospital_settings_api(request):
                 "hospital_year": profile_data.get("hospital_year", ""),
                 "is_verified": hospital.is_verified,
                 "verification_status": hospital.verification_status,
+                "verification_status_display": hospital_verification_status_display(hospital),
                 "hospital_logo_path": str(hospital.hospital_logo_path or "").replace("\\", "/").lstrip("/"),
                 "hospital_service": hospital.hospital_service.name if hospital.hospital_service else "",
                 "hospital_service_tags": hospital_service_tags,

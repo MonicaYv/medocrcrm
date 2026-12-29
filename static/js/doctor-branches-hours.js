@@ -6,7 +6,8 @@
 (function () {
     'use strict';
 
-    var STORAGE_KEY = 'doctor_settings_practice_locations_v1';
+    var mainScreen = document.querySelector('.sub-view-screen[data-view-name="main"]');
+    var apiUrl = (mainScreen && mainScreen.getAttribute('data-api-url')) || '/settings/api/doctor-settings/';
 
     var listEl = document.getElementById('practice-location-list');
     var form = document.getElementById('practice-location-form');
@@ -18,45 +19,6 @@
     var savePageBtn = document.getElementById('btn-practice-save');
 
     if (!listEl) { return; }
-
-    var DEFAULT_LOCATIONS = [
-        {
-            id: 'loc-1',
-            name: 'Apollo City Clinic',
-            address: 'Andheri East Mumbai | Clinic',
-            pin: '',
-            fullAddress: '',
-            badge: 'Primary',
-            hours: {
-                wdOpen: true,
-                wdSlot1From: '09:00',
-                wdSlot1To: '13:00',
-                wdSlot2From: '16:00',
-                wdSlot2To: '20:00',
-                sunOpen: false,
-                sunFrom: '09:00',
-                sunTo: '13:00'
-            }
-        },
-        {
-            id: 'loc-2',
-            name: 'Apollo Wellness Center',
-            address: 'Andheri East Mumbai | Clinic',
-            pin: '',
-            fullAddress: '',
-            badge: 'Secondary',
-            hours: {
-                wdOpen: true,
-                wdSlot1From: '09:00',
-                wdSlot1To: '13:00',
-                wdSlot2From: '16:00',
-                wdSlot2To: '20:00',
-                sunOpen: false,
-                sunFrom: '09:00',
-                sunTo: '13:00'
-            }
-        }
-    ];
 
     function escapeHtml(str) {
         return String(str == null ? '' : str).replace(/[&<>"']/g, function (c) {
@@ -96,19 +58,48 @@
         toast._timer = setTimeout(function () { toast.style.opacity = '0'; }, 2600);
     }
 
-    function readLocations() {
-        try {
-            var raw = localStorage.getItem(STORAGE_KEY);
-            var parsed = raw ? JSON.parse(raw) : null;
-            if (Array.isArray(parsed) && parsed.length) { return parsed; }
-        } catch (e) {}
-        return JSON.parse(JSON.stringify(DEFAULT_LOCATIONS));
+    function getCookie(name) {
+        var m = document.cookie.match('(?:^|; )' + name + '=([^;]*)');
+        return m ? decodeURIComponent(m[1]) : '';
     }
 
-    function writeLocations(items) {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        } catch (e) {}
+    function getCsrfToken() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return getCookie('csrftoken') || (meta && meta.content) || '';
+    }
+
+    function requestJson(url, options) {
+        var cfg = options || {};
+        cfg.credentials = 'same-origin';
+        return fetch(url, cfg).then(function (resp) {
+            return resp.text().then(function (text) {
+                var data;
+                try { data = text ? JSON.parse(text) : {}; }
+                catch (e) { throw new Error('The server returned an unreadable response.'); }
+                if (!resp.ok || data.success === false) {
+                    throw new Error(data.message || data.error || 'Request failed.');
+                }
+                return data;
+            });
+        });
+    }
+
+    function saveLocationsToServer(nextLocations) {
+        return requestJson(apiUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken()
+            },
+            body: JSON.stringify({
+                section: 'practice_locations',
+                data: nextLocations
+            })
+        }).then(function (res) {
+            locations = Array.isArray(res.practice_locations) ? res.practice_locations : nextLocations;
+            renderLocations();
+            return res;
+        });
     }
 
     function openModal(id) {
@@ -135,12 +126,16 @@
         return wdText + ' ' + sunText;
     }
 
-    var locations = readLocations();
+    var locations = [];
     var editingLocId = null;
     var activeHoursLocId = null;
     var draftHours = null;
 
     function renderLocations() {
+        if (!locations.length) {
+            listEl.innerHTML = '<div class="border border-kyc-medium-gray rounded-2xl p-6 text-center text-sm text-ashy-blue bg-white">No practice locations added yet. Click &ldquo;Add Practice Location&rdquo; to add your clinic.</div>';
+            return;
+        }
         listEl.innerHTML = locations.map(function (loc) {
             var addrLine = escapeHtml(loc.address || '') + (loc.pin ? ' ' + escapeHtml(loc.pin) : '');
             return (
@@ -327,33 +322,35 @@
                 }
                 return;
             }
-            if (pin && !/^\d{6}$/.test(pin)) {
+            if (!/^\d{6}$/.test(pin)) {
                 if (formError) {
-                    formError.textContent = 'Enter a valid 6-digit PIN code.';
+                    formError.textContent = 'Please enter a valid 6-digit PIN code.';
                     formError.classList.remove('hidden');
                 }
                 return;
             }
 
+            var nextLocations = locations.map(function (item) { return Object.assign({}, item); });
+            var successMsg;
             if (editingLocId) {
-                var idx = locations.findIndex(function (l) { return l.id === editingLocId; });
+                var idx = nextLocations.findIndex(function (l) { return l.id === editingLocId; });
                 if (idx !== -1) {
-                    locations[idx] = Object.assign({}, locations[idx], {
+                    nextLocations[idx] = Object.assign({}, nextLocations[idx], {
                         name: name,
                         address: address,
                         pin: pin,
                         fullAddress: fullAddress
                     });
                 }
-                notify('Practice location "' + name + '" updated.');
+                successMsg = 'Practice location "' + name + '" updated.';
             } else {
-                locations.push({
+                nextLocations.push({
                     id: 'loc-' + Date.now(),
                     name: name,
                     address: address,
                     pin: pin,
                     fullAddress: fullAddress,
-                    badge: locations.length === 0 ? 'Primary' : 'Secondary',
+                    badge: nextLocations.length === 0 ? 'Primary' : 'Secondary',
                     hours: {
                         wdOpen: true,
                         wdSlot1From: '09:00',
@@ -365,12 +362,25 @@
                         sunTo: '13:00'
                     }
                 });
-                notify('Practice location "' + name + '" added.');
+                successMsg = 'Practice location "' + name + '" added.';
             }
 
-            writeLocations(locations);
-            renderLocations();
-            closeModal('modal-practice-location');
+            if (submitBtn) { submitBtn.disabled = true; }
+            saveLocationsToServer(nextLocations)
+                .then(function () {
+                    closeModal('modal-practice-location');
+                    notify(successMsg);
+                })
+                .catch(function (err) {
+                    if (formError) {
+                        formError.textContent = err.message;
+                        formError.classList.remove('hidden');
+                    }
+                    notify(err.message, 'error');
+                })
+                .then(function () {
+                    if (submitBtn) { submitBtn.disabled = false; }
+                });
         });
     }
 
@@ -481,21 +491,38 @@
                 notify('Sunday start time must be before end time.', 'error');
                 return;
             }
-            var idx = locations.findIndex(function (l) { return l.id === activeHoursLocId; });
-            if (idx !== -1) {
-                locations[idx].hours = Object.assign({}, draftHours);
-                writeLocations(locations);
-                renderLocations();
-            }
-            closeModal('modal-operating-hours');
-            notify('Operating hours updated.');
+            var nextLocations = locations.map(function (item) {
+                if (item.id !== activeHoursLocId) { return item; }
+                return Object.assign({}, item, { hours: Object.assign({}, draftHours) });
+            });
+            saveHoursBtn.disabled = true;
+            saveLocationsToServer(nextLocations)
+                .then(function () {
+                    closeModal('modal-operating-hours');
+                    notify('Operating hours updated.');
+                })
+                .catch(function (err) {
+                    notify(err.message, 'error');
+                })
+                .then(function () {
+                    saveHoursBtn.disabled = false;
+                });
         });
     }
 
     if (savePageBtn) {
         savePageBtn.addEventListener('click', function () {
-            writeLocations(locations);
-            notify('Practice locations saved successfully!');
+            savePageBtn.disabled = true;
+            saveLocationsToServer(locations)
+                .then(function () {
+                    notify('Practice locations saved successfully!');
+                })
+                .catch(function (err) {
+                    notify(err.message, 'error');
+                })
+                .then(function () {
+                    savePageBtn.disabled = false;
+                });
         });
     }
 
@@ -523,5 +550,17 @@
         }
     });
 
-    renderLocations();
+    function loadLocations() {
+        requestJson(apiUrl, { method: 'GET' })
+            .then(function (res) {
+                locations = Array.isArray(res.practice_locations) ? res.practice_locations : [];
+                renderLocations();
+            })
+            .catch(function (err) {
+                listEl.innerHTML = '<div class="border border-rose-200 rounded-2xl p-6 text-center text-sm text-rose-600 bg-rose-50">' + escapeHtml(err.message || 'Unable to load practice locations.') + '</div>';
+                notify(err.message || 'Unable to load practice locations.', 'error');
+            });
+    }
+
+    loadLocations();
 })();

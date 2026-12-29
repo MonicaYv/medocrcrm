@@ -40,6 +40,9 @@
       cancelled: "Cancelled",
       declined: "Declined",
       missed: "Missed",
+      pastdue: "Past Due",
+      onroute: "On Route",
+      arrived: "Arrived",
     };
     var PENDING = ["awaiting", "bidsent"];
     var LOC = {
@@ -49,9 +52,8 @@
       "Video Call": "Online",
       "Voice Call": "Online",
     };
-    var KEY = "aptSampleRows4";
-    var TODAY = "2026-10-12";
-    var NOW = "2026-10-12T16:30";
+    var TODAY = new Date().toLocaleDateString("en-CA");
+    var NOW = new Date().toISOString();
     var MISSED_APPOINTMENT_PENALTY = 200;
 
     /* ---- Tailwind class tokens (full literals so the Tailwind scanner can see them; shazam-blue comes from your theme) ---- */
@@ -94,6 +96,9 @@
       cancelled: "bg-gray-200 text-gray-500 border-gray-300",
       declined: "bg-gray-200 text-gray-500 border-gray-300",
       missed: "bg-cyan-50 text-cyan-500 border-cyan-100",
+      pastdue: "bg-amber-50 text-amber-700 border-amber-200",
+      onroute: "bg-info-blue text-shazam-blue border-transparent",
+      arrived: "bg-info-blue text-shazam-blue border-transparent",
       draft: "bg-gray-200 text-gray-500 border-transparent",
     };
     var MODE_PILL = {
@@ -144,795 +149,132 @@
       chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>',
     };
 
-    function seed() {
-      function r(n, name, age, g, issue, urg, time, mode, fee, st) {
-        return {
-          id: "APT-" + n,
-          pid: "PAT-" + n,
-          name: name,
-          age: age,
-          gender: g,
-          issue: issue,
-          urgency: urg,
-          date: TODAY,
-          time: time,
-          dur: 30,
-          mode: mode,
-          fee: fee,
-          status: st,
-          loc: LOC[mode],
-          reason: issue,
-          summary: "",
-          rating: "",
-          rx: null,
-          activity: [],
-        };
-      }
-      var a = [
-        r(
-          3301,
-          "Rachel Kate",
-          25,
-          "Female",
-          "Respiratory review",
-          "Normal",
-          "09:00",
-          "Clinic Visit",
-          400,
-          "completed",
-        ),
-        r(
-          3302,
-          "Karen Cooper",
-          41,
-          "Female",
-          "Vascular follow-up",
-          "Normal",
-          "09:30",
-          "Home Visit",
-          500,
-          "progress",
-        ),
-        r(
-          3303,
-          "Josh Kerr",
-          52,
-          "Male",
-          "Diabetes review",
-          "Normal",
-          "10:00",
-          "Video Call",
-          700,
-          "progress",
-        ),
-        r(
-          3304,
-          "Dolly Paris",
-          36,
-          "Female",
-          "Kidney stone follow-up",
-          "Priority",
-          "10:30",
-          "Hospital Visit",
-          300,
-          "confirmed",
-        ),
-        r(
-          3305,
-          "Steve Lamark",
-          47,
-          "Male",
-          "Back pain",
-          "Normal",
-          "11:00",
-          "Home Visit",
-          200,
-          "confirmed",
-        ),
-        r(
-          3306,
-          "Nisha Kapoor",
-          29,
-          "Female",
-          "Anxiety follow-up",
-          "Normal",
-          "11:30",
-          "Video Call",
-          400,
-          "confirmed",
-        ),
-        r(
-          3307,
-          "Mohan Das",
-          58,
-          "Male",
-          "Fever and cold",
-          "Normal",
-          "12:00",
-          "Voice Call",
-          500,
-          "confirmed",
-        ),
-        r(
-          3308,
-          "Priya Sharma",
-          31,
-          "Female",
-          "Skin rash",
-          "Normal",
-          "12:30",
-          "Clinic Visit",
-          700,
-          "confirmed",
-        ),
-      
-        r(
-          3310,
-          "Sunita Rao",
-          62,
-          "Female",
-          "Joint pain",
-          "Priority",
-          "15:00",
-          "Hospital Visit",
-          600,
-          "confirmed",
-        ),
-        r(
-          3311,
-          "Vikram Joshi",
-          39,
-          "Male",
-          "Migraine review",
-          "Normal",
-          "16:30",
-          "Video Call",
-          500,
-          "confirmed",
-        ),
-        r(
-          3312,
-          "Meera Nair",
-          27,
-          "Female",
-          "Allergy consult",
-          "Normal",
-          "17:30",
-          "Voice Call",
-          300,
-          "confirmed",
-        ),
-      ];
-      a[0].rating = "5/5";
-      function u(n, p, name, age, g, issue, urg, time, mode, fee, date) {
-        var x = r(n, name, age, g, issue, urg, time, mode, fee, "confirmed");
-        x.pid = "PAT-" + p;
-        x.date = date || "2026-10-13";
-        return x;
-      }
-      a.push(
-        u(
-          3401,
-          3301,
-          "Rachel Kate",
-          25,
-          "Female",
-          "Respiratory review",
-          "Normal",
-          "09:00",
-          "Clinic Visit",
-          400,
-        ),
-        u(
-          3402,
-          3302,
-          "Karen Cooper",
-          41,
-          "Female",
-          "Vascular follow-up",
-          "Normal",
-          "09:30",
-          "Home Visit",
-          500,
-        ),
-        u(
-          3403,
-          3303,
-          "Josh Kerr",
-          52,
-          "Male",
-          "Diabetes review",
-          "Normal",
-          "10:00",
-          "Video Call",
-          700,
-        ),
-        u(
-          3404,
-          3304,
-          "Dolly Paris",
-          36,
-          "Female",
-          "Kidney stone follow-up",
-          "Priority",
-          "10:30",
-          "Hospital Visit",
-          300,
-        ),
-        u(
-          3405,
-          3305,
-          "Steve Lamark",
-          47,
-          "Male",
-          "Back pain",
-          "Normal",
-          "11:00",
-          "Home Visit",
-          200,
-        ),
-        u(
-          3406,
-          3306,
-          "Nisha Kapoor",
-          29,
-          "Female",
-          "Anxiety follow-up",
-          "Normal",
-          "11:30",
-          "Video Call",
-          400,
-        ),
-        u(
-          3407,
-          3307,
-          "Mohan Das",
-          58,
-          "Male",
-          "Fever and cold",
-          "Normal",
-          "12:00",
-          "Voice Call",
-          500,
-        ),
-        u(
-          3408,
-          3308,
-          "Priya Sharma",
-          31,
-          "Female",
-          "Skin rash",
-          "Normal",
-          "12:30",
-          "Clinic Visit",
-          700,
-        ),
-        u(
-          3409,
-          3309,
-          "Amit Verma",
-          44,
-          "Male",
-          "Blood pressure check",
-          "Normal",
-          "14:00",
-          "Clinic Visit",
-          400,
-          "2026-10-14",
-        ),
-        u(
-          3410,
-          3310,
-          "Sunita Rao",
-          62,
-          "Female",
-          "Joint pain",
-          "Priority",
-          "15:00",
-          "Hospital Visit",
-          600,
-          "2026-10-14",
-        ),
-        u(
-          3411,
-          3311,
-          "Vikram Joshi",
-          39,
-          "Male",
-          "Migraine review",
-          "Normal",
-          "16:30",
-          "Video Call",
-          500,
-          "2026-10-15",
-        ),
-        u(
-          3412,
-          3312,
-          "Meera Nair",
-          27,
-          "Female",
-          "Allergy consult",
-          "Normal",
-          "17:30",
-          "Voice Call",
-          300,
-          "2026-10-15",
-        ),
-      );
-
-      /* ---- Pending tab: incoming patient requests (REQ-xxx) ---- */
-      function q(n, name, age, g, issue, urg, time, mode, fee) {
-        var x = r(n, name, age, g, issue, urg, time, mode, fee, "awaiting");
-        x.id = "REQ-" + n;
-        x.pid = "PAT-R0" + (n - 500);
-        x.date = "2026-10-13";
-        x.requirements = "Sample patient request for consultation.";
-        x.bid = null;
-        return x;
-      }
-      a.push(
-        q(
-          501,
-          "Ravi Shankar",
-          34,
-          "Male",
-          "Respiratory review",
-          "Priority",
-          "09:00",
-          "Clinic Visit",
-          800,
-        ),
-        q(
-          502,
-          "Anita Bose",
-          46,
-          "Female",
-          "Vascular follow-up",
-          "Normal",
-          "10:00",
-          "Hospital Visit",
-          400,
-        ),
-        q(
-          503,
-          "Rohit Das",
-          55,
-          "Male",
-          "Diabetes review",
-          "Normal",
-          "11:00",
-          "Home Visit",
-          550,
-        ),
-        q(
-          504,
-          "Geeta Iyer",
-          38,
-          "Female",
-          "Kidney stone follow-up",
-          "Normal",
-          "12:00",
-          "Video Call",
-          300,
-        ),
-        q(
-          505,
-          "Manoj Kumar",
-          49,
-          "Male",
-          "Back pain",
-          "Normal",
-          "14:00",
-          "Voice Call",
-          500,
-        ),
-        q(
-          506,
-          "Shweta Jain",
-          30,
-          "Female",
-          "Anxiety follow-up",
-          "Normal",
-          "15:00",
-          "Clinic Visit",
-          350,
-        ),
-      );
-
-      /* ---- History: completed / cancelled / missed ---- */
-      function hist(
-        n,
-        p,
-        name,
-        age,
-        g,
-        issue,
-        urg,
-        time,
-        mode,
-        fee,
-        st,
-        date,
-        note,
-        rx,
-      ) {
-        var x = r(n, name, age, g, issue, urg, time, mode, fee, st);
-        x.pid = "PAT-" + p;
-        x.date = date;
-        if (st === "cancelled")
-          x.cancel = cancelInfo(note.replace(/^Cancelled: /, ""), date);
-        if (st === "missed")
-          x.noshow = {
-            cls: "Patient no-show",
-            reason: note.replace(/^Marked as missed: /, ""),
-          };
-        if (rx)
-          x.rx = {
-            dx: "Illustrative sample entry",
-            meds: [],
-            instr: "Illustrative sample entry",
-            clin: "Dr. Aarav Shah",
-            final: true,
-          };
-        return x;
-      }
-      a.push(
-        hist(
-          3280,
-          3301,
-          "Rachel Kate",
-          25,
-          "Female",
-          "Respiratory review",
-          "Normal",
-          "09:00",
-          "Clinic Visit",
-          400,
-          "completed",
-          "2026-10-11",
-          "",
-          1,
-        ),
-        hist(
-          3279,
-          3302,
-          "Karen Cooper",
-          41,
-          "Female",
-          "Vascular follow-up",
-          "Normal",
-          "11:00",
-          "Hospital Visit",
-          500,
-          "completed",
-          "2026-10-10",
-          "",
-          1,
-        ),
-        hist(
-          3278,
-          3303,
-          "Josh Kerr",
-          52,
-          "Male",
-          "Diabetes review",
-          "Normal",
-          "11:00",
-          "Home Visit",
-          700,
-          "completed",
-          "2026-10-10",
-          "",
-          1,
-        ),
-        hist(
-          3277,
-          3304,
-          "Dolly Paris",
-          36,
-          "Female",
-          "Kidney stone follow-up",
-          "Priority",
-          "14:00",
-          "Video Call",
-          300,
-          "completed",
-          "2026-10-09",
-          "",
-          0,
-        ),
-        hist(
-          3276,
-          3305,
-          "Steve Lamark",
-          47,
-          "Male",
-          "Back pain",
-          "Normal",
-          "14:00",
-          "Voice Call",
-          200,
-          "completed",
-          "2026-10-09",
-          "",
-          1,
-        ),
-        hist(
-          3275,
-          3306,
-          "Nisha Kapoor",
-          29,
-          "Female",
-          "Anxiety follow-up",
-          "Normal",
-          "12:00",
-          "Clinic Visit",
-          400,
-          "completed",
-          "2026-10-08",
-          "",
-          1,
-        ),
-        hist(
-          3274,
-          3307,
-          "Mohan Das",
-          58,
-          "Male",
-          "Fever and cold",
-          "Normal",
-          "15:00",
-          "Hospital Visit",
-          500,
-          "completed",
-          "2026-10-08",
-          "",
-          1,
-        ),
-        hist(
-          3273,
-          3308,
-          "Priya Sharma",
-          31,
-          "Female",
-          "Skin rash",
-          "Normal",
-          "10:00",
-          "Clinic Visit",
-          700,
-          "completed",
-          "2026-10-07",
-          "",
-          0,
-        ),
-        hist(
-          3272,
-          3309,
-          "Amit Verma",
-          44,
-          "Male",
-          "Blood pressure check",
-          "Normal",
-          "16:00",
-          "Video Call",
-          400,
-          "completed",
-          "2026-10-07",
-          "",
-          1,
-        ),
-        hist(
-          3271,
-          3310,
-          "Sunita Rao",
-          62,
-          "Female",
-          "Joint pain",
-          "Priority",
-          "09:30",
-          "Hospital Visit",
-          600,
-          "completed",
-          "2026-10-06",
-          "",
-          1,
-        ),
-
-        hist(
-          3266,
-          3312,
-          "Meera Nair",
-          27,
-          "Female",
-          "Allergy consult",
-          "Normal",
-          "17:30",
-          "Voice Call",
-          300,
-          "cancelled",
-          "2026-10-11",
-          "Cancelled: Patient request",
-        ),
-        hist(
-          3265,
-          3311,
-          "Vikram Joshi",
-          39,
-          "Male",
-          "Migraine review",
-          "Normal",
-          "16:00",
-          "Video Call",
-          500,
-          "cancelled",
-          "2026-10-11",
-          "Cancelled: Schedule conflict",
-        ),
-        hist(
-          3264,
-          3309,
-          "Amit Verma",
-          44,
-          "Male",
-          "Blood pressure check",
-          "Normal",
-          "14:00",
-          "Clinic Visit",
-          400,
-          "cancelled",
-          "2026-10-10",
-          "Cancelled: Doctor unavailable",
-        ),
-        hist(
-          3263,
-          3308,
-          "Priya Sharma",
-          31,
-          "Female",
-          "Skin rash",
-          "Normal",
-          "12:30",
-          "Clinic Visit",
-          700,
-          "cancelled",
-          "2026-10-09",
-          "Cancelled: Patient request",
-        ),
-        hist(
-          3262,
-          3307,
-          "Mohan Das",
-          58,
-          "Male",
-          "Fever and cold",
-          "Normal",
-          "12:00",
-          "Voice Call",
-          500,
-          "cancelled",
-          "2026-10-09",
-          "Cancelled: Schedule conflict",
-        ),
-        hist(
-          3261,
-          3305,
-          "Steve Lamark",
-          47,
-          "Male",
-          "Back pain",
-          "Normal",
-          "11:00",
-          "Home Visit",
-          200,
-          "cancelled",
-          "2026-10-08",
-          "Cancelled: Patient request",
-        ),
-        hist(
-          3260,
-          3306,
-          "Nisha Kapoor",
-          29,
-          "Female",
-          "Anxiety follow-up",
-          "Normal",
-          "11:30",
-          "Video Call",
-          400,
-          "cancelled",
-          "2026-10-08",
-          "Cancelled: Other",
-        ),
-
-        hist(
-          3254,
-          3312,
-          "Meera Nair",
-          27,
-          "Female",
-          "Allergy consult",
-          "Normal",
-          "17:30",
-          "Voice Call",
-          300,
-          "missed",
-          "2026-10-09",
-          "Marked as missed: Patient did not attend",
-        ),
-        hist(
-          3253,
-          3311,
-          "Vikram Joshi",
-          39,
-          "Male",
-          "Migraine review",
-          "Normal",
-          "16:30",
-          "Video Call",
-          500,
-          "missed",
-          "2026-10-08",
-          "Marked as missed: Patient unreachable",
-        ),
-        hist(
-          3252,
-          3310,
-          "Sunita Rao",
-          62,
-          "Female",
-          "Joint pain",
-          "Priority",
-          "15:00",
-          "Hospital Visit",
-          600,
-          "missed",
-          "2026-10-07",
-          "Marked as missed: Patient arrived too late",
-        ),
-        hist(
-          3251,
-          3309,
-          "Amit Verma",
-          44,
-          "Male",
-          "Blood pressure check",
-          "Normal",
-          "14:00",
-          "Clinic Visit",
-          400,
-          "missed",
-          "2026-10-06",
-          "Marked as missed: Patient did not attend",
-        ),
-      );
-      return a;
-    }
     function loadRows() {
-      try {
-        var s = localStorage.getItem(KEY);
-        if (s) return JSON.parse(s);
-      } catch (e) {}
-      return seed();
+      return [];
     }
     function saveRows() {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(S.rows));
-      } catch (e) {}
+      // Appointment records are loaded from the server and are never persisted
+      // as browser-local sample data.
     }
 
-    var initialTab = (new URLSearchParams(window.location.search).get("tab") || "").toLowerCase();
-    var allowedTabs = ["today", "upcoming", "pending", "completed", "cancelled", "missed"];
+    function modeLabel(value) {
+      var valueLower = String(value || "").toLowerCase().replaceAll("_", " ");
+      if (valueLower.indexOf("clinic") >= 0) return "Clinic Visit";
+      if (valueLower.indexOf("hospital") >= 0) return "Hospital Visit";
+      if (valueLower.indexOf("home") >= 0) return "Home Visit";
+      if (valueLower.indexOf("voice") >= 0) return "Voice Call";
+      if (valueLower.indexOf("video") >= 0) return "Video Call";
+      return value || "Not specified";
+    }
+
+    function mapAppointment(row) {
+      var bucket = row.bucket;
+      var rawStatus = String(row.status || "").toLowerCase();
+      var status = bucket === "completed" ? "completed"
+        : bucket === "cancelled" ? "cancelled"
+        : bucket === "past_due" ? "pastdue"
+        : bucket === "pending" ? "bidsent"
+        : bucket === "in_progress" && rawStatus === "in progress" ? "progress"
+        : bucket === "in_progress" && rawStatus === "arrived" ? "arrived"
+        : bucket === "in_progress" && rawStatus === "on route" ? "onroute"
+        : rawStatus === "on route" ? "onroute"
+        : rawStatus === "arrived" ? "arrived"
+        : rawStatus === "in progress" ? "progress"
+        : "confirmed";
+      return {
+        id: String(row.id),
+        pid: row.appointment_id || "",
+        name: row.patient_name || "Patient",
+        age: row.age || "",
+        gender: row.gender || "",
+        phone: row.phone || "",
+        email: row.email || "",
+        issue: row.issue || row.description || "Consultation",
+        urgency: String(row.priority || "").toLowerCase() === "emergency" ? "Priority" : "Normal",
+        date: row.date || "",
+        time: row.time || "",
+        dur: "",
+        mode: modeLabel(row.mode),
+        fee: row.fee || row.budget || "",
+        status: status,
+        statusLabel: row.status || "",
+        loc: row.location || "",
+        reason: row.description || row.issue || "",
+        summary: "",
+        rating: "",
+        rx: null,
+        activity: [],
+      };
+    }
+
+    async function loadAppointmentRows() {
+      var message = $("#aptDataMessage");
+      try {
+        var response = await fetch($("#appointmentsPage").dataset.dataUrl, {
+          headers: { Accept: "application/json" },
+          credentials: "same-origin",
+        });
+        var payload = await response.json();
+        if (!response.ok || !payload.success) {
+          throw new Error(payload.message || "Unable to load appointments.");
+        }
+        TODAY = payload.today || TODAY;
+        S.rows = (payload.appointments || []).map(mapAppointment);
+        S.date = S.date || TODAY;
+        S.cd = S.date;
+        $("#aptDate").value = S.date;
+        var doctorLabel = [payload.doctor_name, payload.doctor_location, "IST"].filter(Boolean).join(" · ");
+        $("#aptDoctorSummary").textContent = doctorLabel || "Doctor appointments";
+        if (message) message.classList.add("hidden");
+        render();
+      } catch (error) {
+        if (message) {
+          message.textContent = error.message || "Unable to load appointments.";
+          message.classList.remove("hidden");
+        }
+        render();
+      }
+    }
+
+    function cookieValue(name) {
+      var prefix = name + "=";
+      var cookie = document.cookie.split(";").map(function (part) { return part.trim(); })
+        .find(function (part) { return part.indexOf(prefix) === 0; });
+      return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : "";
+    }
+
+    async function persistAppointmentStatus(appointment, status) {
+      var form = new FormData();
+      form.set("appointment_id", appointment.id);
+      form.set("status", status);
+      var response = await fetch($("#appointmentsPage").dataset.statusUrl, {
+        method: "POST",
+        headers: { "X-CSRFToken": cookieValue("csrftoken") },
+        body: form,
+        credentials: "same-origin",
+      });
+      var payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.message || "Unable to update appointment status.");
+      }
+      await loadAppointmentRows();
+      return payload;
+    }
+
+    var initialParams = new URLSearchParams(window.location.search);
+    var initialTab = (initialParams.get("tab") || "").toLowerCase();
+    var initialDate = initialParams.get("date") || TODAY;
+    var allowedTabs = ["today", "upcoming", "pending", "in_progress", "completed", "cancelled", "missed", "past_due"];
     var S = {
       rows: loadRows(),
       tab: allowedTabs.indexOf(initialTab) > -1 ? initialTab : "today",
       q: "",
       page: 1,
       size: 8,
-      date: TODAY,
+      date: initialDate,
       view: allowedTabs.indexOf(initialTab) > -1 ? "list" : "calendar",
       cm: "month",
-      cd: TODAY,
+      cd: initialDate,
       calSelected: null,
       f: {
         mode: "All mode",
@@ -959,6 +301,8 @@
       status: [
         "All Status",
         "Confirmed",
+        "On Route",
+        "Arrived",
         "In Progress",
         "Awaiting Bid",
         "Bid Submitted",
@@ -972,10 +316,12 @@
     };
 
     function fmtDate(iso) {
+      if (!iso) return "Not scheduled";
       var p = iso.split("-");
       return +p[2] + " " + MONTHS[+p[1] - 1] + " " + p[0];
     }
     function fmtTime(t) {
+      if (!t) return "Not specified";
       var p = t.split(":"),
         h = +p[0];
       return (h % 12 || 12) + ":" + p[1] + " " + (h >= 12 ? "PM" : "AM");
@@ -1008,10 +354,10 @@
         '">' +
         esc(a.mode) +
         "</span>";
-      if (a.mode === "Home Visit") {
+      if (a.mode === "Home Visit" && a.dist) {
         h +=
           '<div class="text-xs text-ashy-blue mt-1">' +
-          esc(a.dist || "12 km away") +
+          esc(a.dist) +
           "</div>";
       }
       return h;
@@ -1086,14 +432,17 @@
 
     /* ---------- list rendering ---------- */
     function hourOf(a) {
-      return +a.time.split(":")[0];
+      return a.time ? +a.time.split(":")[0] : -1;
     }
     function match(a) {
       var t = S.tab;
       // if (t === "today" && (a.date !== S.date || isReq(a.status))) return false;
       if (t === "today" && ((S.view !== "calendar" && a.date !== S.date) || isReq(a.status))) return false;
-      if (t === "upcoming" && !(a.status === "confirmed" && a.date > TODAY))
+      if (t === "upcoming" && !(["confirmed", "progress"].indexOf(a.status) >= 0 && a.date > TODAY))
         return false;
+      if (t === "pending" && a.status !== "bidsent" && a.status !== "awaiting") return false;
+      if (t === "in_progress" && ["progress", "onroute", "arrived"].indexOf(a.status) < 0) return false;
+      if (t === "past_due" && a.status !== "pastdue") return false;
       if (
         t === "cancelled" &&
         a.status !== "cancelled" &&
@@ -1167,15 +516,22 @@
     }
     function updateCounts() {
       var c = {
-          today: 0,
+        today: 0,
           upcoming: 0,
+          pending: 0,
+          in_progress: 0,
           completed: 0,
           cancelled: 0,
+          past_due: 0,
         },
         fees = 0;
       S.rows.forEach(function (a) {
         if (a.date === TODAY && !isReq(a.status)) c.today++;
         if (a.status === "confirmed" && a.date > TODAY) c.upcoming++;
+        if (a.status === "progress" && a.date > TODAY) c.upcoming++;
+        if (a.status === "bidsent" || a.status === "awaiting") c.pending++;
+        if (["progress", "onroute", "arrived"].indexOf(a.status) >= 0) c.in_progress++;
+        if (a.status === "pastdue") c.past_due++;
         if (a.status === "completed") {
           c.completed++;
           fees += +a.fee || 0;
@@ -1240,9 +596,8 @@
                 fmtDate(a.date) +
                 '</div><div class="text-[14px] text-slate-400">' +
                 fmtTime(a.time) +
-                " · " +
-                a.dur +
-                " min</div></td>" +
+                (a.dur ? " · " + esc(a.dur) + " min" : "") +
+                "</div></td>" +
                 '<td class="px-3 py-3 text-center">' +
                 modeCell(a) +
                 "</td>" +
@@ -1419,16 +774,6 @@
       S.page = 1;
       render();
     });
-    $("#aptResetData").addEventListener("click", function () {
-      S.rows = seed();
-      S.tab = "today";
-      S.date = TODAY;
-      S.cd = TODAY;
-      $("#aptDate").value = TODAY;
-      render();
-      toast("Sample data reset");
-    });
-
     /* ================= CALENDAR VIEW ================= */
 var MFULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 var VON = "bg-primary-blue text-white font-semibold";
@@ -1464,15 +809,20 @@ var CK_DAY_ACCENT = {
   follow: { border: "border-l-4 border-l-instant-orange", icon: "update" },
 };
 function fmtWeekdayDate(isoStr) {
+  if (!isoStr) return "Date unavailable";
   var d = toD(isoStr);
   var w = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getDay()];
   return w + ", " + fmtDate(isoStr);
 }
 function fmtTimeRange(timeStr, durMins) {
-  var p = String(timeStr || "09:00").split(":");
+  if (!timeStr) return "Time unavailable";
+  var p = String(timeStr).split(":");
   var sh = parseInt(p[0], 10) || 0;
   var sm = parseInt(p[1], 10) || 0;
-  var totalEnd = sh * 60 + sm + (parseInt(durMins, 10) || 30);
+  if (!durMins) {
+    return (sh % 12 || 12) + ":" + String(sm).padStart(2, "0") + " " + (sh >= 12 ? "PM" : "AM");
+  }
+  var totalEnd = sh * 60 + sm + parseInt(durMins, 10);
   var eh = Math.floor(totalEnd / 60) % 24;
   var em = totalEnd % 60;
   var sAp = sh >= 12 ? "PM" : "AM";
@@ -1562,9 +912,8 @@ function renderCalDayDetails(a) {
   }
 
   var c = CK[kind(a)];
-  var phone = a.phone || "+91 98765 43210";
-  var emailSlug = String(a.name || "patient").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.|\.$/g, "");
-  var email = a.email || (emailSlug + "@email.com");
+  var phone = a.phone || "Not available";
+  var email = a.email || "Not available";
 
   content.innerHTML =
     '<div class="flex items-center justify-between gap-2 pb-3">' +
@@ -2604,29 +1953,34 @@ document.addEventListener("click", function (e) {
         (future(a)
           ? '<div class="' +
             NOTE +
-            ' mt-2">This appointment cannot start before its scheduled time in the sample workspace.</div>'
+            ' mt-2">This appointment cannot start before its scheduled time.</div>'
           : "");
       open("m-start");
     }
-    function begin(a) {
+    async function begin(a) {
       if (future(a)) {
         toast("This appointment cannot start before its scheduled time.");
         return false;
       }
-      a.status = "progress";
-      log(a, "Appointment started");
-      render();
-      toast("Appointment started");
-      return true;
+      try {
+        await persistAppointmentStatus(a, "Start Consultation");
+        toast("Appointment started");
+        return true;
+      } catch (error) {
+        toast(error.message || "Unable to start appointment");
+        return false;
+      }
     }
-    $("#startConfirmBtn").addEventListener("click", function () {
+    $("#startConfirmBtn").addEventListener("click", async function () {
       var a = S.cur;
       if (a.mode === "Video Call" || a.mode === "Voice Call") {
+        var started = await begin(a);
+        if (!started) return;
         hide("m-start");
         openCall(a);
         return;
       }
-      if (begin(a)) hide("m-start");
+      if (await begin(a)) hide("m-start");
     });
 
     function openCall(a) {
@@ -2663,8 +2017,8 @@ document.addEventListener("click", function (e) {
         t.textContent = t.dataset.test + " OK ✓";
       }
     });
-    $("#callEnterBtn").addEventListener("click", function () {
-      if (begin(S.cur)) hide("m-call");
+    $("#callEnterBtn").addEventListener("click", async function () {
+      if (await begin(S.cur)) hide("m-call");
     });
 
     /* ---------- Reschedule / Mark missed / Cancel: form -> review -> confirm ---------- */
@@ -3025,4 +2379,5 @@ document.addEventListener("click", function (e) {
 
     buildDD();
     render();
+    loadAppointmentRows();
   })();

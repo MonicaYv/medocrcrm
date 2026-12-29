@@ -426,6 +426,15 @@ function openDonationHistoryDatepicker($container) {
   const $datepicker = $container.find(".datepicker-inline");
   if (!$.fn.datepicker || !$datepicker.length) return;
 
+  // jQuery UI replaces the clicked month arrow while changing months. The
+  // shared outside-click handler can then see a detached target and hide the
+  // calendar. Keep month navigation inside the donation picker.
+  $datepicker
+    .off("click.donationDateNavigation", ".ui-datepicker-prev, .ui-datepicker-next")
+    .on("click.donationDateNavigation", ".ui-datepicker-prev, .ui-datepicker-next", function (event) {
+      event.stopPropagation();
+    });
+
   let firstDate = "";
   $datepicker.datepicker("option", "dateFormat", "yy-mm-dd");
   $datepicker.datepicker("option", "changeMonth", true);
