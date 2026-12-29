@@ -88,7 +88,7 @@
    {# ===================== Lab / CLINIC BANNER ===================== #}
 <div class="hospital-banner relative overflow-hidden rounded-[8px] shadow-sm">
     <img src="{% if clinic_photo_url %}{{ clinic_photo_url }}{% else %}{% static 'images/lab-banner.png' %}{% endif %}"
-         alt="Doctor clinic banner"
+         alt="Laboratory banner"
          class="absolute inset-0 w-full h-full object-cover object-center"
          loading="lazy">
 
@@ -261,11 +261,11 @@ experiment
               <span class="block">{% if appointment.order_id %}{{ appointment.order_id }}{% else %}LAB-{{ appointment.id }}{% endif %}</span>
             </div>
             <div class="col-start-2 col-span-2 min-w-0 flex items-center">
-              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#13857F]' 'bg-[#8B3FE0]' 'bg-[#E8932F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</div>
+              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#13857F]' 'bg-[#8B3FE0]' 'bg-[#E8932F]' %}">{{ appointment.dashboard_customer_initials }}</div>
               <div class="min-w-0 flex-1 leading-[18px]">
-                <p class="text-[11px] font-bold text-[#0F172A] truncate">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">{{ appointment.test_type.name|default:"" }}</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">{{ appointment.service_type }}{% if appointment.technician %} · {{ appointment.technician }}{% else %} · {{ appointment.preferred_date_time|date:"d/m/Y" }}{% endif %}</p>
+                <p class="text-[11px] font-bold text-[#0F172A] truncate">{{ appointment.dashboard_customer_name }}</p>
+                <p class="text-[10px] font-medium text-slate-500 truncate">{{ appointment.dashboard_test_name }}</p>
+                <p class="text-[10px] font-medium text-slate-500 truncate">{{ appointment.dashboard_visit_type }} · {{ appointment.preferred_date_time|date:"d/m/Y" }}</p>
               </div>
             </div>
             <div class="col-start-5 flex items-center justify-center gap-3">
@@ -282,7 +282,7 @@ experiment
 
         <div class="flex justify-between items-center mt-3">
           <a href="{% url 'history' %}" class="text-[10px]  font-regular text-bluee-light">View all orders →</a>
-          <span class="text-[9px] font-regular text-gray-2">Showing up to 4 orders</span>
+          <span class="text-[9px] font-regular text-gray-2">Showing {{ scheduled_appointments|length }} of {{ today_appointments|default:0 }} orders</span>
         </div>
       </div>
 
@@ -443,7 +443,7 @@ experiment
                 data-address="{{ appointment.dashboard_address }}"
                 data-bid-url="{% url 'submit_lab_bid' appointment.id %}">
               <td class="px-4 py-4 text-[10px]">
-                <button type="button" class="request-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="{{ appointment.id }}">REQ-{{ appointment.id }}</button>
+                <button type="button" class="request-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="{{ appointment.id }}" data-can-bid="{% if appointment.dashboard_bid_submitted %}false{% else %}true{% endif %}">REQ-{{ appointment.id }}</button>
                 <span class="flex items-center gap-2 mt-1.5">
                   <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#E8932F]' 'bg-[#8B3FE0]' 'bg-[#13857F]' %}">{{ appointment.dashboard_customer_initials }}</span>
                   <span class="font-medium">{{ appointment.dashboard_customer_name }}</span>
@@ -460,7 +460,7 @@ experiment
               <td class="px-4 py-4"><span class="req-status inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">{% if appointment.dashboard_bid_submitted %}Bid Submitted{% else %}New{% endif %}</span></td>
               <td class="lab-table-action px-4 py-4">
                 {% if appointment.dashboard_bid_submitted %}
-                <button type="button" class="request-detail-btn flex items-center justify-center" data-id="{{ appointment.id }}" aria-label="View details"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span></button>
+                <button type="button" class="request-detail-btn flex items-center justify-center" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View details"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span></button>
                 {% else %}
                 <button type="button" class="request-submit-bid-btn h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer">Submit Bid</button>
                 {% endif %}
@@ -1294,9 +1294,13 @@ document.addEventListener("DOMContentLoaded", function () {
             button.type = "button";
             button.className = "request-detail-btn flex items-center justify-center";
             button.dataset.id = row.dataset.id;
+            button.dataset.canBid = "false";
             button.setAttribute("aria-label", "View details");
             button.innerHTML = '<span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span>';
             actionCell.replaceChildren(button);
+            row.querySelectorAll(".request-detail-btn").forEach((detailButton) => {
+                detailButton.dataset.canBid = "false";
+            });
             delete row.dataset.draftKey;
         }
 
