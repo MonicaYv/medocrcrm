@@ -496,6 +496,13 @@ def handle_lab_profile(user):
 
         'owner_name': profile.owner_name if profile else '',
 
+        'full_name': (
+            (profile.lab_name if profile and profile.lab_name else '')
+            or (profile.owner_name if profile and profile.owner_name else '')
+            or user.email
+            or ''
+        ),
+
         'contact_number': (profile.contact_number if profile else '') or user.phone_number or '',
 
         'alt_contact_number': profile.alt_contact_number,
@@ -1454,7 +1461,7 @@ def settings_section(request, section_key="profile"):
     context["sidebar_active"] = "settings"
     context[role_config["tab_context_key"]] = section_key
 
-    if section_key == "subscription" and user.user_type in {"hospital", "doctor"}:
+    if section_key == "subscription" and user.user_type in {"hospital", "doctor", "lab"}:
         context.update({
             "subscription_price": SUBSCRIPTION_PRICE,
             "subscription_gst": SUBSCRIPTION_GST,
