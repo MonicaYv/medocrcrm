@@ -52,7 +52,6 @@
     // Invite Member modal elements
     const $inviteModal = document.getElementById("tpInviteMemberModal");
     const $closeInviteBtn = document.getElementById("closeInviteMemberModal");
-    const $inviteCancelBtn = document.getElementById("inviteCancelBtn");
     const $inviteSubmitBtn = document.getElementById("inviteSubmitBtn");
     const $inviteForm = document.getElementById("tpInviteMemberForm");
     const $inviteFullName = document.getElementById("inviteFullName");
@@ -80,7 +79,6 @@
     // Add Role modal elements
     const $addRoleModal = document.getElementById("tpAddRoleModal");
     const $closeAddRoleBtn = document.getElementById("closeAddRoleModal");
-    const $addRoleCancelBtn = document.getElementById("addRoleCancelBtn");
     const $addRoleSubmitBtn = document.getElementById("addRoleSubmitBtn");
     const $addRolePermissionMatrixBtn = document.getElementById("addRolePermissionMatrixBtn");
     const $addRoleSelectWrapper = document.getElementById("addRoleSelectWrapper");
@@ -571,7 +569,6 @@
     }
 
     if ($closeInviteBtn) $closeInviteBtn.addEventListener("click", closeInviteModal);
-    if ($inviteCancelBtn) $inviteCancelBtn.addEventListener("click", closeInviteModal);
     if ($inviteModal) {
         $inviteModal.addEventListener("click", function (e) {
             if (e.target === $inviteModal) closeInviteModal();
@@ -723,7 +720,6 @@
     }
 
     if ($closeAddRoleBtn) $closeAddRoleBtn.addEventListener("click", closeAddRoleModal);
-    if ($addRoleCancelBtn) $addRoleCancelBtn.addEventListener("click", closeAddRoleModal);
     if ($addRoleModal) {
         $addRoleModal.addEventListener("click", function (e) {
             if (e.target === $addRoleModal) closeAddRoleModal();
