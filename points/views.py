@@ -35,9 +35,7 @@ def _points_dashboard_context(request, user):
 def points_dashboard(request):
     user = request.user_obj
     context = _points_dashboard_context(request, user)
-    if user.user_type == "doctor":
-        context["sidebar_active"] = "points"
-        return render(request, "doctor_rewards.html", context)
+    context["sidebar_active"] = "points"
     return render(request, "rewards.html", context)
 
 
@@ -45,10 +43,7 @@ def points_dashboard(request):
 def hospital_rewards(request):
     """Render the dedicated Hospital Rewards page."""
     user = request.user_obj
-    if user.user_type == "doctor":
-        context = _points_dashboard_context(request, user)
-        context["sidebar_active"] = "rewards"
-        return render(request, "doctor_rewards.html", context)
+
     context = get_common_context(request, user)
     context["sidebar_active"] = "rewards"
     available_coupons = list(
