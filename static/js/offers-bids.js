@@ -1515,6 +1515,21 @@ loadMyBids();
       record.requirement || "No additional requirements were provided."
     );
 
+    const prescriptionCard = modal.querySelector("[data-prescription-card]");
+    const prescriptionEmpty = modal.querySelector("[data-prescription-empty]");
+    const prescriptionName = modal.querySelector("[data-prescription-name]");
+    const prescriptionDate = modal.querySelector("[data-prescription-date]");
+    const prescriptionView = modal.querySelector("[data-prescription-view]");
+    const prescriptionUrl = record.prescription_url || record.prescription;
+    const hasPrescription = Boolean(prescriptionUrl || record.prescription_name);
+    prescriptionCard?.classList.toggle("hidden", !hasPrescription);
+    prescriptionEmpty?.classList.toggle("hidden", hasPrescription);
+    if (hasPrescription) {
+      setText(prescriptionName, record.prescription_name || "Prescription");
+      setText(prescriptionDate, record.prescription_date || "Uploaded prescription");
+      if (prescriptionView && prescriptionUrl) prescriptionView.href = prescriptionUrl;
+    }
+
     configureCallButton(modal.querySelector("[data-call-customer]"), record);
 
     const activity = modal.querySelector("[data-request-activity]");
