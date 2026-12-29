@@ -270,6 +270,118 @@
     /* ------------------------------------------------------------------ *
      * Profile hydration + documents
      * ------------------------------------------------------------------ */
+    function renderPreviewLogo(logoPath, displayLabel) {
+        var box = $('#preview-logo-avatar');
+        if (!box) { return; }
+        var showDefaultIcon = function () {
+            box.className = 'w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0 overflow-hidden';
+            box.replaceChildren();
+            var icon = document.createElement('span');
+            icon.className = 'material-symbols-outlined text-[36px]';
+            icon.textContent = 'person';
+            box.appendChild(icon);
+        };
+        var cleanPath = logoPath ? String(logoPath).trim() : '';
+        if (!cleanPath) {
+            showDefaultIcon();
+            return;
+        }
+        box.className = 'w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden';
+        box.replaceChildren();
+        var img = document.createElement('img');
+        img.src = fileUrl(cleanPath);
+        img.alt = (displayLabel || 'Doctor') + ' photo';
+        img.className = 'w-full h-full object-cover';
+        img.addEventListener('error', showDefaultIcon);
+        box.appendChild(img);
+    }
+
+    function setPreviewMuted(el, text) {
+        el.replaceChildren();
+        var span = document.createElement('span');
+        span.className = 'text-slate-400 font-medium';
+        span.textContent = text;
+        el.appendChild(span);
+    }
+
+    function renderPreviewPhone(rawPhone) {
+        var el = $('#preview-phone');
+        if (!el) { return; }
+        var phoneText = rawPhone ? String(rawPhone).trim() : '';
+        if (!phoneText) { setPreviewMuted(el, 'Not provided'); return; }
+        var telVal = phoneText.replace(/[^\d+]/g, '');
+        el.replaceChildren();
+        if (!telVal) { el.textContent = phoneText; return; }
+        var a = document.createElement('a');
+        a.href = 'tel:' + telVal;
+        a.className = 'text-[#007bff] hover:underline';
+        a.textContent = phoneText;
+        el.appendChild(a);
+    }
+
+    function renderPreviewEmail(rawEmail) {
+        var el = $('#preview-email');
+        if (!el) { return; }
+        var emailText = rawEmail ? String(rawEmail).trim() : '';
+        if (!emailText) { setPreviewMuted(el, 'Not provided'); return; }
+        el.replaceChildren();
+        var a = document.createElement('a');
+        a.href = 'mailto:' + emailText;
+        a.className = 'text-[#007bff] hover:underline break-all';
+        a.textContent = emailText;
+        el.appendChild(a);
+    }
+
+    function renderPreviewWebsite(rawWebsite) {
+        var el = $('#preview-website');
+        if (!el) { return; }
+        var urlText = rawWebsite ? String(rawWebsite).trim() : '';
+        if (!urlText) { setPreviewMuted(el, 'Not provided'); return; }
+        var href = '';
+        if (/^https?:\/\//i.test(urlText)) {
+            href = urlText;
+        } else if (!/^[a-z][a-z0-9+.-]*:/i.test(urlText)) {
+            href = 'https://' + urlText.replace(/^\/+/, '');
+        }
+        el.replaceChildren();
+        if (!href) { el.textContent = urlText; return; }
+        var a = document.createElement('a');
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'text-[#007bff] hover:underline break-all';
+        a.textContent = urlText;
+        el.appendChild(a);
+    }
+
+    function to12HourSimple(hhmm) {
+        var parts = String(hhmm || '09:00').split(':');
+        var h = parseInt(parts[0], 10);
+        var m = parts[1] || '00';
+        if (isNaN(h)) { h = 9; }
+        var ap = h >= 12 ? 'PM' : 'AM';
+        return (h % 12 || 12) + ':' + m + ' ' + ap;
+    }
+
+    function formatPracticeHoursSummary(practiceLocations, fallbackHours) {
+        if (Array.isArray(practiceLocations)) {
+            if (!practiceLocations.length) { return ''; }
+            var primaryLoc = practiceLocations.find(function (loc) {
+                return loc && String(loc.badge || '').trim().toLowerCase() === 'primary';
+            }) || null;
+            if (!primaryLoc) { return ''; }
+            var h = primaryLoc.hours || {};
+            var wd = h.wdOpen !== false
+                ? 'Mon-Sat ' + to12HourSimple(h.wdSlot1From || '09:00') + ' - ' + to12HourSimple(h.wdSlot1To || '13:00') + ' | ' + to12HourSimple(h.wdSlot2From || '16:00') + ' - ' + to12HourSimple(h.wdSlot2To || '20:00')
+                : 'Mon-Sat Closed';
+            var sun = h.sunOpen
+                ? 'Sun ' + to12HourSimple(h.sunFrom || '09:00') + ' - ' + to12HourSimple(h.sunTo || '13:00')
+                : 'Sun Closed';
+            return (primaryLoc.name ? primaryLoc.name + ': ' : '') + wd + ', ' + sun;
+        }
+        return fallbackHours ? String(fallbackHours).trim() : '';
+    }
+
     function renderPreviewServices(profile) {
         var container = $('#preview-services');
         if (!container) { return; }
@@ -279,6 +391,9 @@
             services = profile.hospital_service_tags;
         } else if (profile.hospital_service) {
             services = [profile.hospital_service];
+        }
+        if (profile.specialization) {
+            services = services.concat([profile.specialization]);
         }
         services = services
             .map(function (service) { return String(service || '').trim(); })
@@ -381,28 +496,7 @@
             identityBadge.classList.toggle('bg-slate-100', !verified);
             identityBadge.classList.toggle('text-slate-500', !verified);
         }
-        var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
-        var previewLocation = $('#preview-location');
-        var previewPhone = $('#preview-phone');
-        var previewEmail = $('#preview-email');
-        var previewWebsite = $('#preview-website');
-        var previewDesc = $('#preview-description');
-        var previewServices = $('#preview-services');
-        var previewHours = $('#preview-hours');
-        if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
-        if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
-        if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
-        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
-        if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
-        if (previewServices) { renderPreviewServices(profile); }
-        if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
-        var previewStatus = $('#preview-status');
-        if (previewStatus) {
-            var hasHours = !!profile.hospital_hours;
-            previewStatus.textContent = hasHours ? 'Hours configured' : 'Hours not configured';
-            previewStatus.classList.toggle('blue', hasHours);
-            previewStatus.classList.toggle('gray', !hasHours);
-        }
+        renderPreview(profile);
         updateCounter();
         return locationPromise;
     }
@@ -441,25 +535,41 @@
     function renderPreview(profile) {
         if (!profile) { return; }
         var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
+        var displayName = profile.hospital_public_name || profile.full_name || 'Doctor';
         var previewName = $('#preview-name');
+        var previewQualSpec = $('#preview-qualification-spec');
         var previewLocation = $('#preview-location');
-        var previewPhone = $('#preview-phone');
-        var previewEmail = $('#preview-email');
-        var previewWebsite = $('#preview-website');
         var previewDesc = $('#preview-description');
         var previewServices = $('#preview-services');
         var previewHours = $('#preview-hours');
-        if (previewName) { previewName.textContent = profile.hospital_public_name || profile.full_name || 'Doctor'; }
-        if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
-        if (previewPhone) { previewPhone.textContent = profile.doctor_phone || ''; }
-        if (previewEmail) { previewEmail.textContent = profile.doctor_email || ''; }
-        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
+        if (previewName) { previewName.textContent = displayName; }
+        renderPreviewLogo(profile.hospital_logo_path, displayName);
+        if (previewQualSpec) {
+            var qualSpecText = [profile.qualification, profile.specialization].filter(Boolean).join(' · ');
+            previewQualSpec.textContent = qualSpecText;
+            previewQualSpec.classList.toggle('hidden', !qualSpecText);
+        }
+        if (previewLocation) {
+            var locText = join(['address_area', 'address_city', 'address_state', 'address_pin']);
+            if (locText) { previewLocation.textContent = locText; }
+            else { setPreviewMuted(previewLocation, 'Not provided'); }
+        }
+        renderPreviewPhone(profile.doctor_phone);
+        renderPreviewEmail(profile.doctor_email);
+        renderPreviewWebsite(profile.hospital_website);
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
         if (previewServices) { renderPreviewServices(profile); }
-        if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
+        var formattedHours = formatPracticeHoursSummary(
+            serverState && serverState.practice_locations,
+            profile.hospital_hours
+        );
+        if (previewHours) {
+            if (formattedHours) { previewHours.textContent = formattedHours; }
+            else { setPreviewMuted(previewHours, 'Not configured'); }
+        }
         var previewStatus = $('#preview-status');
         if (previewStatus) {
-            var hasHours = !!profile.hospital_hours;
+            var hasHours = !!formattedHours;
             previewStatus.textContent = hasHours ? 'Hours configured' : 'Hours not configured';
             previewStatus.classList.toggle('blue', hasHours);
             previewStatus.classList.toggle('gray', !hasHours);

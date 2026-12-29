@@ -2032,6 +2032,42 @@ def _build_doctor_profile_payload(user, doctor, extra_doc=None):
         display_phone = f"{user.phone_country_code} {phone_val}"
     else:
         display_phone = phone_val
+    doctor_services = []
+    try:
+        from services.models import DoctorServiceRate
+
+        seen_services = set()
+        for svc_name in (
+            DoctorServiceRate.objects.filter(doctor=doctor)
+            .select_related("service")
+            .values_list("service__name", flat=True)
+        ):
+            clean_svc = str(svc_name or "").strip()
+            if clean_svc and clean_svc not in seen_services:
+                seen_services.add(clean_svc)
+                doctor_services.append(clean_svc)
+    except Exception:
+        doctor_services = []
+
+    practice_locations = _build_doctor_practice_locations_payload(extra)
+    primary_loc = next(
+        (
+            loc for loc in practice_locations
+            if isinstance(loc, dict) and str(loc.get("badge") or "").strip().casefold() == "primary"
+        ),
+        None,
+    )
+    primary_hours_text = ""
+    if primary_loc:
+        hrs = primary_loc.get("hours") if isinstance(primary_loc.get("hours"), dict) else {}
+        if hrs.get("wdOpen", True):
+            wd_txt = f"Mon-Sat {hrs.get('wdSlot1From', '09:00')}-{hrs.get('wdSlot1To', '13:00')} | {hrs.get('wdSlot2From', '16:00')}-{hrs.get('wdSlot2To', '20:00')}"
+        else:
+            wd_txt = "Mon-Sat Closed"
+        sun_txt = f"Sun {hrs.get('sunFrom', '09:00')}-{hrs.get('sunTo', '13:00')}" if hrs.get("sunOpen") else "Sun Closed"
+        loc_name = str(primary_loc.get("name") or "").strip()
+        primary_hours_text = f"{loc_name}: {wd_txt}, {sun_txt}" if loc_name else f"{wd_txt}, {sun_txt}"
+
     return {
         "full_name": doctor.full_name or "",
         "clinic_name": doctor.clinic_name or doctor.full_name or "",
@@ -2056,6 +2092,8 @@ def _build_doctor_profile_payload(user, doctor, extra_doc=None):
         "hospital_public_name": doctor.full_name or doctor.clinic_name or "",
         "hospital_logo_path": doctor.profile_photo_path or "",
         "specialization": extra.get("specialization") or (doctor.specialty.name if doctor.specialty else ""),
+        "hospital_service_tags": doctor_services,
+        "hospital_hours": primary_hours_text,
         "hospital_description": extra.get("short_bio", ""),
         "hospital_short_desc": extra.get("short_bio", ""),
         "owner_name": doctor.owner_name or doctor.full_name or "",

@@ -37,9 +37,12 @@
         </span>
       </div>
       <span
+        id="sidebar-seller-tier"
+        data-role="{{ user.user_type }}"
         class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-pastel-mint text-pharmaceutical-green text-xs font-medium"
       >
-        <span>👑</span> {{ seller_tier|default:" Seller" }}
+        <span>👑</span>
+        <span id="sidebar-seller-tier-label">{{ seller_tier|default:" Seller" }}</span>
       </span>
       <p id="sidebar-display-name" class="text-base font-bold text-charcoal-black text-center">
         {{ user_display_name|default:user.email }}

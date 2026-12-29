@@ -299,6 +299,11 @@ $(document).on("click", ".pay-now-btn", function () {
             if (typeof window.reloadHospitalSubscriptionHistory === "function") {
                 window.reloadHospitalSubscriptionHistory();
             }
+            const $tierBadge = $("#sidebar-seller-tier");
+            const badgeRole = String($tierBadge.data("role") || "").toLowerCase();
+            if ($tierBadge.length && (badgeRole === "hospital" || badgeRole === "doctor")) {
+                $("#sidebar-seller-tier-label").text("Premium Seller");
+            }
             $(".paymentDetailsPopup").addClass("hidden");
             $(".free-plan-section").addClass("hidden");
             $(".premium-plan-section").removeClass("hidden");

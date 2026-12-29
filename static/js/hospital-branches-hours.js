@@ -355,6 +355,18 @@
         });
     }
 
+    function syncRemoveLogoButton() {
+        var removeBtn = document.getElementById('br-btn-remove-logo') || document.querySelector('[data-open-modal="modal-remove-logo"][data-logo-target="branch"]');
+        if (!removeBtn) { return; }
+        var logoVal = formState && formState.logo ? String(formState.logo).trim() : '';
+        var hasSavedLogo = Boolean(logoVal && logoVal.indexOf('data:') !== 0);
+        var hasPendingLogo = Boolean(pendingLogo && logoVal && logoVal.indexOf('data:image/') === 0);
+        var showRemove = hasSavedLogo || hasPendingLogo;
+        removeBtn.classList.toggle('hidden', !showRemove);
+        removeBtn.hidden = !showRemove;
+        removeBtn.style.display = showRemove ? '' : 'none';
+    }
+
     function resetLogoModal() {
         pendingLogo = null;
         pendingLogoPreview = null;
@@ -601,6 +613,7 @@
         formState.docs = clone(branch ? branch.docs : {});
 
         paintAvatar($('#br-logo-avatar'), formState.logo, nameForBranch());
+        syncRemoveLogoButton();
         renderHours($('#br-hours-editor'), formState.hours);
         renderBranchDocs();
         updateBranchCounter();
@@ -868,6 +881,7 @@
             if (!formState.id) {
                 formState.logo = pendingLogoPreview || formState.logo;
                 paintAvatar($('#br-logo-avatar'), formState.logo, nameForBranch());
+                syncRemoveLogoButton();
                 closeModal('modal-upload-logo');
                 toast('Branch logo ready. It will be saved with the branch.');
                 return;
@@ -881,6 +895,7 @@
                 var branch = branchById(formState.id);
                 if (branch) { branch.logo = result.path; }
                 paintAvatar($('#br-logo-avatar'), formState.logo, nameForBranch());
+                syncRemoveLogoButton();
                 return saveSection('branches', BRANCHES);
             }).then(function () {
                 closeModal('modal-upload-logo');
@@ -891,12 +906,22 @@
         }
         if (t.closest('#btn-confirm-remove-logo')) {
             formState.logo = null;
+            pendingLogo = null;
+            pendingLogoPreview = null;
+            if (!formState.id) {
+                paintAvatar($('#br-logo-avatar'), null, nameForBranch());
+                syncRemoveLogoButton();
+                closeModal('modal-remove-logo');
+                toast('Branch logo removed.', 'info');
+                return;
+            }
             var branchData = clone(BRANCHES);
             var selectedBranch = branchData.find(function (item) { return item.id === formState.id; });
             if (selectedBranch) { selectedBranch.logo = null; }
             saveSection('branches', branchData).then(function () {
                 BRANCHES = branchData;
                 paintAvatar($('#br-logo-avatar'), null, nameForBranch());
+                syncRemoveLogoButton();
                 closeModal('modal-remove-logo');
                 toast('Branch logo removed.', 'info');
             }).catch(function (error) { toast(error.message, 'error'); });

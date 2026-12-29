@@ -405,6 +405,27 @@ def get_common_context(request, user, include_points=True):
         doctor_photo_path,
     )
     app_language = "English"
+    seller_tier = None
+    if user_type in {"hospital", "doctor"} and user_profile:
+        from settings.models import SellerSubscription
+
+        active_seller_sub = (
+            SellerSubscription.objects.filter(
+                seller_type=user_type,
+                seller_profile_id=user_profile.pk,
+                is_active=True,
+                is_enabled=True,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        has_active_seller_sub = bool(
+            active_seller_sub
+            and active_seller_sub.expiry_date
+            and not active_seller_sub.is_expired
+        )
+        seller_tier = "Premium Seller" if has_active_seller_sub else "Free Seller"
+
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(
             hospital_id=user_profile.pk
@@ -419,6 +440,7 @@ def get_common_context(request, user, include_points=True):
         "user_profile": user,
         "sidebar_menu": menu_items,
         "app_language": app_language,
+        "seller_tier": seller_tier,
         "badge": badge,
         "user": user,
         "user_display_name": user_display_name,

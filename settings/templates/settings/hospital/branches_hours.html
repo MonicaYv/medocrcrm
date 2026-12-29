@@ -62,7 +62,7 @@
                   <div>
                       <div class="flex items-center gap-3 flex-wrap">
                           <button type="button" data-open-modal="modal-upload-logo" data-logo-target="branch" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Logo</span></button>
-                          <button type="button" data-open-modal="modal-remove-logo" data-logo-target="branch" class="st-btn st-btn-ghost" style="color:#e11d48;">Remove Logo</button>
+                          <button type="button" id="br-btn-remove-logo" data-open-modal="modal-remove-logo" data-logo-target="branch" class="st-btn st-btn-ghost hidden" hidden style="color:#e11d48; display:none;">Remove Logo</button>
                       </div>
                       <p class="st-note mt-1.5">PNG or JPG, up to 2 MB</p>
                   </div>
@@ -334,5 +334,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-branches-hours.js' %}?v=20261222-branch-doc-upload"></script>
+<script src="{% static 'js/hospital-branches-hours.js' %}?v=20261228-remove-logo-v2"></script>
 {% endblock %}

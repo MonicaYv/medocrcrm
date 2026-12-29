@@ -241,6 +241,63 @@
     /* ------------------------------------------------------------------ *
      * Profile hydration + documents
      * ------------------------------------------------------------------ */
+    function renderPreviewLogo(logoPath, displayLabel) {
+        var box = $('#preview-logo-avatar');
+        if (!box) { return; }
+        var showDefaultIcon = function () {
+            box.className = 'w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0 overflow-hidden';
+            box.replaceChildren();
+            var icon = document.createElement('span');
+            icon.className = 'material-symbols-outlined text-[36px]';
+            icon.textContent = 'domain';
+            box.appendChild(icon);
+        };
+        var cleanPath = logoPath ? String(logoPath).trim() : '';
+        if (!cleanPath) {
+            showDefaultIcon();
+            return;
+        }
+        box.className = 'w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden';
+        box.replaceChildren();
+        var img = document.createElement('img');
+        img.src = fileUrl(cleanPath);
+        img.alt = (displayLabel || 'Hospital') + ' logo';
+        img.className = 'w-full h-full object-cover';
+        img.addEventListener('error', showDefaultIcon);
+        box.appendChild(img);
+    }
+
+    function renderPreviewWebsite(rawWebsite) {
+        var el = $('#preview-website');
+        if (!el) { return; }
+        var urlText = rawWebsite ? String(rawWebsite).trim() : '';
+        el.replaceChildren();
+        if (!urlText) {
+            var empty = document.createElement('span');
+            empty.className = 'text-slate-400 font-medium';
+            empty.textContent = 'Not provided';
+            el.appendChild(empty);
+            return;
+        }
+        var href = '';
+        if (/^https?:\/\//i.test(urlText)) {
+            href = urlText;
+        } else if (!/^[a-z][a-z0-9+.-]*:/i.test(urlText)) {
+            href = 'https://' + urlText.replace(/^\/+/, '');
+        }
+        if (!href) {
+            el.textContent = urlText;
+            return;
+        }
+        var link = document.createElement('a');
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'text-[#007bff] hover:underline break-all';
+        link.textContent = urlText;
+        el.appendChild(link);
+    }
+
     function renderPreviewServices(profile) {
         var container = $('#preview-services');
         if (!container) { return; }
@@ -353,10 +410,11 @@
         var previewDesc = $('#preview-description');
         var previewServices = $('#preview-services');
         var previewHours = $('#preview-hours');
+        renderPreviewLogo(profile.hospital_logo_path, profile.hospital_public_name || profile.hospital_display_name || 'Hospital');
         if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
         if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
         if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
-        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
+        if (previewWebsite) { renderPreviewWebsite(profile.hospital_website); }
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
         if (previewServices) { renderPreviewServices(profile); }
         if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
@@ -414,10 +472,11 @@
         var previewServices = $('#preview-services');
         var previewHours = $('#preview-hours');
         if (previewName) { previewName.textContent = profile.hospital_public_name || profile.hospital_display_name || 'Hospital'; }
+        renderPreviewLogo(profile.hospital_logo_path, profile.hospital_public_name || profile.hospital_display_name || 'Hospital');
         if (previewLocation) { previewLocation.textContent = join(['address_area', 'address_city', 'address_state', 'address_pin']); }
         if (previewPhone) { previewPhone.textContent = profile.hospital_phone || ''; }
         if (previewEmail) { previewEmail.textContent = profile.hospital_email || ''; }
-        if (previewWebsite) { previewWebsite.textContent = profile.hospital_website || ''; }
+        if (previewWebsite) { renderPreviewWebsite(profile.hospital_website); }
         if (previewDesc) { previewDesc.textContent = profile.hospital_description || profile.hospital_short_desc || ''; }
         if (previewServices) { renderPreviewServices(profile); }
         if (previewHours) { previewHours.textContent = profile.hospital_hours || 'Not configured'; }
@@ -883,6 +942,7 @@
                     }
                     paintAvatar($('#logo-avatar'), currentLogo, nameForProfile());
                     paintAvatar($('#identity-avatar'), currentLogo, nameForProfile());
+                    renderPreviewLogo(currentLogo, nameForProfile());
                     syncSidebarLogo(currentLogo, nameForProfile());
                 }
                 closeModal('modal-upload-logo');
@@ -908,7 +968,12 @@
                 body: JSON.stringify({ action: 'remove_logo' })
             }).then(function () {
                 currentLogo = null;
+                if (serverState && serverState.profile) {
+                    serverState.profile.hospital_logo_path = '';
+                }
                 paintAvatar($('#logo-avatar'), null, nameForProfile());
+                paintAvatar($('#identity-avatar'), null, nameForProfile());
+                renderPreviewLogo(null, nameForProfile());
                 syncSidebarLogo(null, nameForProfile());
                 closeModal('modal-remove-logo');
                 toast('Hospital logo removed.', 'info');
