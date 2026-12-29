@@ -5,99 +5,98 @@
 
 {% block content %}
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<link href="{% static 'css/rewards.css' %}" rel="stylesheet">
 
 <svg class="hidden" aria-hidden="true">
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h9m4 0h3M15 4v4M9 10v4M15 16v4"/></symbol>
-  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15.5 15.5L21 21"/></symbol>
-  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h9"/></symbol>
-  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4m8-4v4"/></symbol>
-  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M10 14l1-4 8-8 3 3-8 8z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><path d="M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM15.5 15.5L21 21"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v12H9zM5 15V3h11"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M10 14l1-4 8-8 3 3-8 8z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v4m-5 3c0-4 10-4 10 0H7z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3l6 7H6zM12 21l-6-7h12z"/></symbol>
 </svg>
 
-<div class="main-content scroll rw-page">
-  <nav aria-label="Breadcrumb" class="mb-4 flex gap-2 text-xs font-medium text-ashy-blue">
+<div class="main-content scroll rw-page bg-white p-4 text-[#1F1F1F] md:p-6">
+  <nav aria-label="Breadcrumb" class="mb-4 flex gap-2 text-xs font-medium text-[#64748B]">
     <button type="button" id="crumbHome" class="cursor-pointer hover:underline">Rewards</button><span aria-hidden="true">&rsaquo;</span><span id="crumb">Points</span>
   </nav>
 
   <header>
-    <div class="flex items-center gap-2 text-dark-black">
-      <svg class="size-6 fill-none stroke-current stroke-2" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0V3zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v4m-5 3c0-4 10-4 10 0H7z"/></svg>
-      <h1 class="text-24-semibold font-bold leading-8 tracking-figma-title">Rewards</h1>
+    <div class="flex items-center gap-2 text-[#0F172A]">
+      <svg class="size-6 fill-none stroke-current stroke-2"><use href="#i-trophy"/></svg>
+      <h1 class="text-2xl font-bold leading-8 tracking-[-0.6px]">Rewards</h1>
     </div>
-    <p class="mt-1 text-14-normal font-medium leading-5 text-ashy-blue">Manage your hospital profile, operations, team, and account preferences.</p>
+    <p class="mt-1 text-sm font-medium leading-5 text-[#64748B]">Manage your hospital profile, operations, team, and account preferences.</p>
   </header>
 
-  <div role="tablist" class="mt-4 flex overflow-x-auto">
-    <button type="button" role="tab" data-tab="0" aria-selected="true" class="rw-tab">Points</button>
-    <button type="button" role="tab" data-tab="1" aria-selected="false" class="rw-tab">Points History</button>
-    <button type="button" role="tab" data-tab="2" aria-selected="false" class="rw-tab">All Rewards</button>
-    <button type="button" role="tab" data-tab="3" aria-selected="false" class="rw-tab">Rewards Claimed</button>
-    <button type="button" role="tab" data-tab="4" aria-selected="false" class="rw-tab">My Coupons</button>
+  <div role="tablist" class="mt-4 flex overflow-x-auto border-b border-[#E5E9F2]">
+    <button type="button" role="tab" data-tab="0" aria-selected="true" class="h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-5 text-sm font-semibold leading-5 text-[#475569] aria-selected:border-[#0088FF] aria-selected:font-bold aria-selected:text-[#0088FF]">Points</button>
+    <button type="button" role="tab" data-tab="1" aria-selected="false" class="h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-5 text-sm font-semibold leading-5 text-[#475569] aria-selected:border-[#0088FF] aria-selected:font-bold aria-selected:text-[#0088FF]">Points History</button>
+    <button type="button" role="tab" data-tab="2" aria-selected="false" class="h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-5 text-sm font-semibold leading-5 text-[#475569] aria-selected:border-[#0088FF] aria-selected:font-bold aria-selected:text-[#0088FF]">All Rewards</button>
+    <button type="button" role="tab" data-tab="3" aria-selected="false" class="h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-5 text-sm font-semibold leading-5 text-[#475569] aria-selected:border-[#0088FF] aria-selected:font-bold aria-selected:text-[#0088FF]">Rewards Claimed</button>
+    <button type="button" role="tab" data-tab="4" data-crumb="Create Coupon" aria-selected="false" class="h-11 shrink-0 cursor-pointer border-b-2 border-transparent px-5 text-sm font-semibold leading-5 text-[#475569] aria-selected:border-[#0088FF] aria-selected:font-bold aria-selected:text-[#0088FF]">My Coupons</button>
   </div>
 
-  <section data-panel="points" class="mt-5 flex flex-col gap-7.5">
+  <section data-panel="points" class="mt-5 flex flex-col gap-7">
     <div>
       <div class="flex items-center justify-between gap-4">
-        <div class="flex flex-wrap gap-x-8 gap-y-2">
-          <label class="rw-legend"><input type="checkbox" checked data-series="0" class="rw-check"><span class="rw-dot"></span>Referral</label>
-          <label class="rw-legend"><input type="checkbox" checked data-series="1" class="rw-check"><span class="rw-dot"></span>Bookings</label>
-          <label class="rw-legend"><input type="checkbox" checked data-series="2" class="rw-check"><span class="rw-dot"></span>Donation</label>
+        <div class="flex flex-wrap gap-x-10 gap-y-2 text-lg font-semibold leading-[1.2] text-[#484848]">
+          <span class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-[#007BFF]"></span>Referral</span>
+          <span class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-[#007BFF]"></span>Bookings</span>
+          <span class="flex items-center gap-2"><span class="size-2.5 rounded-full bg-[#007BFF]"></span>Donation</span>
         </div>
-        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+        <button type="button" aria-label="Filter" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#C7C7C7] bg-white text-[#1F1F1F]"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-filter"/></svg></button>
       </div>
       <div class="relative mt-2 h-75 w-full"><canvas id="pointsChart" role="img" aria-label="Referral, bookings and donation points"></canvas></div>
     </div>
 
-    <div class="flex flex-col gap-2.5">
-      <div class="flex justify-end"><button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button></div>
-      <div class="rw-stat rw-total">
-        <p class="text-24-semibold font-bold leading-figma">Total Points</p>
-        <p class="rw-stat-value">{{ total_points|default:300 }}</p>
-        <svg class="rw-trophy" viewBox="0 0 24 24"><path d="M7 2h10v2h4v3a5 5 0 0 1-4.6 5A5 5 0 0 1 13 14.9V19h4v3H7v-3h4v-4.1A5 5 0 0 1 7.6 12 5 5 0 0 1 3 7V4h4V2zM5 6v1a3 3 0 0 0 2 2.8V6H5zm12 0v3.8A3 3 0 0 0 19 7V6h-2z"/></svg>
+    <div class="flex flex-col gap-2.5 text-center">
+      <div class="flex justify-end"><button type="button" aria-label="Filter" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#C7C7C7] bg-white text-[#1F1F1F]"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-filter"/></svg></button></div>
+      <div class="relative flex min-h-[131px] flex-col items-center justify-center gap-[18px] rounded-[10px] bg-[#007BFF]/35 px-7 py-4 shadow-[4px_4px_10px_rgba(0,0,0,0.15)]">
+        <p class="text-2xl font-bold leading-[1.2]">Total Points</p>
+        <p class="text-[40px] font-bold leading-none tracking-[0.17em] text-[#007BFF]">{{ total_points|default:300 }}</p>
+        <svg class="absolute right-6 top-1/2 size-14 -translate-y-1/2 fill-[#007BFF] md:right-28" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h4v3c0 3-2 5-5 5.5-.8 1.5-2 2.4-3 2.7V19h3v3H7v-3h3v-3.8c-1-.3-2.2-1.200-3-2.700C4 12 2 10 2 7V4h4zm0 4H4v1c0 1.500.8 2.800 2 3.400zm12 0v4.400c1.2-.600 2-1.900 2-3.400V6z"/></svg>
       </div>
       <div class="grid grid-cols-1 gap-2.5 md:grid-cols-3">
-        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Refferal</p><p class="rw-stat-value">{{ referral_points|default:100 }}</p></div>
-        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Appointment</p><p class="rw-stat-value">{{ appointment_points|default:100 }}</p></div>
-        <div class="rw-stat"><p class="text-18-semibold font-bold leading-figma">Donations</p><p class="rw-stat-value">{{ donation_points|default:100 }}</p></div>
+        <div class="flex min-h-[102px] flex-col items-center justify-center gap-2.5 rounded-[10px] bg-[#007BFF]/35 p-4 shadow-[4px_4px_10px_rgba(0,0,0,0.15)]"><p class="text-lg font-bold leading-[1.2]">Refferal</p><p class="text-[40px] font-bold leading-none tracking-[0.17em] text-[#007BFF]">{{ referral_points|default:100 }}</p></div>
+        <div class="flex min-h-[102px] flex-col items-center justify-center gap-2.5 rounded-[10px] bg-[#007BFF]/35 p-4 shadow-[4px_4px_10px_rgba(0,0,0,0.15)]"><p class="text-lg font-bold leading-[1.2]">Appointment</p><p class="text-[40px] font-bold leading-none tracking-[0.17em] text-[#007BFF]">{{ appointment_points|default:100 }}</p></div>
+        <div class="flex min-h-[102px] flex-col items-center justify-center gap-2.5 rounded-[10px] bg-[#007BFF]/35 p-4 shadow-[4px_4px_10px_rgba(0,0,0,0.15)]"><p class="text-lg font-bold leading-[1.2]">Donations</p><p class="text-[40px] font-bold leading-none tracking-[0.17em] text-[#007BFF]">{{ donation_points|default:100 }}</p></div>
       </div>
     </div>
 
-    <div class="rw-tiers">
-      <h2 class="px-2.5 text-20-semibold leading-figma">Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
-      <article class="rw-tier">
-        <img src="{% static 'images/silver-band.png' %}" alt="Silver User badge">
-        <div class="flex-1"><h3>Silver User</h3><ul>
-          <li>- Free access to a highly beneficial system.</li>
-          <li>- Heavy discount on all the purchases by Providers.</li>
-          <li>- Fast and easy to use platform for navigation, purchases and sharing.</li>
-          <li>- Recognition as an active community member</li>
-        </ul></div>
-        <p class="rw-tier-points">up-to 999 points</p>
+    <div class="flex flex-col gap-2.5 rounded-[10px] bg-[#007BFF]/15 p-5 shadow-[4px_4px_10px_4px_rgba(0,0,0,0.2)]">
+      <h2 class="text-xl font-semibold leading-[1.2]">Unlock exclusive benefits and upgrade your status through referrals, purchases, sharing &amp; Donation points!</h2>
+      <article class="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
+        <img src="{% static 'images/silver-band.png' %}" alt="Silver User badge" class="size-24 object-contain">
+        <div class="flex-1">
+          <h3 class="mb-2.5 text-lg font-bold uppercase leading-[1.2] tracking-[0.1em] text-[#007BFF]">Silver User</h3>
+          <ul class="text-base font-semibold leading-[1.2]"><li>- Free access to a highly beneficial system.</li><li>- Heavy discount on all the purchases by Providers.</li><li>- Fast and easy to use platform for navigation, purchases and sharing.</li><li>- Recognition as an active community member</li></ul>
+        </div>
+        <p class="text-lg font-bold leading-[1.2] text-[#007BFF]">up-to 999 points</p>
       </article>
-      <article class="rw-tier">
-        <img src="{% static 'images/gold-band.png' %}" alt="Gold User badge">
-        <div class="flex-1"><h3>Gold User</h3><ul>
-          <li>- All Silver-level benefits.</li>
-          <li>- Priority placement in engagement-based features.</li>
-          <li>- Access to limited early feature previews.</li>
-          <li>- Special features and customized offers by Providers.</li>
-        </ul></div>
-        <p class="rw-tier-points">1000 to 2499 points</p>
+      <article class="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
+        <img src="{% static 'images/gold-band.png' %}" alt="Gold User badge" class="size-24 object-contain">
+        <div class="flex-1">
+          <h3 class="mb-2.5 text-lg font-bold uppercase leading-[1.2] tracking-[0.1em] text-[#007BFF]">Gold User</h3>
+          <ul class="text-base font-semibold leading-[1.2]"><li>- All Silver-level benefits.</li><li>- Priority placement in engagement-based features.</li><li>- Access to limited early feature previews.</li><li>- Special features and customized offers by Providers.</li></ul>
+        </div>
+        <p class="text-lg font-bold leading-[1.2] text-[#007BFF]">1000 to 2499 points</p>
       </article>
-      <article class="rw-tier">
-        <img src="{% static 'images/diamond-band.png' %}" alt="Diamond User badge">
-        <div class="flex-1"><h3>Diamond User</h3><ul>
-          <li>- All Gold-level benefits</li>
-          <li>- Special mentions in community spaces (where applicable)</li>
-          <li>- Invitations to participate in feedback sessions (when available)</li>
-        </ul></div>
-        <p class="rw-tier-points">2499 and Above points</p>
+      <article class="flex flex-col items-start gap-4 py-2 sm:flex-row sm:items-center">
+        <img src="{% static 'images/diamond-band.png' %}" alt="Diamond User badge" class="size-24 object-contain">
+        <div class="flex-1">
+          <h3 class="mb-2.5 text-lg font-bold uppercase leading-[1.2] tracking-[0.1em] text-[#007BFF]">Diamond User</h3>
+          <ul class="text-base font-semibold leading-[1.2]"><li>- All Gold-level benefits</li><li>- Special mentions in community spaces (where applicable)</li><li>- Invitations to participate in feedback sessions (when available)</li></ul>
+        </div>
+        <p class="text-lg font-bold leading-[1.2] text-[#007BFF]">2499 and Above points</p>
       </article>
     </div>
 
-    <div class="text-20-normal leading-figma">
+    <div class="text-xl leading-[1.2]">
       <p>&#9989; Important Note:</p>
       <ul class="list-disc pl-8">
         <li>Badges and User Types are for recognition and experience enhancement only, with no monetary value.</li>
@@ -111,88 +110,100 @@
   </section>
 
   <section data-panel="history" class="mt-5 hidden">
-    <div class="rw-bar">
-      <h2 class="rw-heading">Points History</h2>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold leading-[1.2]">Points History</h2>
       <div class="flex w-full items-center gap-4 sm:w-auto">
-        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="historySearch" type="search" aria-label="Search points history" placeholder="Search by name or categories"></label>
-        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+        <label class="flex h-12 sm:w-100 text-base w-full items-center gap-2 rounded-lg bg-[#F2F2F2] px-3 text-[#6B6B6B]"><svg class="size-4 shrink-0 fill-none stroke-current stroke-2"><use href="#i-search"/></svg><input id="historySearch" type="search" aria-label="Search points history" placeholder="Search by name or categories" class="min-w-0 flex-1 bg-transparent outline-none"></label>
+        <button type="button" aria-label="Filter" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#C7C7C7] bg-white text-[#1F1F1F]"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-filter"/></svg></button>
       </div>
     </div>
-    <div class="rw-table-wrap">
-      <table class="rw-table">
-        <thead><tr><th><button type="button" data-sort="0">Date &amp; Time &#8597;</button></th><th>Type</th><th>Points</th><th><button type="button" data-sort="3">Status &#8597;</button></th></tr></thead>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-175 table-fixed text-center [&_th]:border-r [&_th]:border-[#8AAFD9] [&_th]:bg-[#007BFF]/20 [&_th]:px-2.5 [&_th]:py-5 [&_th]:text-lg [&_th]:font-bold [&_th]:leading-[1.2] [&_th]:text-[#4B4B4B] [&_td]:px-2.5 [&_td]:font-semibold [&_td]:leading-[1.2] [&_td]:text-[#484848] [&_td]:h-20 [&_td]:text-base">
+        <thead><tr><th><button type="button" data-sort="0" class="cursor-pointer">Date &amp; Time <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th><th>Type</th><th>Points</th><th><button type="button" data-sort="3" class="cursor-pointer">Status <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th></tr></thead>
         <tbody id="historyBody">
           {% for item in points_history %}
-          <tr data-row><td>{{ item.created_at|date:"d/m/y,H:i" }}</td><td>{{ item.type }}</td><td>{{ item.points|floatformat:"2g" }}</td><td><span class="rw-status">{{ item.status }}</span></td></tr>
+          <tr data-row><td>{{ item.created_at|date:"d/m/y,H:i" }}</td><td>{{ item.type }}</td><td>{{ item.points|floatformat:"2g" }}</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">{{ item.status }}</span></td></tr>
           {% empty %}
-          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>1,250.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>150.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>100.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Donation</td><td>450.00</td><td><span class="rw-status">Completed</span></td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>10.00</td><td><span class="rw-status">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>1,250.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>150.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Appointment</td><td>10.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>100.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Donation</td><td>450.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
+          <tr data-row><td>20/03/25,14:30</td><td>Referral</td><td>10.00</td><td><span class="inline-grid h-10 w-30 place-items-center rounded-[10px] bg-[#EBF9F1] text-[#28A745]">Completed</span></td></tr>
           {% endfor %}
         </tbody>
       </table>
-      <p id="historyEmpty" class="rw-empty hidden">No matching records.</p>
+      <p id="historyEmpty" class="hidden py-6 text-center text-[#64748B]">No matching records.</p>
     </div>
   </section>
 
   <section data-panel="rewards" class="mt-5 hidden">
-    <div class="rw-bar">
-      <h2 class="rw-heading">New Coupons for you</h2>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold leading-[1.2]">New Coupons for you</h2>
       <div class="flex w-full items-center gap-4 sm:w-auto">
-        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="rewardsSearch" type="search" aria-label="Search coupons" placeholder="Search by name or categories"></label>
-        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+        <label class="flex h-12 sm:w-100 text-base w-full items-center gap-2 rounded-lg bg-[#F2F2F2] px-3 text-[#6B6B6B]"><svg class="size-4 shrink-0 fill-none stroke-current stroke-2"><use href="#i-search"/></svg><input id="rewardsSearch" type="search" aria-label="Search coupons" placeholder="Search by name or categories" class="min-w-0 flex-1 bg-transparent outline-none"></label>
+        <button type="button" aria-label="Filter" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#C7C7C7] bg-white text-[#1F1F1F]"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-filter"/></svg></button>
       </div>
     </div>
     <div class="flex flex-col gap-6">
       <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
         {% for item in new_coupons %}
-        <article data-coupon data-coupon-id="{{ item.id }}" class="rw-coupon flex flex-col pb-3">
+        <article data-coupon data-coupon-id="{{ item.id }}" class="rounded-[10px] bg-white shadow-[2px_3px_10px_rgba(0,0,0,0.18)] flex flex-col gap-2 overflow-hidden pb-3">
           <img src="{% static 'images/medicine-img.jpg' %}" alt="" class="h-50 w-full object-cover">
-          <div class="flex-1 px-5 py-2"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3 class="text-dark-gray">{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
-          <div class="border-t border-gray-color px-5 pt-2">
-            <p class="rw-redeemed"><span>Code copies</span><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span></p>
-            <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="rw-copy mt-4 w-full"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+          <div class="flex-1 px-5">
+            <p class="text-sm font-bold uppercase leading-[1.2] tracking-[0.19em] text-[#007BFF]">{{ item.category }} : {{ item.brand }}</p>
+            <h3 class="text-lg font-bold leading-[1.2] text-[#484848]">{{ item.title }}</h3>
+            <p class="mt-1 text-base leading-[1.2] text-[#484848]">{{ item.description }}</p>
+          </div>
+          <div class="border-t border-[#C7D7E8] px-5 pt-2">
+            <div class="flex items-center justify-between leading-none"><span class="text-base">Redeemed</span><span class="text-xs font-medium"><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span>/{{ item.limit|default:100 }}</span></div>
+            <progress class="rw-progress mt-2.5 block w-44" data-coupon-id="{{ item.id }}" value="{{ item.copy_count }}" max="{{ item.limit|default:100 }}" aria-label="Redeemed"></progress>
+            <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#007BFF] px-5 text-lg font-bold leading-[1.2] text-white mt-5 w-full"><span data-label>{{ item.code }}</span><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-copy"/></svg></button>
           </div>
         </article>
         {% empty %}
-        <p class="rw-empty">No active coupons.</p>
+        <p class="text-[#64748B]">No active coupons.</p>
         {% endfor %}
       </div>
-      <nav aria-label="Pagination" class="rw-pages"><button type="button" disabled>Previous</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></nav>
+      <nav aria-label="Pagination" class="flex items-center justify-center gap-2.5 text-xs text-[#8A8A8A] [&_button]:h-8 [&_button]:min-w-8 [&_button]:rounded-lg [&_button]:px-2"><button type="button" disabled>Previous</button><button type="button" aria-current="page" class="bg-[#007BFF] text-white">1</button><button type="button" class="cursor-pointer bg-[#E5E7EB]">2</button><button type="button" class="cursor-pointer bg-[#E5E7EB]">3</button><button type="button" class="cursor-pointer">Next</button></nav>
 
-      <h2 class="rw-heading mt-2">Popular Coupons</h2>
-      <div class="flex flex-col gap-2.5">
+      <h2 class="mt-2 text-lg font-semibold leading-[1.2]">Popular Coupons</h2>
+      <div class="flex flex-col gap-3">
         {% for item in popular_coupons %}
-        <article data-coupon data-coupon-id="{{ item.id }}" class="rw-coupon flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
-          <div class="flex-1"><p class="rw-category">{{ item.category }} : {{ item.brand }}</p><h3>{{ item.title }}</h3><p class="rw-desc">{{ item.description }}</p></div>
-          <div class="w-full border-gray-color lg:w-55 lg:border-r lg:pr-5"><p class="rw-redeemed"><span>Code copies</span><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span></p></div>
-          <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="rw-copy"><span data-label>{{ item.code }}</span><svg class="rw-icon"><use href="#i-copy"/></svg></button>
+        <article data-coupon data-coupon-id="{{ item.id }}" class="rounded-[10px] bg-white shadow-[2px_3px_10px_rgba(0,0,0,0.18)] flex flex-col gap-5 p-5 lg:flex-row lg:items-center">
+          <div class="flex-1">
+            <p class="text-sm font-bold uppercase leading-[1.2] tracking-[0.19em] text-[#007BFF]">{{ item.category }} : {{ item.brand }}</p>
+            <h3 class="mt-1 text-lg font-bold leading-[1.2]">{{ item.title }}</h3>
+            <p class="mt-1 text-base leading-[1.2] text-[#484848]">{{ item.description }}</p>
+          </div>
+          <div class="w-full border-[#8AAFD9] lg:w-55 lg:self-stretch lg:border-r lg:pr-5 lg:pt-4">
+            <div class="flex items-center justify-between leading-none"><span class="text-base">Redeemed</span><span class="text-xs font-medium"><span class="rw-copy-count" data-coupon-id="{{ item.id }}">{{ item.copy_count }}</span>/{{ item.limit|default:100 }}</span></div>
+            <progress class="rw-progress mt-2.5 block w-full" data-coupon-id="{{ item.id }}" value="{{ item.copy_count }}" max="{{ item.limit|default:100 }}" aria-label="Redeemed"></progress>
+          </div>
+          <button type="button" data-copy="{{ item.code }}" data-copy-id="{{ item.id }}" data-copy-url="{% url 'points:copy-coupon' %}" class="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#007BFF] px-5 text-lg font-bold leading-[1.2] text-white "><span data-label>{{ item.code }}</span><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-copy"/></svg></button>
         </article>
         {% empty %}
-        <p class="rw-empty">No active coupons.</p>
+        <p class="text-[#64748B]">No active coupons.</p>
         {% endfor %}
       </div>
-      <p id="rewardsEmpty" class="rw-empty hidden">No matching coupons.</p>
-      <nav aria-label="Pagination" class="rw-pages"><button type="button" disabled>Previous</button><button type="button" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><button type="button">Next</button></nav>
+      <p id="rewardsEmpty" class="hidden text-center text-[#64748B]">No matching coupons.</p>
+      <nav aria-label="Pagination" class="flex items-center justify-center gap-2.5 text-xs text-[#8A8A8A] [&_button]:h-8 [&_button]:min-w-8 [&_button]:rounded-lg [&_button]:px-2"><button type="button" disabled>Previous</button><button type="button" aria-current="page" class="bg-[#007BFF] text-white">1</button><button type="button" class="cursor-pointer bg-[#E5E7EB]">2</button><button type="button" class="cursor-pointer bg-[#E5E7EB]">3</button><button type="button" class="cursor-pointer">Next</button></nav>
     </div>
   </section>
 
   <section data-panel="claimed" class="mt-5 hidden">
-    <div class="rw-bar mb-5">
-      <h2 class="rw-heading">Recent Redemptions</h2>
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <h2 class="text-lg font-semibold leading-[1.2]">Recent Redemptions</h2>
       <div class="flex w-full items-center gap-4 sm:w-auto">
-        <label class="rw-search"><svg class="rw-icon"><use href="#i-search"/></svg><input id="claimedSearch" type="search" aria-label="Search redemptions" placeholder="Search by name or categories"></label>
-        <button type="button" aria-label="Filter" class="rw-filter"><svg class="rw-icon"><use href="#i-filter"/></svg></button>
+        <label class="flex h-12 sm:w-100 text-base w-full items-center gap-2 rounded-lg bg-[#F2F2F2] px-3 text-[#6B6B6B]"><svg class="size-4 shrink-0 fill-none stroke-current stroke-2"><use href="#i-search"/></svg><input id="claimedSearch" type="search" aria-label="Search redemptions" placeholder="Search by name or categories" class="min-w-0 flex-1 bg-transparent outline-none"></label>
+        <button type="button" aria-label="Filter" class="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-[#C7C7C7] bg-white text-[#1F1F1F]"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-filter"/></svg></button>
       </div>
     </div>
-    <div class="rw-table-wrap">
-      <table class="rw-table rw-claimed">
-        <thead><tr><th><button type="button" data-sort="0">Date Claimed &#8597;</button></th><th>Category</th><th>Brand Name</th><th><button type="button" data-sort="3">Expired On &#8597;</button></th></tr></thead>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-175 table-fixed text-center [&_th]:border-r [&_th]:border-[#8AAFD9] [&_th]:bg-[#007BFF]/20 [&_th]:px-2.5 [&_th]:py-5 [&_th]:text-lg [&_th]:font-bold [&_th]:leading-[1.2] [&_th]:text-[#4B4B4B] [&_td]:px-2.5 [&_td]:font-semibold [&_td]:leading-[1.2] [&_td]:text-[#484848] [&_td]:h-[62px] [&_td]:text-lg [&_td:first-child]:text-base [&_td:last-child]:text-base">
+        <thead><tr><th><button type="button" data-sort="0" class="cursor-pointer">Date Claimed <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th><th>Category</th><th>Brand Name</th><th><button type="button" data-sort="3" class="cursor-pointer">Expired On <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th></tr></thead>
         <tbody id="claimedBody">
           {% for item in redemptions %}
           <tr data-row><td>{{ item.claimed_at|date:"d/m/y,H:i" }}</td><td>{{ item.category }}</td><td>{{ item.brand }}</td><td>{{ item.expires_at|date:"d/m/y,H:i" }}</td></tr>
@@ -206,101 +217,101 @@
           {% endfor %}
         </tbody>
       </table>
-      <p id="claimedEmpty" class="rw-empty hidden">No matching records.</p>
+      <p id="claimedEmpty" class="hidden py-6 text-center text-[#64748B]">No matching records.</p>
     </div>
   </section>
 
-  <section data-panel="coupons" class="mt-5 hidden">
-    <div class="rw-bar mb-7.5">
-      <h2 class="rw-heading">My Coupons</h2>
+  <section data-panel="coupons" class="mt-7 hidden">
+    <div class="mb-7 flex flex-wrap items-center justify-between gap-4 sm:pl-6">
+      <h2 class="text-base font-bold leading-6">My Coupons</h2>
       <div class="flex w-full flex-wrap items-center gap-3.5 sm:w-auto">
-        <label class="rw-search rw-search-sm"><svg class="rw-icon"><use href="#i-search"/></svg><input id="couponsSearch" type="search" aria-label="Search my coupons" placeholder="Search by coupon name or code"></label>
-        <button type="button" data-open="createModal" class="rw-create"><svg class="rw-icon"><use href="#i-plus"/></svg>Create Coupon</button>
+        <label class="flex h-9 sm:w-67 text-sm w-full items-center gap-2 rounded-lg bg-[#F2F2F2] px-3 text-[#6B6B6B]"><svg class="size-4 shrink-0 fill-none stroke-current stroke-2"><use href="#i-search"/></svg><input id="couponsSearch" type="search" aria-label="Search my coupons" placeholder="Search by coupon name or code" class="min-w-0 flex-1 bg-transparent outline-none"></label>
+        <button type="button" data-open="createModal" class="flex h-9 w-40 cursor-pointer items-center justify-center gap-2.5 rounded-[10px] bg-[#007BFF] px-3.5 text-sm leading-none text-white"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-plus"/></svg>Create Coupon</button>
       </div>
     </div>
-    <div class="rw-table-wrap">
-      <table class="rw-mine">
+    <div class="overflow-x-auto border-t border-[#E5E9F2]">
+      <table class="w-full min-w-225 text-center text-xs font-semibold leading-4 text-[#181B23] [&_th]:h-11 [&_th]:bg-[#007BFF]/20 [&_th]:px-3 [&_th]:font-semibold [&_th]:text-[#4B4B4B] [&_td]:h-[54px] [&_td]:border-t [&_td]:border-[#E5E9F2] [&_td]:px-3 [&_td:first-child]:text-sm [&_td:first-child]:leading-5 [&_td:nth-child(4)]:font-normal [&_td:nth-child(4)]:text-[#414754] [&_td:nth-child(5)]:font-normal [&_td:nth-child(5)]:text-[#414754]">
         <thead><tr><th>Coupon Name</th><th>Coupon Code</th><th>Discount</th><th>Creation Date</th><th>Expiry Date</th><th>Number of Redeems</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody id="couponsBody">
           {% for item in my_coupons %}
-          <tr data-row data-id="{{ item.id }}"><td>{{ item.name }}</td><td><span class="rw-code">{{ item.code }}</span></td><td>{{ item.discount }}</td><td>{{ item.created_at|date:"d M Y" }}</td><td>{{ item.expires_at|date:"d M Y" }}</td><td>{{ item.redeemed }} / {{ item.limit }}</td><td><span class="rw-pill" data-status="{{ item.status }}">{{ item.status }}</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id="{{ item.id }}"><td>{{ item.name }}</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">{{ item.code }}</span></td><td>{{ item.discount }}</td><td>{{ item.created_at|date:"d M Y" }}</td><td>{{ item.expires_at|date:"d M Y" }}</td><td>{{ item.redeemed }} / {{ item.limit }}</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="{{ item.status }}">{{ item.status }}</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
           {% empty %}
-          <tr data-row data-id=""><td>Full Body Health Checkup</td><td><span class="rw-code">HEALTHCHECK20</span></td><td>20% OFF</td><td>12 Jun 2026</td><td>31 Dec 2026</td><td>148 / 250</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
-          <tr data-row data-id=""><td>Monsoon Wellness Offer</td><td><span class="rw-code">MONSOON15</span></td><td>15% OFF</td><td>04 Jul 2026</td><td>30 Sep 2026</td><td>92 / 150</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
-          <tr data-row data-id=""><td>First OPD Consultation</td><td><span class="rw-code">FIRSTVISIT</span></td><td>₹300 OFF</td><td>19 Aug 2026</td><td>31 Dec 2026</td><td>310 / 500</td><td><span class="rw-pill" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
-          <tr data-row data-id=""><td>Senior Citizen Care</td><td><span class="rw-code">SENIORCARE25</span></td><td>25% OFF</td><td>02 Nov 2026</td><td>15 Jan 2027</td><td>0 / 100</td><td><span class="rw-pill" data-status="Scheduled">Scheduled</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
-          <tr data-row data-id=""><td>Cardiac Screening Drive</td><td><span class="rw-code">CARDIAC10</span></td><td>10% OFF</td><td>14 Mar 2026</td><td>31 May 2026</td><td>200 / 200</td><td><span class="rw-pill" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
-          <tr data-row data-id=""><td>Family Wellness Package</td><td><span class="rw-code">FAMILYWELL500</span></td><td>₹500 OFF</td><td>28 Jan 2026</td><td>30 Apr 2026</td><td>120 / 120</td><td><span class="rw-pill" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="rw-edit"><svg class="rw-icon"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Full Body Health Checkup</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">HEALTHCHECK20</span></td><td>20% OFF</td><td>12 Jun 2026</td><td>31 Dec 2026</td><td>148 / 250</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Monsoon Wellness Offer</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">MONSOON15</span></td><td>15% OFF</td><td>04 Jul 2026</td><td>30 Sep 2026</td><td>92 / 150</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>First OPD Consultation</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">FIRSTVISIT</span></td><td>₹300 OFF</td><td>19 Aug 2026</td><td>31 Dec 2026</td><td>310 / 500</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Active">Active</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Senior Citizen Care</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">SENIORCARE25</span></td><td>25% OFF</td><td>02 Nov 2026</td><td>15 Jan 2027</td><td>0 / 100</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Scheduled">Scheduled</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Cardiac Screening Drive</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">CARDIAC10</span></td><td>10% OFF</td><td>14 Mar 2026</td><td>31 May 2026</td><td>200 / 200</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
+          <tr data-row data-id=""><td>Family Wellness Package</td><td><span class="inline-block rounded-lg border border-[#E5E9F2] bg-[#F2F5FA] px-2 py-0.5 leading-[14px] text-[#007BFF]">FAMILYWELL500</span></td><td>₹500 OFF</td><td>28 Jan 2026</td><td>30 Apr 2026</td><td>120 / 120</td><td><span class="inline-block rounded-full px-3 py-0.5 leading-[14px] data-[status=Active]:bg-[#DCFCE7] data-[status=Active]:text-[#14532D] data-[status=Scheduled]:bg-[#007BFF]/10 data-[status=Scheduled]:text-[#007BFF] data-[status=Expired]:bg-[#BA1A1A]/10 data-[status=Expired]:text-[#BA1A1A]" data-status="Expired">Expired</span></td><td><button type="button" data-edit aria-label="Edit coupon" class="cursor-pointer align-middle text-[#64748B]"><svg class="size-4 fill-none stroke-current stroke-2"><use href="#i-edit"/></svg></button></td></tr>
           {% endfor %}
         </tbody>
       </table>
-      <p id="couponsEmpty" class="rw-empty hidden">No matching coupons.</p>
+      <p id="couponsEmpty" class="hidden py-6 text-center text-[#64748B]">No matching coupons.</p>
     </div>
   </section>
 
-  <dialog id="createModal" class="rw-modal" aria-labelledby="createTitle">
-    <div class="rw-modal-head"><h2 id="createTitle">Create New Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="rw-icon"><use href="#i-close"/></svg></button></div>
+  <dialog id="createModal" class="m-auto max-h-[90vh] w-[min(92vw,640px)] rounded-[10px] bg-white p-0 text-[#1F1F1F] shadow-xl backdrop:bg-black/40" aria-labelledby="createTitle">
+    <div class="flex items-center justify-between border-b border-[#E5E9F2] px-6 py-4 text-lg font-bold"><h2 id="createTitle">Create New Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-close"/></svg></button></div>
     <form id="couponForm" method="post">
-      <input type="hidden" name="action" value="create">
-      <div class="rw-modal-body">
       {% csrf_token %}
-      <div>
-        <label for="couponTitle" class="rw-label">Coupon Title</label>
-        <input id="couponTitle" name="title" type="text" required maxlength="20" placeholder="Eg. Summer Mega Offer" class="rw-input">
-        <p class="mt-2 text-right text-xs text-ashy-blue">*Title exists limit of 20 character's</p>
-      </div>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div><label for="couponCode" class="rw-label">Coupon Code</label><input id="couponCode" name="code" type="text" placeholder="Auto generate" class="rw-input"></div>
+      <input type="hidden" name="action" value="create">
+      <div class="flex flex-col gap-4 p-6">
         <div>
-          <label for="discountValue" class="rw-label">Discount Value</label>
-          <div class="relative"><input id="discountValue" name="discount_value" type="number" required min="1" max="100" placeholder="0" class="rw-input pr-10"><span id="discountUnit" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2">%</span></div>
+          <label for="couponTitle" class="rw-label">Coupon Title</label>
+          <input id="couponTitle" name="title" type="text" required maxlength="20" placeholder="Eg. Summer Mega Offer" class="rw-input">
+          <p class="mt-2 text-right text-xs text-[#64748B]">*Title has a limit of 20 characters</p>
         </div>
-        <div class="flex justify-end gap-6 md:col-start-2">
-          <label class="rw-radio"><input type="checkbox" name="discount_type" value="percentage" data-type checked class="size-4 accent-dodger-blue">Percentage</label>
-          <label class="rw-radio"><input type="checkbox" name="discount_type" value="fixed" data-type class="size-4 accent-dodger-blue">Fixed Amount</label>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div><label for="couponCode" class="rw-label">Coupon Code</label><input id="couponCode" name="code" type="text" placeholder="Auto generate" class="rw-input"></div>
+          <div>
+            <label for="discountValue" class="rw-label">Discount Value</label>
+            <div class="relative"><input id="discountValue" name="discount_value" type="number" required min="1" max="100" placeholder="0" class="rw-input pr-10"><span id="discountUnit" class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2">%</span></div>
+          </div>
+          <div class="flex justify-end gap-6 text-sm md:col-start-2">
+            <label class="flex items-center gap-2"><input type="checkbox" name="discount_type" value="percentage" data-type checked class="size-4 accent-[#007BFF]">Percentage</label>
+            <label class="flex items-center gap-2"><input type="checkbox" name="discount_type" value="fixed" data-type class="size-4 accent-[#007BFF]">Fixed Amount</label>
+          </div>
         </div>
-      </div>
-      <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div><label for="usageLimit" class="rw-label">Usage Limit</label><input id="usageLimit" name="usage_limit" type="number" required min="1" placeholder="0" class="rw-input"></div>
-        <fieldset>
-          <legend class="rw-label">Period *</legend>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div><label for="usageLimit" class="rw-label">Usage Limit</label><input id="usageLimit" name="usage_limit" type="number" required min="1" placeholder="0" class="rw-input"></div>
+          <fieldset class="sm:col-span-2">
+            <legend class="rw-label">Period *</legend>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="relative">
               <input type="text" name="start_date" data-date required inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" aria-label="Start date" class="rw-input pr-12">
               <input type="date" data-picker tabindex="-1" aria-hidden="true" class="pointer-events-none absolute bottom-0 right-0 size-0 opacity-0">
-              <button type="button" data-open-picker aria-label="Choose start date" class="absolute right-3 top-1/2 -translate-y-1/2"><svg class="rw-icon"><use href="#i-calendar"/></svg></button>
+              <button type="button" data-open-picker aria-label="Choose start date" class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-calendar"/></svg></button>
             </div>
             <div class="relative">
               <input type="text" name="end_date" data-date required inputmode="numeric" maxlength="8" placeholder="DD/MM/YY" aria-label="End date" class="rw-input pr-12">
               <input type="date" data-picker tabindex="-1" aria-hidden="true" class="pointer-events-none absolute bottom-0 right-0 size-0 opacity-0">
-              <button type="button" data-open-picker aria-label="Choose end date" class="absolute right-3 top-1/2 -translate-y-1/2"><svg class="rw-icon"><use href="#i-calendar"/></svg></button>
+              <button type="button" data-open-picker aria-label="Choose end date" class="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-calendar"/></svg></button>
             </div>
-          </div>
-        </fieldset>
+            </div>
+          </fieldset>
+        </div>
       </div>
-      </div>
-      <div class="rw-modal-foot"><button type="reset" data-close class="rw-btn rw-btn-ghost">Cancel</button><button type="submit" class="rw-btn rw-btn-primary">Create</button></div>
+      <div class="flex justify-end gap-3 border-t border-[#E5E9F2] px-6 py-4"><button type="reset" data-close class="h-11 cursor-pointer rounded-[10px] border border-[#C7C7C7] px-6 font-semibold">Cancel</button><button type="submit" class="h-11 cursor-pointer rounded-[10px] bg-[#007BFF] px-6 font-semibold text-white">Create</button></div>
     </form>
   </dialog>
 
-  <dialog id="editModal" class="rw-modal" aria-labelledby="editTitle">
-    <div class="rw-modal-head"><h2 id="editTitle">Edit Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="rw-icon"><use href="#i-close"/></svg></button></div>
+  <dialog id="editModal" class="m-auto max-h-[90vh] w-[min(92vw,640px)] rounded-[10px] bg-white p-0 text-[#1F1F1F] shadow-xl backdrop:bg-black/40" aria-labelledby="editTitle">
+    <div class="flex items-center justify-between border-b border-[#E5E9F2] px-6 py-4 text-lg font-bold"><h2 id="editTitle">Edit Coupon</h2><button type="button" data-close aria-label="Close" class="cursor-pointer"><svg class="size-5 fill-none stroke-current stroke-2"><use href="#i-close"/></svg></button></div>
     <form id="editForm" method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="edit">
       <input type="hidden" name="coupon_id">
-      <div class="rw-modal-body">
-        <label class="rw-label">Coupon Name<input name="name" required class="rw-input rw-filled"></label>
+      <div class="flex flex-col gap-4 p-6">
+        <label class="rw-label">Coupon Name<input name="name" required class="rw-input"></label>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <label class="rw-label">Coupon Code<input name="code" readonly class="rw-input rw-filled rw-input-code"></label>
-          <label class="rw-label">Discount<input name="discount" required class="rw-input rw-filled"></label>
-          <label class="rw-label">Creation Date<input name="created" readonly class="rw-input rw-filled text-medium-gray"></label>
-          <label class="rw-label">Expiry Date<input name="expiry" required pattern="\d{2} [A-Z][a-z]{2} \d{4}" title="Use the format 31 Dec 2026" class="rw-input rw-filled"></label>
-          <label class="rw-label"><span>Redeem Limit (<span id="usedCount">0</span> Used)</span><input name="limit" type="number" required class="rw-input rw-filled"></label>
-          <label class="rw-label">Status<select name="status" class="rw-input rw-filled"><option>Active</option><option>Scheduled</option><option>Expired</option></select></label>
+          <label class="rw-label">Coupon Code<input name="code" readonly class="rw-input text-[#007BFF]"></label>
+          <label class="rw-label">Discount<input name="discount" required class="rw-input"></label>
+          <label class="rw-label">Creation Date<input name="created" readonly class="rw-input text-[#8A8A8A]"></label>
+          <label class="rw-label">Expiry Date<input name="expiry" required pattern="\d{2} [A-Z][a-z]{2} \d{4}" title="Use the format 31 Dec 2026" class="rw-input"></label>
+          <label class="rw-label"><span>Redeem Limit (<span id="usedCount">0</span> Used)</span><input name="limit" type="number" required class="rw-input"></label>
+          <label class="rw-label">Status<select name="status" class="rw-input"><option>Active</option><option>Scheduled</option><option>Expired</option></select></label>
         </div>
       </div>
-      <div class="rw-modal-foot"><button type="button" data-close class="rw-btn rw-btn-ghost">Cancel</button><button type="submit" class="rw-btn rw-btn-primary">Save Changes</button></div>
+      <div class="flex justify-end gap-3 border-t border-[#E5E9F2] px-6 py-4"><button type="button" data-close class="h-11 cursor-pointer rounded-[10px] border border-[#C7C7C7] px-6 font-semibold">Cancel</button><button type="submit" class="h-11 cursor-pointer rounded-[10px] bg-[#007BFF] px-6 font-semibold text-white">Save Changes</button></div>
     </form>
   </dialog>
 </div>
