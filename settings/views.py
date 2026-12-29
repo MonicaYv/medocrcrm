@@ -2746,6 +2746,18 @@ def hospital_settings_api(request):
         # Add real last login time for team members
         team_members = settings_payload.get("team", [])
 
+        # Get personal admin email from KYC ContactPerson
+        contact_person = ContactPerson.objects.filter(
+           profile=user,
+           profile_type="hospital"
+        ).first()
+
+        admin_personal_email = (
+           contact_person.email.strip()
+           if contact_person and contact_person.email
+           else user.email or ""
+        )
+
         for member in team_members:
             if not isinstance(member, dict):
                 continue
@@ -2782,6 +2794,14 @@ def hospital_settings_api(request):
             "lastActive": "Owner",
             "owner": True,
         }])
+        # Update owner email with KYC personal email
+        for member in settings_payload.get("team", []):
+          if isinstance(member, dict) and member.get("owner") is True:
+            member["email"] = admin_personal_email
+
+        for member in settings_payload.get("roles", []):
+            if isinstance(member, dict) and member.get("owner") is True:
+               member["email"] = admin_personal_email
         # Add real last login time for role members
         role_members = settings_payload.get("roles", [])
 
