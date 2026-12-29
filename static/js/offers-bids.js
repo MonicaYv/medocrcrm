@@ -464,6 +464,7 @@
         currentRecord = recordsById.get(String(recordKey));
       }
       if (target === "request-details" && currentRecord) populateRequestDetails(currentRecord);
+      if (target === "view-bid-details" && currentRecord) populateViewBidDetails(currentRecord);
       if (target === "submit-bid" && currentRecord) populateBidForm(currentRecord);
       if (target === "my-bid-awaiting-details" && currentRecord) populateBidDetails("my-bid-awaiting-details", currentRecord);
       if (target === "my-bid-rejected" && currentRecord) populateBidDetails("my-bid-rejected", currentRecord);
@@ -1228,13 +1229,14 @@ loadMyBids();
     const ageGender = [record.age ? `${record.age} yrs` : "", record.gender].filter(Boolean).join(" · ");
     return `<td class="py-4 px-5"><div class="flex items-start justify-start gap-3">
       <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">${escapeHtml(record.initials || "C")}</span>
-      <div><p class="font-semibold text-shazam-blue text-xs">${escapeHtml(record.request_id)}</p><p class="font-semibold text-dark-black text-sm">${escapeHtml(record.customer)}</p><p class="text-xs font-medium text-grayish-blue-slate">${escapeHtml(ageGender || "Customer")}</p></div>
+      <div><button type="button" data-open="view-bid-details" data-record-key="${escapeHtml(keyFor(record))}" class="font-semibold text-shazam-blue text-xs hover:underline cursor-pointer">${escapeHtml(record.request_id)}</button><p class="font-semibold text-dark-black text-sm">${escapeHtml(record.customer)}</p><p class="text-xs font-medium text-grayish-blue-slate">${escapeHtml(ageGender || "Customer")}</p></div>
     </div></td>`;
   }
 
   function statusPill(status) {
     const color = {
       New: "bg-[#EFF6FF] border border-[#DBEAFE99] text-shazam-blue",
+      Old: "bg-gray-100 border border-gray-200 text-gray-500",
       Awaiting: "bg-[#FAF5FF] border border-[#E9D5FFCC] text-[#7E22CE]",
       Accepted: "bg-[#F6FFF5] border border-[#D5FFDDCC] text-[#22CE50]",
       Rejected: "bg-report-fff5f6 border border-[#FFD5DBCC] text-[#CE222B]",
@@ -1249,10 +1251,8 @@ loadMyBids();
   }
 
   function emergencyResponseDeadline(record) {
-    if (
-      String(record.service_mode || "").trim().toLowerCase() !== "emergency" ||
-      !record.created_at
-    ) return "";
+    if (record.bid_deadline) return String(new Date(record.bid_deadline).getTime());
+    if (String(record.service_mode || "").trim().toLowerCase() !== "emergency" || !record.created_at) return "";
 
     const createdAt = new Date(record.created_at);
     if (Number.isNaN(createdAt.getTime())) return "";
@@ -1270,6 +1270,21 @@ loadMyBids();
     </td>`;
   }
 
+  function recordIsExpired(record) {
+    if (record?.is_expired) return true;
+    const deadline = record?.bid_deadline ? new Date(record.bid_deadline).getTime() : 0;
+    return Boolean(deadline && deadline <= Date.now());
+  }
+
+  function disableExpiredRequestActions(row) {
+    const submitButtons = $$('[data-open="submit-bid"]', row);
+    submitButtons.forEach((button) => {
+      button.disabled = true;
+      button.title = "This request has expired";
+      button.classList.add("cursor-not-allowed", "opacity-50");
+    });
+  }
+
   function updateEmergencyCountdowns() {
     let dueSoonCount = 0;
     let expiredUrgentRequest = false;
@@ -1283,6 +1298,13 @@ loadMyBids();
         timer.textContent = "Expired";
         timer.classList.remove("text-[#B45309]");
         timer.classList.add("text-[#B91C1C]");
+        const row = timer.closest("tr[data-row]");
+        if (row) {
+          row.dataset.status = "Old";
+          const statusCell = row.querySelector("[data-request-status-cell]");
+          if (statusCell) statusCell.innerHTML = statusPill("Old");
+          disableExpiredRequestActions(row);
+        }
         return;
       }
 
@@ -1310,12 +1332,15 @@ loadMyBids();
   function newRequestRow(record) {
     const key = keyFor(record);
     const deadline = emergencyResponseDeadline(record);
-    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-emergency-response-deadline="${escapeHtml(deadline)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="New" class="hover:bg-gray-50">
+    const expired = recordIsExpired(record);
+    const status = expired ? "Old" : "New";
+    const submitDisabled = expired ? "disabled aria-disabled=\"true\"" : "";
+    return `<tr data-row data-record-key="${escapeHtml(key)}" data-mode="${escapeHtml(record.mode)}" data-urgency="${escapeHtml(record.priority)}" data-emergency-response-deadline="${escapeHtml(deadline)}" data-price="${escapeHtml(record.budget || 0)}" data-date="${escapeHtml(record.date)}" data-status="${status}" class="hover:bg-gray-50">
       ${customerCell(record)}<td class="py-4 px-5 text-dark-black text-sm text-center">${escapeHtml(record.service)}</td>
       <td class="py-4 px-5 text-popup-label text-center text-sm">${dateTimeCell(record)}</td><td class="py-4 px-5 text-ashy-blue text-sm text-center">${escapeHtml(record.mode)}</td>
       <td class="py-4 px-5 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td>${emergencyTimeLeftCell(deadline)}
-      <td class="py-4 px-5 text-center">${statusPill("New")}</td>
+      <td data-request-status-cell class="py-4 px-5 text-center">${statusPill(status)}</td>
       <td class="py-4 px-5 text-center">
         <div class="relative inline-flex">
         <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
@@ -1323,11 +1348,10 @@ loadMyBids();
           <span class="material-symbols-outlined text-xl">more_horiz</span>
         </button>
         <div data-row-menu role="menu" class="hidden absolute right-0 top-full z-50 mt-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
-          <button type="button" role="menuitem" data-open="request-details" data-record-key="${escapeHtml(key)}"
+          <button type="button" role="menuitem" data-open="view-bid-details" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">View Bid</button>
-          <button type="button" role="menuitem" data-open="submit-bid" data-record-key="${escapeHtml(key)}"
-            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">Submit Bid</button>
-        </div>
+          <button type="button" role="menuitem" data-open="submit-bid" data-record-key="${escapeHtml(key)}" ${submitDisabled}
+            class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer ${expired ? "cursor-not-allowed opacity-50" : ""}">Submit Bid</button>
         </div>
       </td></tr>`;
   }
@@ -1521,7 +1545,35 @@ loadMyBids();
       activity.append(item);
     }
     const bidButton = modal.querySelector('[data-source-request="true"]');
-    if (bidButton) bidButton.dataset.recordKey = keyFor(record);
+    if (bidButton) {
+      bidButton.dataset.recordKey = keyFor(record);
+      const expired = recordIsExpired(record);
+      bidButton.disabled = expired;
+      bidButton.setAttribute("aria-disabled", String(expired));
+      bidButton.title = expired ? "This request has expired" : "Submit Bid";
+      bidButton.classList.toggle("cursor-not-allowed", expired);
+      bidButton.classList.toggle("opacity-50", expired);
+    }
+  }
+
+  function populateViewBidDetails(record) {
+    const modal = $("#view-bid-details");
+    if (!modal) return;
+    setText(modal.querySelector("[data-view-bid-request]"), record.request_id);
+    setText(modal.querySelector("[data-view-bid-customer]"), record.customer);
+    setText(modal.querySelector("[data-view-bid-status]"), record.status || "New");
+    setText(modal.querySelector("[data-view-bid-service]"), record.service);
+    setText(modal.querySelector("[data-view-bid-category]"), record.category);
+    setText(modal.querySelector("[data-view-bid-date]"), record.date_to
+      ? `${formatDate(record.date)} - ${formatDate(record.date_to)}`
+      : formatDate(record.date));
+    setText(modal.querySelector("[data-view-bid-time]"), record.time || "Time not set");
+    setText(modal.querySelector("[data-view-bid-mode]"), record.mode);
+    setText(modal.querySelector("[data-view-bid-priority]"), record.priority);
+    setText(modal.querySelector("[data-view-bid-budget]"), currency(record.budget));
+    setText(modal.querySelector("[data-view-bid-room]"), record.room);
+    setText(modal.querySelector("[data-view-bid-address]"), record.address);
+    setText(modal.querySelector("[data-view-bid-requirement]"), record.requirement || "No additional requirements were provided.");
   }
 
   function populateBidForm(record) {
@@ -1770,6 +1822,7 @@ loadMyBids();
 
   async function saveCurrentDraft() {
     if (!currentRecord) throw new Error("Choose a request before saving a draft.");
+    if (recordIsExpired(currentRecord)) throw new Error("This request has expired and can no longer receive bids.");
     await postJson(apiUrl, {
       action: "save_draft",
       appointment_id: currentRecord.id,
@@ -1786,6 +1839,7 @@ loadMyBids();
 
   async function submitCurrentBid() {
     if (!currentRecord) throw new Error("Choose a request before submitting a bid.");
+    if (recordIsExpired(currentRecord)) throw new Error("This request has expired and can no longer receive bids.");
     const button = $("#submit-bid-action");
     const originalText = button.textContent;
     button.disabled = true;

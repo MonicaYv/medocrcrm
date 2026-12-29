@@ -34,6 +34,24 @@ from services.models import (
 )
 from settings.models import SellerSubscription, SellerType
 
+
+HOSPITAL_BID_RESPONSE_WINDOW = timedelta(minutes=15)
+
+
+def _hospital_bid_deadline(appointment):
+    """Return the response deadline for time-limited hospital requests."""
+    if (appointment.service_mode or "").strip().lower() != "emergency":
+        return None
+    created_at = appointment.created_at
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at, timezone.get_current_timezone())
+    return created_at + HOSPITAL_BID_RESPONSE_WINDOW
+
+
+def _hospital_request_is_expired(appointment, now=None):
+    deadline = _hospital_bid_deadline(appointment)
+    return bool(deadline and deadline <= (now or timezone.now()))
+
 from .models import (
     HospitalAutoBidSettings,
     HospitalBidDraft,
@@ -194,6 +212,8 @@ def _serialize_appointment(appointment, bid=None, draft=None):
     local_appointment_date = _local_datetime(appointment_date)
     date_to = appointment.preferred_date_to
     local_date_to = _local_datetime(date_to) if date_to else date_to
+    bid_deadline = _hospital_bid_deadline(appointment)
+    is_expired = bool(bid_deadline and bid_deadline <= timezone.now())
     service_name = (
         appointment.description.description
         if appointment.description
@@ -240,7 +260,7 @@ def _serialize_appointment(appointment, bid=None, draft=None):
         "time": local_appointment_date.strftime("%I:%M %p"),
         "date_label": local_appointment_date.strftime("%d %b %Y"),
         "budget": str(appointment.budget) if appointment.budget is not None else None,
-        "status": appointment.status,
+        "status": "Old" if not bid and is_expired else appointment.status,
         "service_mode": appointment.service_mode or "",
         "room": appointment.bed_room.name if appointment.bed_room else "",
         "address": ", ".join(part for part in address_parts if part),
@@ -248,6 +268,8 @@ def _serialize_appointment(appointment, bid=None, draft=None):
         if appointment.description
         else "",
         "created_at": appointment.created_at.isoformat(),
+        "bid_deadline": bid_deadline.isoformat() if bid_deadline else "",
+        "is_expired": is_expired,
         "updated_at": appointment.updated_at.isoformat(),
         "bid_id": bid.id if bid else None,
         "bid_amount": str(amount) if amount is not None else None,
@@ -650,6 +672,11 @@ def hospital_offers_api(request):
             return JsonResponse(
                 {"success": False, "message": "This request is no longer available."},
                 status=404,
+            )
+        if _hospital_request_is_expired(appointment):
+            return JsonResponse(
+                {"success": False, "message": "This emergency request has expired and can no longer receive bids."},
+                status=409,
             )
         HospitalBidDraft.objects.update_or_create(
             hospital_id=hospital.id,
