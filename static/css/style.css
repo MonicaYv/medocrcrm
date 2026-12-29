@@ -4670,6 +4670,10 @@ body {
   @keyframes hrSpin { to { transform: rotate(360deg); } }
 
   .hr-dd { position: relative; }
+  #hrServiceDd, #hrVisitDd { width: 190px; flex: 0 0 190px; }
+  #hrServiceDd [data-toggle], #hrVisitDd [data-toggle] { width: 100%; }
+  #hrServiceDd [data-label], #hrVisitDd [data-label] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #hrServiceDd .hr-menu, #hrVisitDd .hr-menu { width: 100%; }
   .hr-menu { display: none; position: absolute; left: 0; top: 44px; z-index: 40; min-width: 100%; background: #fff; border: 1px solid #e8edf3; border-radius: 10px; box-shadow: 0 10px 28px rgba(15, 23, 42, .14); padding: 6px; }
   .hr-menu.right { left: auto; right: 0; }
   .hr-menu.open { display: block; }
