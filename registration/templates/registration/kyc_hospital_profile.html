@@ -797,7 +797,7 @@ Completion Center{% endblock %} {% block header %}
                   type="hidden"
                   id="hos_personal_otp_verified"
                   name="hos_personal_otp_verified"
-                  value="{% if contact_person and contact_person.otp == '123456' %}1{% else %}0{% endif %}"
+                  value="{% if contact_person and contact_person.phone_number and contact_person.otp == '123456' %}1{% else %}0{% endif %}"
                 />
 
                 <input
@@ -812,7 +812,7 @@ Completion Center{% endblock %} {% block header %}
 
                 <div
                   id="hos_personal_verified"
-                  class="{% if contact_person and contact_person.otp == '123456' %}flex{% else %}hidden{% endif %} absolute right-3 flex items-center gap-1 text-green-600 text-xs font-bold bg-green-50 px-2 py-1 rounded-md border border-green-200"
+                  class="{% if contact_person and contact_person.phone_number and contact_person.otp == '123456' %}flex{% else %}hidden{% endif %} absolute right-3 flex items-center gap-1 text-green-600 text-xs font-bold bg-green-50 px-2 py-1 rounded-md border border-green-200"
                 >
                   <span class="material-symbols-outlined text-sm font-black"
                     >check</span

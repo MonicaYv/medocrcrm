@@ -1389,6 +1389,14 @@ $("#hos_personal_otp").on("input", function () {
 
     $(this).val(otp);
 
+    // Personal contact OTP cannot be verified without a phone number.
+    if (!$("#hos_phone").val().trim()) {
+        $("#hos_personal_otp_verified").val("0");
+        $("#hos_personal_verified").addClass("hidden").removeClass("flex");
+        $("#hos_personal_not_verified").addClass("hidden").removeClass("flex");
+        return;
+    }
+
     // Reset verification state whenever OTP changes
     $("#hos_personal_otp_verified").val("0");
 
@@ -1457,9 +1465,13 @@ $(".hos_personal_resend_otp").on("click", function (e) {
     toastr.success("OTP sent successfully");
 });
 
-//personal phn
+// Personal phone edits invalidate the old OTP state.
 $("#hos_phone").on("input", function () {
   this.value = this.value.replace(/\D/g, "").substring(0, 10);
+  $("#hos_personal_otp").val("").removeClass("border-red-400");
+  $("#hos_personal_otp_verified").val("0");
+  $("#hos_personal_verified").addClass("hidden").removeClass("flex");
+  $("#hos_personal_not_verified").addClass("hidden").removeClass("flex");
 });
 
 //hos_personal_pincode
