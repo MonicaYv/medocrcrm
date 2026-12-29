@@ -1428,6 +1428,7 @@ def settings_page(request):
         "subscription_price": SUBSCRIPTION_PRICE,
         "subscription_gst": SUBSCRIPTION_GST,
         "subscription_total": SUBSCRIPTION_TOTAL,
+        "subscription_validity_days": SUBSCRIPTION_VALIDITY_DAYS,
     })
 
     template_map = {
@@ -1466,6 +1467,7 @@ def settings_section(request, section_key="profile"):
             "subscription_price": SUBSCRIPTION_PRICE,
             "subscription_gst": SUBSCRIPTION_GST,
             "subscription_total": SUBSCRIPTION_TOTAL,
+            "subscription_validity_days": SUBSCRIPTION_VALIDITY_DAYS,
             "advance_balance": get_advance_balance(user),
         })
 
@@ -1770,6 +1772,41 @@ def _get_doctor_policies_payload():
     return policies
 
 
+def _get_lab_policies_payload():
+    """Return Lab policies sourced from the shared MedOCR legal templates (and optional MongoDB overrides)."""
+    policies = {}
+    col = settings.MONGO_DB["lab_policies"]
+    for cfg in HOSPITAL_POLICIES_CONFIG:
+        key = cfg["key"]
+        raw_sections = _load_policy_sections(cfg["template"])
+        template_sections = [
+            {
+                "title": str(sec.get("title") or ""),
+                "text": "\n".join(
+                    str(b.get("text") or "").strip()
+                    for b in (sec.get("blocks") or [])
+                    if isinstance(b, dict) and str(b.get("text") or "").strip()
+                ),
+            }
+            for sec in raw_sections
+        ]
+        doc = None
+        try:
+            doc = col.find_one({"role": "lab", "key": key})
+        except Exception:
+            doc = None
+        src = doc if isinstance(doc, dict) else {}
+        policies[key] = {
+            "key": key,
+            "title": str(src.get("title") or cfg["title"]),
+            "version": str(src.get("version") or cfg["version"]),
+            "last_updated": str(src.get("last_updated") or cfg["last_updated"]),
+            "badge": str(src.get("badge") or ""),
+            "sections": src.get("sections") if isinstance(src.get("sections"), list) else template_sections,
+        }
+    return policies
+
+
 def _get_hospital_policies_payload(hospital, stored):
     acceptances = stored.get("policy_acceptances", {})
     if not isinstance(acceptances, dict):
@@ -1802,6 +1839,41 @@ def _get_hospital_policies_payload(hospital, stored):
             "accepted_version": matched.get("version") if matched else None,
             "accepted_at": matched.get("accepted_at") if matched else None,
             "history": hospital_history,
+        }
+    return policies
+
+
+def _get_lab_policies_payload():
+    """Return Lab policies sourced from the shared MedOCR legal templates (and optional MongoDB overrides)."""
+    policies = {}
+    col = settings.MONGO_DB["lab_policies"]
+    for cfg in HOSPITAL_POLICIES_CONFIG:
+        key = cfg["key"]
+        raw_sections = _load_policy_sections(cfg["template"])
+        template_sections = [
+            {
+                "title": str(sec.get("title") or ""),
+                "text": "\n".join(
+                    str(b.get("text") or "").strip()
+                    for b in (sec.get("blocks") or [])
+                    if isinstance(b, dict) and str(b.get("text") or "").strip()
+                ),
+            }
+            for sec in raw_sections
+        ]
+        doc = None
+        try:
+            doc = col.find_one({"role": "lab", "key": key})
+        except Exception:
+            doc = None
+        src = doc if isinstance(doc, dict) else {}
+        policies[key] = {
+            "key": key,
+            "title": str(src.get("title") or cfg["title"]),
+            "version": str(src.get("version") or cfg["version"]),
+            "last_updated": str(src.get("last_updated") or cfg["last_updated"]),
+            "badge": str(src.get("badge") or ""),
+            "sections": src.get("sections") if isinstance(src.get("sections"), list) else template_sections,
         }
     return policies
 
@@ -2649,6 +2721,377 @@ def doctor_settings_document(request, path):
     response = FileResponse(open(full_path, "rb"), content_type=content_type)
     response["Content-Disposition"] = f'{disposition}; filename="{os.path.basename(full_path)}"'
     return response
+
+
+def _get_lab_extra_profile(lab_id):
+    if not lab_id:
+        return {}
+    try:
+        doc = settings.MONGO_DB["lab_profile_settings"].find_one({"lab_id": int(lab_id)}) or {}
+        return {
+            "dob": str(doc.get("dob") or ""),
+            "year_established": str(doc.get("year_established") or ""),
+            "website": str(doc.get("website") or ""),
+            "business_registration_ref": str(doc.get("business_registration_ref") or ""),
+            "legal_name": str(doc.get("legal_name") or ""),
+            "seller_category": str(doc.get("seller_category") or ""),
+            "specialization": str(doc.get("specialization") or ""),
+            "short_bio": str(doc.get("short_bio") or ""),
+            "address_line1": str(doc.get("address_line1") or ""),
+            "address_line2": str(doc.get("address_line2") or ""),
+            "address_area": str(doc.get("address_area") or ""),
+            "latitude": doc.get("latitude") if doc.get("latitude") not in (None, "") else "",
+            "longitude": doc.get("longitude") if doc.get("longitude") not in (None, "") else "",
+            "practice_locations": doc.get("practice_locations") if isinstance(doc.get("practice_locations"), list) else [],
+        }
+    except Exception:
+        return {}
+
+
+def _build_lab_profile_payload(user, lab, extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else _get_lab_extra_profile(lab.pk)
+    country_val = str(lab.country or "").strip()
+    if country_val == "1" or not country_val or country_val == "NA":
+        country_val = "India"
+    phone_val = lab.contact_number or user.phone_number or ""
+    if phone_val and user.phone_country_code and not str(phone_val).startswith("+"):
+        display_phone = f"{user.phone_country_code} {phone_val}"
+    else:
+        display_phone = phone_val
+    lab_services = []
+    try:
+        lab_services = [str(name).strip() for name in lab.services.values_list("name", flat=True) if str(name or "").strip()]
+    except Exception:
+        lab_services = []
+    lab_hours = ""
+    try:
+        if lab.lab_timing:
+            lab_hours = str(getattr(lab.lab_timing, "timing", "") or getattr(lab.lab_timing, "name", "") or "").strip()
+    except Exception:
+        lab_hours = ""
+    return {
+        "full_name": lab.lab_name or lab.owner_name or "",
+        "business_name": lab.lab_name or "",
+        "clinic_name": lab.lab_name or "",
+        "legal_name": extra.get("legal_name") or lab.owner_name or "",
+        "seller_category": extra.get("seller_category") or extra.get("specialization") or "",
+        "qualification": extra.get("seller_category") or extra.get("specialization") or "",
+        "gender": "",
+        "date_of_birth": extra.get("dob", ""),
+        "registration_number": lab.lab_registration_number or "",
+        "year_est": extra.get("year_established", ""),
+        "doctor_phone": display_phone,
+        "doctor_email": user.email or "",
+        "business_email": user.email or "",
+        "hospital_website": extra.get("website", ""),
+        "bussiness_registration_number": extra.get("business_registration_ref", ""),
+        "address_line1": extra.get("address_line1", ""),
+        "address_line2": extra.get("address_line2", ""),
+        "address_area": extra.get("address_area") or lab.address or "",
+        "address_city": lab.city.name if lab.city else "",
+        "address_state": lab.state.name if lab.state else "",
+        "address_pin": lab.pincode or "",
+        "address_country": country_val,
+        "latitude": extra.get("latitude", ""),
+        "longitude": extra.get("longitude", ""),
+        "is_verified": bool(lab.is_verified),
+        "verification_status": lab.verification_status or "pending",
+        "hospital_public_name": lab.lab_name or "",
+        "hospital_logo_path": lab.lab_photo_path or "",
+        "specialization": extra.get("seller_category") or extra.get("specialization") or "",
+        "hospital_service_tags": lab_services,
+        "hospital_hours": lab_hours,
+        "lab_description": extra.get("short_bio", ""),
+        "hospital_description": extra.get("short_bio", ""),
+        "hospital_short_desc": extra.get("short_bio", ""),
+        "owner_name": lab.owner_name or lab.lab_name or "",
+    }
+
+
+@dashboard_login_required
+@require_http_methods(["GET", "POST"])
+def lab_settings_api(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "lab":
+        return JsonResponse({"success": False, "message": "Lab access is required."}, status=403)
+
+    lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).select_related("state", "city").first()
+    if not lab:
+        return JsonResponse({"success": False, "message": "Lab profile not found."}, status=404)
+
+    if request.method == "GET":
+        extra_doc = _get_lab_extra_profile(lab.pk)
+        return JsonResponse({
+            "success": True,
+            "profile": _build_lab_profile_payload(user, lab, extra_doc),
+            "practice_locations": _build_doctor_practice_locations_payload(extra_doc),
+            "documents": {},
+            "policies": _get_lab_policies_payload(),
+        })
+
+    try:
+        payload = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"success": False, "message": "Invalid JSON."}, status=400)
+
+    if isinstance(payload, dict) and payload.get("action") == "remove_logo":
+        old_logo = lab.lab_photo_path
+        lab.lab_photo_path = ""
+        lab.save(update_fields=["lab_photo_path"])
+        if old_logo:
+            _safe_delete_doctor_media_file(old_logo)
+        return JsonResponse({
+            "success": True,
+            "message": "Lab photo removed.",
+            "profile": _build_lab_profile_payload(user, lab),
+        })
+
+    if isinstance(payload, dict) and payload.get("action") == "save_location":
+        raw_lat = payload.get("latitude")
+        raw_lng = payload.get("longitude")
+        try:
+            lat_val = round(float(raw_lat), 6)
+            lng_val = round(float(raw_lng), 6)
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Select valid latitude and longitude coordinates."}, status=400)
+        if not (-90.0 <= lat_val <= 90.0 and -180.0 <= lng_val <= 180.0):
+            return JsonResponse({"success": False, "message": "Coordinates are out of valid range."}, status=400)
+        settings.MONGO_DB["lab_profile_settings"].update_one(
+            {"lab_id": int(lab.pk)},
+            {"$set": {"lab_id": int(lab.pk), "latitude": lat_val, "longitude": lng_val, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+        return JsonResponse({
+            "success": True,
+            "message": "Location coordinates saved.",
+            "profile": _build_lab_profile_payload(user, lab),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "practice_locations":
+        incoming = payload.get("data")
+        normalized_locations, loc_err = _normalize_doctor_practice_locations(incoming)
+        if loc_err:
+            return JsonResponse({"success": False, "message": loc_err}, status=400)
+        settings.MONGO_DB["lab_profile_settings"].update_one(
+            {"lab_id": int(lab.pk)},
+            {"$set": {"lab_id": int(lab.pk), "practice_locations": normalized_locations, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+        return JsonResponse({
+            "success": True,
+            "message": "Lab locations saved.",
+            "practice_locations": normalized_locations,
+        })
+
+    if not isinstance(payload, dict) or payload.get("section") != "profile" or not isinstance(payload.get("data"), dict):
+        return JsonResponse({"success": False, "message": "Invalid lab profile payload."}, status=400)
+
+    value = payload["data"]
+    if any(k in value for k in ("business_name", "full_name", "clinic_name")):
+        full_name = str(value.get("business_name") or value.get("full_name") or value.get("clinic_name") or "").strip()
+    else:
+        full_name = lab.lab_name or ""
+    if not full_name:
+        return JsonResponse({"success": False, "message": "Lab name is required."}, status=400)
+    if len(full_name) > 255:
+        return JsonResponse({"success": False, "message": "Lab name is too long."}, status=400)
+
+    if "business_email" in value or "doctor_email" in value:
+        email = str(value.get("business_email") if "business_email" in value else value.get("doctor_email") or "").strip()
+    else:
+        email = user.email or ""
+    if email:
+        try:
+            validate_email(email)
+        except ValidationError:
+            return JsonResponse({"success": False, "message": "Enter a valid email address."}, status=400)
+        if User.objects.filter(email__iexact=email).exclude(pk=user.pk).exists():
+            return JsonResponse({"success": False, "message": "Email address is already in use."}, status=400)
+
+    raw_phone = str(value.get("doctor_phone") or "").strip() if "doctor_phone" in value else (lab.contact_number or user.phone_number or "")
+    if raw_phone and not re.fullmatch(r"\+?[0-9][0-9\s-]{8,14}", raw_phone):
+        return JsonResponse({"success": False, "message": "Enter a valid phone number."}, status=400)
+    phone_digits = re.sub(r"\D", "", raw_phone)
+    local_phone = phone_digits[-10:] if len(phone_digits) >= 10 else phone_digits
+
+    pin = str(value.get("address_pin") or "").strip() if "address_pin" in value else (lab.pincode or "")
+    if pin and not re.fullmatch(r"\d{6}", pin):
+        return JsonResponse({"success": False, "message": "Enter a valid 6-digit PIN code."}, status=400)
+
+    city_name = str(value.get("address_city") or "").strip()
+    state_name = str(value.get("address_state") or "").strip()
+    state = State.objects.filter(name__iexact=state_name).first() if state_name else None
+    if state_name and not state:
+        return JsonResponse({"success": False, "message": "Choose a valid state."}, status=400)
+    target_state = state or lab.state
+    city = City.objects.filter(name__iexact=city_name, state=target_state).first() if city_name and target_state else None
+    if city_name and not city:
+        return JsonResponse({"success": False, "message": "Choose a valid city and state."}, status=400)
+
+    existing_extra = _get_lab_extra_profile(lab.pk)
+    address_line1 = str(value.get("address_line1") or "").strip()[:255] if "address_line1" in value else existing_extra.get("address_line1", "")
+    address_line2 = str(value.get("address_line2") or "").strip()[:255] if "address_line2" in value else existing_extra.get("address_line2", "")
+    address_area = str(value.get("address_area") or "").strip() if "address_area" in value else (existing_extra.get("address_area") or lab.address or "")
+    country_val = str(value.get("address_country") or "").strip() if "address_country" in value else (lab.country or "India")
+    reg_no = str(value.get("registration_number") or "").strip() if "registration_number" in value else (lab.lab_registration_number or "")
+    short_bio_val = (
+        str(value.get("lab_description") if "lab_description" in value else (value.get("hospital_description") or value.get("hospital_short_desc") or "")).strip()[:300]
+        if any(k in value for k in ("lab_description", "hospital_description", "hospital_short_desc"))
+        else existing_extra.get("short_bio", "")
+    )
+    legal_name_val = str(value.get("legal_name") or "").strip()[:255] if "legal_name" in value else existing_extra.get("legal_name", "")
+    seller_category_val = str(value.get("seller_category") or "").strip()[:160] if "seller_category" in value else existing_extra.get("seller_category", "")
+
+    with transaction.atomic():
+        if ("business_email" in value or "doctor_email" in value) and email and email != user.email:
+            user.email = email
+            user.save(update_fields=["email"])
+        lab.lab_name = full_name
+        if "owner_name" in value:
+            lab.owner_name = str(value.get("owner_name") or "").strip()[:255]
+        if local_phone:
+            lab.contact_number = local_phone
+        if "registration_number" in value:
+            lab.lab_registration_number = reg_no
+        if "address_area" in value:
+            lab.address = address_area
+        if "address_pin" in value:
+            lab.pincode = pin
+        if "address_country" in value and country_val:
+            lab.country = country_val
+        if state:
+            lab.state = state
+        if city:
+            lab.city = city
+        elif state and not city_name:
+            lab.city = None
+        lab.save()
+
+    extra_payload = {
+        "dob": str(value.get("date_of_birth") or "").strip()[:30] if "date_of_birth" in value else existing_extra.get("dob", ""),
+        "year_established": str(value.get("year_est") or "").strip()[:10] if "year_est" in value else existing_extra.get("year_established", ""),
+        "website": str(value.get("hospital_website") or "").strip()[:255] if "hospital_website" in value else existing_extra.get("website", ""),
+        "business_registration_ref": str(value.get("bussiness_registration_number") or "").strip()[:120] if "bussiness_registration_number" in value else existing_extra.get("business_registration_ref", ""),
+        "legal_name": legal_name_val,
+        "seller_category": seller_category_val,
+        "specialization": seller_category_val or (str(value.get("specialization") or "").strip()[:160] if "specialization" in value else existing_extra.get("specialization", "")),
+        "short_bio": short_bio_val,
+        "address_line1": address_line1,
+        "address_line2": address_line2,
+        "address_area": address_area,
+        "latitude": value.get("latitude", existing_extra.get("latitude", "")),
+        "longitude": value.get("longitude", existing_extra.get("longitude", "")),
+    }
+    try:
+        settings.MONGO_DB["lab_profile_settings"].update_one(
+            {"lab_id": int(lab.pk)},
+            {"$set": {"lab_id": int(lab.pk), **extra_payload, "updated_at": timezone.now().isoformat()}},
+            upsert=True,
+        )
+    except Exception:
+        pass
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lab profile saved.",
+        "profile": _build_lab_profile_payload(user, lab, extra_payload),
+    })
+
+
+@dashboard_login_required
+@require_POST
+def lab_settings_upload_api(request):
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "lab":
+        return JsonResponse({"success": False, "message": "Lab access is required."}, status=403)
+
+    lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).select_related("state", "city").first()
+    if not lab:
+        return JsonResponse({"success": False, "message": "Lab profile not found."}, status=404)
+
+    upload = request.FILES.get("file")
+    if not upload:
+        return JsonResponse({"success": False, "message": "Choose a file to upload."}, status=400)
+
+    ext = os.path.splitext(getattr(upload, "name", "") or "")[1].lower()
+    if ext not in {".png", ".jpg", ".jpeg"}:
+        return JsonResponse({"success": False, "message": "Only PNG and JPG images are allowed."}, status=400)
+    if getattr(upload, "size", 0) > 2 * 1024 * 1024:
+        return JsonResponse({"success": False, "message": "Profile photo must be 2 MB or smaller."}, status=400)
+
+    file_path, error = validate_and_save_file(
+        upload,
+        f"lab_photo/{lab.pk}",
+        "Lab Photo",
+        user_type="lab",
+        user=user,
+    )
+    if error:
+        return JsonResponse({"success": False, "message": error}, status=400)
+
+    clean_path = str(file_path).replace("\\", "/").strip()
+    old_logo = lab.lab_photo_path
+    lab.lab_photo_path = clean_path
+    lab.save(update_fields=["lab_photo_path"])
+    if old_logo and old_logo != clean_path:
+        _safe_delete_doctor_media_file(old_logo)
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lab photo uploaded.",
+        "path": clean_path,
+        "profile": _build_lab_profile_payload(user, lab),
+    })
+
+
+@dashboard_login_required
+@require_GET
+@xframe_options_sameorigin
+def lab_settings_document(request, path):
+    import urllib.parse
+
+    user = request.user_obj
+    if getattr(user, "user_type", "") != "lab":
+        raise Http404
+
+    lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
+    if not lab:
+        raise Http404
+
+    def normalize_rel_path(val):
+        raw = urllib.parse.unquote(str(val or "")).replace("\\", "/").lstrip("/")
+        if not raw:
+            return ""
+        return os.path.normpath(raw).replace("\\", "/")
+
+    requested_path = normalize_rel_path(path)
+    owned_paths = [
+        normalize_rel_path(p)
+        for p in [
+            lab.lab_photo_path,
+            lab.lab_certificate_path,
+            lab.identity_proof_aadhar_path,
+            lab.identity_proof_pan_path,
+            lab.gov_license_path,
+        ]
+        if p
+    ]
+    if not requested_path or requested_path not in owned_paths:
+        raise Http404
+
+    media_root = os.path.abspath(settings.MEDIA_ROOT)
+    full_path = os.path.abspath(os.path.join(media_root, requested_path.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([media_root, full_path]) != media_root:
+            raise Http404
+    except ValueError:
+        raise Http404
+
+    if not os.path.isfile(full_path):
+        raise Http404
+
+    content_type, _ = mimetypes.guess_type(full_path)
+    return FileResponse(open(full_path, "rb"), content_type=content_type or "application/octet-stream")
 
 
 @dashboard_login_required
@@ -6975,6 +7418,8 @@ def seller_subscription_status(request):
 
             "total": float(SUBSCRIPTION_TOTAL),
 
+            "validity_days": SUBSCRIPTION_VALIDITY_DAYS,
+
             "advance_balance": float(advance_balance),
 
         })
@@ -6989,6 +7434,10 @@ def seller_subscription_status(request):
 
 
     is_expired = not sub.expiry_date or sub.is_expired
+
+    validity_days = SUBSCRIPTION_VALIDITY_DAYS
+    if sub.expiry_date and sub.created_at:
+        validity_days = max(1, (sub.expiry_date.date() - sub.created_at.date()).days)
 
     return JsonResponse({
 
@@ -7007,6 +7456,8 @@ def seller_subscription_status(request):
         "is_expired": is_expired,
 
         "total": float(SUBSCRIPTION_TOTAL),
+
+        "validity_days": validity_days,
 
         "advance_balance": float(advance_balance),
 
@@ -7039,6 +7490,25 @@ def subscribe_subscription(request):
     # write the debit so the Advance balance actually updates.
 
     with transaction.atomic():
+
+        existing_active_sub = (
+            SellerSubscription.objects
+            .select_for_update()
+            .filter(
+                seller_type=user.user_type,
+                seller_profile_id=seller_profile_id,
+                is_active=True,
+                is_enabled=True,
+            )
+            .order_by("-created_at")
+            .first()
+        )
+        if existing_active_sub and existing_active_sub.expiry_date and not existing_active_sub.is_expired:
+            return JsonResponse({
+                "success": False,
+                "already_subscribed": True,
+                "message": "An active Premium subscription already exists.",
+            }, status=400)
 
         last_txn = (
 
@@ -7079,7 +7549,7 @@ def subscribe_subscription(request):
         new_balance = current_balance - SUBSCRIPTION_TOTAL
         doctor_points_earned = (
             round(SUBSCRIPTION_PRICE * Decimal("0.0028"), 2)
-            if user.user_type in {"doctor", "hospital"}
+            if user.user_type in {"doctor", "hospital", "lab"}
             else Decimal("0.00")
         )
         WalletTransaction.objects.create(
@@ -7148,7 +7618,7 @@ def subscribe_subscription(request):
 
         "advance_balance": float(new_balance),
 
-        "points_earned": float(doctor_points_earned) if user.user_type in {"doctor", "hospital"} else 0,
+        "points_earned": float(doctor_points_earned) if user.user_type in {"doctor", "hospital", "lab"} else 0,
 
     })
 
@@ -7314,10 +7784,43 @@ def seller_subscription_invoice(request, sub_id):
     created_local = timezone.localtime(_ensure_aware(sub.created_at))
     expiry_aware = _ensure_aware(sub.expiry_date)
     expiry_local = timezone.localtime(expiry_aware) if expiry_aware else None
-    hospital = HospitalProfile.objects.filter(pk=seller_profile_id).only("hospital_name", "address").first() if user.user_type == "hospital" else None
-    buyer_name = (hospital.hospital_name if hospital and hospital.hospital_name else None) or getattr(user, "email", "") or "MedOCR Seller"
-    buyer_gst = getattr(hospital, "gst_number", None) or getattr(hospital, "gst_no", None) or "N/A"
-    buyer_addr = (hospital.address if hospital and hospital.address else None) or "N/A"
+    if user.user_type == "hospital":
+        hospital = HospitalProfile.objects.filter(pk=seller_profile_id).only("hospital_name", "address").first()
+        buyer_name = (hospital.hospital_name if hospital and hospital.hospital_name else None) or getattr(user, "email", "") or "MedOCR Seller"
+        buyer_gst = getattr(hospital, "gst_number", None) or getattr(hospital, "gst_no", None) or "N/A"
+        buyer_addr = (hospital.address if hospital and hospital.address else None) or "N/A"
+    elif user.user_type == "lab":
+        lab = LabProfile.objects.defer("latitude", "longitude").filter(pk=seller_profile_id).only("lab_name", "owner_name", "address").first()
+        lab_extra = {}
+        try:
+            lab_extra = settings.MONGO_DB["lab_profile_settings"].find_one({"lab_id": int(seller_profile_id)}) or {}
+        except Exception:
+            lab_extra = {}
+        lab_docs = lab_extra.get("documents") if isinstance(lab_extra.get("documents"), dict) else {}
+        lab_gst_doc = lab_docs.get("gst_document") if isinstance(lab_docs.get("gst_document"), dict) else {}
+        buyer_name = (
+            (lab.lab_name if lab and lab.lab_name else None)
+            or str(lab_extra.get("legal_name") or "").strip()
+            or (lab.owner_name if lab and lab.owner_name else None)
+            or getattr(user, "email", "")
+            or "MedOCR Seller"
+        )
+        buyer_gst = (
+            str(lab_extra.get("gst_number") or lab_gst_doc.get("number") or "").strip()
+            or "N/A"
+        )
+        mongo_addr = ", ".join(
+            p for p in [
+                str(lab_extra.get("address_line1") or "").strip(),
+                str(lab_extra.get("address_line2") or "").strip(),
+                str(lab_extra.get("address_area") or "").strip(),
+            ] if p
+        )
+        buyer_addr = (lab.address if lab and lab.address else None) or mongo_addr or "N/A"
+    else:
+        buyer_name = getattr(user, "email", "") or "MedOCR Seller"
+        buyer_gst = "N/A"
+        buyer_addr = "N/A"
     invoice_no = f"INV/{txn.order_id}"
     base_price = sub.price or Decimal("0.00")
     total_paid = txn.amount or base_price
@@ -7337,6 +7840,137 @@ def seller_subscription_invoice(request, sub_id):
             "valid_until": expiry_local.strftime("%d %b %Y") if expiry_local else "-",
             "buyer_name": buyer_name,
         })
+
+    if request.GET.get("download") == "1":
+        import io
+        from django.utils.html import escape
+        from reportlab.lib import colors
+        from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+        from reportlab.lib.units import mm
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(txn.order_id or sub.pk))
+        buffer = io.BytesIO()
+        document = SimpleDocTemplate(
+            buffer,
+            pagesize=A4,
+            rightMargin=16 * mm,
+            leftMargin=16 * mm,
+            topMargin=16 * mm,
+            bottomMargin=16 * mm,
+        )
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            "SubInvoiceTitle",
+            parent=styles["Title"],
+            fontName="Helvetica-Bold",
+            fontSize=18,
+            leading=22,
+            textColor=colors.HexColor("#0058bd"),
+            alignment=TA_LEFT,
+            spaceAfter=4,
+        )
+        meta_style = ParagraphStyle(
+            "SubInvoiceMeta",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#475569"),
+            alignment=TA_LEFT,
+        )
+        cell_style = ParagraphStyle(
+            "SubInvoiceCell",
+            parent=styles["BodyText"],
+            fontName="Helvetica",
+            fontSize=10,
+            leading=13,
+            alignment=TA_LEFT,
+        )
+        amount_style = ParagraphStyle(
+            "SubInvoiceAmount",
+            parent=cell_style,
+            alignment=TA_RIGHT,
+        )
+        bold_style = ParagraphStyle(
+            "SubInvoiceBold",
+            parent=cell_style,
+            fontName="Helvetica-Bold",
+        )
+        bold_amount_style = ParagraphStyle(
+            "SubInvoiceBoldAmount",
+            parent=amount_style,
+            fontName="Helvetica-Bold",
+        )
+
+        validity_text = (
+            f"{created_local.strftime('%d %b %Y')} - "
+            f"{expiry_local.strftime('%d %b %Y') if expiry_local else '-'}"
+        )
+        table_data = [
+            [
+                Paragraph("<b>Description</b>", cell_style),
+                Paragraph("<b>Validity</b>", cell_style),
+                Paragraph("<b>Amount</b>", amount_style),
+            ],
+            [
+                Paragraph(escape(f"{sub.plan_name} Subscription"), cell_style),
+                Paragraph(escape(validity_text), cell_style),
+                Paragraph(f"Rs. {base_price:.2f}", amount_style),
+            ],
+            [
+                Paragraph("GST", cell_style),
+                Paragraph("", cell_style),
+                Paragraph(f"Rs. {gst_amount:.2f}", amount_style),
+            ],
+            [
+                Paragraph("Total Paid (Prepaid Wallet)", bold_style),
+                Paragraph("", cell_style),
+                Paragraph(f"Rs. {total_paid:.2f}", bold_amount_style),
+            ],
+        ]
+        table = Table(table_data, colWidths=[78 * mm, 62 * mm, 38 * mm], hAlign="LEFT")
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#f8fafc")),
+                    ("BACKGROUND", (0, -1), (-1, -1), colors.HexColor("#f1f5f9")),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                    ("TOPPADDING", (0, 0), (-1, -1), 7),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
+        story = [
+            Paragraph("MedOCR Subscription Invoice", title_style),
+            Paragraph(
+                f"Invoice No: {escape(invoice_no)} &bull; Purchase ID: {escape(txn.order_id or '')}",
+                meta_style,
+            ),
+            Paragraph(
+                f"Transaction ID: {escape(txn.tranx_id)} &bull; Date: {escape(created_local.strftime('%d %b %Y, %I:%M %p'))}",
+                meta_style,
+            ),
+            Spacer(1, 6 * mm),
+            Paragraph(f"<b>Billed To:</b> {escape(buyer_name)}", cell_style),
+            Paragraph(
+                f"GSTIN: {escape(buyer_gst)} &bull; Address: {escape(buyer_addr)}",
+                meta_style,
+            ),
+            Spacer(1, 6 * mm),
+            table,
+        ]
+        document.build(story)
+
+        resp = HttpResponse(buffer.getvalue(), content_type="application/pdf")
+        resp["Content-Disposition"] = f'attachment; filename="Invoice-{safe_id}.pdf"'
+        resp["Cache-Control"] = "no-store"
+        return resp
 
     from django.utils.html import escape
     html = f"""<!DOCTYPE html>
@@ -7374,11 +8008,7 @@ def seller_subscription_invoice(request, sub_id):
   </div>
 </body>
 </html>"""
-    resp = HttpResponse(html, content_type="text/html; charset=utf-8")
-    if request.GET.get("download") == "1":
-        safe_id = re.sub(r"[^A-Za-z0-9_-]", "", str(txn.order_id or sub.pk))
-        resp["Content-Disposition"] = f'attachment; filename="Invoice-{safe_id}.html"'
-    return resp
+    return HttpResponse(html, content_type="text/html; charset=utf-8")
 
 
 

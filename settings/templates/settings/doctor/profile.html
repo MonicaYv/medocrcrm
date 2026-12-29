@@ -65,7 +65,7 @@
               <div>
                   <div class="flex items-center gap-3 flex-wrap">
                       <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Photo</span></button>
-                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden">Remove</button>
+                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden" hidden style="display:none;">Remove</button>
                   </div>
                   <p class="st-note mt-1.5">PNG or JPG, up to 2 MB.</p>
               </div>
@@ -571,5 +571,5 @@
 {% block extra_js %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261228-doctor-public-preview"></script>
+<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261229-doctor-remove-photo"></script>
 {% endblock %}

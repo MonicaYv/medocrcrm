@@ -1,7 +1,7 @@
 {% extends 'dashboard/layout.html' %}
 {% load static %}
 
-{% block title %}Practice Location &amp; Hours - Doctor Settings{% endblock %}
+{% block title %}Branches &amp; Hours - Lab Settings{% endblock %}
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
@@ -13,7 +13,7 @@
     </span>
     <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
     <span class="cursro-pointer">
-      Practice Location & Hours 
+      Branches &amp; Hours
     </span>
   </div>
 
@@ -23,79 +23,21 @@
           <span class="material-symbols-outlined">settings</span>
           <span>Settings</span>
       </h1>
-      <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your lab profile, operations, and account preferences.</p>
   </div>
 
-  <div class="sub-view-screen flex flex-col gap-5" data-view-name="main">
+  <div class="sub-view-screen flex flex-col gap-5" data-view-name="main" data-api-url="{% url 'lab_settings_api' %}" data-entity-label="Lab Location" data-entity-noun="lab">
       <div class="bg-white border border-kyc-medium-gray rounded-2xl p-4 sm:p-6 space-y-4">
           <div id="practice-location-list" class="space-y-4">
-              <!-- Location 1 -->
-              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-1">
-                  <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-start gap-3.5 min-w-0">
-                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
-                              <span class="material-symbols-outlined text-[20px]">location_on</span>
-                          </span>
-                          <div class="min-w-0">
-                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo City Clinic</h4>
-                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
-                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
-                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
-                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
-                              </p>
-                          </div>
-                      </div>
-                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Primary</span>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
-                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
-                          <span>Edit details</span>
-                      </button>
-                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-1">
-                          <span class="material-symbols-outlined text-[18px]">schedule</span>
-                          <span>Operating hours</span>
-                      </button>
-                  </div>
-              </div>
-
-              <!-- Location 2 -->
-              <div class="border border-kyc-medium-gray rounded-2xl p-4 sm:p-5 bg-white" data-location-card data-location-id="loc-2">
-                  <div class="flex items-start justify-between gap-3">
-                      <div class="flex items-start gap-3.5 min-w-0">
-                          <span class="w-10 h-10 rounded-full bg-light-blue-2 text-primary-blue flex items-center justify-center shrink-0">
-                              <span class="material-symbols-outlined text-[20px]">location_on</span>
-                          </span>
-                          <div class="min-w-0">
-                              <h4 class="heading-16 font-bold text-dark-black truncate" data-loc-name>Apollo Wellness Center</h4>
-                              <p class="heading-13 text-ashy-blue mt-0.5" data-loc-address>Andheri East Mumbai | Clinic</p>
-                              <p class="heading-12 text-ashy-blue mt-1.5 flex items-center gap-1.5 flex-wrap" data-loc-hours>
-                                  <span class="material-symbols-outlined text-[16px] text-ashy-blue">schedule</span>
-                                  <span data-loc-hours-text>Mon - Sat 9:00 AM - 1:00 PM | 4:00 PM - 8:00 PM Sun Closed</span>
-                              </p>
-                          </div>
-                      </div>
-                      <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-semibold bg-light-blue-2 text-primary-blue shrink-0" data-loc-badge>Secondary</span>
-                  </div>
-
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-                      <button type="button" class="action-edit-location w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
-                          <span class="material-symbols-outlined text-[18px]">edit_square</span>
-                          <span>Edit details</span>
-                      </button>
-                      <button type="button" class="action-open-hours w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg border border-primary-blue bg-white text-primary-blue text-sm font-medium hover:bg-light-blue-2 transition cursor-pointer" data-location-id="loc-2">
-                          <span class="material-symbols-outlined text-[18px]">schedule</span>
-                          <span>Operating hours</span>
-                      </button>
-                  </div>
+              <div class="border border-kyc-medium-gray rounded-2xl p-6 text-center text-sm text-ashy-blue bg-white">
+                  Loading lab locations...
               </div>
           </div>
 
           <button type="button" data-branch-action="add" id="btn-add-branch"
               class="w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-primary-blue text-white text-sm sm:text-base font-semibold hover:opacity-95 transition cursor-pointer mt-2">
               <span class="material-symbols-outlined text-[20px]">add</span>
-              <span>Add Practice Location</span>
+              <span>Add Lab Location</span>
           </button>
       </div>
 
@@ -123,7 +65,7 @@
                 </span>
                 <div>
                     <h3 id="op-hours-title" class="heading-20 font-bold text-dark-black">Operating Hours</h3>
-                    <p class="heading-13 text-ashy-blue mt-0.5">Set your clinic&#39;s operating hours</p>
+                    <p class="heading-13 text-ashy-blue mt-0.5">Set your lab&#39;s operating hours</p>
                 </div>
             </div>
             <button type="button" data-close-modal="modal-operating-hours" aria-label="Close"
@@ -139,8 +81,8 @@
                     <span class="material-symbols-outlined text-[20px]">location_on</span>
                 </span>
                 <div class="min-w-0">
-                    <p id="op-hours-clinic-name" class="text-sm sm:text-base font-bold text-dark-black truncate">Apollo City Clinic</p>
-                    <p id="op-hours-clinic-addr" class="text-xs sm:text-sm text-ashy-blue truncate">Andheri East Mumbai | Clinic</p>
+                    <p id="op-hours-clinic-name" class="text-sm sm:text-base font-bold text-dark-black truncate">Lab Location</p>
+                    <p id="op-hours-clinic-addr" class="text-xs sm:text-sm text-ashy-blue truncate">Address not available</p>
                 </div>
             </div>
 
@@ -261,7 +203,7 @@
     class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-[460px] max-h-[92vh] flex flex-col border border-kyc-medium-gray shadow-xl overflow-hidden">
         <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray shrink-0">
-            <h3 id="practice-loc-form-title" class="heading-20 font-bold text-dark-black">Add Practice Location</h3>
+            <h3 id="practice-loc-form-title" class="heading-20 font-bold text-dark-black">Add Lab Location</h3>
             <button type="button" data-close-modal="modal-practice-location" aria-label="Close"
                 class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
                 <span class="material-symbols-outlined text-[18px]">close</span>
@@ -297,7 +239,7 @@
             <div class="pt-1">
                 <h4 class="text-base font-bold text-dark-black mb-2.5">Operating hours</h4>
                 <div class="rounded-xl bg-light-sky-blue/60 px-4 py-3 text-xs sm:text-sm text-primary-blue">
-                    Set Operating hours after saving the branch
+                    Set Operating hours after saving the location
                 </div>
             </div>
 

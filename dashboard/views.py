@@ -803,6 +803,25 @@ def dashboard_home(request):
             context["admin_profile_photo_url"] = (
                 build_image_media_url(profile_photo_path) if profile_photo_path else ""
             )
+    elif user_type == "lab":
+        lab_identity_profile = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
+        lab_photo_path = lab_identity_profile.lab_photo_path if lab_identity_profile else ""
+        profile_photo_path = resolve_admin_profile_photo_path(
+            user_type,
+            admin_user_profile.profile_photo_path if admin_user_profile else "",
+            None,
+            None,
+            lab_photo_path,
+        )
+        if lab_photo_path and profile_photo_path == lab_photo_path:
+            context["admin_profile_photo_url"] = reverse(
+                "lab_settings_document",
+                kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")},
+            )
+        else:
+            context["admin_profile_photo_url"] = (
+                build_image_media_url(profile_photo_path) if profile_photo_path else ""
+            )
     else:
         profile_photo_path = (
             admin_user_profile.profile_photo_path if admin_user_profile else ""

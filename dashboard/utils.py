@@ -130,11 +130,14 @@ def resolve_admin_profile_photo_path(
     profile_photo_path,
     hospital_logo_path=None,
     doctor_photo_path=None,
+    lab_photo_path=None,
 ):
     if user_type == "hospital":
         return hospital_logo_path or profile_photo_path or ""
     if user_type == "doctor":
         return doctor_photo_path or profile_photo_path or ""
+    if user_type == "lab":
+        return lab_photo_path or profile_photo_path or ""
     if profile_photo_path:
         return profile_photo_path
     return ""
@@ -313,19 +316,23 @@ def get_common_context(request, user, include_points=True):
     ).first()
     hospital_logo_path = None
     doctor_photo_path = None
+    lab_photo_path = None
     if user_type == "hospital" and user_profile:
         hospital_logo_path = user_profile.hospital_logo_path
     elif user_type == "doctor" and user_profile:
         doctor_photo_path = user_profile.profile_photo_path
+    elif user_type == "lab" and user_profile:
+        lab_photo_path = user_profile.lab_photo_path
     profile_photo_path = resolve_admin_profile_photo_path(
         user_type,
         profile_photo_path,
         hospital_logo_path,
         doctor_photo_path,
+        lab_photo_path,
     )
     app_language = "English"
     seller_tier = None
-    if user_type in {"hospital", "doctor"} and user_profile:
+    if user_type in {"hospital", "doctor", "lab"} and user_profile:
         from settings.models import SellerSubscription
 
         active_seller_sub = (
@@ -372,7 +379,11 @@ def get_common_context(request, user, include_points=True):
         "admin_profile_photo_url": (
             reverse("doctor_settings_document", kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")})
             if (user_type == "doctor" and doctor_photo_path and profile_photo_path == doctor_photo_path)
-            else (default_storage.url(profile_photo_path) if profile_photo_path else None)
+            else (
+                reverse("lab_settings_document", kwargs={"path": str(profile_photo_path).replace("\\", "/").lstrip("/")})
+                if (user_type == "lab" and lab_photo_path and profile_photo_path == lab_photo_path)
+                else (default_storage.url(profile_photo_path) if profile_photo_path else None)
+            )
         ),
     }
     if include_points:

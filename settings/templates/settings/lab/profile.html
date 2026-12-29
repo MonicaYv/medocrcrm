@@ -5,9 +5,9 @@
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
-     data-settings-api="{% url 'doctor_settings_api' %}"
-     data-settings-upload-api="{% url 'doctor_settings_upload_api' %}"
-     data-document-preview-template="/settings/api/doctor-settings/document/__PATH__">
+     data-settings-api="{% url 'lab_settings_api' %}"
+     data-settings-upload-api="{% url 'lab_settings_upload_api' %}"
+     data-document-preview-template="/settings/api/lab-settings/document/__PATH__">
   {% csrf_token %}
 
   <!-- Breadcrumbs -->
@@ -65,7 +65,7 @@
               <div>
                   <div class="flex items-center gap-3 flex-wrap">
                       <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Photo</span></button>
-                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden text-[#EF4444]! border-none!">Remove</button>
+                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden text-[#EF4444]! border-none!" hidden style="display:none;">Remove</button>
                   </div>
                   <p class="st-note mt-1.5">PNG or JPG, up to 2 MB.</p>
               </div>
@@ -75,11 +75,11 @@
               <div>
                   <label class="st-label" for="business_name">Business display name</label>
                   <input type="text" id="business_name" name="business_name" data-validate="name"
-                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="{{ business_name|default:'Business Name' }}" disabled class="st-input settings-field" />
+                          oninput="this.value = this.value.replace(/[0-9]/g, '')" value="{{ lab_name|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="lab_description">Short description</label>
-                  <textarea id="lab_description" name="lab_description" rows="3" maxlength="300" disabled class="st-textarea settings-field">{{ short_bio|default:'Diagnostic testing and preventive health packages with lab visits and home sample collection.' }}</textarea>
+                  <textarea id="lab_description" name="lab_description" rows="3" maxlength="300" disabled class="st-textarea settings-field">{{ short_bio|default:'' }}</textarea>
                   <span id="description-counter" class="st-note mt-1 block text-right">0/300</span>
               </div>
           </div>
@@ -98,20 +98,20 @@
               <div>
                   <label class="st-label" for="legal_name">Legal business name</label>
                   <input type="text" id="legal_name" name="legal_name" data-validate="name"
-                          required value="{{ legal_name|default:'Sunrise Diagnostics & Pathology' }}" disabled class="st-input settings-field" />
+                          required value="{{ owner_name|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="seller_category">Seller category</label>
                   <div class="relative">
                       <input type="text" id="seller_category" name="seller_category"
-                              required value="{% firstof seller_category education.name 'Diagnostic Laboratory' %}" disabled class="st-input settings-field" />
+                              required value="{{ seller_category|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
               <div>
                   <label class="st-label" for="business_email">Business email</label>
                   <div class="relative">
                       <input type="email" id="business_email" name="business_email" data-validate="email"
-                              required value="{{ business_email|default:'lab@sunrisediagnostics.com' }}" disabled class="st-input settings-field" />
+                              required value="{{ email|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
              <div>
@@ -121,11 +121,11 @@
               
               <div>
                   <label class="st-label" for="hospital_website">Website <span class="st-note">(optional)</span></label>
-                  <input type="text" id="hospital_website" name="hospital_website" value="{{ website|default:'www.sunrisediagnostics.com' }}" disabled class="st-input settings-field" />
+                  <input type="text" id="hospital_website" name="hospital_website" value="{{ website|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div>
                   <label class="st-label" for="year_est">Year established</label>
-                  <input type="text" id="year_est" name="year_est" inputmode="numeric" maxlength="4" value="{{ year_established|default:'2011' }}" disabled
+                  <input type="text" id="year_est" name="year_est" inputmode="numeric" maxlength="4" value="{{ year_established|default:'' }}" disabled
                           oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
               </div>
               
@@ -133,7 +133,7 @@
                   <label class="st-label" for="bussiness_registration_number">Business registration ref</label>
                   <div class="relative">
                       <input type="text" id="bussiness_registration_number" name="bussiness_registration_number"
-                              value="{{ business_registration_ref|default:'REG-MH-2011-04821' }}" disabled class="st-input settings-field" />
+                              value="{{ business_registration_ref|default:'' }}" disabled class="st-input settings-field" />
                   </div>
               </div>
           </div>
@@ -151,18 +151,18 @@
           <div class="st-stack">
               <div>
                   <label class="st-label" for="address_line1">Address line 1</label>
-                  <input type="text" id="address_line1" name="address_line1" data-validate="name"
-                          value="{% firstof address_line1 full_name 'Unit 204, Sunrise Business Centre' %}" disabled class="st-input settings-field" />
+                  <input type="text" id="address_line1" name="address_line1"
+                          value="{{ address_line1|default:'' }}" disabled class="st-input settings-field" />
               </div>
                <div>
                   <label class="st-label" for="address_line2">Address line 2</label>
-                  <input type="text" id="address_line2" name="address_line2" data-validate="name"
-                          value="{% firstof address_line2 full_name 'Apartment, suite, etc. (optional)' %}" disabled class="st-input settings-field" />
+                  <input type="text" id="address_line2" name="address_line2"
+                          value="{{ address_line2|default:'' }}" disabled class="st-input settings-field" />
               </div>
               <div class="st-grid-2" id="hospital-primary-location" data-location-group>
                   <div>
                       <label class="st-label" for="address_area">Area</label>
-                      <input type="text" id="address_area" value="Andheri East" disabled class="st-input settings-field" />
+                      <input type="text" id="address_area" value="{{ address|default:'' }}" disabled class="st-input settings-field" />
                   </div>
                   <div>
                       <label class="st-label" for="address_city">City</label>
@@ -174,8 +174,8 @@
                   </div>
                   <div>
                       <label class="st-label" for="address_pin">PIN</label>
-                      <input type="text" id="address_pin" inputmode="numeric" maxlength="6" value="401209" disabled
-                              oninput="this.value = this.value.replace(/[^0-9]/g, '401209')" class="st-input settings-field" />
+                      <input type="text" id="address_pin" inputmode="numeric" maxlength="6" value="{{ pincode|default:'' }}" disabled
+                              oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="st-input settings-field" />
                   </div>
                   <div>
                       <label class="st-label" for="address_country">Country</label>
@@ -278,14 +278,15 @@
       </div>
       <div class="st-card space-y-6">
           <div class="flex items-center gap-4 p-4 sm:p-5 bg-blue-50/60 rounded-2xl border border-blue-100">
-              <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[36px]">domain</span>
+              <div id="preview-logo-avatar" class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0 overflow-hidden">
+                  <span class="material-symbols-outlined text-[36px]">science</span>
               </div>
               <div class="min-w-0">
                   <div class="flex items-center gap-3 flex-wrap">
-                      <h3 id="preview-name" class="text-[24px] font-bold">Hospital</h3>
+                      <h3 id="preview-name" class="text-[24px] font-bold">Lab</h3>
                       <span id="preview-status" class="st-pill gray">Hours not configured</span>
                   </div>
+                  <p id="preview-qualification-spec" class="text-[14px] font-semibold text-primary-blue mt-0.5"></p>
                   <p id="preview-description" class="text-[17px] font-medium text-slate-600 mt-1"></p>
               </div>
           </div>
@@ -562,5 +563,5 @@
 {% block extra_js %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261223-live-gps-map-zoom"></script>
+<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261229-lab-profile-fix-v2"></script>
 {% endblock %}

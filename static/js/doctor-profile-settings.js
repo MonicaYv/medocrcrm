@@ -422,12 +422,13 @@
     function renderProfile(profile) {
         if (!profile) { return; }
         [
-            'full_name', 'clinic_name', 'qualification', 'gender', 'date_of_birth',
-            'registration_number', 'year_est', 'doctor_phone', 'doctor_email',
+            'full_name', 'business_name', 'clinic_name', 'legal_name', 'seller_category',
+            'qualification', 'gender', 'date_of_birth',
+            'registration_number', 'year_est', 'doctor_phone', 'doctor_email', 'business_email',
             'hospital_website', 'bussiness_registration_number', 'specialization',
             'hospital_public_name', 'hospital_display_name', 'hospital_email',
             'hospital_phone', 'legal_business_name', 'hospital_year',
-            'hospital_short_desc', 'hospital_description',
+            'lab_description', 'hospital_short_desc', 'hospital_description',
             'address_line1', 'address_line2', 'address_area', 'address_pin'
         ].forEach(function (id) {
             var el = document.getElementById(id);
@@ -453,8 +454,7 @@
         var displayLabel = profile.hospital_public_name || profile.full_name || 'Doctor';
         paintAvatar($('#logo-avatar'), currentLogo, displayLabel);
         paintAvatar($('#identity-avatar'), currentLogo, displayLabel);
-        var removeLogoBtn = $('#btn-remove-logo');
-        if (removeLogoBtn) { removeLogoBtn.classList.toggle('hidden', !currentLogo); }
+        syncRemovePhotoButton();
         syncSidebarLogo(currentLogo, displayLabel);
         applyNameToUi();
         var identityLocation = $('#identity-location');
@@ -550,7 +550,7 @@
             previewQualSpec.classList.toggle('hidden', !qualSpecText);
         }
         if (previewLocation) {
-            var locText = join(['address_area', 'address_city', 'address_state', 'address_pin']);
+            var locText = join(['address_line1', 'address_line2', 'address_area', 'address_city', 'address_state', 'address_pin']);
             if (locText) { previewLocation.textContent = locText; }
             else { setPreviewMuted(previewLocation, 'Not provided'); }
         }
@@ -732,7 +732,7 @@
     }
 
     function updateCounter() {
-        var area = $('#hospital_description');
+        var area = $('#hospital_description') || $('#lab_description');
         var counter = $('#description-counter');
         if (area && counter) { counter.textContent = area.value.length + '/' + (area.maxLength > 0 ? area.maxLength : 300); }
     }
@@ -746,7 +746,7 @@
     }
 
     function applyNameToUi() {
-        var name = ($('#full_name') || $('#clinic_name') || {}).value || '';
+        var name = ($('#full_name') || $('#business_name') || $('#clinic_name') || {}).value || '';
         if (!name.trim()) { return; }
         var identity = $('#identity-hospital-name') || $('#identity-name');
         var preview = $('#preview-name');
@@ -761,8 +761,17 @@
     var pendingLogo = null;
     var currentLogo = null;
 
+    function syncRemovePhotoButton() {
+        var removeLogoBtn = $('#btn-remove-logo');
+        if (!removeLogoBtn) { return; }
+        var hasSavedLogo = Boolean(currentLogo && String(currentLogo).trim());
+        removeLogoBtn.classList.toggle('hidden', !hasSavedLogo);
+        removeLogoBtn.hidden = !hasSavedLogo;
+        removeLogoBtn.style.display = hasSavedLogo ? '' : 'none';
+    }
+
     function nameForProfile() {
-        return ($('#full_name') || $('#clinic_name') || {}).value || 'Doctor';
+        return ($('#full_name') || $('#business_name') || $('#clinic_name') || {}).value || 'Doctor';
     }
 
     function paintAvatar(el, dataUrl, name) {
@@ -935,7 +944,7 @@
             }
             if (modalId === 'modal-account-verification') {
                 var phoneField = $('#doctor_phone');
-                var emailField = $('#doctor_email');
+                var emailField = $('#business_email') || $('#doctor_email');
                 var verMobile = $('#verification-mobile');
                 var verEmail = $('#verification-email');
                 var isVerified = Boolean(serverState && serverState.profile && serverState.profile.is_verified === true);
@@ -1096,6 +1105,8 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'remove_logo' })
             }).then(function () {
+                currentLogo = null;
+                syncRemovePhotoButton();
                 return loadSettings();
             }).then(function () {
                 closeModal('modal-remove-logo');
@@ -1209,7 +1220,7 @@
         var el = e.target;
         if (el.matches && el.matches('[data-sync]')) { syncDisplayName(el); }
         if (el.id === 'hospital_public_name') { applyNameToUi(); }
-        if (el.id === 'hospital_description') { updateCounter(); }
+        if (el.id === 'hospital_description' || el.id === 'lab_description') { updateCounter(); }
         if (el.matches && el.matches('[data-validate]') && el.classList.contains('has-error')) {
             var rule = RULES[el.getAttribute('data-validate')];
             if (rule && el.value.trim() !== '' && rule.test(el.value)) { setError(el, ''); }
@@ -1482,6 +1493,12 @@
                 setModalStatus('Please select a location on the map or allow GPS first.', true);
                 return;
             }
+            var latNum = Number(pendingPinCoords[0]);
+            var lngNum = Number(pendingPinCoords[1]);
+            if (!isFinite(latNum) || !isFinite(lngNum) || latNum < -90 || latNum > 90 || lngNum < -180 || lngNum > 180) {
+                setModalStatus('Select valid latitude and longitude coordinates.', true);
+                return;
+            }
             if (confirmPinBtn.disabled) { return; }
             var origText = confirmPinBtn.textContent;
             confirmPinBtn.disabled = true;
@@ -1489,18 +1506,32 @@
 
             var latInput = $('#profile_latitude');
             var lngInput = $('#profile_longitude');
-            if (latInput) { latInput.value = String(pendingPinCoords[0]); }
-            if (lngInput) { lngInput.value = String(pendingPinCoords[1]); }
+            if (latInput) { latInput.value = String(latNum); }
+            if (lngInput) { lngInput.value = String(lngNum); }
 
-            var sectionData = readControls(profilePanel);
-            sectionData.latitude = pendingPinCoords[0];
-            sectionData.longitude = pendingPinCoords[1];
+            var savePromise;
+            if (settingsApi.indexOf('lab-settings') !== -1) {
+                savePromise = requestJson(settingsApi, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'save_location',
+                        latitude: latNum,
+                        longitude: lngNum
+                    })
+                });
+            } else {
+                var sectionData = readControls(profilePanel);
+                sectionData.latitude = latNum;
+                sectionData.longitude = lngNum;
+                savePromise = saveSection('profile', sectionData);
+            }
 
-            saveSection('profile', sectionData).then(function () {
+            savePromise.then(function () {
                 return loadSettings();
             }).then(function () {
                 closeModal('modal-pin-location');
-                toast('Hospital map location saved.');
+                toast('Map location saved.');
             }).catch(function (error) {
                 setModalStatus((error && error.message) ? error.message : 'Failed to save location.', true);
             }).finally(function () {
