@@ -16,12 +16,15 @@
   .lh-root button,.lh-root input,.lh-root select,.lh-root textarea{font-family:inherit;}
   .lh-popup{display:grid;place-items:center;}
   .lh-popup.hidden{display:none!important;}
+  .report-action-menu.hidden{display:none!important;}
+  .report-row[hidden],#report-empty[hidden]{display:none!important;}
   .lab-table-action{width:120px;text-align:center;}
   .lh-split{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;}
   @media (min-width:1100px){.lh-split{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);}}
   .lh-split > *{min-width:0;}
   .hs-tabs[data-row=".sched-row"] .hs-tab{flex:1 1 0%;text-align:center;}
   .schedule-data-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));}
+  .schedule-data-row.hidden{display:none!important;}
   @media (max-width:639px){
     .hs-tabs[data-row=".sched-row"]{justify-content:flex-start;gap:1.5rem;overflow-x:auto;}
     .hs-tabs[data-row=".sched-row"] .hs-tab{flex:0 0 auto;}
@@ -68,7 +71,7 @@
   <div id="infoSection" class="flex flex-wrap items-center gap-5 text-[11px] font-regular text-grayish-black sm:pb-[15px]">
     <div id="location" class="flex items-center gap-1.5">
       <span class="material-symbols-outlined !text-[11px]">location_on</span>
-      <span id="location-text">Andheri East, Mumbai-400093</span>
+      <span id="location-text">{% if lab_profile.city %}{{ lab_profile.city.name }}{% endif %}{% if lab_profile.pincode %}{% if lab_profile.city %}, {% endif %}{{ lab_profile.pincode }}{% endif %}{% if not lab_profile.city and not lab_profile.pincode %}Location not configured{% endif %}</span>
     </div>
     <div class="flex items-center gap-2.5">
       <span>Auto Bid</span>
@@ -77,7 +80,7 @@
         <div class="w-10 h-[22px] rounded-full bg-[#D5DAE3] peer-checked:bg-[#1A8CF5] transition-colors"></div>
         <div class="absolute left-0.5 top-0.5 w-[18px] h-[18px] bg-white rounded-full shadow transition-transform peer-checked:translate-x-[18px]"></div>
       </label>
-      <a href="#" class="text-[11px] font-regular text-bluee-light">Configure</a>
+      <a href="{% url 'offers' %}" class="text-[11px] font-regular text-bluee-light">Configure</a>
     </div>
   </div>
 </div>
@@ -96,14 +99,14 @@
 experiment
 </span>
                 <h2 class="text-[14px] md:text-[17px] font-semibold leading-tight truncate">
-                    Sunrise Diagnostics & Pathology
+                    {{ lab_profile.lab_name|default:"Diagnostic Laboratory" }}
                 </h2>
             </div>
 
             <p class="text-[14px] md:text-sm text-white/90 leading-snug">
-              221/A Shanti Nagar Road, Andheri East, 
+              {{ lab_profile.address|default:"Lab address not configured" }}
             </p>
-            <p>Mumbai — 400093</p>
+            <p>{% if lab_profile.city %}{{ lab_profile.city.name }}{% endif %}{% if lab_profile.state %}{% if lab_profile.city %}, {% endif %}{{ lab_profile.state.name }}{% endif %}{% if lab_profile.pincode %} — {{ lab_profile.pincode }}{% endif %}</p>
         </div>
 
         <a href="{% url 'settings_page' %}"
@@ -131,24 +134,27 @@ experiment
       <div class="flex flex-wrap justify-between items-center gap-2">
         <p class="text-[14px] font-medium text-blackk-darkk">Overview</p>
 
-        <div class="lab-home-filter text-gray-lightt flex flex-wrap items-center gap-2">
+        <div class="lab-home-filter text-gray-lightt flex flex-wrap items-center gap-2" data-current-filter="{{ date_filter|default:'today' }}">
 
   <button type="button" data-filter="today"
-    class="overview-filter-btn active px-4 py-2 rounded-full text-[10px] font-regular transition-all">
+    class="overview-filter-btn {% if date_filter|default:'today' == 'today' %}active{% endif %} px-4 py-2 rounded-full text-[10px] font-regular transition-all"
+    aria-pressed="{% if date_filter|default:'today' == 'today' %}true{% else %}false{% endif %}">
     Today
   </button>
 
   <button type="button" data-filter="week"
-    class="overview-filter-btn px-4 py-2 rounded-full text-[10px] font-regular transition-all">
+    class="overview-filter-btn {% if date_filter == 'week' %}active{% endif %} px-4 py-2 rounded-full text-[10px] font-regular transition-all"
+    aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}">
     Last 7 Days
   </button>
 
   <button type="button" data-filter="month"
-    class="overview-filter-btn px-4 py-2 rounded-full text-[10px] font-regular transition-all">
+    class="overview-filter-btn {% if date_filter == 'month' %}active{% endif %} px-4 py-2 rounded-full text-[10px] font-regular transition-all"
+    aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}">
     This Month
   </button>
 
-</div>
+        </div>
 
 <style>
   .lab-home-filter .overview-filter-btn {
@@ -169,17 +175,6 @@ experiment
   }
 </style>
 
-<script>
-  document.querySelectorAll('.lab-home-filter .overview-filter-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document
-      .querySelectorAll('.lab-home-filter .overview-filter-btn')
-      .forEach((el) => el.classList.remove('active'));
-    btn.classList.add('active');
-  });
-});
-</script>
-
         <!-- Hidden hooks kept for the existing external JS -->
         <div class="hidden">
           <p id="lab-home-filter-label" data-endpoint="{% url 'lab_overview_data' %}">
@@ -197,11 +192,11 @@ experiment
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#EAF0FB] text-[#1A8CF5] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">local_shipping</span></div>
-          <div class="min-w-0"><p class="text-[10px] font-medium text-grayyish-black">Home Collections</p><p id="lab-home-collections-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ home_collections|default:0 }}</p><p class="text-[9px] font-medium text-grayyish-black mt-1">{{ total_technicians|default:0 }} collectors available today</p></div>
+          <div class="min-w-0"><p class="text-[10px] font-medium text-grayyish-black">Home Collections</p><p id="lab-home-collections-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ home_collections|default:0 }}</p><p class="text-[9px] font-medium text-grayyish-black mt-1">{{ available_collectors|default:0 }} collectors available today</p></div>
         </div>
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#E3F5EC] text-[#1F9D6B] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">location_on</span></div>
-          <div class="min-w-0"><p class="text-[10px] font-medium text-grayyish-black">Lab Visits</p><p id="lab-home-visits-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ lab_visits|default:0 }}</p><p class="text-[9px] font-medium text-grayyish-black mt-1">{{ lab_profile.city|default:"Your location" }} · {{ lab_profile.lab_hours|default:"7:00 AM–9:00 PM" }}</p></div>
+          <div class="min-w-0"><p class="text-[10px] font-medium text-grayyish-black">Lab Visits</p><p id="lab-home-visits-count" class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ lab_visits|default:0 }}</p><p class="text-[9px] font-medium text-grayyish-black mt-1">{{ lab_profile.city|default:"Your location" }} · {{ lab_hours|default:"Not configured" }}</p></div>
         </div>
         <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-start gap-3">
           <div class="w-11 h-11 rounded-[10px] bg-[#F1E9FD] text-[#8B3FE0] flex items-center justify-center shrink-0"><span class="material-symbols-outlined !text-[24px]">verified_user</span></div>
@@ -214,7 +209,7 @@ experiment
             <p class="text-[32px] font-extrabold text-[#0F172A] leading-tight mt-0.5">{{ customer_rating|default:"—" }}{% if customer_rating %}/5{% endif %}</p>
             <p class="text-[15px] font-medium text-grayyish-black mt-1 flex items-center gap-1.5">
               <span class="relative inline-block text-grayyish-black tracking-widest leading-none">★★★★★<span class="absolute left-0 top-0 overflow-hidden whitespace-nowrap text-grayyish-black" style="width: {% widthratio customer_rating 5 100 %}%">★★★★★</span></span>
-              <span>{{ review_count|default:0 }} sample reviews</span>
+              <span>{{ review_count|default:0 }} reviews</span>
             </p>
           </div>
         </div>
@@ -225,10 +220,10 @@ experiment
 <div class="flex flex-wrap items-center gap-3 rounded-xl border border-border-orange bg-light-border-orange px-6 py-4 text-[15px] font-medium">
   <span class="material-symbols-outlined !text-[10px] text-dark-orange">warning</span>
   <span class="font-semibold text-light-blackish">
-    {{ pending_count|default:0 }} item{{ pending_count|default:0|pluralize }} need attention
+    {{ attention_count|default:0 }} item{{ attention_count|default:0|pluralize }} need attention
   </span>
   <span class="rounded-full bg-light-red px-3.5 py-1.5 text-[9px] font-regular leading-none text-dark-red">
-    {{ expiring_count|default:0 }} request{{ expiring_count|default:0|pluralize }} expire within 15 min
+    {{ request_total|default:0 }} open request{{ request_total|default:0|pluralize }}
   </span>
   <span class="font-normal text-dark-orange text-[9px]">
     {{ awaiting_review|default:0 }} report{{ awaiting_review|default:0|pluralize }} awaiting lab verification
@@ -247,7 +242,7 @@ experiment
             <h2 class="text-[14px] font-medium text-light-blackish leading-tight">Today’s Schedule</h2>
             <p class="text-[10px] text:report-8995a7 font-regular text-report-8995a7 mt-1.5">{% now "d M Y" %} · {{ today_appointments|default:0 }} orders</p>
           </div>
-          <a href="{% url 'history' %}" class="text-[10px] font-regular text-bluee-light whitespace-nowrap">View All Orders →</a>
+          <a href="{% url 'appointment' %}" class="text-[10px] font-regular text-bluee-light whitespace-nowrap">View All Orders →</a>
         </div>
 
         <div class="hs-tabs flex mt-5 border-b border-[#E5ECF4]" data-row=".sched-row" data-empty="#sched-empty">
@@ -281,87 +276,6 @@ experiment
             </div>
           </div>
           {% empty %}
-          <!-- Sample schedule rows: properly aligned & compact like screenshot -->
-          <div class="sched-row schedule-data-row items-center py-5" data-status="scheduled">
-            <div class="w-[104px] shrink-0 justify-self-center text-[11px] font-medium text-slate-500 leading-[18px] text-left">
-              <span class="block">10:30 AM</span>
-              <span class="block">LAB-2401</span>
-            </div>
-            <div class="col-start-2 col-span-2 min-w-0 flex items-center">
-              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#1A8CF5]">RV</div>
-              <div class="min-w-0 flex-1 leading-[18px] text-left">
-                <p class="text-[10px] font-bold text-[#0F172A] truncate">Rahul Verma</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">CBC + HbA1c + Lipid Profile</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Home Collection · Amit Sharma</p>
-              </div>
-            </div>
-            <div class="col-start-5 flex items-center justify-center gap-3">
-              <span class="px-2 py-1 rounded-md bg-[#EAF0FB] text-[#1A8CF5] text-[10px] font-semibold leading-none whitespace-nowrap">Scheduled</span>
-              <button type="button" class="appointment-detail-btn flex items-center justify-center" data-id="2401" aria-label="View details">
-                <span class="material-symbols-outlined !text-[20px] text-[#1A8CF5]">visibility</span>
-              </button>
-            </div>
-          </div>
-          <div class="sched-row schedule-data-row items-center py-5" data-status="scheduled">
-            <div class="w-[104px] shrink-0 justify-self-center text-[11px] font-medium text-slate-500 leading-[18px] text-left">
-              <span class="block">11:00 AM</span>
-              <span class="block">LAB-2402</span>
-            </div>
-            <div class="col-start-2 col-span-2 min-w-0 flex items-center">
-              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#13857F]">NS</div>
-              <div class="min-w-0 flex-1 leading-[18px] text-left">
-                <p class="text-[10px] font-bold text-[#0F172A] truncate">Neha Shah</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Thyroid Profile</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Lab Visit · Front Desk 1</p>
-              </div>
-            </div>
-            <div class="col-start-5 flex items-center justify-center gap-3">
-              <span class="px-2 py-1 rounded-md bg-[#EAF0FB] text-[#1A8CF5] text-[10px] font-semibold leading-none whitespace-nowrap">Scheduled</span>
-              <button type="button" class="appointment-detail-btn flex items-center justify-center" data-id="2402" aria-label="View details">
-                <span class="material-symbols-outlined !text-[20px] text-[#1A8CF5]">visibility</span>
-              </button>
-            </div>
-          </div>
-          <div class="sched-row schedule-data-row items-center py-5" data-status="scheduled">
-            <div class="w-[104px] shrink-0 justify-self-center text-[11px] font-medium text-slate-500 leading-[18px] text-left">
-              <span class="block">11:30 AM</span>
-              <span class="block">LAB-2403</span>
-            </div>
-            <div class="col-start-2 col-span-2 min-w-0 flex items-center">
-              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#8B3FE0]">RM</div>
-              <div class="min-w-0 flex-1 leading-[18px] text-left">
-                <p class="text-[10px] font-bold text-[#0F172A] truncate">Rohan Mehta</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">CBC</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Home Collection · Sana Khan</p>
-              </div>
-            </div>
-            <div class="col-start-5 flex items-center justify-center gap-3">
-              <span class="px-2 py-1 rounded-md bg-[#EAF0FB] text-[#1A8CF5] text-[10px] font-semibold leading-none whitespace-nowrap">Scheduled</span>
-              <button type="button" class="appointment-detail-btn flex items-center justify-center" data-id="2403" aria-label="View details">
-                <span class="material-symbols-outlined !text-[20px] text-[#1A8CF5]">visibility</span>
-              </button>
-            </div>
-          </div>
-          <div class="sched-row schedule-data-row items-center py-5" data-status="scheduled">
-            <div class="w-[104px] shrink-0 justify-self-center text-[11px] font-medium text-slate-500 leading-[18px] text-left">
-              <span class="block">12:00 PM</span>
-              <span class="block">LAB-2404</span>
-            </div>
-            <div class="col-start-2 col-span-2 min-w-0 flex items-center">
-              <div class="w-9 h-9 mr-3 shrink-0 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#E8932F]">AR</div>
-              <div class="min-w-0 flex-1 leading-[18px] text-left">
-                <p class="text-[10px] font-bold text-[#0F172A] truncate">Anjali Rao</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Lipid Profile</p>
-                <p class="text-[10px] font-medium text-slate-500 truncate">Home Collection · Amit Sharma</p>
-              </div>
-            </div>
-            <div class="col-start-5 flex items-center justify-center gap-3">
-              <span class="px-2 py-1 rounded-md bg-[#EAF0FB] text-[#1A8CF5] text-[10px] font-semibold leading-none whitespace-nowrap">Scheduled</span>
-              <button type="button" class="appointment-detail-btn flex items-center justify-center" data-id="2404" aria-label="View details">
-                <span class="material-symbols-outlined !text-[20px] text-[#1A8CF5]">visibility</span>
-              </button>
-            </div>
-          </div>
           {% endfor %}
           <div id="sched-empty" class="hidden text-center text-[11px] font-regular text-grayyish-black py-8">No orders in this status</div>
         </div>
@@ -397,7 +311,7 @@ experiment
           {% comment %} <div class="h-2 mt-2.5 rounded-full bg-[#EEF1F6] overflow-hidden"><div class="h-full bg-[#1F9D6B] rounded-full" style="width: {{ win_rate|default:0 }}%"></div></div> {% endcomment %}
        <svg class="block w-full h-2 mt-2.5 rounded-full overflow-hidden" aria-hidden="true">
   <rect width="100%" height="100%" class="fill-[#EEF1F6]"></rect>
-  <rect width="{{ win_rate|default:70 }}%" height="100%" rx="4" class="fill-[#1F9D6B]"></rect>
+  <rect width="{{ win_rate|default_if_none:0 }}%" height="100%" rx="4" class="fill-[#1F9D6B]"></rect>
 </svg>
           <p class="text-[11px] font-bold text-gray-2 mt-3">{{ bids_won|default:0 }} wins from {{ bids_answered|default:0 }} resolved bids. Active bids are excluded.</p>
           <p class="text-[11px] font-bold text-gray-2 mt-1">Average response time <b class="font-bold text-[#0F172A]">{{ avg_bid_response|default:"—" }}</b></p>
@@ -414,7 +328,7 @@ experiment
       <div class="flex justify-between items-start gap-3">
         <div>
           <h2 class="text-[14px] font-medium text-light-blackish leading-tight">Reports Due Today</h2>
-          <p class="text-[10px] font-regular text-grayish-black mt-1.5">{{ reports_due|length }} reports from current and earlier orders</p>
+          <p class="text-[10px] font-regular text-grayish-black mt-1.5">{{ reports_due|length }} reports from completed orders today</p>
         </div>
         <a href="{% url 'reports' %}" class="text-[10px] font-regular text-bluee-light whitespace-nowrap">View All Lab Reports →</a>
       </div>
@@ -446,42 +360,17 @@ experiment
               <td class="px-4 py-4 font-medium">{{ r.test_name }}</td>
               <td class="px-4 py-4 font-medium">{{ r.due_by }}</td>
               <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[11px] font-semibold leading-none">{{ r.status }}</span></td>
-              <td class="lab-table-action px-4 py-4"><span class="text-[11px] font-bold text-[#1A8CF5]">•••</span></td>
+              <td class="lab-table-action px-4 py-4">
+                <div class="relative inline-block text-left">
+                  <button type="button" class="text-[11px] font-bold text-[#1A8CF5]" data-report-menu-toggle aria-controls="lab-report-actions-{{ r.appointment_id }}" aria-haspopup="menu" aria-expanded="false" aria-label="Report actions">•••</button>
+                  <div id="lab-report-actions-{{ r.appointment_id }}" class="report-action-menu hidden min-w-36 rounded-lg border border-gray-200 bg-white py-1 text-left shadow-lg" role="menu">
+                    <button type="button" class="appointment-detail-btn block w-full px-4 py-2 text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50" data-report-action="view" data-id="{{ r.appointment_id }}" role="menuitem">View Order</button>
+                    <button type="button" class="block w-full px-4 py-2 text-left text-[11px] font-medium text-slate-700 hover:bg-slate-50" data-report-action="upload" role="menuitem">Upload Report</button>
+                  </div>
+                </div>
+              </td>
             </tr>
             {% empty %}
-            <!-- Added sample reports matching screenshot -->
-            <tr class="report-row" data-status="processing">
-              <td class="px-4 py-4 text-[9px] font-medium text-slate-500">LAB-2388</td>
-              <td class="px-4 py-4 font-medium">Asha Mehta</td>
-              <td class="px-4 py-4 font-medium">Thyroid Profile</td>
-              <td class="px-4 py-4 font-medium">Today 12:00 PM</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[11px] font-semibold leading-none">Processing</span></td>
-              <td class="lab-table-action px-4 py-4"><span class="text-[11px] font-bold text-[#1A8CF5]">•••</span></td>
-            </tr>
-            <tr class="report-row" data-status="processing">
-              <td class="px-4 py-4 text-[9px] font-medium text-slate-500">LAB-2389</td>
-              <td class="px-4 py-4 font-medium">Nitin Shah</td>
-              <td class="px-4 py-4 font-medium">Lipid Profile</td>
-              <td class="px-4 py-4 font-medium">Today 1:00 PM</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[11px] font-semibold leading-none">Processing</span></td>
-              <td class="lab-table-action px-4 py-4"><span class="text-[11px] font-bold text-[#1A8CF5]">•••</span></td>
-            </tr>
-            <tr class="report-row" data-status="awaiting review">
-              <td class="px-4 py-4 text-[9px] font-medium text-slate-500">LAB-2390</td>
-              <td class="px-4 py-4 font-medium">Pooja Rao</td>
-              <td class="px-4 py-4 font-medium">CBC</td>
-              <td class="px-4 py-4 font-medium">Today 11:30 AM</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[11px] font-semibold leading-none">Awaiting review</span></td>
-              <td class="lab-table-action px-4 py-4"><span class="text-[11px] font-bold text-[#1A8CF5]">•••</span></td>
-            </tr>
-            <tr class="report-row" data-status="processing">
-              <td class="px-4 py-4 text-[9px] font-medium text-slate-500">LAB-2391</td>
-              <td class="px-4 py-4 font-medium">Suresh Patel</td>
-              <td class="px-4 py-4 font-medium">HbA1c</td>
-              <td class="px-4 py-4 font-medium">Today 11:00 AM</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#F1E9FD] text-[#8B3FE0] text-[11px] font-semibold leading-none">Processing</span></td>
-              <td class="lab-table-action px-4 py-4"><span class="text-[11px] font-bold text-[#1A8CF5]">•••</span></td>
-            </tr>
             {% endfor %}
             <tr id="report-empty" class="hidden"><td colspan="6" class="px-4 py-8 text-center text-[16px] font-medium text-slate-500">No reports in this status</td></tr>
           </tbody>
@@ -541,98 +430,41 @@ experiment
           </thead>
           <tbody class="divide-y divide-[#EEF1F6] text-[11px]">
             {% for appointment in appointment_requests %}
-            <tr class="req-row" data-status="{% if appointment.status == 'Pending' %}new{% else %}{{ appointment.status|lower }}{% endif %}"
-                data-search="req-{{ appointment.id }} {{ appointment.user.userprofile.first_name|lower }} {{ appointment.user.userprofile.last_name|lower }} {{ appointment.test_type.name|lower }}"
-                data-visit="{{ appointment.service_type|lower }}" data-test="{{ appointment.test_type.name }}">
+            <tr class="req-row"
+                data-status="{% if appointment.dashboard_bid_submitted %}bid{% else %}new{% endif %}"
+                data-search="req-{{ appointment.id }} {{ appointment.dashboard_customer_name|lower }} {{ appointment.dashboard_test_name|lower }}"
+                data-visit="{{ appointment.dashboard_visit_type|lower }}"
+                data-test="{{ appointment.dashboard_test_name }}"
+                data-id="{{ appointment.id }}"
+                data-name="{{ appointment.dashboard_customer_name }}"
+                data-budget="{{ appointment.budget|default_if_none:'' }}"
+                data-slot="{{ appointment.preferred_date_time|date:'d/m/Y h:i A' }}"
+                data-created-at="{{ appointment.created_at|date:'d M Y, h:i A' }}"
+                data-address="{{ appointment.dashboard_address }}"
+                data-bid-url="{% url 'submit_lab_bid' appointment.id %}">
               <td class="px-4 py-4 text-[10px]">
-                <span class="appointment-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="{{ appointment.id }}">REQ-{{ appointment.id }}</span>
+                <button type="button" class="request-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="{{ appointment.id }}">REQ-{{ appointment.id }}</button>
                 <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#E8932F]' 'bg-[#8B3FE0]' 'bg-[#13857F]' %}">{{ appointment.user.userprofile.first_name|slice:":1"|upper }}{{ appointment.user.userprofile.last_name|slice:":1"|upper }}</span>
-                  <span class="font-medium">{{ appointment.user.userprofile.first_name }} {{ appointment.user.userprofile.last_name }}</span>
+                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold {% cycle 'bg-[#1A8CF5]' 'bg-[#E8932F]' 'bg-[#8B3FE0]' 'bg-[#13857F]' %}">{{ appointment.dashboard_customer_initials }}</span>
+                  <span class="font-medium">{{ appointment.dashboard_customer_name }}</span>
                 </span>
               </td>
-              <td class="px-4 py-4 font-medium">{{ appointment.test_type.name }}</td>
-              <td class="px-4 py-4 font-medium">{{ appointment.service_type|default:"Lab Visit" }}</td>
+              <td class="px-4 py-4 font-medium">{{ appointment.dashboard_test_name }}</td>
+              <td class="px-4 py-4 font-medium">{{ appointment.dashboard_visit_type }}</td>
               <td class="px-4 py-4">
-                <span class="block font-medium">{{ appointment.preferred_date_time|date:"d/m/Y" }}</span>
-                <span class="block text-[11px] font-medium text-slate-500 mt-0.5">{{ appointment.preferred_date_time|date:"h:i A" }}</span>
+                <span class="block font-medium">{{ appointment.preferred_date_time|date:"d/m/Y"|default:"—" }}</span>
+                <span class="block text-[11px] font-medium text-slate-500 mt-0.5">{{ appointment.preferred_date_time|date:"h:i A"|default:"—" }}</span>
               </td>
               <td class="px-4 py-4 font-bold text-[#1A8CF5]">{% if appointment.budget %}&#8377;{{ appointment.budget }}{% else %}—{% endif %}</td>
-              <td class="px-4 py-4 font-semibold {% if appointment.time_left_minutes and appointment.time_left_minutes <= 15 %}text-[#D6455D]{% else %}text-[#1F9D6B]{% endif %}">{{ appointment.time_left|default:"—" }}</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">{% if appointment.status == "Pending" %}New{% else %}{{ appointment.status|default:"New" }}{% endif %}</span></td>
+              <td class="px-4 py-4 font-semibold text-slate-500">—</td>
+              <td class="px-4 py-4"><span class="req-status inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">{% if appointment.dashboard_bid_submitted %}Bid Submitted{% else %}New{% endif %}</span></td>
               <td class="lab-table-action px-4 py-4">
-                {% if appointment.status == "Pending" %}
-                <button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="{{ appointment.id }}">Submit Bid</button>
+                {% if appointment.dashboard_bid_submitted %}
+                <button type="button" class="request-detail-btn flex items-center justify-center" data-id="{{ appointment.id }}" aria-label="View details"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span></button>
                 {% else %}
-                <button type="button" class="appointment-detail-btn flex items-center justify-center" data-id="{{ appointment.id }}" aria-label="View details"><span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span></button>
+                <button type="button" class="request-submit-bid-btn h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer">Submit Bid</button>
                 {% endif %}
               </td>
-            </tr>
-            {% empty %}
-            <!-- Added sample requests matching screenshot -->
-            <tr class="req-row" data-status="new" data-search="req-l5503 priya sharma hba1c lipid profile" data-visit="home collection" data-test="HbA1c + Lipid Profile">
-              <td class="px-4 py-4 text-[10px]">
-                <span class="appointment-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="5503">REQ-L5503</span>
-                <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#1A8CF5]">PS</span>
-                  <span class="font-medium">Priya Sharma</span>
-                </span>
-              </td>
-              <td class="px-4 py-4 font-medium">HbA1c + Lipid Profile</td>
-              <td class="px-4 py-4 font-medium">Home Collection</td>
-              <td class="px-4 py-4"><span class="block font-medium">Today</span><span class="block text-[11px] font-medium text-slate-500 mt-0.5">1:00 PM</span></td>
-              <td class="px-4 py-4 font-bold text-[#1A8CF5]">&#8377;1,200</td>
-              <td class="px-4 py-4 font-semibold text-[#D6455D]">8m</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">New</span></td>
-              <td class="lab-table-action px-4 py-4"><button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="5503">Submit Bid</button></td>
-            </tr>
-            <tr class="req-row" data-status="new" data-search="req-l5502 steve lamark thyroid profile" data-visit="lab visit" data-test="Thyroid Profile">
-              <td class="px-4 py-4 text-[10px]">
-                <span class="appointment-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="5502">REQ-L5502</span>
-                <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#E8932F]">SL</span>
-                  <span class="font-medium">Steve Lamark</span>
-                </span>
-              </td>
-              <td class="px-4 py-4 font-medium">Thyroid Profile</td>
-              <td class="px-4 py-4 font-medium">Lab Visit</td>
-              <td class="px-4 py-4"><span class="block font-medium">Today</span><span class="block text-[11px] font-medium text-slate-500 mt-0.5">12:00 PM</span></td>
-              <td class="px-4 py-4 font-bold text-[#1A8CF5]">&#8377;900</td>
-              <td class="px-4 py-4 font-semibold text-[#D6455D]">12m</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">New</span></td>
-              <td class="lab-table-action px-4 py-4"><button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="5502">Submit Bid</button></td>
-            </tr>
-            <tr class="req-row" data-status="new" data-search="req-l5501 dolly paris cbc" data-visit="home collection" data-test="CBC">
-              <td class="px-4 py-4 text-[10px]">
-                <span class="appointment-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="5501">REQ-L5501</span>
-                <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#8B3FE0]">DP</span>
-                  <span class="font-medium">Dolly Paris</span>
-                </span>
-              </td>
-              <td class="px-4 py-4 font-medium">CBC</td>
-              <td class="px-4 py-4 font-medium">Home Collection</td>
-              <td class="px-4 py-4"><span class="block font-medium">Today</span><span class="block text-[11px] font-medium text-slate-500 mt-0.5">11:30 AM</span></td>
-              <td class="px-4 py-4 font-bold text-[#1A8CF5]">&#8377;450</td>
-              <td class="px-4 py-4 font-semibold text-[#1F9D6B]">18m</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">New</span></td>
-              <td class="lab-table-action px-4 py-4"><button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="5501">Submit Bid</button></td>
-            </tr>
-            <tr class="req-row" data-status="new" data-search="req-l5504 rajan mehta routine health package" data-visit="lab visit" data-test="Routine Health Package">
-              <td class="px-4 py-4 text-[10px]">
-                <span class="appointment-detail-btn block text-[10px] font-semibold text-[#1A8CF5] cursor-pointer" data-id="5504">REQ-L5504</span>
-                <span class="flex items-center gap-2 mt-1.5">
-                  <span class="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#13857F]">RM</span>
-                  <span class="font-medium">Rajan Mehta</span>
-                </span>
-              </td>
-              <td class="px-4 py-4 font-medium">Routine Health Package</td>
-              <td class="px-4 py-4 font-medium">Lab Visit</td>
-              <td class="px-4 py-4"><span class="block font-medium">Tomorrow</span><span class="block text-[11px] font-medium text-slate-500 mt-0.5">9:00 AM</span></td>
-              <td class="px-4 py-4 font-bold text-[#1A8CF5]">&#8377;2,500</td>
-              <td class="px-4 py-4 font-semibold text-[#1F9D6B]">45m</td>
-              <td class="px-4 py-4"><span class="inline-block px-3 py-1.5 rounded-md bg-[#EEF1F8] text-[#5B6B84] text-[11px] font-semibold leading-none">New</span></td>
-              <td class="lab-table-action px-4 py-4"><button type="button" class="accept-button h-10 px-4 rounded-[10px] bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[11px] font-semibold leading-none whitespace-nowrap cursor-pointer" data-id="5504">Submit Bid</button></td>
             </tr>
             {% endfor %}
             <tr id="req-empty" class="hidden"><td colspan="8" class="px-4 py-10 text-center text-[10px] font-regular text-grayyish-black">No requests match</td></tr>
@@ -641,7 +473,7 @@ experiment
       </div>
 
       <div class="flex justify-between items-center mt-4">
-        <span class="text-[10px] font-medium text-grayyish-black">Showing {{ appointment_requests|length }} requests</span>
+        <span class="text-[10px] font-medium text-grayyish-black">Showing {{ appointment_requests|length }} of {{ request_total }} requests</span>
         <a href="{% url 'appointment' %}" class="text-[10px] font-medium text-bluee-light">View all requests →</a>
       </div>
     </div>
@@ -669,7 +501,7 @@ experiment
         <div class="mt-5 pt-4 border-t border-[#EEF1F6] flex flex-col gap-3 text-[16px]">
           <div class="flex justify-between items-center gap-3">
             <span class="flex items-center gap-2 font-medium text-[11px] text-gray-8"><span class="material-symbols-outlined !text-[11px] text-bluee-light">local_shipping</span>Home collection</span>
-            <span class="font-bold text-[11px] text-light-blackish">{{ home_collection_hours|default:"7:00 AM–6:00 PM" }}</span>
+            <span class="font-bold text-[11px] text-light-blackish">{{ home_collection_hours|default:"Not configured" }}</span>
           </div>
           <div class="flex justify-between items-center gap-3">
             <span class="flex items-center gap-2 font-medium text-[11px] text-gray-8"><span class="material-symbols-outlined !text-[11px] text-bluee-light">person</span>Collectors available</span>
@@ -692,19 +524,19 @@ experiment
         <div class="mt-5 flex flex-col gap-5">
           <div class="flex gap-3">
             <span class="material-symbols-outlined !text-[12px] text-greenish">check</span>
-            <div><p class="text-[11px] font-bold text-gray-9">Most requested test this week</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">Complete Blood COUNT (CBC)</p></div>
+            <div><p class="text-[11px] font-bold text-gray-9">Most requested test this week</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">{{ most_requested_test|default:"—" }}{% if most_requested_count %} · {{ most_requested_count }} requests{% endif %}</p></div>
           </div>
           <div class="flex gap-3">
             <span class="material-symbols-outlined !text-[11px] text-greenish">schedule</span>
-            <div><p class="text-[11px] font-medium text-gray-9">Preferred collection window</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">7:00 AM–10:00 AM</p></div>
+            <div><p class="text-[11px] font-medium text-gray-9">Preferred collection window</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">{{ collection_window|default:"Not available" }}</p></div>
           </div>
           <div class="flex gap-3">
             <span class="material-symbols-outlined !text-[11px] text-greenish">ssid_chart</span>
-            <div><p class="text-[11px] font-medium text-gray-9">Resolved bid win rate</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">66.7% · 12 of 18 bids</p></div>
+            <div><p class="text-[11px] font-medium text-gray-9">Resolved bid win rate</p><p class="text-[11px] font-bold text-report-35435a mt-0.5">{{ win_rate|default:0 }}% · {{ bids_won|default:0 }} of {{ bids_answered|default:0 }} resolved bids</p></div>
           </div>
         </div>
 
-        <p class="mt-auto pt-4 border-t border-[#EEF1F6] text-[10px] font-regular text-slate-500">Sample insights for 23 Oct 2026–29 Oct 2026</p>
+        <p class="mt-auto pt-4 border-t border-[#EEF1F6] text-[10px] font-regular text-slate-500">Insights for {{ week_range|default:"the last 7 days" }}</p>
       </div>
     </div>
 
@@ -728,7 +560,7 @@ experiment
           <div class="flex flex-col gap-4 w-[180px]">
             <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">female</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Gender</p><p id="popup-gender"></p></div></div>
             <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">hourglass</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Age</p><p id="popup-age"></p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/visit-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Visit Type</p><p id="popup-service"></p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><img src="/static/images/visit-icon.svg" alt=""></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Visit Type</p><p id="popup-visit-type"></p></div></div>
           </div>
           <div class="grid grid-cols-3 gap-4">
             <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">call</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Phone no.</p><p id="popup-phone"></p></div></div>
@@ -741,13 +573,13 @@ experiment
         <div class="pt-4">
           <p class="font-bold text-[20px] text-[#0F172A]">Medical Information</p>
           <div class="pt-4 flex gap-4">
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray whitespace-nowrap">Medical Requirement</p><p class="text-[17px]">RT-PCR</p></div></div>
-            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">details</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Details</p><p class="text-[17px]">Experiencing mild fever, sore throat, and body ache — requesting RT-PCR to rule out viral infection.</p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">medical_services</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray whitespace-nowrap">Medical Requirement</p><p id="popup-medical-requirement" class="text-[17px]">—</p></div></div>
+            <div class="flex gap-2"><div class="border border-blue-haze rounded-lg w-6 h-6 flex items-center justify-center"><span class="material-symbols-outlined text-dodger-blue !text-lg">details</span></div><div class="flex flex-col gap-2"><p class="text-[16px] text-spanish-gray">Details</p><p id="popup-details" class="text-[17px]">—</p></div></div>
           </div>
         </div>
         <div class="my-6 flex items-center justify-between">
           <p class="text-[17px]">Attachment</p>
-          <div class="flex items-center gap-2 text-dodger-blue"><p>image.pdf</p><span class="material-symbols-outlined cursor-pointer view-attachment">visibility</span></div>
+          <div class="flex items-center gap-2 text-dodger-blue"><p>No attachment</p></div>
         </div>
 
         <!-- Enquiry state -->
@@ -766,7 +598,7 @@ experiment
           </div>
           <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Budget</p></div>
-            <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-dodger-blue">&#8377;500</p></div>
+            <div class="flex justify-between"><p id="popup-order-id" class="text-blue-gray">—</p><p id="popup-budget" class="text-dodger-blue">—</p></div>
           </div>
           <div class="pt-4 flex justify-center items-center gap-2 mb-2">
             <button class="bg-dodger-blue text-white rounded-lg w-[180px] h-10 px-4 py-2 cursor-pointer accept-button">Accept</button>
@@ -787,15 +619,15 @@ experiment
             </div>
           </div>
           <div class="pt-4 flex flex-col gap-2 text-[17px]">
-            <div class="flex justify-between"><p>Order ID</p><p>6 km</p></div>
-            <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p>20 mins away</p></div>
+            <div class="flex justify-between"><p>Order ID</p><p>Appointment date</p></div>
+            <div class="flex justify-between"><p id="popup-accepted-order-id" class="text-blue-gray">—</p><p id="popup-accepted-date">—</p></div>
           </div>
           <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>No Show</p><input type="checkbox" class="w-4 h-4 border-2"></div>
             <p class="text-spanish-gray">Patient didn’t show up</p>
           </div>
           <div class="pt-4 flex justify-between items-center text-[17px]">
-            <div class="flex gap-2 items-center"><p>Home Visit</p><p class="text-dodger-blue">&#8377;500</p></div>
+            <div class="flex gap-2 items-center"><p id="popup-accepted-visit">—</p><p id="popup-accepted-budget" class="text-dodger-blue">—</p></div>
             <div class="border border-dodger-blue bg-pale-azure px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer"><p>Proforma Bill</p><span class="material-symbols-outlined !text-lg">visibility</span></div>
           </div>
           <div class="pt-4 flex justify-center items-center gap-2 mb-2">
@@ -826,15 +658,15 @@ experiment
             </div>
           </div>
           <div class="pt-4 flex flex-col gap-2 text-[17px]">
-            <div class="flex justify-between"><p>Order ID</p><p>6 km</p></div>
-            <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p>20 mins away</p></div>
+            <div class="flex justify-between"><p>Order ID</p><p>Appointment date</p></div>
+            <div class="flex justify-between"><p id="popup-completed-order-id" class="text-blue-gray">—</p><p id="popup-completed-date">—</p></div>
           </div>
           <div class="pt-4 flex justify-between items-center text-[17px]">
             <div class="flex gap-2 items-center"><p>No Show</p><input type="checkbox" class="w-4 h-4 border-2" checked></div>
-            <p class="text-strong-red">Patient didn’t show up</p>
+            <p id="popup-completed-status" class="text-strong-red">—</p>
           </div>
           <div class="pt-4 flex justify-between items-center text-[17px]">
-            <div class="flex gap-2 items-center"><p>Home Visit</p><p class="text-dodger-blue">&#8377;500</p></div>
+            <div class="flex gap-2 items-center"><p id="popup-completed-visit">—</p><p id="popup-completed-budget" class="text-dodger-blue">—</p></div>
             <div class="border border-dodger-blue bg-pale-azure px-2.5 py-1 rounded-lg flex items-center gap-2 cursor-pointer"><p>Proforma Bill</p><span class="material-symbols-outlined !text-lg">visibility</span></div>
           </div>
           <div class="pt-4 flex justify-center items-center gap-2 mb-2">
@@ -855,7 +687,7 @@ experiment
           </div>
           <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Missing Reason</p></div>
-            <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-strong-red">Patient didn’t show up</p></div>
+            <div class="flex justify-between"><p id="popup-noshow-order-id" class="text-blue-gray">—</p><p id="popup-noshow-status" class="text-strong-red">—</p></div>
           </div>
         </div>
 
@@ -871,7 +703,7 @@ experiment
           </div>
           <div class="pt-4 flex flex-col gap-2 text-[17px]">
             <div class="flex justify-between"><p>Order ID</p><p>Cancelled by</p></div>
-            <div class="flex justify-between"><p class="text-blue-gray">Order #R32512</p><p class="text-strong-red">Technician</p></div>
+            <div class="flex justify-between"><p id="popup-cancelled-order-id" class="text-blue-gray">—</p><p id="popup-cancelled-status" class="text-strong-red">—</p></div>
           </div>
         </div>
       </div>
@@ -890,11 +722,11 @@ experiment
 
     <!-- ===== Bid Request Details Popup (single popup for Schedule view & New Test Requests) ===== -->
     <div class="lh-popup fixed inset-0 z-50 flex items-center justify-center bg-semi-transparent-black bidRequestDetail hidden">
-      <div class="bg-white w-[560px] max-w-[95vw] rounded-xl p-5 relative shadow-xl">
+      <div class="bg-white w-[560px] max-w-[95vw] max-h-[90vh] overflow-y-auto rounded-xl p-5 relative shadow-xl">
         <div class="flex items-start justify-between">
           <div>
-            <p id="bid-popup-req" class="text-[16px] font-bold text-[#1A8CF5]">REQ-L5501</p>
-            <span class="inline-block mt-2 px-3 py-1 rounded-full bg-[#EAF0FB] text-[#1A8CF5] text-[9px] font-semibold">New</span>
+            <p id="bid-popup-req" class="text-[16px] font-bold text-[#1A8CF5]">Request</p>
+            <span id="bid-popup-status" class="inline-block mt-2 px-3 py-1 rounded-full bg-[#EAF0FB] text-[#1A8CF5] text-[9px] font-semibold">New</span>
           </div>
           <button type="button" class="close-popup cursor-pointer text-[#0F172A]" data-popup="bidRequestDetail">
             <span class="material-symbols-outlined !text-2xl">close</span>
@@ -904,17 +736,17 @@ experiment
         <hr class="my-4 border-[#EEF1F6]">
 
         <div class="flex flex-col gap-2">
-          <p id="bid-popup-name" class="text-[14px] font-bold text-[#0F172A]">Dolly Paris</p>
-          <p class="text-[10px] text-slate-500">+91 98••••1234</p>
+          <p id="bid-popup-name" class="text-[14px] font-bold text-[#0F172A]">Patient</p>
+          <p class="text-[10px] text-slate-500">Contact details available in appointment details</p>
           <div class="flex items-center gap-2 text-[10px]">
             <span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EAF0FB] text-[#1A8CF5] font-medium">
-              <span class="material-symbols-outlined !text-[12px]">home</span>Home Collection
+              <span class="material-symbols-outlined !text-[12px]">home</span><span id="bid-popup-mode">Lab Visit</span>
             </span>
-            <span class="text-slate-500">12 km away</span>
+            <span class="text-slate-500">Distance not available</span>
           </div>
           <p class="flex items-center gap-1 text-[10px] text-slate-500">
             <span class="material-symbols-outlined !text-[12px] text-[#1A8CF5]">location_on</span>
-            Andheri East area
+            <span id="bid-popup-location">Address available in appointment details</span>
             <span class="material-symbols-outlined !text-[12px] text-[#1A8CF5] cursor-pointer">open_in_new</span>
           </p>
         </div>
@@ -924,48 +756,48 @@ experiment
         <div class="flex flex-col gap-4 text-[10px]">
           <div>
             <p class="text-[9px] uppercase tracking-wide text-slate-400 font-semibold">Test / Package</p>
-            <p id="bid-popup-test" class="text-[12px] font-bold text-[#0F172A] mt-1">CBC</p>
+            <p id="bid-popup-test" class="text-[12px] font-bold text-[#0F172A] mt-1">Diagnostic Test</p>
           </div>
           <div>
             <p class="text-[9px] uppercase tracking-wide text-slate-400 font-semibold">Request Details</p>
             <div class="mt-2 flex flex-col gap-3">
-              <div><p class="text-[9px] text-slate-400">Preferred slot</p><p id="bid-popup-slot" class="text-[10px] font-semibold text-[#0F172A]">Today, 11:30 AM</p></div>
-              <div><p class="text-[9px] text-slate-400">Budget</p><p id="bid-popup-budget" class="text-[11px] font-bold text-[#1A8CF5]">&#8377;450</p></div>
-              <div><p class="text-[9px] text-slate-400">Time remaining</p><p id="bid-popup-timeleft" class="text-[10px] font-bold text-[#E8932F]">18m</p></div>
+              <div><p class="text-[9px] text-slate-400">Preferred slot</p><p id="bid-popup-slot" class="text-[10px] font-semibold text-[#0F172A]">—</p></div>
+              <div><p class="text-[9px] text-slate-400">Budget</p><p id="bid-popup-budget" class="text-[11px] font-bold text-[#1A8CF5]">—</p></div>
+              <div><p class="text-[9px] text-slate-400">Time remaining</p><p id="bid-popup-timeleft" class="text-[10px] font-bold text-[#E8932F]">—</p></div>
               <div><p class="text-[9px] text-slate-400">Source</p><p class="text-[10px] font-semibold text-[#0F172A]">Platform request</p></div>
             </div>
           </div>
           <div class="border-l-2 border-[#EAF0FB] pl-3 flex flex-col gap-2">
-            <div><p class="text-[10px] font-semibold text-[#0F172A]">Request received</p><p class="text-[9px] text-slate-400">29 Sep, 9:30 AM</p></div>
-            <div><p class="text-[10px] font-semibold text-[#0F172A]">Viewed by lab</p><p class="text-[9px] text-slate-400">29 Sep, 9:35 AM</p></div>
+            <div><p class="text-[10px] font-semibold text-[#0F172A]">Request received</p><p id="bid-popup-created" class="text-[9px] text-slate-400">—</p></div>
+            <div><p class="text-[10px] font-semibold text-[#0F172A]">Viewed by lab</p><p class="text-[9px] text-slate-400">Not tracked</p></div>
           </div>
         </div>
 
         <div class="mt-6 flex items-center gap-3">
-          <button type="button" class="flex-1 h-11 rounded-lg border border-[#1A8CF5] text-[#1A8CF5] text-[10px] font-semibold">Save as Draft</button>
-          <button type="button" class="open-submit-bid flex-1 h-11 rounded-lg bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[10px] font-semibold" data-id="5501">Submit Bid</button>
+          <button type="button" id="bid-popup-save-draft" data-open-draft class="flex-1 h-11 rounded-lg border border-[#1A8CF5] text-[#1A8CF5] text-[10px] font-semibold">Save as Draft</button>
+          <button type="button" id="bid-popup-submit" class="open-submit-bid flex-1 h-11 rounded-lg bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[10px] font-semibold">Submit Bid</button>
         </div>
       </div>
     </div>
 
     <!-- ===== Submit Bid Modal ===== -->
-    <div class="lh-popup fixed inset-0 z-[60] flex items-center justify-center bg-semi-transparent-black submitBidModal hidden">
+    <div class="lh-popup fixed inset-0 z-[60] flex items-center justify-center bg-semi-transparent-black submitBidModal hidden" data-lab-id="{{ lab_profile.id }}">
       <div class="bg-white w-[460px] max-w-[95vw] rounded-xl p-5 relative shadow-xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between">
-          <p class="text-[14px] font-bold text-[#0F172A]">Submit Bid — REQ-L5501</p>
+          <p id="bid-submit-title" class="text-[14px] font-bold text-[#0F172A]">Submit Bid</p>
           <button type="button" class="close-popup cursor-pointer text-[#0F172A]" data-popup="submitBidModal">
             <span class="material-symbols-outlined !text-2xl">close</span>
           </button>
         </div>
 
         <div class="mt-4 rounded-lg border border-[#1A8CF5] bg-[#F8FBFF] p-4">
-          <p class="text-[12px] font-bold text-[#0F172A]">CBC</p>
-          <p class="text-[9px] text-slate-500 mt-1">Today, 11:30 AM · Home collection</p>
-          <p class="text-[10px] font-semibold text-[#0F172A] mt-2">Budget: &#8377;450 · 18m left</p>
+          <p id="bid-form-test" class="text-[12px] font-bold text-[#0F172A]">Diagnostic Test</p>
+          <p class="text-[9px] text-slate-500 mt-1"><span id="bid-form-slot">—</span> · <span id="bid-form-mode">Lab Visit</span></p>
+          <p class="text-[10px] font-semibold text-[#0F172A] mt-2">Budget: <span id="bid-form-budget">—</span></p>
         </div>
 
         <div class="mt-4">
-          <select class="w-full h-11 px-3 rounded-lg border border-gray-200 text-[10px] outline-none">
+          <select id="bid-test-select" class="w-full h-11 px-3 rounded-lg border border-gray-200 text-[10px] outline-none">
             <option>Select test</option>
             <option>CBC</option>
             <option>LFT</option>
@@ -975,50 +807,53 @@ experiment
             <option>TSH</option>
           </select>
           <div class="mt-3 flex flex-wrap gap-3 text-[10px]">
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> CBC</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> LFT</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> KFT</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> Sugar</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> Cholesterol</label>
-            <label class="flex items-center gap-1.5"><input type="checkbox" checked class="accent-[#1A8CF5]"> TSH</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="CBC" class="bid-test-checkbox accent-[#1A8CF5]"> CBC</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="LFT" class="bid-test-checkbox accent-[#1A8CF5]"> LFT</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="KFT" class="bid-test-checkbox accent-[#1A8CF5]"> KFT</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="Sugar" class="bid-test-checkbox accent-[#1A8CF5]"> Sugar</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="Cholesterol" class="bid-test-checkbox accent-[#1A8CF5]"> Cholesterol</label>
+            <label class="flex items-center gap-1.5"><input type="checkbox" value="TSH" class="bid-test-checkbox accent-[#1A8CF5]"> TSH</label>
           </div>
         </div>
 
         <div class="mt-4">
-          <label class="text-[9px] text-slate-500">Your service price (₹) <span class="text-red-500">*</span></label>
-          <input type="text" value="₹700" class="w-full h-11 px-3 mt-1 rounded-lg bg-[#E8EDF3] text-[10px] outline-none" disabled>
+          <label for="lab-bid-amount" class="text-[9px] text-slate-500">Your service price (₹) <span class="text-red-500">*</span></label>
+          <input id="lab-bid-amount" type="number" min="0.01" step="0.01" class="w-full h-11 px-3 mt-1 rounded-lg bg-[#E8EDF3] text-[10px] outline-none" required>
         </div>
 
         <div class="mt-4">
           <label class="text-[9px] text-slate-500">Appointment Slot <span class="text-red-500">*</span></label>
           <div class="grid grid-cols-3 gap-2 mt-2 text-[9px]">
-            <button type="button" class="h-9 rounded-lg border border-gray-200">10:00 AM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">10:30 AM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">11:00 AM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">11:30 AM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">12:00 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">12:30 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">1:00 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">2:00 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">3:00 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">4:00 PM</button>
-            <button type="button" class="h-9 rounded-lg border border-gray-200">5:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">10:00 AM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">10:30 AM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">11:00 AM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">11:30 AM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">12:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">12:30 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">1:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">2:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">3:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">4:00 PM</button>
+            <button type="button" data-bid-slot class="h-9 rounded-lg border border-gray-200">5:00 PM</button>
           </div>
         </div>
 
         <div class="mt-4 flex items-center justify-between text-[10px]">
           <span class="text-slate-500">Total Quoted Amount</span>
-          <span class="text-[12px] font-bold text-[#0F172A]">₹700</span>
+          <span id="lab-total-quoted" class="text-[12px] font-bold text-[#0F172A]">₹0</span>
         </div>
 
         <div class="mt-4">
           <label class="text-[9px] text-slate-500">Message to Customer</label>
-          <textarea class="w-full h-24 p-3 mt-1 rounded-lg border border-gray-200 text-[10px] outline-none resize-none" placeholder="Add a note for the customer..."></textarea>
+          <textarea id="lab-bid-message" maxlength="120" class="w-full h-24 p-3 mt-1 rounded-lg border border-gray-200 text-[10px] outline-none resize-none" placeholder="Add a note for the customer..."></textarea>
         </div>
 
+        <input id="lab-bid-slot" type="hidden">
+        <input id="lab-bid-delivery-time" type="hidden" value="{{ delivery_estimate_minutes|default:60 }}">
+        <p id="bid-submit-message" class="hidden mt-2 text-[10px] text-red-600" role="status"></p>
         <div class="mt-5 flex items-center gap-3">
-          <button type="button" class="close-submit-bid flex-1 h-11 rounded-lg border border-[#1A8CF5] text-[#1A8CF5] text-[10px] font-semibold">Save as Draft</button>
-          <button type="button" class="close-submit-bid flex-1 h-11 rounded-lg bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[10px] font-semibold">Review Bid</button>
+          <button type="button" data-bid-draft class="flex-1 h-11 rounded-lg border border-[#1A8CF5] text-[#1A8CF5] text-[10px] font-semibold">Save as Draft</button>
+          <button type="button" data-bid-submit class="flex-1 h-11 rounded-lg bg-[#1A8CF5] hover:bg-[#0F7AE0] text-white text-[10px] font-semibold">Review Bid</button>
         </div>
       </div>
     </div>
@@ -1052,12 +887,12 @@ experiment
         const emptyRow = document.querySelector("#report-empty");
 
         function matches(status, filter) {
-            status = (status || "").toLowerCase().trim();
+            status = (status || "").toLowerCase().trim().replace(/[\s_-]+/g, " ");
 
             if (filter === "all") return true;
-            if (filter === "processing") return status.includes("processing");
-            if (filter === "awaiting") return status.includes("awaiting");
-            if (filter === "ready") return status.includes("ready");
+            if (filter === "processing") return status === "processing";
+            if (filter === "awaiting") return status === "awaiting review";
+            if (filter === "ready") return status === "ready to share";
 
             return false;
         }
@@ -1077,6 +912,14 @@ experiment
 
             filters.forEach(item => {
                 const active = item.dataset.filter === filterName;
+                const countElement = item.querySelector(".tab-count");
+                if (countElement) {
+                    countElement.textContent = String(
+                        Array.from(rows).filter(row =>
+                            matches(row.dataset.status, item.dataset.filter)
+                        ).length
+                    );
+                }
 
                 item.style.backgroundColor = active ? "#EAF0FB" : "#F1F4F9";
                 item.style.color = active ? "#1A8CF5" : "#64748b";
@@ -1085,11 +928,20 @@ experiment
         }
 
         filters.forEach(item => {
+            item.setAttribute("role", "tab");
+            item.setAttribute("tabindex", "0");
             item.addEventListener("click", function () {
                 applyFilter(this.dataset.filter);
             });
+            item.addEventListener("keydown", function (event) {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    applyFilter(this.dataset.filter);
+                }
+            });
         });
 
+        container.setAttribute("role", "tablist");
         applyFilter("all");
     }
 
@@ -1116,6 +968,11 @@ document.addEventListener("DOMContentLoaded", function () {
         const rows = document.querySelectorAll(rowSelector);
         const tabs = container.querySelectorAll(".hs-tab");
         const emptyMessage = document.querySelector(emptySelector);
+        const isRequests = rowSelector === ".req-row";
+        const searchInput = isRequests ? document.querySelector("#req-search") : null;
+        const visitFilter = isRequests ? document.querySelector("#req-visit") : null;
+        const testFilter = isRequests ? document.querySelector("#req-test") : null;
+        let activeFilter = "all";
 
         function normalizeStatus(status) {
             return (status || "").toLowerCase().trim();
@@ -1161,14 +1018,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
         function applyFilter(filter) {
 
+            activeFilter = filter;
+            container.dataset.activeFilter = filter;
             let visibleCount = 0;
+            const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : "";
+            const visitType = visitFilter ? visitFilter.value.toLowerCase() : "";
+            const testName = testFilter ? testFilter.value.toLowerCase() : "";
 
             rows.forEach(function (row) {
 
-                const show = matchesStatus(
+                let show = matchesStatus(
                     row.dataset.status,
                     filter
                 );
+                if (isRequests) {
+                    show = show &&
+                        (!searchTerm || row.dataset.search.includes(searchTerm)) &&
+                        (!visitType || row.dataset.visit.includes(visitType)) &&
+                        (!testName || row.dataset.test.toLowerCase() === testName);
+                }
 
                 row.classList.toggle("hidden", !show);
 
@@ -1226,102 +1094,408 @@ document.addEventListener("DOMContentLoaded", function () {
 
         });
 
+        if (isRequests) {
+            const testNames = [...new Set(
+                Array.from(rows).map((row) => row.dataset.test).filter(Boolean)
+            )];
+            testNames.forEach((name) => {
+                const option = document.createElement("option");
+                option.value = name;
+                option.textContent = name;
+                testFilter.appendChild(option);
+            });
+
+            const labId = document.querySelector(".submitBidModal")?.dataset.labId || "lab";
+            rows.forEach((row) => {
+                const key = `lab-bid-draft:${labId}:${row.dataset.id}`;
+                try {
+                    const draft = JSON.parse(localStorage.getItem(key) || "null");
+                    if (draft && row.dataset.status !== "bid") {
+                        row.dataset.status = "draft";
+                        row.dataset.draftKey = key;
+                        const status = row.querySelector(".req-status");
+                        if (status) status.textContent = "Draft";
+                    }
+                } catch (error) {
+                    console.error("Could not read the saved bid draft.", error);
+                }
+            });
+
+            [searchInput, visitFilter, testFilter].forEach((control) => {
+                control.addEventListener("input", () => applyFilter(activeFilter));
+                control.addEventListener("change", () => applyFilter(activeFilter));
+            });
+
+            document.querySelector("#req-reset")?.addEventListener("click", () => {
+                searchInput.value = "";
+                visitFilter.value = "";
+                testFilter.value = "";
+                applyFilter(activeFilter);
+            });
+        }
+
         // Initial state
         applyFilter("all");
 
     });
 
-    // ---- Added popup wiring (single popup for Schedule view & New Test Requests) ----
-    function fillBidPopup(data) {
-        const reqEl = document.getElementById("bid-popup-req");
-        const nameEl = document.getElementById("bid-popup-name");
-        const testEl = document.getElementById("bid-popup-test");
-        const slotEl = document.getElementById("bid-popup-slot");
-        const budgetEl = document.getElementById("bid-popup-budget");
-        const timeEl = document.getElementById("bid-popup-timeleft");
-        if (reqEl) reqEl.textContent = data.req || "REQ-L5501";
-        if (nameEl) nameEl.textContent = data.name || "Dolly Paris";
-        if (testEl) testEl.textContent = data.test || "CBC";
-        if (slotEl) slotEl.textContent = data.slot || "Today, 11:30 AM";
-        if (budgetEl) budgetEl.innerHTML = data.budget || "&#8377;450";
-        if (timeEl) timeEl.textContent = data.timeleft || "18m";
+    const requestPopup = document.querySelector(".bidRequestDetail");
+    const submitModal = document.querySelector(".submitBidModal");
+    const bidAmount = document.querySelector("#lab-bid-amount");
+    const bidTotal = document.querySelector("#lab-total-quoted");
+    const bidSlot = document.querySelector("#lab-bid-slot");
+    const bidMessage = document.querySelector("#lab-bid-message");
+    const bidStatusMessage = document.querySelector("#bid-submit-message");
+    const labId = submitModal.dataset.labId || "lab";
+    let activeRequestRow = null;
+
+    function money(value) {
+        return `₹${Number(value || 0).toLocaleString("en-IN", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        })}`;
     }
 
-    function openBidPopup(data) {
-        fillBidPopup(data || {});
-        const popup = document.querySelector(".bidRequestDetail");
-        if (popup) popup.classList.remove("hidden");
+    function setText(id, value) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = value || "—";
     }
 
-    document.addEventListener("click", function (e) {
-        // Today's Schedule eye button -> same Bid Request Details popup
-        const schedBtn = e.target.closest("#schedule-list .appointment-detail-btn");
-        if (schedBtn) {
-            const row = schedBtn.closest(".sched-row");
-            if (row) {
-                const timeEl = row.querySelector(".w-\\[104px\\] span:nth-child(1), .w-\\[96px\\] span:nth-child(1)");
-                const orderEl = row.querySelector(".w-\\[104px\\] span:nth-child(2), .w-\\[96px\\] span:nth-child(2)");
-                const patientEl = row.querySelector("p.font-bold");
-                const testEl = row.querySelectorAll("p")[1];
-                const visitEl = row.querySelectorAll("p")[2];
-                openBidPopup({
-                    req: orderEl ? orderEl.textContent : "",
-                    name: patientEl ? patientEl.textContent : "",
-                    test: testEl ? testEl.textContent : "",
-                    slot: timeEl ? timeEl.textContent : "",
-                    budget: "&#8377;500",
-                    timeleft: "—"
+    function draftKey(row) {
+        return `lab-bid-draft:${labId}:${row.dataset.id}`;
+    }
+
+    function setBidMessage(message, isError) {
+        bidStatusMessage.textContent = message;
+        bidStatusMessage.classList.toggle("hidden", !message);
+        bidStatusMessage.classList.toggle("text-red-600", Boolean(isError));
+        bidStatusMessage.classList.toggle("text-green-700", Boolean(message) && !isError);
+    }
+
+    function showRequestDetails(row) {
+        activeRequestRow = row;
+        const requestCode = `REQ-${row.dataset.id}`;
+        const budget = row.dataset.budget ? money(row.dataset.budget) : "—";
+        const test = row.dataset.test || "Diagnostic Test";
+        const slot = row.dataset.slot || "—";
+
+        setText("bid-popup-req", requestCode);
+        setText("bid-popup-name", row.dataset.name);
+        setText("bid-popup-test", test);
+        setText("bid-popup-slot", slot);
+        setText("bid-popup-budget", budget);
+        setText("bid-popup-mode", row.dataset.visit);
+        setText("bid-popup-location", row.dataset.address || "Address not provided");
+        setText("bid-popup-timeleft", "—");
+        setText("bid-popup-created", row.dataset.createdAt);
+        setText("bid-form-test", test);
+        setText("bid-form-slot", slot);
+        setText("bid-form-mode", row.dataset.visit);
+        setText("bid-form-budget", budget);
+        const alreadySubmitted = row.dataset.status === "bid";
+        const status = document.querySelector("#bid-popup-status");
+        status.textContent = alreadySubmitted ? "Bid Submitted" : row.dataset.status === "draft" ? "Draft" : "New";
+        document.querySelector("#bid-popup-save-draft").classList.toggle("hidden", alreadySubmitted);
+        document.querySelector("#bid-popup-submit").classList.toggle("hidden", alreadySubmitted);
+
+        const requestPopupSubmit = requestPopup.querySelector(".open-submit-bid");
+        requestPopupSubmit.dataset.id = row.dataset.id;
+        requestPopupSubmit.dataset.bidUrl = row.dataset.bidUrl;
+        requestPopup.classList.remove("hidden");
+    }
+
+    function updateTotal() {
+        if (bidTotal) bidTotal.textContent = money(bidAmount.value);
+    }
+
+    function setSlot(value) {
+        bidSlot.value = value || "";
+        document.querySelectorAll("[data-bid-slot]").forEach((button) => {
+            const selected = button.textContent.trim() === value;
+            button.classList.toggle("border-[#1A8CF5]", selected);
+            button.classList.toggle("bg-[#EAF0FB]", selected);
+            button.classList.toggle("text-[#1A8CF5]", selected);
+            button.setAttribute("aria-pressed", String(selected));
+        });
+    }
+
+    function selectedTests() {
+        const select = document.querySelector("#bid-test-select");
+        const selected = new Set(
+            [...document.querySelectorAll(".bid-test-checkbox:checked")]
+                .map((input) => input.value)
+        );
+        if (select.value && select.value !== "Select test") {
+            selected.add(select.value);
+        }
+        return [...selected];
+    }
+
+    function openSubmitModal(row) {
+        activeRequestRow = row;
+        submitModal.dataset.id = row.dataset.id;
+        submitModal.dataset.bidUrl = row.dataset.bidUrl;
+        submitModal.dataset.labId = labId;
+        document.querySelector("#bid-submit-title").textContent =
+            `Submit Bid — REQ-${row.dataset.id}`;
+
+        const test = row.dataset.test || "Diagnostic Test";
+        const select = document.querySelector("#bid-test-select");
+        let requestOption = [...select.options].find(
+            (option) => option.value.toLowerCase() === test.toLowerCase()
+        );
+        if (!requestOption) {
+            requestOption = new Option(test, test);
+            requestOption.dataset.requestTest = "true";
+            select.add(requestOption);
+        }
+        select.value = test;
+
+        document.querySelectorAll(".bid-test-checkbox").forEach((input) => {
+            input.checked = test.toLowerCase().includes(input.value.toLowerCase());
+        });
+        setSlot("");
+        bidAmount.value = row.dataset.budget || "";
+        bidMessage.value = "";
+        setBidMessage("", false);
+
+        try {
+            const draft = JSON.parse(localStorage.getItem(draftKey(row)) || "null");
+            if (draft) {
+                bidAmount.value = draft.amount || "";
+                bidMessage.value = draft.message || "";
+                document.querySelectorAll(".bid-test-checkbox").forEach((input) => {
+                    input.checked = Array.isArray(draft.tests) && draft.tests.includes(input.value);
                 });
+                if (draft.test && ![...select.options].some((option) => option.value === draft.test)) {
+                    select.add(new Option(draft.test, draft.test));
+                }
+                if (draft.test) select.value = draft.test;
+                setSlot(draft.slot);
             }
+        } catch (error) {
+            console.error("Could not load the saved bid draft.", error);
+        }
+
+        updateTotal();
+        requestPopup.classList.add("hidden");
+        submitModal.classList.remove("hidden");
+    }
+
+    function updateRequestRow(row, status) {
+        row.dataset.status = status;
+        const statusLabel = row.querySelector(".req-status");
+        if (statusLabel) statusLabel.textContent =
+            status === "bid" ? "Bid Submitted" : "Draft";
+
+        if (status === "bid") {
+            const actionCell = row.querySelector("td:last-child");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "request-detail-btn flex items-center justify-center";
+            button.dataset.id = row.dataset.id;
+            button.setAttribute("aria-label", "View details");
+            button.innerHTML = '<span class="material-symbols-outlined !text-[22px] text-[#1A8CF5]">visibility</span>';
+            actionCell.replaceChildren(button);
+            delete row.dataset.draftKey;
+        }
+
+        const tabs = document.querySelector('.hs-tabs[data-row=".req-row"]');
+        const activeTab = tabs?.querySelector(`[data-filter="${tabs.dataset.activeFilter || "all"}"]`);
+        if (activeTab) activeTab.click();
+    }
+
+    document.querySelectorAll("[data-bid-slot]").forEach((button) => {
+        button.addEventListener("click", () => setSlot(button.textContent.trim()));
+    });
+    bidAmount.addEventListener("input", updateTotal);
+
+    document.querySelector("#bid-test-select").addEventListener("change", (event) => {
+        document.querySelectorAll(".bid-test-checkbox").forEach((input) => {
+            input.checked = event.target.value.toLowerCase().includes(input.value.toLowerCase());
+        });
+    });
+
+    document.addEventListener("click", (event) => {
+        const requestButton = event.target.closest(".request-submit-bid-btn, .request-detail-btn");
+        if (requestButton) {
+            showRequestDetails(requestButton.closest(".req-row"));
             return;
         }
 
-        // New Test Requests Submit Bid -> open Bid Request Details popup
-        const reqBtn = e.target.closest(".req-row .accept-button");
-        if (reqBtn) {
-            const row = reqBtn.closest(".req-row");
-            const reqId = row ? row.querySelector(".appointment-detail-btn") : null;
-            const nameEl = row ? row.querySelector("td:nth-child(1) .font-medium") : null;
-            const testEl = row ? row.querySelector("td:nth-child(2)") : null;
-            const slotEl = row ? row.querySelector("td:nth-child(4)") : null;
-            const budgetEl = row ? row.querySelector("td:nth-child(5)") : null;
-            const timeEl = row ? row.querySelector("td:nth-child(6)") : null;
-            openBidPopup({
-                req: reqId ? reqId.textContent : "REQ-L5501",
-                name: nameEl ? nameEl.textContent : "",
-                test: testEl ? testEl.textContent : "",
-                slot: slotEl ? slotEl.textContent.replace(/\s+/g, " ").trim() : "",
-                budget: budgetEl ? budgetEl.textContent : "",
-                timeleft: timeEl ? timeEl.textContent : ""
+        if (event.target.closest("[data-open-draft], .open-submit-bid")) {
+            if (activeRequestRow) openSubmitModal(activeRequestRow);
+            return;
+        }
+
+        const closeButton = event.target.closest(".close-popup");
+        if (closeButton) {
+            document.querySelector(`.${closeButton.dataset.popup}`)?.classList.add("hidden");
+            return;
+        }
+
+        if (event.target === requestPopup || event.target === submitModal) {
+            event.target.classList.add("hidden");
+        }
+    });
+
+    document.querySelector("[data-bid-draft]").addEventListener("click", () => {
+        if (!activeRequestRow) return;
+        const amount = Number(bidAmount.value);
+        if (!Number.isFinite(amount) || amount <= 0 || !bidSlot.value || !selectedTests().length) {
+            setBidMessage("Enter a valid service price, select at least one test, and choose an appointment slot.", true);
+            return;
+        }
+
+        const select = document.querySelector("#bid-test-select");
+        const draft = {
+            amount: bidAmount.value,
+            message: bidMessage.value.trim(),
+            slot: bidSlot.value,
+            tests: selectedTests(),
+            test: select.value
+        };
+        try {
+            localStorage.setItem(draftKey(activeRequestRow), JSON.stringify(draft));
+            activeRequestRow.dataset.draftKey = draftKey(activeRequestRow);
+            updateRequestRow(activeRequestRow, "draft");
+            submitModal.classList.add("hidden");
+        } catch (error) {
+            setBidMessage("This browser could not save the draft. Please check local storage permissions.", true);
+            console.error("Could not save the bid draft.", error);
+        }
+    });
+
+    document.querySelector("[data-bid-submit]").addEventListener("click", async () => {
+        if (!activeRequestRow) return;
+        const amount = Number(bidAmount.value);
+        const tests = selectedTests();
+        const slot = bidSlot.value;
+        const deliveryTime = Number(document.querySelector("#lab-bid-delivery-time").value);
+        if (!Number.isFinite(amount) || amount <= 0 || !slot || !tests.length ||
+            !Number.isInteger(deliveryTime) || deliveryTime <= 0) {
+            setBidMessage("Enter a valid service price, select at least one test, and choose an appointment slot.", true);
+            return;
+        }
+
+        const remarks = [
+            `Tests: ${tests.join(", ")}`,
+            `Appointment slot: ${slot}`,
+            bidMessage.value.trim()
+        ].filter(Boolean).join(" | ").slice(0, 255);
+        const requestCode = `REQ-${activeRequestRow.dataset.id}`;
+        if (!window.confirm(
+            `Submit ${money(amount)} for ${requestCode}?\nTests: ${tests.join(", ")}\nAppointment slot: ${slot}`
+        )) {
+            return;
+        }
+        const csrfCookie = document.cookie.split("; ")
+            .find((cookie) => cookie.startsWith("csrftoken="))
+            ?.split("=")[1];
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || csrfCookie;
+
+        try {
+            const response = await fetch(submitModal.dataset.bidUrl, {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken || ""
+                },
+                body: JSON.stringify({
+                    bid_amount: amount,
+                    bid_gst: 0,
+                    delivery_time: deliveryTime,
+                    remarks
+                })
             });
-            return;
-        }
+            let result;
+            try {
+                result = await response.json();
+            } catch {
+                throw new Error(`Unexpected server response (${response.status}).`);
+            }
+            if (!response.ok || !result.success) {
+                throw new Error(result.error || result.message || "The bid could not be submitted.");
+            }
 
-        // Submit Bid inside Bid Request Details -> close popup and open Submit Bid modal
-        if (e.target.closest(".open-submit-bid")) {
-            const bidPopup = document.querySelector(".bidRequestDetail");
-            const submitModal = document.querySelector(".submitBidModal");
-            if (bidPopup) bidPopup.classList.add("hidden");
-            if (submitModal) submitModal.classList.remove("hidden");
-            return;
-        }
-
-        // Save as Draft / Review Bid inside Submit Bid modal -> close modal
-        if (e.target.closest(".close-submit-bid")) {
-            const submitModal = document.querySelector(".submitBidModal");
-            if (submitModal) submitModal.classList.add("hidden");
-            return;
-        }
-
-        // Close any popup via close button
-        const closeBtn = e.target.closest(".close-popup");
-        if (closeBtn) {
-            const name = closeBtn.dataset.popup;
-            const target = document.querySelector("." + name);
-            if (target) target.classList.add("hidden");
+            try {
+                localStorage.removeItem(draftKey(activeRequestRow));
+            } catch (error) {
+                console.error("Could not remove the saved bid draft.", error);
+            }
+            updateRequestRow(activeRequestRow, "bid");
+            submitModal.classList.add("hidden");
+            window.alert(result.message || "Bid submitted successfully.");
+        } catch (error) {
+            setBidMessage(error.message || "A network error prevented the bid from being submitted.", true);
+            console.error("Bid submission failed.", error);
         }
     });
 
 });
+</script>
+<script>
+(() => {
+    function closeReportMenus() {
+        document.querySelectorAll("[data-report-menu-toggle]").forEach((button) => {
+            button.setAttribute("aria-expanded", "false");
+        });
+        document.querySelectorAll(".report-action-menu").forEach((menu) => {
+            menu.classList.add("hidden");
+        });
+    }
+
+    document.addEventListener("click", (event) => {
+        const menuToggle = event.target.closest("[data-report-menu-toggle]");
+        if (menuToggle) {
+            const menu = document.getElementById(menuToggle.getAttribute("aria-controls"));
+            if (!menu) return;
+            const shouldOpen = menu.classList.contains("hidden");
+            closeReportMenus();
+            if (shouldOpen) {
+                document.body.appendChild(menu);
+                menu.classList.remove("hidden");
+                menu.style.position = "fixed";
+                menu.style.right = "auto";
+                menu.style.margin = "0";
+                menu.style.zIndex = "1000";
+
+                const buttonRect = menuToggle.getBoundingClientRect();
+                const menuRect = menu.getBoundingClientRect();
+                const left = Math.max(
+                    8,
+                    Math.min(
+                        buttonRect.right - menuRect.width,
+                        window.innerWidth - menuRect.width - 8
+                    )
+                );
+                let top = buttonRect.bottom + 4;
+                if (top + menuRect.height > window.innerHeight - 8) {
+                    top = Math.max(8, buttonRect.top - menuRect.height - 4);
+                }
+                const pageZoom = Number.parseFloat(getComputedStyle(document.body).zoom) || 1;
+                menu.style.left = `${left / pageZoom}px`;
+                menu.style.top = `${top / pageZoom}px`;
+            }
+            menuToggle.setAttribute("aria-expanded", String(shouldOpen));
+            return;
+        }
+
+        const reportAction = event.target.closest("[data-report-action]");
+        if (reportAction) {
+            closeReportMenus();
+            return;
+        }
+
+        if (!event.target.closest(".report-action-menu")) closeReportMenus();
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            closeReportMenus();
+        }
+    });
+})();
 </script>
 {% endblock %}

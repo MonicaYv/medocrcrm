@@ -1039,20 +1039,46 @@ def appointment_details(request, appointment_id):
         appointment = LabAppointments.objects.select_related(
             "user__userprofile",
             "address",
+            "address__city",
+            "address__state",
+            "test_type",
+            "test_description",
+            "test_package",
         ).filter(id=appointment_id).first()
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found"})
 
-        profile = appointment.user.userprofile
+        profile = getattr(appointment.user, "userprofile", None)
+        test_name = (
+            appointment.test_type.name
+            if appointment.test_type
+            else appointment.test_package.packages
+            if appointment.test_package
+            else "Diagnostic Test"
+        )
+        address = appointment.address
+        full_address = ", ".join(
+            str(value)
+            for value in [
+                address.address if address else "",
+                address.city.name if address and address.city else "",
+                address.state.name if address and address.state else "",
+                address.pincode if address else "",
+            ]
+            if value
+        )
         
         return JsonResponse({
             "success": True,
             "appointment": {
                 "id": appointment.id,
-                "patient_name": f"{profile.first_name} {profile.last_name or ''}",
-                "gender": profile.gender,
-                "age": profile.age,
+                "patient_name": (
+                    f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile else ""
+                ),
+                "gender": profile.gender or "" if profile else "",
+                "age": profile.age or "" if profile else "",
                 "phone": " ".join(
                     part
                     for part in (
@@ -1061,14 +1087,28 @@ def appointment_details(request, appointment_id):
                     )
                     if part
                 ),
-                "address": appointment.address.address if appointment.address else "",
+                "address": full_address,
                 "appointment_date": (
                     appointment.preferred_date_time.strftime("%d/%m/%Y, %I:%M %p")
                     if appointment.preferred_date_time else ""
                 ),
-                "service_type": appointment.service_type,
+                "service_type": appointment.preferred_mode or appointment.service_type or "",
+                "preferred_mode": appointment.preferred_mode or "",
+                "visit_type": appointment.preferred_mode or appointment.service_type or "",
+                "medical_requirement": test_name,
+                "details": (
+                    appointment.test_description.description
+                    if appointment.test_description
+                    else test_name
+                ),
+                "budget": (
+                    str(appointment.budget)
+                    if appointment.budget is not None
+                    else ""
+                ),
+                "status": appointment.status,
+                "created_at": appointment.created_at.isoformat(),
                 "order_id": f"LAB-{appointment.id}",
-                "service_type": appointment.service_type or "",
             }
         })
 
