@@ -257,36 +257,47 @@
     menu.classList.add("hidden");
     menu.removeAttribute("style");
     const parent = rowMenuParents.get(menu);
-    if (parent && menu.parentElement === document.body) parent.appendChild(menu);
+    if (parent && menu.parentElement === document.documentElement) parent.appendChild(menu);
   }
   function openRowMenu(trigger) {
     const menu = rowMenuByTrigger.get(trigger);
     if (!menu) return;
-    $$("[data-row-menu]").forEach((otherMenu) => {
+
+    $$('[data-row-menu]').forEach((otherMenu) => {
       if (otherMenu !== menu) closeRowMenu(otherMenu);
     });
+
     if (!rowMenuParents.has(menu)) rowMenuParents.set(menu, menu.parentElement);
-    document.body.appendChild(menu);
-    menu.classList.remove("hidden");
+    // Keep fixed coordinates outside the dashboard body's CSS zoom context.
+    document.documentElement.appendChild(menu);
+    menu.classList.remove('hidden');
+
+    Object.assign(menu.style, {
+      position: 'fixed',
+      left: '0px',
+      top: '0px',
+      right: 'auto',
+      bottom: 'auto',
+      transform: 'none',
+      margin: '0',
+      zIndex: '9999',
+    });
 
     const rect = trigger.getBoundingClientRect();
+    const { width: menuWidth } = menu.getBoundingClientRect();
+    const padding = 12;
     const gap = 4;
-    const menuWidth = menu.getBoundingClientRect().width || 144;
-    const maxLeft = Math.max(12, window.innerWidth - menuWidth - 12);
-    const left = Math.min(maxLeft, Math.max(12, rect.right - menuWidth));
-    const menuHeight = menu.getBoundingClientRect().height || 92;
-    let top = rect.bottom + gap;
-    if (top + menuHeight > window.innerHeight - 12) {
-      top = rect.top - menuHeight - gap;
-    }
-    top = Math.max(12, top);
-    menu.style.position = "fixed";
+    const left = Math.max(
+      padding,
+      Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - padding)
+    );
+    const top = Math.max(padding, rect.bottom + gap);
+
     menu.style.left = `${left}px`;
     menu.style.top = `${top}px`;
-    menu.style.right = "auto";
-    menu.style.bottom = "auto";
-    menu.style.zIndex = "100";
-    trigger.setAttribute("aria-expanded", "true");
+    menu.style.maxHeight = `${Math.max(80, window.innerHeight - top - padding)}px`;
+    menu.style.overflowY = 'auto';
+    trigger.setAttribute('aria-expanded', 'true');
   }
   function closeAll() {
     $$(".ob-modal").forEach(closeModal);
@@ -1292,16 +1303,18 @@ loadMyBids();
       <td class="py-4 px-5 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-4 px-5 font-semibold text-dark-black text-sm text-center">${currency(record.budget)}</td>${emergencyTimeLeftCell(deadline)}
       <td class="py-4 px-5 text-center">${statusPill("New")}</td>
-      <td class="relative py-4 px-5 text-center">
+      <td class="py-4 px-5 text-center">
+        <div class="relative inline-flex">
         <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
           class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
           <span class="material-symbols-outlined text-xl">more_horiz</span>
         </button>
-        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+        <div data-row-menu role="menu" class="hidden absolute right-0 top-full z-50 mt-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
           <button type="button" role="menuitem" data-open="request-details" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">View Bid</button>
           <button type="button" role="menuitem" data-open="submit-bid" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-dark-black hover:bg-sky-50 cursor-pointer">Submit Bid</button>
+        </div>
         </div>
       </td></tr>`;
   }
@@ -1325,15 +1338,17 @@ loadMyBids();
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td>
       <td class="py-3 px-4 text-center text-popup-label text-sm">${escapeHtml(record.available_date ? formatDate(record.available_date) : "—")}</td>
       <td class="py-3 px-4 text-center">${statusPill(status)}</td>
-      <td class="relative py-3 px-4 text-center">
+      <td class="py-3 px-4 text-center">
+        <div class="relative inline-flex">
         <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
           class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
           <span class="material-symbols-outlined text-xl">more_horiz</span>
         </button>
-        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+        <div data-row-menu role="menu" class="hidden absolute right-0 top-full z-50 mt-1 w-36 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
           <button type="button" role="menuitem" data-open="${details}" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
           ${withdraw}
+        </div>
         </div>
       </td></tr>`;
   }
@@ -1346,16 +1361,18 @@ loadMyBids();
       <td class="py-3 px-4 text-center"><span class="rounded-full bg-white2 px-2.5 py-0.5 text-xs text-gray-600">${escapeHtml(record.priority)}</span></td>
       <td class="py-3 px-4 font-semibold text-dark-black text-sm text-center">${currency(record.bid_amount)}</td><td class="py-3 px-4 text-popup-label text-center text-sm">${dateTimeCell(record)}</td>
       <td class="py-3 px-4 text-center">${statusPill("Accepted")}</td>
-      <td class="relative py-3 px-4 text-center">
+      <td class="py-3 px-4 text-center">
+        <div class="relative inline-flex">
         <button type="button" data-row-menu-trigger aria-haspopup="menu" aria-expanded="false"
           class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-dark-gray hover:bg-slate-100 cursor-pointer" title="More actions">
           <span class="material-symbols-outlined text-xl">more_horiz</span>
         </button>
-        <div data-row-menu role="menu" class="hidden absolute bottom-full right-3 z-50 mb-1 w-40 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
+        <div data-row-menu role="menu" class="hidden absolute right-0 top-full z-50 mt-1 w-40 rounded-lg border border-kyc-medium-gray bg-white p-1 text-left shadow-lg">
           <button type="button" role="menuitem" data-open="my-bid-accepted-details" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">View Bid</button>
           <button type="button" role="menuitem" data-open="appointment-details" data-record-key="${escapeHtml(key)}"
             class="block w-full rounded-md px-3 py-2 text-sm font-semibold text-black hover:bg-sky-50 cursor-pointer">Appointment</button>
+        </div>
         </div>
       </td></tr>`;
   }
@@ -1388,7 +1405,7 @@ loadMyBids();
       trigger.addEventListener("click", (event) => {
         event.stopPropagation();
         const menu = rowMenuByTrigger.get(trigger);
-        if (menu && !menu.classList.contains("hidden") && menu.parentElement === document.body) {
+        if (menu && !menu.classList.contains("hidden") && menu.parentElement === document.documentElement) {
           closeRowMenu(menu);
           trigger.setAttribute("aria-expanded", "false");
           return;
