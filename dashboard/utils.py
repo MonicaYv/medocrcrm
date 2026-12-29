@@ -117,7 +117,12 @@ def get_existing_login_redirect(request):
 
     request.session["user_type"] = user_type
 
-    # Redirect authenticated user to their existing dashboard
+    if user_type in {"hospital", "doctor", "lab", "pharmacy"}:
+        # Import lazily to avoid a registration/dashboard import cycle.
+        from registration.views import get_login_redirect
+
+        return redirect(get_login_redirect(user, request))
+
     return redirect("dashboard")
 
 def resolve_admin_profile_photo_path(

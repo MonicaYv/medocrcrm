@@ -760,6 +760,13 @@ def upload_admin_profile_photo(request):
 def dashboard_home(request):
     user = request.user_obj
     user_type = user.user_type
+    if user_type in {"hospital", "doctor", "lab", "pharmacy"}:
+        # Keep the dashboard behind the same full KYC checks used at login.
+        from registration.views import get_login_redirect
+
+        kyc_redirect = get_login_redirect(user, request)
+        if kyc_redirect != reverse("dashboard"):
+            return redirect(kyc_redirect)
     print("=" * 50)
     print("LOGGED USER ID =", user.id)
     print("LOGGED USER EMAIL =", user.email)

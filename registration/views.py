@@ -1,4 +1,5 @@
 import os
+import json
 import re
 import pyotp
 from concurrent.futures import ThreadPoolExecutor
@@ -101,18 +102,9 @@ def new_signin(request):
     return render(request, 'registration/new_signin.html')
 
 def new_signup(request):
-    existing_user_id = request.session.get("user_id")
-
-    if existing_user_id:
-        existing_user = User.objects.filter(
-            id=existing_user_id,
-            is_active=True
-        ).first()
-
-        if existing_user:
-            return redirect("dashboard")
-
-        request.session.flush()
+    existing_redirect = get_existing_login_redirect(request)
+    if existing_redirect:
+        return existing_redirect
 
     return render(request, 'registration/new_signup.html')
 
@@ -2256,6 +2248,7 @@ def login_auth(request):
         ).first()
 
         if existing_user:
+            redirect_url = get_login_redirect(existing_user, request)
             return JsonResponse({
                 "success": False,
                 "already_logged_in": True,
@@ -2263,7 +2256,7 @@ def login_auth(request):
                     "You are already logged in. "
                     "Please log out before switching accounts."
                 ),
-                "redirect": reverse("dashboard")
+                "redirect": redirect_url
             }, status=403)
 
         # Clear invalid authentication session
@@ -2310,20 +2303,9 @@ def login_auth(request):
     request.session["user_id"] = user.id
     request.session["auth_method"] = "phone"
 
-    kyc_routes = {
-        "hospital": "hospital_kyc",
-        "doctor": "doctor_kyc",
-        "lab": "lab_kyc",
-        "pharmacy": "pharmacy_kyc",
-    }
-    redirect_name = (
-        "dashboard"
-        if user.kyc_completed
-        else kyc_routes.get(user.user_type, "dashboard")
-    )
     return JsonResponse({
         "success": True,
-        "redirect": reverse(redirect_name)
+        "redirect": get_login_redirect(user, request),
     })
     
 # @csrf_protect
@@ -2517,11 +2499,12 @@ def verify_login_otp(request):
 
     return JsonResponse({
         "success": True,
-        "redirect": get_login_redirect(user),
+        "redirect": get_login_redirect(user, request),
     })
 
-def get_login_redirect(user):
+def get_login_redirect(user, request=None):
     kyc_checks = {
+        "hospital": check_hospital_kyc,
         "doctor": check_doctor_kyc,
         "lab": check_lab_kyc,
         "pharmacy": check_pharmacy_kyc,
@@ -2530,11 +2513,25 @@ def get_login_redirect(user):
     if kyc_check:
         kyc_result = kyc_check(user.id)
         if kyc_result["kyc_required"]:
-            return kyc_result["redirect"]
+            provider = user.user_type
+            if request is not None:
+                resume_key = f"kyc_resume_step_{provider}"
+                if resume_key not in request.session:
+                    request.session["kyc_fresh_start"] = True
+            profile_routes = {
+                "hospital": "profile_verification_hospital",
+                "doctor": "doctor_profile_verification",
+                "lab": "profile_verification_lab",
+                "pharmacy": "pharmacy_profile_verification",
+            }
+            return reverse(profile_routes[provider])
 
         if not user.kyc_completed:
             user.kyc_completed = True
             user.save(update_fields=["kyc_completed"])
+        if request is not None:
+            request.session.pop("kyc_fresh_start", None)
+            request.session.pop(f"kyc_resume_step_{user.user_type}", None)
         return kyc_result["redirect"]
 
     if user.kyc_completed:
@@ -3012,11 +3009,15 @@ def hospital_profile_verification(request):
         is_active=1
     ).order_by("name")
     
-    hospital_profile = HospitalProfile.objects.filter(
+    fresh_kyc_start = request.session.get("kyc_fresh_start", False)
+    if fresh_kyc_start:
+        phone_number = ""
+        phone_country_code = "+91"
+    hospital_profile = None if fresh_kyc_start else HospitalProfile.objects.filter(
         user_id=user.id
     ).first()
     
-    contact_person = ContactPerson.objects.filter(
+    contact_person = None if fresh_kyc_start else ContactPerson.objects.filter(
         profile_id=user.id
     ).first()
 
@@ -3035,13 +3036,38 @@ def hospital_profile_verification(request):
             "countries": countries,
             "hospital_profile": hospital_profile,
             "contact_person": contact_person,
+            "kyc_email": "" if fresh_kyc_start else user.email,
+            "kyc_initial_step": request.session.get("kyc_resume_step_hospital", 1),
+            "kyc_fresh_start": fresh_kyc_start,
         }
     )
 
 
 def hospital_profile_review(request):
     return render(request, 'registration/kyc_hospital_profile_review.html')
-           
+
+
+def _save_kyc_step_and_track(request, provider, step, save_view):
+    """Keep the next KYC step in the active login session."""
+    response = save_view(request)
+    if response.status_code >= 400:
+        return response
+
+    try:
+        payload = json.loads(response.content.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError, AttributeError):
+        return response
+
+    if payload.get("success") is True:
+        session_key = f"kyc_resume_step_{provider}"
+        request.session.pop("kyc_fresh_start", None)
+        if step < 3:
+            request.session[session_key] = step + 1
+        else:
+            request.session.pop(session_key, None)
+    return response
+
+
 @csrf_protect
 @require_POST
 def save_hospital_profile(request):
@@ -3055,13 +3081,13 @@ def save_hospital_profile(request):
         }, status=400)
 
     if step == "1":
-        return save_hospital_step_1(request)
+        return _save_kyc_step_and_track(request, "hospital", 1, save_hospital_step_1)
 
     elif step == "2":
-        return save_hospital_step_2(request)
+        return _save_kyc_step_and_track(request, "hospital", 2, save_hospital_step_2)
 
     elif step == "3":
-        return save_hospital_step_3(request)
+        return _save_kyc_step_and_track(request, "hospital", 3, save_hospital_step_3)
 
     return JsonResponse({
         "success": False,
@@ -3815,11 +3841,15 @@ def doctor_profile_verification(request):
         is_active=1
     ).order_by("name")
     
-    profile = DoctorProfile.objects.filter(
+    fresh_kyc_start = request.session.get("kyc_fresh_start", False)
+    if fresh_kyc_start:
+        phone_number = ""
+        phone_country_code = "+91"
+    profile = None if fresh_kyc_start else DoctorProfile.objects.filter(
         user_id=user.id
     ).first()
     
-    contact_person = ContactPerson.objects.filter(
+    contact_person = None if fresh_kyc_start else ContactPerson.objects.filter(
         profile_id=user.id
     ).first()
     
@@ -3850,6 +3880,9 @@ def doctor_profile_verification(request):
             "specialties": specialties,
             "educations": educations,
             "experiences": experiences,
+            "kyc_email": "" if fresh_kyc_start else user.email,
+            "kyc_initial_step": request.session.get("kyc_resume_step_doctor", 1),
+            "kyc_fresh_start": fresh_kyc_start,
         }
     )
 
@@ -3866,13 +3899,13 @@ def save_doctor_profile(request):
         }, status=400)
 
     if step == "1":
-        return save_doctor_step_1(request)
+        return _save_kyc_step_and_track(request, "doctor", 1, save_doctor_step_1)
 
     elif step == "2":
-        return save_doctor_step_2(request)
+        return _save_kyc_step_and_track(request, "doctor", 2, save_doctor_step_2)
 
     elif step == "3":
-        return save_doctor_step_3(request)
+        return _save_kyc_step_and_track(request, "doctor", 3, save_doctor_step_3)
 
     return JsonResponse({
         "success": False,
@@ -4718,11 +4751,15 @@ def lab_profile_verification(request):
         is_active=1
     ).order_by("name")
 
-    lab_profile = LabProfile.objects.filter(
+    fresh_kyc_start = request.session.get("kyc_fresh_start", False)
+    if fresh_kyc_start:
+        phone_number = ""
+        phone_country_code = "+91"
+    lab_profile = None if fresh_kyc_start else LabProfile.objects.filter(
         user_id=user.id
     ).first()
 
-    contact_person = ContactPerson.objects.filter(
+    contact_person = None if fresh_kyc_start else ContactPerson.objects.filter(
         profile_id=user.id,
         profile_type="lab"
     ).first()
@@ -4743,6 +4780,10 @@ def lab_profile_verification(request):
             "lab_facilities": lab_facilities,
             "lab_profile": lab_profile,
             "contact_person": contact_person,
+            "user_display_name": "" if fresh_kyc_start else user.email,
+            "kyc_email": "" if fresh_kyc_start else user.email,
+            "kyc_initial_step": request.session.get("kyc_resume_step_lab", 1),
+            "kyc_fresh_start": fresh_kyc_start,
         }
     )
 
@@ -4760,7 +4801,6 @@ def lab_profile_review(request):
         "registration/kyc_lab_profile_review.html",
         {
             "user": user,
-            "user_display_name": user.email,
             "admin_profile_photo_url": (
                 default_storage.url(photo_path)
                 if (photo_path := UserProfile.objects.filter(user=user).values_list(
@@ -5343,13 +5383,13 @@ def save_lab_profile(request):
         }, status=400)
 
     if step == "1":
-        return save_lab_step_1(request)
+        return _save_kyc_step_and_track(request, "lab", 1, save_lab_step_1)
 
     elif step == "2":
-        return save_lab_step_2(request)
+        return _save_kyc_step_and_track(request, "lab", 2, save_lab_step_2)
 
     elif step == "3":
-        return save_lab_step_3(request)
+        return _save_kyc_step_and_track(request, "lab", 3, save_lab_step_3)
 
     return JsonResponse({
         "success": False,
@@ -5380,11 +5420,15 @@ def pharmacy_profile_verification(request):
         is_active=1
     ).order_by("name")
     
-    profile = PharmacyProfile.objects.filter(
+    fresh_kyc_start = request.session.get("kyc_fresh_start", False)
+    if fresh_kyc_start:
+        phone_number = ""
+        phone_country_code = "+91"
+    profile = None if fresh_kyc_start else PharmacyProfile.objects.filter(
         user_id=user.id
     ).first()
     
-    contact_person = ContactPerson.objects.filter(
+    contact_person = None if fresh_kyc_start else ContactPerson.objects.filter(
         profile_id=user.id
     ).first()
     
@@ -5415,6 +5459,9 @@ def pharmacy_profile_verification(request):
             "types": types,
             "services": services,
             "timings": timings,
+            "kyc_email": "" if fresh_kyc_start else user.email,
+            "kyc_initial_step": request.session.get("kyc_resume_step_pharmacy", 1),
+            "kyc_fresh_start": fresh_kyc_start,
         }
     )
 
@@ -5431,13 +5478,13 @@ def save_pharmacy_profile(request):
         }, status=400)
 
     if step == "1":
-        return save_pharmacy_step_1(request)
+        return _save_kyc_step_and_track(request, "pharmacy", 1, save_pharmacy_step_1)
 
     elif step == "2":
-        return save_pharmacy_step_2(request)
+        return _save_kyc_step_and_track(request, "pharmacy", 2, save_pharmacy_step_2)
 
     elif step == "3":
-        return save_pharmacy_step_3(request)
+        return _save_kyc_step_and_track(request, "pharmacy", 3, save_pharmacy_step_3)
 
     return JsonResponse({
         "success": False,
