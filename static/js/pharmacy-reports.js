@@ -1218,3 +1218,122 @@ $(document).on(
     $(".dropdown-menu").addClass("hidden");
   });
 });
+
+// Load after pharmacy-reports.js
+$(function () {
+  const page = $("#pharmacy-report-root");
+  page.children().eq(0).text("Home  ›  Reports");
+  page.find("h1").text("Reports");
+  page.children().eq(1).find("p").first().text("Track hospital performance, service demand, and capacity.");
+
+  $("#openReportExport").contents().filter((i, n) => n.nodeType === 3 && n.textContent.trim()).replaceWith(" Export Report ");
+  $('<button type="button" id="reportRefresh" aria-label="Refresh report"><span class="material-symbols-outlined">refresh</span></button>')
+    .insertAfter("#openReportExport").on("click", () => location.reload());
+
+  const icons = $("#revenueViewContent .metric-card > div > span");
+  ["currency_rupee", "currency_rupee", "schedule"].forEach((name, i) => icons.eq(i).text(name));
+  icons.eq(1).removeClass("text-shazam-blue").addClass("text-[#22b45d]");
+  icons.eq(2).removeClass("text-shazam-blue").addClass("text-[#f6b900]");
+
+  $(".inventory-attention span").contents().filter((i, n) => n.nodeType === 3).each((i, n) => {
+    n.textContent = n.textContent.replace(":", "");
+  });
+
+  // Order view bar widths and channel axis
+  const channel = $("#orderViewContent h2:contains('Orders by Channel')").parent();
+  channel.find("i").each((i, el) => $(el).css("width", ["54.8%", "33.7%", "11.5%"][i]));
+  channel.append('<div class="channel-axis"><span>0</span><span>200</span><span>400</span><span>600</span><span>800</span></div>');
+  const category = $("#orderViewContent h2:contains('Orders by Category')").parent();
+  category.find("span.flex-1 > i").each((i, el) => $(el).css("width", ["44%", "38%", "30%", "19%"][i]));
+
+  function monthlyTrend() {
+    const canvas = document.getElementById("orderTrendChart");
+    const chart = canvas && Chart.getChart(canvas);
+    if (!chart) return;
+    chart.data.labels = ["Jul 1", "Jul 3", "Jul 5", "Jul 8", "Jul 10", "Jul 12", "Jul 15", "Jul 17", "Jul 19", "Jul 22"];
+    chart.data.datasets[0].data = [750, 900, 1020, 880, 1120, 980, 1060, 1000, 1040, 1220];
+    chart.data.datasets[1].data = [550, 650, 780, 620, 920, 780, 860, 820, 840, 1020];
+    chart.options.scales.x.ticks.callback = function (value, i) {
+      return this.chart.data.labels.length === 10 && i % 3 ? "" : this.getLabelForValue(value);
+    };
+    chart.update();
+  }
+  $(document).on("click", ".report-select-option", function () {
+    if ($(this).text().trim() === "Order View" && $(".order-trend-period[data-period='monthly']").hasClass("text-white")) monthlyTrend();
+  });
+  $(document).on("click", ".order-trend-period[data-period='monthly']", monthlyTrend);
+});
+// Load after pharmacy-reports.js
+if (window.Chart) {
+  Chart.defaults.font.family = "Nunito";
+  Chart.register({
+    id: "figmaTicks",
+    beforeUpdate(chart) {
+      Object.values(chart.config.options.scales || {}).forEach((scale) => {
+        scale.ticks = scale.ticks || {};
+        scale.ticks.font = { size: 12 };
+        scale.ticks.color = "#94a3b8";
+      });
+    },
+  });
+}
+
+$(function () {
+  $("#topMedicinesTable, #orderViewContent table").closest(".report-card").find("h2").addClass("figma-title");
+
+  const activity = [
+    ["ORD-3320 completed", "₹420", "22 Jul 12:40 PM"],
+    ["New 5-star review", "from Monica Singh", "22 Jul 12:00 PM"],
+    ["Low stock alert:", "Crocin 500mg, 12 strips remaining", "22 Jul 9:00 AM"],
+    ["3 transactions collected today", "₹1,340", "22 Jul 9:00 AM"],
+    ["2 batches expire within 30 days", "", "22 Jul 8:00 AM"],
+  ];
+  const $card = $("#revenueViewContent h2").filter((i, el) => el.textContent.trim() === "Recent Report Activity");
+  $card.addClass("figma-activity-title").next().attr("class", "figma-activity").html(
+    activity.map(([title, text, time], i) =>
+      `<div><span style="color:${i === 2 ? "#d97706" : "#08f"}">₹</span> <b${i === 2 ? ' style="color:#d97706"' : ""}>${title}</b> ${text} <time>— ${time}</time></div>`
+    ).join("")
+  );
+
+  const $modal = $("#medicineDetailsModal");
+  const $metrics = $("#medicineQtySold").parent().parent().addClass("md-metrics");
+  $metrics.prepend('<div class="md-strip"><div>STRIP OF 15<b></b>Fast Action Relief</div></div>');
+  $("#medicineDetailsName").parent().parent().hide();
+  $("#medicineSummaryName").closest("div").addClass("md-summary");
+  $modal.find("p:contains('Key Insight')").parent().addClass("md-insight");
+  $modal.find("h3:contains('Recent Activity')").parent().addClass("md-activity");
+
+  const categories = {
+    Crocin: "Pain Relief • Paracetamol", "Vitamin C": "Supplement • Ascorbic Acid",
+    Pantop: "Antacid • Pantoprazole", Amoxicillin: "Antibiotic • Amoxicillin",
+    Atorva: "Cholesterol • Atorvastatin", Paracetamol: "Pain Relief • Paracetamol",
+    Azithromycin: "Antibiotic • Azithromycin", Metformin: "Diabetes • Metformin",
+    Cetirizine: "Allergy • Cetirizine", Telmisartan: "Blood Pressure • Telmisartan",
+  };
+
+  // runs after the original click handler has filled the popup
+  $(document).on("click", ".medicine-view-action", function () {
+    const name = $("#medicineDetailsName").text();
+    const key = Object.keys(categories).find((k) => name.startsWith(k));
+    const [qty, unit = ""] = $("#medicineQtySold").text().split(" ");
+    $("#medicineDetailsTitle").text(name);
+    $("#medicineDetailsCategory").text(categories[key] || "Medicine");
+    $("#medicineQtySold").html(`${Number(qty)} <small>${unit === "strips" ? "strips" : ""}</small>`);
+    $metrics.find(".md-strip b").text(name.replace(/mg.*$/, ""));
+  });
+});
+
+// Pharmacy Reports: section fixes. Load LAST, after the other report scripts.
+$(function () {
+  // Bid Trend icon
+  $("#bidsViewContent h2")
+    .filter((i, el) => el.textContent.trim() === "Bid Trend")
+    .addClass("figma-bid-title")
+    .prepend('<span class="material-symbols-outlined" aria-hidden="true">leaderboard</span>');
+
+  // Dot before the amount in Recent Report Activity
+  $(".figma-activity > div").filter((i) => i === 0 || i === 3).find("b").after(" ·");
+
+  // Top Medicines popup uses a capsule icon
+  $("#allMedicinesModal span.h-8").text("pill");
+});

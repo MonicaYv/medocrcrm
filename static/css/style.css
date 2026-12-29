@@ -9195,3 +9195,739 @@ body:has(.rw-page) :has(.rw-page),
 .rw-progress::-moz-progress-bar {
   background: #007bff;
 }
+
+/* Pharmacy Reports: Figma match. Load after style.css */
+.pharmacy-report-page {
+  background: #f8f9fb;
+  color: #0f172a;
+}
+.pharmacy-report-page > div:nth-child(1) {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+.pharmacy-report-page > div:nth-child(2) {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e6eaf0;
+}
+.pharmacy-report-page h1 {
+  font-size: 24px;
+  color: #17243a;
+}
+.pharmacy-report-page > div:nth-child(2) p {
+  font-size: 14px;
+  color: #697586;
+}
+.pharmacy-report-page > div:nth-child(2) p ~ p,
+.pharmacy-report-page label:has(#comparePreviousPeriod) {
+  display: none;
+}
+.pharmacy-report-page #reportDateToggle,
+.pharmacy-report-page .report-select-toggle {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  box-shadow: none;
+}
+.pharmacy-report-page #openReportExport {
+  height: 44px;
+  padding: 0 18px;
+  background: #08f;
+  color: #fff;
+  border-radius: 8px;
+}
+.pharmacy-report-page #openReportExport > span:last-child {
+  display: none;
+}
+.pharmacy-report-page #reportRefresh {
+  width: 36px;
+  height: 44px;
+  color: #64748b;
+  cursor: pointer;
+}
+.pharmacy-report-page > div:nth-child(3) {
+  margin-top: 24px;
+  gap: 24px;
+}
+
+/* KPI cards: 344 x 100, radius 16, padding 16 */
+.pharmacy-report-page .metric-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 14px;
+  align-content: center;
+  min-height: 100px;
+  padding: 16px;
+  border: 1px solid #e6eaf0;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.pharmacy-report-page .metric-card > div {
+  display: contents;
+}
+.pharmacy-report-page .metric-card > div > span {
+  grid-area: 1/1/4/2;
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  font-size: 22px;
+  background: #eaf3ff;
+}
+.pharmacy-report-page .metric-card > div > span[class*="22b45d"] {
+  background: #e9faec;
+}
+.pharmacy-report-page .metric-card > div > span[class*="f6b900"] {
+  background: #fbf7e3;
+  color: #fc0;
+}
+.pharmacy-report-page .metric-card > div > span[class*="ef4444"] {
+  background: #fdecee;
+}
+.pharmacy-report-page .metric-card p {
+  grid-column: 2;
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+.pharmacy-report-page .metric-card > div > p {
+  color: #6b7280;
+}
+.pharmacy-report-page .metric-card > p:first-of-type {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 800;
+}
+.pharmacy-report-page .metric-card::after {
+  content: "info";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-family: "Material Symbols Outlined" !important;
+  font-size: 15px;
+  color: #64748b;
+}
+
+/* cards */
+.pharmacy-report-page .report-card {
+  border: 1px solid #e6eaf0;
+  border-radius: 16px;
+  box-shadow: none;
+}
+.pharmacy-report-page .report-card h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pharmacy-report-page .grid {
+  gap: 16px;
+}
+@media (min-width: 1280px) {
+  #revenueViewContent > .grid:nth-child(2) {
+    grid-template-columns: 756fr 650fr;
+  }
+}
+.pharmacy-report-page .chart-card {
+  height: 428px;
+}
+#revenueViewContent .chart-card .h-\[190px\] {
+  height: 300px;
+  margin-top: 40px;
+}
+#revenueViewContent .chart-card [class*="h-[205px]"] {
+  height: 330px;
+}
+.pharmacy-report-page .inventory-attention {
+  background: #fffdf0;
+  border-color: #fde9a8;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+}
+.pharmacy-report-page .inventory-attention > div {
+  width: 100%;
+}
+.pharmacy-report-page .inventory-attention span {
+  font-size: 14px;
+}
+
+/* tables */
+.pharmacy-report-page #topMedicinesTable thead tr,
+#orderViewContent thead tr,
+#allMedicinesModal thead tr {
+  background: #cfe6ff;
+  color: #475569;
+}
+.pharmacy-report-page #topMedicinesTable th,
+#orderViewContent th {
+  height: 52px;
+  padding: 0 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.pharmacy-report-page #topMedicinesTable td,
+#orderViewContent td {
+  height: 72px;
+  padding: 0 16px;
+  text-align: center;
+}
+.pharmacy-report-page #topMedicinesTable td:first-child {
+  font-weight: 700;
+}
+
+/* order view */
+#orderViewContent .h-\[150px\].mt-2 {
+  height: 250px;
+}
+#orderViewContent .order-trend-period {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.pharmacy-report-page .channel-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 12px 76px 0 44px;
+  padding-top: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+#bidsViewContent .report-card:first-child h2 {
+  color: #08f;
+}
+#bidsViewContent .h-\[150px\] {
+  height: 240px;
+}
+/* Pharmacy Reports: Figma values. Load after style.css. Plain CSS, no build. */
+.pharmacy-report-page > div:nth-child(2) {
+  padding-bottom: 16px;
+}
+.pharmacy-report-page h1 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 39px;
+  letter-spacing: -0.5px;
+  color: #17243a;
+}
+.pharmacy-report-page > div:nth-child(2) p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19.5px;
+  color: #697586;
+}
+.pharmacy-report-page #reportDateToggle {
+  height: 38px;
+  font-weight: 400;
+  line-height: 24px;
+  color: #17243a;
+  border-color: #e6eaf0;
+}
+.pharmacy-report-page #openReportExport {
+  height: 36px;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  box-shadow: 0 1px 2px #0000000d;
+}
+.pharmacy-report-page .report-select-toggle {
+  height: 40px;
+  padding: 0 14px;
+  gap: 4px;
+  font-weight: 500;
+  color: #334155;
+  border-color: #e6eaf0;
+}
+.pharmacy-report-page .report-select-toggle.bg-shazam-blue {
+  background: #08f;
+  color: #fff;
+  font-weight: 400;
+}
+
+.pharmacy-report-page .metric-card {
+  min-height: 108px;
+  padding: 17px 16px;
+  column-gap: 12px;
+  border-radius: 12px;
+}
+.pharmacy-report-page .metric-card > div > p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #6b7280;
+}
+.pharmacy-report-page .metric-card > p:first-of-type {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  color: #111827;
+}
+.pharmacy-report-page .metric-card > p:last-of-type span {
+  color: #9ca3af;
+}
+.pharmacy-report-page .report-card {
+  border-radius: 12px;
+  border-color: #e8edf3;
+}
+.pharmacy-report-page .chart-card {
+  height: 360px;
+  padding: 20px;
+}
+.pharmacy-report-page .report-card h2 {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: #0f172a;
+}
+.pharmacy-report-page .report-card h2 + p,
+.pharmacy-report-page .chart-card h2 ~ p {
+  font-size: 12px;
+  line-height: 18px;
+  color: #94a3b8;
+}
+#revenueViewContent .chart-card .h-\[190px\] {
+  height: 260px;
+  margin-top: 20px;
+}
+#revenueViewContent .chart-card [class*="h-[205px]"] {
+  height: 260px;
+}
+
+/* Top Medicines, Recent Orders */
+.pharmacy-report-page .report-card h2.figma-title {
+  font-size: 20px;
+  line-height: 28px;
+  letter-spacing: -0.5px;
+}
+.pharmacy-report-page #openAllMedicines {
+  font-size: 14px;
+  font-weight: 700;
+  color: #08f;
+}
+.pharmacy-report-page #topMedicinesTable th,
+#orderViewContent th {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4b4b4b;
+  padding: 16px 24px;
+}
+.pharmacy-report-page #topMedicinesTable td {
+  height: 63px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #334155;
+}
+.pharmacy-report-page #topMedicinesTable td:first-child {
+  font-weight: 700;
+  color: #0f172a;
+}
+.pharmacy-report-page .medicine-view-action {
+  font-size: 20px;
+  color: #08f;
+}
+#orderViewContent td {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #334155;
+}
+#orderViewContent td:first-child,
+#orderViewContent td:nth-child(4) {
+  font-weight: 700;
+  color: #0f172a;
+}
+#orderViewContent td span {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-weight: 700;
+}
+
+/* Activity */
+.pharmacy-report-page .report-card h2.figma-activity-title {
+  font-size: 18px;
+  line-height: 24px;
+  letter-spacing: -0.43px;
+  margin-bottom: 16px;
+}
+.figma-activity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px 48px;
+  font-size: 14.5px;
+  line-height: 21.75px;
+}
+.figma-activity b {
+  font-weight: 600;
+}
+.figma-activity time {
+  font-size: 14px;
+  color: #64748b;
+}
+
+/* Popups (no display rules on anything toggled by .hidden) */
+#allMedicinesModal > div,
+#medicineDetailsModal > div {
+  max-width: 1022px;
+  max-height: 92vh;
+  overflow: auto;
+  border-radius: 16px;
+}
+#reportExportModal > div {
+  max-width: 818px;
+  max-height: 92vh;
+  overflow: auto;
+  border-radius: 16px;
+}
+:is(#allMedicinesModal, #medicineDetailsModal, #reportExportModal)
+  > div
+  > div:first-child {
+  padding: 24px 28px;
+  border-color: #f1f5f9;
+}
+:is(#allMedicinesModal, #medicineDetailsModal, #reportExportModal)
+  > div
+  > div:last-child {
+  padding: 16px 32px;
+  border-color: #f1f5f9;
+}
+#allMedicinesTitle,
+#medicineDetailsTitle {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 34.5px;
+  letter-spacing: -0.57px;
+  color: #0f172a;
+}
+#reportExportTitle {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 34.5px;
+  letter-spacing: -0.57px;
+  color: #0f172a;
+}
+:is(#allMedicinesModal, #medicineDetailsModal) p {
+  font-size: 14px;
+}
+:is(#allMedicinesModal, #medicineDetailsModal) span.h-8 {
+  width: 48px;
+  height: 48px;
+  font-size: 24px;
+  border-radius: 12px;
+  background: #eaf3ff;
+  color: #08f;
+}
+
+#allMedicinesModal th {
+  padding: 14px 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #4b4b4b;
+}
+#allMedicinesModal td {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+}
+#allMedicinesModal td:nth-child(2) {
+  font-weight: 700;
+  color: #0f172a;
+}
+#allMedicinesModal > div > div:nth-child(2) {
+  padding: 16px 32px;
+}
+#allMedicinesModal > div > div:nth-child(2) button {
+  height: 36px;
+  border-radius: 8px;
+}
+#allMedicinesExport {
+  width: 178px;
+  justify-content: center;
+  font-weight: 700;
+  color: #08f;
+  border-color: #08f;
+}
+
+#medicineDetailsModal > div > div:nth-child(2) {
+  padding: 24px 32px;
+}
+#medicineDetailsModal .md-metrics {
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  #medicineDetailsModal .md-metrics {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+#medicineDetailsModal .md-metrics > div {
+  min-height: 122px;
+  padding: 16px;
+  border-radius: 12px;
+  border-color: #e2e8f0e6;
+}
+#medicineDetailsModal .md-metrics p {
+  font-weight: 600;
+  line-height: 20px;
+  color: #475569;
+  margin-bottom: 24px;
+}
+#medicineDetailsModal .md-metrics strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 24px;
+  color: #0f172a;
+}
+#medicineDetailsModal .md-metrics small {
+  font-size: 12px;
+  color: #64748b;
+}
+.md-strip {
+  display: grid;
+  place-items: center;
+  background: #f8fafc;
+}
+.md-strip > div {
+  width: 100%;
+  padding: 12px 6px;
+  border-radius: 8px;
+  text-align: center;
+  color: #fff;
+  font-size: 12px;
+  background: linear-gradient(90deg, #1e40af, #12c2cf);
+}
+.md-strip b {
+  display: block;
+  font-size: 14px;
+}
+#medicineDetailsModal h3 {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: #0f172a;
+}
+#medicineDetailsModal .h-\[135px\] {
+  height: 230px;
+}
+.md-summary > p {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22.75px;
+  color: #334155;
+}
+.md-insight p:first-child {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: #007bff;
+}
+.md-insight p:last-child {
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 16px;
+  color: #475569;
+}
+.md-activity > h3 {
+  color: #007bff !important;
+  padding: 16px 20px;
+}
+#medicineDetailsModal th {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#medicineDetailsModal td {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+  border-color: #f1f5f9;
+}
+#medicineDetailsModal td:first-child {
+  color: #334155;
+}
+#medicineDetailsModal td span {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#medicineDetailsModal tbody tr:nth-child(1) span {
+  color: #065f46;
+}
+#medicineDetailsModal tbody tr:nth-child(2) span {
+  color: #075985;
+}
+#medicineDetailsModal tbody tr:nth-child(3) span {
+  color: #6b21a8;
+}
+.closeMedicineDetails.h-8,
+#allMedicinesModal .closeAllMedicines.ml-2 {
+  height: 36px;
+  min-width: 100px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+#reportExportModal > div > div:nth-child(2) {
+  padding: 24px 28px;
+  display: grid;
+  gap: 24px;
+}
+#reportExportModal > div > div:nth-child(2) > * {
+  margin: 0;
+}
+#reportExportModal label[for] {
+  font-size: 14px;
+  font-weight: 700;
+  color: #08f;
+  margin-bottom: 8px;
+}
+#reportExportScope,
+#exportDateRange {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 10px;
+  color: #08f;
+}
+#exportDateRange {
+  color: #0f172a;
+}
+#reportExportScopeMenu {
+  top: 80px;
+}
+#reportExportModal .grid {
+  gap: 12px;
+}
+#reportExportModal .grid label {
+  min-height: 48px;
+  padding: 0 16px;
+  gap: 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: #08f;
+}
+#reportExportModal > div > div:last-child {
+  padding: 20px 28px;
+  gap: 12px;
+}
+#cancelReportExport,
+#generateReportExport {
+  height: 38px;
+  min-width: 170px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+#reportDatePopover {
+  border-radius: 12px;
+}
+#reportDateCancel,
+#reportDateApply {
+  height: 38px;
+  border-radius: 8px;
+  font-weight: 700;
+}
+#reportStartDate,
+#reportEndDate {
+  height: 40px;
+  border-radius: 10px;
+  color: #08f;
+}
+
+/* Pharmacy Reports: section fixes. Load LAST, after the other report CSS. */
+
+/* 1. Header: keep clear of the sidebar toggle, dark title icon */
+.pharmacy-report-page {
+  padding-left: 24px !important;
+}
+.pharmacy-report-page > div:nth-child(2) span:has(+ h1) {
+  color: #17243a !important;
+  font-weight: 300;
+}
+
+/* 2. Branch, view and date menus */
+.pharmacy-report-page .report-select-menu {
+  top: 46px;
+  width: max-content;
+  min-width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, 0.14);
+}
+.pharmacy-report-page .report-select-option {
+  padding: 9px 20px;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  color: #08f !important;
+}
+.pharmacy-report-page .reportDateOption {
+  color: #08f;
+  font-weight: 500;
+}
+
+/* 3. Bid Trend title with icon */
+#bidsViewContent h2.figma-bid-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #08f;
+}
+.figma-bid-title .material-symbols-outlined {
+  font-size: 18px;
+}
+
+/* 4. Recent Report Activity: two columns */
+.pharmacy-report-page .figma-activity {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 48px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.figma-activity time {
+  font-size: 12px;
+  color: #94a3b8;
+}
+@media (max-width: 767px) {
+  .pharmacy-report-page .figma-activity {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 5. Popup header icons: centred in the blue box */
+:is(#allMedicinesModal, #medicineDetailsModal) span.h-8 {
+  display: grid !important;
+  place-items: center;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Pharmacy Reports popups: hide the default scrollbar, keep scrolling */
+#allMedicinesModal > div,
+#medicineDetailsModal > div,
+#reportExportModal > div {
+  scrollbar-width: none; /* Chrome, Edge, Firefox */
+  -ms-overflow-style: none; /* old Edge and IE */
+}
+
+#allMedicinesModal > div::-webkit-scrollbar,
+#medicineDetailsModal > div::-webkit-scrollbar,
+#reportExportModal > div::-webkit-scrollbar {
+  display: none; /* Safari and older Chrome */
+}
+/* Pharmacy Reports: black text in the view dropdown */
+.pharmacy-report-page .report-select-option[data-target="selectedReportView"] {
+  color: #000 !important;
+}
