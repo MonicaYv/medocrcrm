@@ -404,6 +404,30 @@
     --color-green-call-b: #D1FAE5;
     --color-yellow-call: #FFFBEB;
     --color-yellow-call-b: #FEF3C7;
+    --color-slim-blue: #6689B9;
+      --color-slim-white: #DFE6F0;
+      --color-slim-black: #1B2940;
+      --color-rage-blue: #2867D9;
+      --color-slim-gray: #8D99AA;
+      --color-rage-gray: #E8EDF3;
+      --color-slim-gray2: #EAF2FF;
+      --color-slim-gray3: #7F8B9B;
+      --color-slim-gray4: #F2F5F9;
+      --color-slim-gray5: #66768C;
+      --color-slim-white2: #F4F7FB;
+      --color-slim-gray6: #757575;
+      --color-slim-white3: #FCFDFF;
+      --color-slim-gray7: #8A96A8;
+      --color-slim-gray8: #7E8BA0;
+      --color-popup-border: #E2E8F0CC;
+      --color-popup-border2: #CBD5E1;
+      --color-popup-border3: #E2E8F0;
+      --color-lime-blue: #EDF4FF;
+      --color-lime-blue2: #306CCE;
+      --color-main-blue: #007BFF;
+      --color-slim-gray8: #697B98;
+      --color-lime-white: #F8FBFF;
+      --color-lime-white2: #EEF3FB;
 
   /* Font Size */
   /* Font Semibold */
