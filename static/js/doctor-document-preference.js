@@ -535,25 +535,26 @@
             triggerBtn.textContent = 'Saving...';
         }
 
-        Promise.all(pendingUploads.map(function (item) {
-            var fd = new FormData();
-            fd.append('file', item.file);
-            fd.append('upload_type', 'doctor_document');
-            fd.append('doc_type', item.key);
-            return requestJson(settingsUploadApi, { method: 'POST', body: fd }).then(function (res) {
-                item.input.value = '';
-                return res;
+        var chain = Promise.resolve();
+        pendingUploads.forEach(function (item) {
+            chain = chain.then(function () {
+                var fd = new FormData();
+                fd.append('file', item.file);
+                fd.append('upload_type', 'doctor_document');
+                fd.append('doc_type', item.key);
+                return requestJson(settingsUploadApi, { method: 'POST', body: fd }).then(function (res) {
+                    item.input.value = '';
+                    return res;
+                });
             });
-        })).then(function (results) {
-            var last = results[results.length - 1];
-            if (last && last.documents) {
-                hydrateDocuments(last.documents);
-            } else {
-                return loadDocuments();
-            }
+        });
+
+        chain.then(function () {
+            return loadDocuments();
         }).then(function () {
             notify('Changes saved successfully!', false);
         }).catch(function (err) {
+            loadDocuments();
             notify((err && err.message) || 'Failed to save document changes.', true);
         }).finally(function () {
             isSavingDocs = false;
