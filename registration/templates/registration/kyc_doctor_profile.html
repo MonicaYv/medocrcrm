@@ -328,7 +328,7 @@ Completion Center{% endblock %} {% block header %}
                   type="hidden"
                   id="doc_country_code_val"
                   name="doc_country_code_val"
-                  value="+91"
+                  value="{{ phone_country_code|default:'+91' }}"
                 />
                 <!-- Dropdown List -->
                 <div
@@ -621,30 +621,17 @@ Completion Center{% endblock %} {% block header %}
             <label for="doc_experience_value" class="block text-sm mb-1">
               Experience <span class="text-red-600" aria-hidden="true">*</span>
             </label>
-            <div class="relative">
-              <select
-                id="doc_experience_value"
-                name="doc_experience_value"
-                required
-                class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-              >
-                <option value="">Select experience</option>
-                {% for experience in experiences %}
-                <option
-                  value="{{ experience.id }}"
-                  {% if profile and profile.experience_id == experience.id %}
-                  selected
-                  {% endif %}
-                >
-                  {{ experience.years }} Years
-                </option>
-                {% endfor %}
-              </select>
-              <span
-                class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
-                >expand_more</span
-              >
-            </div>
+            <input
+              type="number"
+              id="doc_experience_value"
+              name="doc_experience_value"
+              min="0"
+              step="1"
+              value="{{ profile.experience.years|default_if_none:'' }}"
+              required
+              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
+              placeholder="Enter years of experience"
+            />
           </div>
 
           <!-- Home Visit -->
