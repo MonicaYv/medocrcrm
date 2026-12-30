@@ -4,364 +4,624 @@
 
 {% block content %}
 
+
+<style>
+  .pe-tab {
+    border-bottom: 2px solid transparent;
+    color: var(--color-ashy-blue, #64748b);
+  }
+  .pe-tab.is-active {
+    border-bottom-color: var(--color-main-blue, #0284c7);
+    color: var(--color-main-blue, #0284c7);
+    font-weight: 600;
+  }
+</style>
+
 <div id="pharmacyEarnings" class="px-4 py-5 md:px-6">
 
-  <!-- ============ BREADCRUMB + HEADER ============ -->
-  <nav class="flex items-center gap-1.5 text-[12px] pe-mute">Home <span>›</span> Earnings</nav>
+ <div id="pharmacyEarningsPage" class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
 
-  <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
-    <div>
-      <h1 class="flex items-center gap-2.5 text-[24px] font-semibold leading-none">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1683ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" /><path d="M16 13.5h2" /></svg>
-        Earnings
+  <!-- Breadcrumbs -->
+  <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+    <span class="cursor-pointer hover:text-main-blue">Home</span>
+    <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+    <span class="cursor-pointer text-dark-black font-medium">Earnings</span>
+  </div>
+
+  <!-- Header -->
+  <div class="min-w-0 flex flex-wrap items-center justify-between gap-4">
+    <div class="space-y-1">
+      <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+        <span class="material-symbols-outlined">account_balance_wallet</span>
+        <span>Earnings</span>
       </h1>
-      <p class="mt-2.5 text-[14px] pe-mute">Review your pharmacy earnings customer payments refunds and payment-provider settlements.</p>
-      <p class="mt-1.5 text-[11px] text-[#8a97ab]">MedPlus Pharmacy · Andheri East, Mumbai</p>
+      <p class="heading-14 text-ashy-blue font-medium">Review your pharmacy earnings customer payments refunds and payment-provider settlements.</p>
+      <p class="heading-12 text-ashy-blue font-medium mt-1">Lifecare Multispeciality Hospital</p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      <!-- date filter -->
+    <div class="flex items-center gap-2.5">
+      <!-- Period Dropdown -->
       <div class="relative">
-        <button type="button" id="peDateBtn" class="pe-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18" /></svg>
-          <span id="peDateLabel">This Month · 1–29 Sep 2026</span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+        <button id="pePeriodBtn" type="button" class="flex items-center gap-2 heading-14 font-medium px-3.5 py-2.5 rounded-lg border border-popup-border3 bg-white text-darkk-gray cursor-pointer hover:bg-slate-50">
+          <span class="material-symbols-outlined text-[18px] text-slate-600">calendar_today</span>
+          <span id="pePeriodLabel">This Month · 1–29 Sep 2026</span>
+          <span class="material-symbols-outlined text-[18px] text-slate-500">keyboard_arrow_down</span>
         </button>
-        <div id="peDateMenu" class="pe-menu w-[290px] p-2">
-          <button type="button" class="pe-opt active" data-range="month">This Month</button>
-          <button type="button" class="pe-opt" data-range="week">Last 7 Days</button>
-          <button type="button" class="pe-opt" data-range="days30">Last 30 Days</button>
-          <button type="button" class="pe-opt" data-range="custom">Custom Range</button>
-          <div id="peCustomBox" class="hidden mt-2 border-t border-[#eef1f5] p-2">
-            <div class="grid grid-cols-2 gap-2">
-              <label class="text-[12px] pe-mute">From<input id="peFrom" type="date" class="pe-input mt-1" /></label>
-              <label class="text-[12px] pe-mute">To<input id="peTo" type="date" class="pe-input mt-1" /></label>
-            </div>
-            <div class="grid grid-cols-2 gap-2 mt-3">
-              <button type="button" id="peCustomCancel" class="pe-btn pe-btn-ghost">Cancel</button>
-              <button type="button" id="peCustomApply" class="pe-btn pe-btn-primary">Apply</button>
-            </div>
-          </div>
+        <div id="pePeriodMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 min-w-[220px] bg-white border border-popup-border3 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">
+          <button type="button" data-period="This Month · 1–29 Sep 2026" class="block w-full text-left heading-14 px-3 py-2 rounded-lg text-main-blue hover:bg-blue-50">This Month</button>
+          <button type="button" data-period="Last 30 Days" class="block w-full text-left heading-14 px-3 py-2 rounded-lg text-darkk-gray hover:bg-blue-50 hover:text-main-blue">Last 30 Days</button>
+          <button type="button" data-period="Last 90 Days" class="block w-full text-left heading-14 px-3 py-2 rounded-lg text-darkk-gray hover:bg-blue-50 hover:text-main-blue">Last 90 Days</button>
+          <button type="button" data-period="Today" class="block w-full text-left heading-14 px-3 py-2 rounded-lg text-darkk-gray hover:bg-blue-50 hover:text-main-blue">Today</button>
         </div>
       </div>
 
-      <!-- export statement -->
+      <!-- Export Statement -->
       <div class="relative">
-        <button type="button" id="peExportBtn" class="pe-btn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>
-          Export Statement
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
+        <button id="peExportBtn" type="button" class="flex items-center gap-2 heading-14 font-semibold px-4 py-2.5 rounded-lg bg-main-blue text-white cursor-pointer hover:opacity-90">
+          <span class="material-symbols-outlined text-[18px]">download</span>
+          <span>Export Statement</span>
         </button>
-        <div id="peExportMenu" class="pe-menu w-[200px] p-1.5">
-          <button type="button" class="pe-opt" id="peExportCsv">Download CSV</button>
-          <button type="button" class="pe-opt" id="peExportPdf">Print / Save as PDF</button>
+        <div id="peExportMenu" class="hidden absolute right-0 top-[calc(100%+6px)] z-30 w-fit whitespace-nowrap bg-white border border-popup-border3 rounded-[10px] p-1.5 shadow-[0_8px_20px_rgba(15,23,42,.10)]">
+          <button type="button" class="block w-full text-left heading-14 px-3 py-2 rounded-md text-darkk-gray hover:bg-blue-50 hover:text-main-blue">Download CSV</button>
+          <button type="button" class="block w-full text-left heading-14 px-3 py-2 rounded-md text-darkk-gray hover:bg-blue-50 hover:text-main-blue">Download PDF</button>
         </div>
       </div>
 
-      <button type="button" id="peRefresh" class="pe-btn !px-0 w-[38px] justify-center" title="Refresh">
-        <svg id="peRefreshIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" /><path d="M3 12A9 9 0 0 1 18.5 5.7L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></svg>
+      <!-- Refresh -->
+      <button id="peRefresh" type="button" title="Refresh" class="w-10 h-10 rounded-lg border border-popup-border3 bg-white text-darkk-gray flex items-center justify-center cursor-pointer hover:bg-slate-50">
+        <span class="material-symbols-outlined text-[18px]">refresh</span>
       </button>
     </div>
   </div>
 
-  <!-- ============ INFO BANNER ============ -->
-  <div class="mt-4 flex items-center gap-2.5 rounded-lg bg-[#eaf3ff] px-4 py-3 text-[13px] text-[#344054]">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1683ff" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8h.01M11 12h1v5h1" /></svg>
-    <span>Gross service revenue and available payout balance are different figures. <a href="{% url 'reports' %}" id="peViewReports" class="font-medium text-[#1683ff] hover:underline">View Reports</a></span>
+  <!-- Summary Strip -->
+  <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-popup-border3 bg-white px-5 py-3 heading-14">
+    <div><span class="text-ashy-blue font-normal">Credits:</span> <span class="font-bold text-dark-black ml-1">₹1,35,000</span></div>
+    <div><span class="text-ashy-blue font-normal">Debits:</span> <span class="font-bold text-dark-black ml-1">₹1,26,760</span></div>
+    <div><span class="text-ashy-blue font-normal">Net Movement:</span> <span class="font-bold text-green-dark ml-1">+₹8,240</span></div>
   </div>
 
-  <!-- ============ STAT CARDS ============ -->
-  <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
-    <div class="pe-card px-5 py-4">
-      <div class="flex items-start justify-between">
-        <span class="text-[22px] font-medium leading-none text-[#1683ff]">₹</span>
-        <span class="text-[12px] font-semibold text-[#1683ff]">Gross Eligible Sale</span>
+  <!-- Search & Filter Bar -->
+  <div class="flex flex-col gap-3">
+    <div class="flex items-center justify-between gap-3">
+      <div class="relative w-full max-w-162.75">
+        <span class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[18px]">search</span>
+        <input id="peSearch" type="text" placeholder="Search transaction, order or payout ID" class="w-full border border-popup-border3 rounded-lg pl-10 pr-3.5 py-2.5 heading-14 font-normal h-10.5 text-darkk-gray bg-white focus:outline-none focus:border-main-blue" />
       </div>
-      <p class="mt-2 text-[30px] font-bold leading-tight">₹1,35,000</p>
-      <p class="mt-1 text-[12px] pe-mute">Before Platform Commission</p>
+      <button id="peFilterToggle" type="button" class="flex items-center gap-2 heading-14 h-10.5 font-medium px-4 py-2.5 rounded-lg border border-popup-border3 bg-white text-darkk-gray cursor-pointer hover:bg-slate-50">
+        <span>Filter</span>
+        <span class="material-symbols-outlined text-[18px]">filter_alt</span>
+      </button>
     </div>
-    <div class="pe-card px-5 py-4">
-      <div class="flex items-start justify-between">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round"><path d="M19 5L5 19" /><circle cx="7" cy="7" r="2.2" /><circle cx="17" cy="17" r="2.2" /></svg>
-        <span class="text-[12px] font-semibold text-[#f97316]">Platform Commission</span>
+
+    <!-- Collapsible Filter Dropdowns (Custom) -->
+    <div id="peFilterRow" class="hidden flex-wrap items-center gap-3">
+      <!-- All Types Dropdown -->
+      <div class="relative" data-pe-dd="type">
+        <button type="button" class="pe-dd-btn flex items-center justify-between gap-3 min-w-[150px] h-10 px-3.5 rounded-lg border border-popup-border3 bg-white heading-14 font-medium text-darkk-gray cursor-pointer hover:bg-slate-50">
+          <span class="pe-dd-label">All Types</span>
+          <span class="material-symbols-outlined text-[18px] text-slate-500">keyboard_arrow_down</span>
+        </button>
+        <div class="pe-dd-menu hidden absolute left-0 top-[calc(100%+6px)] z-30 min-w-[210px] bg-white border border-popup-border3 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">
+          <button type="button" data-val="all" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">All Types</button>
+          <button type="button" data-val="Order Settlement" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Order Settlement</button>
+          <button type="button" data-val="Platform Commission" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Platform Commission</button>
+          <button type="button" data-val="Payout Requested" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Payout Requested</button>
+          <button type="button" data-val="Payout Reversed" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Payout Reversed</button>
+          <button type="button" data-val="Payout Processed" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Payout Processed</button>
+          <button type="button" data-val="Refund Adjustment" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Refund Adjustment</button>
+        </div>
       </div>
-      <p class="mt-2 text-[30px] font-bold leading-tight">₹10,800</p>
-      <p class="mt-1 text-[12px] pe-mute">8% illustrative demo rate</p>
-    </div>
-    <div class="pe-card px-5 py-4">
-      <div class="flex items-start justify-between">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 9.5v.01M18 14.5v.01" /></svg>
-        <span class="text-[12px] font-semibold text-[#16a34a]">Net Earnings</span>
+
+      <!-- All Status Dropdown -->
+      <div class="relative" data-pe-dd="status">
+        <button type="button" class="pe-dd-btn flex items-center justify-between gap-3 min-w-[150px] h-10 px-3.5 rounded-lg border border-popup-border3 bg-white heading-14 font-medium text-darkk-gray cursor-pointer hover:bg-slate-50">
+          <span class="pe-dd-label">All Status</span>
+          <span class="material-symbols-outlined text-[18px] text-slate-500">keyboard_arrow_down</span>
+        </button>
+        <div class="pe-dd-menu hidden absolute left-0 top-[calc(100%+6px)] z-30 min-w-[190px] bg-white border border-popup-border3 rounded-[14px] p-2 shadow-[0_10px_30px_rgba(15,23,42,.12)]">
+          <button type="button" data-val="all" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">All Status</button>
+          <button type="button" data-val="Settled" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Settled</button>
+          <button type="button" data-val="Processing → Failed" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Processing → Failed</button>
+          <button type="button" data-val="Reversed" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Reversed</button>
+          <button type="button" data-val="Processing" class="block w-full text-left heading-14 font-medium text-main-blue px-3.5 py-2.5 rounded-lg hover:bg-blue-50">Processing</button>
+        </div>
       </div>
-      <p class="mt-2 text-[30px] font-bold leading-tight">₹1,24,200</p>
-      <p class="mt-1 text-[12px] pe-mute">After commission and adjustment</p>
+
+      <button id="peResetFilters" type="button" class="heading-14 font-medium text-ashy-blue px-2 cursor-pointer hover:text-main-blue">Reset Filters</button>
     </div>
   </div>
 
-  <!-- ============ REVENUE TREND ============ -->
-  <div class="pe-card mt-4 px-5 py-4">
-    {% comment %} <h2 class="pe-h ">Revenue trend</h2> {% endcomment %}
-    <h2 class="pe-h pe-chart-title">Revenue trend</h2>
-    <p id="peTrendSub" class="mt-1 text-[11px] text-[#8a97ab]"></p>
-    <div class="mt-3 overflow-x-auto"><div id="peTrend" class="min-w-[560px]"></div></div>
+  <!-- Recent Transactions Card -->
+  <div class="bg-white border border-popup-border rounded-xl shadow-blue-box overflow-hidden">
+    <div class="px-5 py-4 border-b border-white2">
+      <h2 class="heading-16 font-semibold text-dark-black">Recent Transactions</h2>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-240 text-left">
+        <thead>
+          <tr class="bg-transparent-blue text-dark-gray1 heading-12 uppercase tracking-wide">
+            <th class="px-4 py-4 font-semibold text-center">Date & Time</th>
+            <th class="px-3 py-4 font-semibold text-center">Transaction ID</th>
+            <th class="px-3 py-4 font-semibold text-center">Order/<br>Payout Ref</th>
+            <th class="px-3 py-4 font-semibold text-center">Type</th>
+            <th class="px-3 py-4 font-semibold text-center">Description</th>
+            <th class="px-3 py-4 font-semibold text-center">Payment</th>
+            <th class="px-3 py-4 font-semibold text-center">Status</th>
+            <th class="px-4 py-4 font-semibold text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="peTxnBody" class="divide-y divide-slate-100 heading-14 text-darkk-gray">
+          <!-- Rows populated dynamically by JS below -->
+        </tbody>
+      </table>
+    </div>
   </div>
-
-  <!-- ============ TABS ============ -->
-  <div id="peTabs" class="mt-5 flex gap-6 overflow-x-auto">
-    <button type="button" data-tab="overview" class="pe-tab active">Overview</button>
-    <button type="button" data-tab="transactions" class="pe-tab">Transactions</button>
-    <button type="button" data-tab="methods" class="pe-tab">Payment Methods</button>
-  </div>
-
-  <!-- ============ OVERVIEW ============ -->
-  <section id="pe-overview" data-pe-pane class="mt-3 space-y-4">
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="pe-card p-5">
-        <h3 class="pe-h">Top Selling Categories</h3>
-        <div id="peCat" class="mt-3 flex min-h-[190px] flex-wrap items-center justify-center gap-8"></div>
-      </div>
-      <div class="pe-card p-5">
-        <h3 class="pe-h">Top Performing Medicines</h3>
-        <ul id="peMeds" class="mt-6 space-y-5"></ul>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div class="pe-card p-5">
-        <h3 class="pe-h">Order Status</h3>
-        <div id="peOrderStatus" class="mt-3 flex min-h-[170px] flex-wrap items-center justify-center gap-8"></div>
-      </div>
-      <div class="pe-card p-5">
-        <h3 class="pe-h">Payment Status Overview</h3>
-        <div id="pePayStatus" class="mt-3 flex min-h-[170px] flex-wrap items-center justify-center gap-8"></div>
-      </div>
-    </div>
-
-    <div class="pe-card p-5">
-      <div class="flex items-center justify-between">
-        {% comment %} <h3 class="pe-h">Payment History</h3> {% endcomment %}
-        <h3 class="pe-h pe-chart-title">Payment History</h3>
-        <button type="button" class="peGoTxn text-[12px] font-medium text-[#1683ff] hover:underline">View All History →</button>
-      </div>
-      <div class="mt-3 overflow-x-auto"><div id="peHistory" class="min-w-[520px]"></div></div>
-    </div>
-
-    <div class="pe-card overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4">
-        <h3 class="pe-h">Recent Transactions</h3>
-        <button type="button" class="peGoTxn text-[14px] font-medium text-[#1683ff] hover:underline">View all transactions →</button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="pe-table min-w-[720px]">
-          <thead><tr><th>Order ID</th><th>Customer Name</th><th>Product</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="peRecentBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ TRANSACTIONS ============ -->
-  <section id="pe-transactions" data-pe-pane class="mt-3 hidden">
-    <div class="pe-card overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-4">
-        <h3 class="pe-h">Recent Transactions</h3>
-        <button type="button" id="peToggleAll" class="text-[14px] font-medium text-[#1683ff] hover:underline">View all transactions →</button>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="pe-table min-w-[720px]">
-          <thead><tr><th>Order ID</th><th>Customer Name</th><th>Product</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="peTxnBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ PAYMENT METHODS ============ -->
-  <section id="pe-methods" data-pe-pane class="mt-3 hidden">
-    <div id="peMethodList" class="space-y-3"></div>
-    <button type="button" id="peAddMethod" class="pe-btn mt-4 !h-[40px]">+ Add payment method</button>
-  </section>
 </div>
 
-<div id="peToast" class="fixed bottom-6 left-1/2 z-[1200] hidden -translate-x-1/2 rounded-[10px] bg-[#111c2e] px-[18px] py-2.5 text-[14px] text-white"></div>
-
-<!-- ============ TRANSACTION POPUP ============ -->
-<div id="peTxnModal" class="pe-modal" role="dialog" aria-modal="true">
-  <div class="pe-sheet max-w-[780px]">
-    <div class="flex items-start justify-between border-b border-[#e8edf3] px-7 pb-4 pt-5">
+<!-- ============ TRANSACTION DETAILS POPUP ============ -->
+<div id="m-pe-txn" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+  <div class="bg-white rounded-2xl w-full max-w-[780px] max-h-[92vh] overflow-y-auto no-scrollbar">
+    <!-- Modal Header -->
+    <div class="flex items-start justify-between px-7 pt-5 pb-4 border-b border-white2">
       <div>
-        <p id="pxType" class="text-[16px] text-[#5b6b80]">Order Settlement</p>
-        <p id="pxId" class="mt-2 text-[16px] text-[#5b6b80]"></p>
+        <h3 id="ptxType" class="heading-16 font-semibold text-ashy-blue">Order Settlement</h3>
+        <p id="ptxId" class="heading-14 font-medium text-slate-500 mt-0.5">TXN - 001</p>
       </div>
       <div class="flex items-center gap-3">
-        <span id="pxStatus"></span>
-        <button type="button" data-pe-close class="flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 border-[#111c2e]" title="Close">
-          <svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
+        <span id="ptxStatusBadge" class="text-[12px] font-semibold px-3 py-1 rounded-full bg-green-50 text-kyc-green">Settled</span>
+        <button type="button" data-pe-close="m-pe-txn" class="w-7 h-7 rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[16px] font-bold">close</span>
         </button>
       </div>
     </div>
 
-    <div class="bg-[#f7f9fb] px-7 py-5">
-      <div class="rounded-2xl border border-[#e3e9f0] bg-white p-5">
-        <div id="pxTabs" class="flex gap-5">
-          <button type="button" data-ptab="summary" class="pe-tab active">Summary</button>
-          <button type="button" data-ptab="ledger" class="pe-tab">Ledger Details</button>
-          <button type="button" data-ptab="activity" class="pe-tab">Activity</button>
+    <!-- Modal Body -->
+    <div class="px-7 py-5 space-y-4">
+      <!-- Tabbed Container Card -->
+      <div class="border border-popup-border3 rounded-xl p-5">
+        <!-- Tabs -->
+        <div class="flex items-center gap-6 border-b border-slate-100 mb-5">
+          <button type="button" data-pe-tab="summary" class="pe-tab pb-2.5 heading-14 font-semibold border-b-2 border-main-blue text-main-blue cursor-pointer">Summary</button>
+          <button type="button" data-pe-tab="ledger" class="pe-tab pb-2.5 heading-14 font-medium border-b-2 border-transparent text-ashy-blue hover:text-dark-black cursor-pointer">Ledger Details</button>
+          <button type="button" data-pe-tab="activity" class="pe-tab pb-2.5 heading-14 font-medium border-b-2 border-transparent text-ashy-blue hover:text-dark-black cursor-pointer">Activity</button>
         </div>
 
-        <!-- summary -->
-        <div id="px-summary" data-ppane class="mt-3 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Date &amp; Time</p><p id="pxDate" class="mt-1 text-[19px] font-bold"></p></div>
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Reference</p><p id="pxRef" class="mt-1 text-[19px] font-bold"></p></div>
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Credit</p><p id="pxCredit" class="mt-1 text-[19px] font-bold text-[#16a34a]"></p></div>
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Debit</p><p id="pxDebit" class="mt-1 text-[19px] font-bold text-[#ef4444]"></p></div>
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Closing balance</p><p id="pxBal" class="mt-1 text-[19px] font-bold"></p></div>
-          <div class="border-b border-[#eef1f5] py-3"><p class="text-[14px] pe-mute">Fulfilment</p><p id="pxFul" class="mt-1 text-[19px] font-bold"></p></div>
+        <!-- Tab 1: Summary -->
+        <div id="pe-pane-summary" class="pe-pane">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <p class="heading-12 text-ashy-blue">Date & Time</p>
+              <p id="ptxDate" class="heading-16 font-bold text-dark-black mt-1">1 Jul 9:00 AM</p>
+            </div>
+            <div class="border-b border-slate-100 pb-3">
+              <p class="heading-12 text-ashy-blue">Reference</p>
+              <p id="ptxRef" class="heading-16 font-bold text-dark-black mt-1">SETT-0701-01</p>
+            </div>
+            <div class="border-b border-slate-100 pb-3">
+              <p class="heading-12 text-ashy-blue">Credit</p>
+              <p id="ptxCredit" class="heading-16 font-bold text-green-dark mt-1">₹6,000</p>
+            </div>
+            <div class="border-b border-slate-100 pb-3">
+              <p class="heading-12 text-ashy-blue">Debit</p>
+              <p id="ptxDebit" class="heading-16 font-bold text-red-500 mt-1">₹0</p>
+            </div>
+            <div class="pb-1">
+              <p class="heading-12 text-ashy-blue">Closing balance</p>
+              <p id="ptxBalance" class="heading-16 font-bold text-dark-black mt-1">₹6,000</p>
+            </div>
+            <div class="pb-1">
+              <p class="heading-12 text-ashy-blue">Fulfilment</p>
+              <p id="ptxFulfilment" class="heading-16 font-bold text-dark-black mt-1">Home Delivery</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 rounded-lg border border-popup-border3 bg-slate-50 px-3.5 py-2.5 mt-5 heading-12 text-ashy-blue">
+            <span class="material-symbols-outlined text-[16px] text-slate-500">info</span>
+            <span id="ptxSummaryNote">Home Delivery Batch · This record is illustrative demo ledger data</span>
+          </div>
+
+          <!-- Compact Activity inside Summary -->
+          <div class="mt-5">
+            <p class="heading-12 font-semibold text-ashy-blue mb-3">Activity</p>
+            <ul class="space-y-3">
+              <li class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-[18px] text-main-blue mt-0.5">check_circle</span>
+                <div>
+                  <p class="heading-12 font-bold text-main-blue">Receive Stock</p>
+                  <p class="heading-12 text-ashy-blue">1 Jul 9:00 AM</p>
+                </div>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="material-symbols-outlined text-[18px] text-main-blue mt-0.5">check_circle</span>
+                <div>
+                  <p class="heading-12 font-bold text-main-blue">Cleared</p>
+                  <p class="heading-12 text-ashy-blue">Demo settlement cleared</p>
+                </div>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <!-- ledger -->
-        <div id="px-ledger" data-ppane class="mt-3 hidden overflow-x-auto">
-          <table class="pe-table min-w-[480px]">
-            <thead><tr><th>Date</th><th>Description</th><th>Amount</th><th>Status</th></tr></thead>
-            <tbody id="pxLedger"></tbody>
-          </table>
+        <!-- Tab 2: Ledger Details -->
+        <div id="pe-pane-ledger" class="pe-pane hidden">
+          <div class="border border-popup-border3 rounded-xl overflow-hidden">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+              <p class="heading-14 font-bold text-dark-black">Order Items</p>
+              <p class="heading-14 font-bold text-dark-black">₹400</p>
+            </div>
+            <table class="w-full text-left heading-14">
+              <thead>
+                <tr class="bg-slate-50 text-ashy-blue">
+                  <th class="px-4 py-2.5 font-semibold text-dark-black">Product</th>
+                  <th class="px-4 py-2.5 font-medium">Quantity</th>
+                  <th class="px-4 py-2.5 font-semibold text-dark-black">Unit Price</th>
+                  <th class="px-4 py-2.5 font-semibold text-dark-black text-right">Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-darkk-gray">
+                <tr>
+                  <td class="px-4 py-3 font-medium text-dark-black">Atorva 10mg</td>
+                  <td class="px-4 py-3 text-ashy-blue">2 Pack</td>
+                  <td class="px-4 py-3 font-semibold">₹400</td>
+                  <td class="px-4 py-3 font-semibold text-right">₹400</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-3 font-medium text-dark-black">Ecosprin 75mg</td>
+                  <td class="px-4 py-3 text-ashy-blue">1 Pack</td>
+                  <td class="px-4 py-3 font-semibold">₹400</td>
+                  <td class="px-4 py-3 font-semibold text-right">₹400</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <!-- activity -->
-        <div id="px-activity" data-ppane class="mt-4 hidden"><ul id="pxTimeline" class="pe-tl"></ul></div>
+        <!-- Tab 3: Activity Timeline -->
+        <div id="pe-pane-activity" class="pe-pane hidden">
+          <ul class="relative space-y-5 before:content-[''] before:absolute before:left-[15px] before:top-3 before:bottom-3 before:w-px before:bg-slate-200">
+            <li class="relative flex items-start gap-3.5 pl-1">
+              <span class="relative z-10 w-7 h-7 rounded-full bg-green-100 text-kyc-green flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[16px]">check_circle</span>
+              </span>
+              <div>
+                <p class="heading-14 font-bold text-dark-black">Settlement Completed</p>
+                <p class="heading-12 text-ashy-blue mt-0.5">Your ledger has been successfully settled</p>
+              </div>
+            </li>
+            <li class="relative flex items-start gap-3.5 pl-1">
+              <span class="relative z-10 w-7 h-7 rounded-full bg-blue-50 text-main-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[16px]">description</span>
+              </span>
+              <div>
+                <p class="heading-14 font-bold text-dark-black">Ledger Generated</p>
+                <p class="heading-12 text-ashy-blue mt-0.5">Ledger TXN 0001 has been generated</p>
+              </div>
+            </li>
+            <li class="relative flex items-start gap-3.5 pl-1">
+              <span class="relative z-10 w-7 h-7 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[16px]">account_balance_wallet</span>
+              </span>
+              <div>
+                <p class="heading-14 font-bold text-dark-black">Payout Initiated</p>
+                <p class="heading-12 text-ashy-blue mt-0.5">Amount of ₹6,000 has been initiated for payout.</p>
+              </div>
+            </li>
+            <li class="relative flex items-start gap-3.5 pl-1">
+              <span class="relative z-10 w-7 h-7 rounded-full bg-orange-50 text-instant-orange flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[16px]">error</span>
+              </span>
+              <div>
+                <p class="heading-14 font-bold text-dark-black">Deductions Applied</p>
+                <p class="heading-12 text-ashy-blue mt-0.5">₹720 (GST 18%) has been deducted.</p>
+              </div>
+            </li>
+            <li class="relative flex items-start gap-3.5 pl-1">
+              <span class="relative z-10 w-7 h-7 rounded-full bg-blue-50 text-main-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[16px]">shopping_cart</span>
+              </span>
+              <div>
+                <p class="heading-14 font-bold text-dark-black">Order Processed</p>
+                <p class="heading-12 text-ashy-blue mt-0.5">Order TXN-001 has been processed.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
       </div>
 
-      <div id="pxBelowSummary" class="mt-4">
-        <div class="pe-note">
-          <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-          <span id="pxSumNote"></span>
-        </div>
-        <p class="mt-5 text-[15px] text-[#5b6b80]">Activity</p>
-        <ul id="pxMiniTimeline" class="pe-tl mt-3"></ul>
-      </div>
-
-      <div id="pxBelowNote" class="mt-4 hidden">
-        <div class="pe-note">
-          <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9" /><path d="M12 8v5M12 16h.01" /></svg>
-          <div><p class="text-[15px] text-[#1683ff]">Note</p><p class="mt-1.5">This ledger includes all applicable charges and deductions for this settlement</p></div>
+      <!-- Note Box (Visible on Ledger & Activity tabs) -->
+      <div id="peTxnNoteBox" class="hidden items-start gap-2.5 rounded-xl border border-popup-border3 bg-white px-4 py-3">
+        <span class="material-symbols-outlined text-[18px] text-slate-600 mt-0.5">info</span>
+        <div>
+          <p class="heading-12 font-semibold text-main-blue">Note</p>
+          <p class="heading-12 text-ashy-blue mt-0.5">This ledger includes all applicable charges and deduction for this settlements</p>
         </div>
       </div>
     </div>
 
-    <div class="flex justify-end gap-3 border-t border-[#e8edf3] px-7 py-4">
-      <button type="button" data-pe-close class="pe-btn !h-[40px] !px-6 font-semibold">Close</button>
-      <button type="button" id="pxReceiptBtn" class="pe-btn pe-btn-primary !h-[40px] !px-5">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>Download Receipt
+    <!-- Modal Footer -->
+    <div class="flex items-center justify-end gap-3 px-7 py-4 border-t border-slate-100">
+      <button type="button" data-pe-close="m-pe-txn" class="heading-14 font-semibold px-6 py-2.5 rounded-lg border border-popup-border3 text-darkk-gray bg-white hover:bg-slate-50 cursor-pointer">Close</button>
+      <button id="peOpenReceiptBtn" type="button" class="flex items-center gap-2 heading-14 font-semibold px-5 py-2.5 rounded-lg bg-main-blue text-white hover:opacity-90 cursor-pointer">
+        <span class="material-symbols-outlined text-[18px]">download</span>
+        <span>Download Receipt</span>
       </button>
     </div>
   </div>
 </div>
 
 <!-- ============ DOWNLOAD RECEIPT POPUP ============ -->
-<div id="peReceiptModal" class="pe-modal" style="z-index:1100" role="dialog" aria-modal="true">
-  <div class="pe-sheet max-w-[640px] p-5">
-    <div class="flex items-start justify-between">
-      <div class="flex items-center gap-3">
-        <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-[#e1f0ff] text-[#1683ff]">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16" /></svg>
-        </span>
-        <div><h3 class="text-[16px] font-semibold">Download Receipt</h3><p class="text-[13px] pe-mute">Your settlement receipt is ready to download</p></div>
-      </div>
-      <button type="button" data-pe-close class="text-[#8a97ab] hover:text-[#111c2e]" title="Close">
-        <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
-      </button>
-    </div>
-
-    <div class="mt-5 rounded-xl bg-[#e8f1ff] px-4 py-3.5">
-      <div class="flex items-start justify-between gap-3">
+<div id="m-pe-receipt" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-[60]">
+  <div class="bg-white rounded-2xl w-full max-w-[600px] border-2 border-main-blue overflow-hidden">
+    <!-- Header -->
+    <div class="flex items-start justify-between px-6 pt-5 pb-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-blue-50 text-main-blue flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[24px]">download</span>
+        </div>
         <div>
-          <p class="text-[13px] pe-mute">Beneficiary Partner (<span id="prTxn">TXN</span>)</p>
-          <p class="mt-1.5 text-[16px] font-semibold">MedPlus Pharmacy</p>
+          <h3 class="heading-16 font-bold text-dark-black">Download Receipt</h3>
+          <p class="heading-12 text-ashy-blue mt-0.5">Your settlement receipt is ready to download</p>
         </div>
-        <span id="prStatus" class="mt-1"></span>
       </div>
-      <p class="mt-1.5 text-[13px] pe-mute">GSTIN: 27AABCM8492K1Z5 • DL No: 20B/21B-MH-409281</p>
-    </div>
-
-    <div class="mt-4 flex items-center justify-between px-1 text-[13px] pe-mute"><span>Settlement Particulars</span><span>Amount</span></div>
-    <div class="mt-3 space-y-4 px-1">
-      <div class="flex items-start justify-between gap-3">
-        <div><p class="text-[15px] font-semibold">Gross Order Settlement Value</p><p id="prPeriod" class="mt-1 text-[12px] pe-mute"></p></div>
-        <p id="prGross" class="text-[16px] font-bold"></p>
-      </div>
-      <div class="flex items-start justify-between gap-3">
-        <div><p class="text-[15px] font-semibold">Platform &amp; Facilitation Charges</p><p id="prGst" class="mt-1 text-[12px] pe-mute"></p></div>
-        <p id="prFee" class="text-[16px] font-bold"></p>
-      </div>
-    </div>
-    <div class="mt-4 flex items-start justify-between gap-3 rounded-xl bg-[#e8f1ff] px-4 py-3.5">
-      <div><p class="text-[15px] font-semibold">Net Settled Payout</p><p class="mt-1 text-[12px] pe-mute">HDFC Bank Ltd. •••• 4821</p></div>
-      <p id="prNet" class="text-[17px] font-bold text-[#1683ff]"></p>
-    </div>
-    <button type="button" id="prDownload" class="pe-btn pe-btn-primary mt-4 !h-[44px] w-full text-[14px]">Download Receipt</button>
-  </div>
-</div>
-
-<!-- ============ ADD / EDIT PAYOUT METHOD POPUP ============ -->
-<div id="peMethodModal" class="pe-modal" role="dialog" aria-modal="true">
-  <div class="pe-sheet max-w-[500px]">
-    <div class="flex items-center justify-between border-b border-[#e8edf3] px-6 py-5">
-      <h3 id="pmTitle" class="text-[20px] font-bold">Edit payout method</h3>
-      <button type="button" data-pe-close class="flex h-[26px] w-[26px] items-center justify-center rounded-full border-2 border-[#111c2e]" title="Close">
-        <svg width="10" height="10" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M5 5l14 14M19 5L5 19" /></svg>
+      <button type="button" data-pe-close="m-pe-receipt" class="w-7 h-7 rounded-full border-2 border-dark-inky-blue flex items-center justify-center bg-white cursor-pointer shrink-0">
+        <span class="material-symbols-outlined text-[16px] font-bold">close</span>
       </button>
     </div>
 
-    <div class="space-y-4 px-6 py-5">
-      <label class="block text-[14px] text-[#5b6b80]">Account holder name
-        <input id="pmHolder" type="text" class="pe-input pe-field mt-1.5" placeholder="Account holder name" autocomplete="off" /></label>
-      <label class="block text-[14px] text-[#5b6b80]">Bank name
-        <input id="pmBank" type="text" class="pe-input pe-field mt-1.5" placeholder="e.g. HDFC Bank" autocomplete="off" /></label>
-      <label class="block text-[14px] text-[#5b6b80]">Account number
-        <input id="pmAcc" type="password" inputmode="numeric" maxlength="18" class="pe-input pe-field mt-1.5" placeholder="Enter account number" autocomplete="off" /></label>
-      <label class="block text-[14px] text-[#5b6b80]">Confirm account number
-        <input id="pmAcc2" type="password" inputmode="numeric" maxlength="18" class="pe-input pe-field mt-1.5" placeholder="Re-enter account number" autocomplete="off" /></label>
-      <label class="block text-[14px] text-[#5b6b80]">IFSC code
-        <input id="pmIfsc" type="text" maxlength="11" class="pe-input pe-field mt-1.5 uppercase" placeholder="e.g. HDFC0001234" autocomplete="off" /></label>
+    <!-- Body -->
+    <div class="px-6 pb-6 space-y-5">
+      <!-- Partner Card -->
+      <div class="rounded-xl bg-lime-blue px-4 py-3.5 flex items-center justify-between gap-3">
+        <div>
+          <p class="heading-12 text-ashy-blue">Beneficiary Partner (TXN)</p>
+          <p class="heading-16 font-bold text-dark-black mt-0.5">Medpluse Pharmacy</p>
+          <p class="heading-12 text-ashy-blue mt-0.5">GSTIN: 27AABCM8492K1Z5 • DL No: 20B/21B-MH-409281</p>
+        </div>
+        <span class="text-[12px] font-semibold px-3 py-1 rounded-full bg-green-50 text-kyc-green shrink-0">Paid</span>
+      </div>
 
-      <div class="text-[14px] text-[#5b6b80]">Account type
-        <div class="relative mt-1.5">
-          <button type="button" id="pmTypeBtn" class="pe-input pe-field flex items-center justify-between text-left">
-            <span id="pmTypeLabel">Savings</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6b7a90" stroke-width="2"><path d="M6 9l6 6 6-6" /></svg>
-          </button>
-          <div id="pmTypeMenu" class="pe-menu p-2" style="left:0;right:0;top:auto;bottom:48px">
-            <button type="button" class="pe-opt pm-type !py-3 !text-[15px]" data-type="Savings">Savings</button>
-            <button type="button" class="pe-opt pm-type !py-3 !text-[15px]" data-type="Current">Current</button>
-            <button type="button" class="pe-opt pm-type !py-3 !text-[15px]" data-type="NRI">NRI</button>
+      <!-- Particulars -->
+      <div>
+        <div class="flex items-center justify-between heading-12 text-ashy-blue pb-3 border-b border-slate-100">
+          <span>Settlement Particulars</span>
+          <span>Amount</span>
+        </div>
+
+        <div class="flex items-start justify-between py-3.5">
+          <div>
+            <p class="heading-14 font-bold text-dark-black">Gross Order Settlement Value</p>
+            <p class="heading-12 text-ashy-blue mt-0.5">16 Nov – 22 Nov 2026 (14 Orders)</p>
           </div>
+          <p class="heading-14 font-bold text-dark-black">₹6,720.00</p>
+        </div>
+
+        <div class="flex items-start justify-between py-3.5">
+          <div>
+            <p class="heading-14 font-bold text-dark-black">Platform & Facilitation Charges</p>
+            <p class="heading-12 text-ashy-blue mt-0.5">Incl. 18% GST (₹109.83)</p>
+          </div>
+          <p class="heading-14 font-bold text-dark-black">-₹720.00</p>
+        </div>
+
+        <div class="rounded-xl bg-lime-blue px-4 py-3.5 flex items-center justify-between mt-1">
+          <div>
+            <p class="heading-14 font-bold text-dark-black">Net Settled Payout</p>
+            <p class="heading-12 text-ashy-blue mt-0.5">HDFC Bank Ltd. •••• 4821</p>
+          </div>
+          <p class="heading-16 font-bold text-main-blue">₹6,000.00</p>
         </div>
       </div>
 
-      <div class="rounded-lg bg-[#f6f8fb] px-4 py-3.5 text-[13px] leading-relaxed text-[#5b6b80]">
-        Account details are encrypted and stored securely. Verification may take 1–2 business days.
-      </div>
-      <p id="pmError" class="hidden text-[13px] text-[#ef4444]"></p>
-    </div>
-
-    <div class="grid grid-cols-2 gap-4 border-t border-[#e8edf3] px-6 py-4">
-      <button type="button" data-pe-close class="pe-btn pe-btn-ghost !h-[42px] !border-[#9aa5b6]">Cancel</button>
-      <button type="button" id="pmSave" class="pe-btn pe-btn-primary !h-[42px]">Save &amp; Verify</button>
+      <!-- Action -->
+      <button type="button" data-pe-close="m-pe-receipt" class="w-full py-3 rounded-lg bg-main-blue text-white heading-14 font-semibold hover:opacity-90 cursor-pointer">
+        Download Receipt
+      </button>
     </div>
   </div>
 </div>
 
-<!-- ============ REMOVE PAYMENT METHOD POPUP ============ -->
-<div id="peRemoveModal" class="pe-modal" role="dialog" aria-modal="true">
-  <div class="pe-sheet max-w-[420px] p-6">
-    <h3 class="text-[18px] font-semibold">Remove payment method?</h3>
-    <p id="rmText" class="mt-2 text-[14px] pe-mute"></p>
-    <div class="mt-5 flex justify-end gap-3">
-      <button type="button" data-pe-close class="pe-btn pe-btn-ghost !px-6">Cancel</button>
-      <button type="button" id="rmConfirm" class="pe-btn pe-btn-danger !px-6">Remove</button>
-    </div>
-  </div>
-</div>
+<script>
+(() => {
+  const txns = [
+    { id: 'TXN-001', date: '1 Jul · 9:00 AM', ref: 'SETT-0701-01', type: 'Order Settlement', desc: 'Home Delivery Batch', payment: '+₹6,000', credit: '₹6,000', debit: '₹0', balance: '₹6,000', fulfilment: 'Home Delivery', status: 'Settled' },
+    { id: 'TXN-003', date: '3 Jul · 10:00 AM', ref: 'SETT-0703-01', type: 'Order Settlement', desc: 'Home + Pickup Batch', payment: '+₹6,000', credit: '₹6,000', debit: '₹0', balance: '₹12,000', fulfilment: 'Home + Pickup', status: 'Settled' },
+    { id: 'TXN-005', date: '5 Jul · 11:00 AM', ref: 'SETT-0705-01', type: 'Order Settlement', desc: 'Home Delivery', payment: '+₹6,200', credit: '₹6,200', debit: '₹0', balance: '₹18,200', fulfilment: 'Home Delivery', status: 'Settled' },
+    { id: 'TXN-007', date: '8 Jul · 3:00 PM', ref: 'PAY-2400', type: 'Payout Requested', desc: 'HDFC •••• 4521', payment: '—', credit: '₹0', debit: '₹8,200', balance: '₹10,000', fulfilment: 'Bank Payout', status: 'Processing → Failed' },
+    { id: 'TXN-008', date: '9 Jul · 9:00 AM', ref: 'REV-PAY-2400', type: 'Payout Reversed', desc: 'Failed reversal PAY-2400', payment: '+₹8,200', credit: '₹8,200', debit: '₹0', balance: '₹18,200', fulfilment: 'Bank Reversal', status: 'Reversed' },
+    { id: 'TXN-009', date: '9 Jul · 9:00 AM', ref: 'SETT-0709-01', type: 'Order Settlement', desc: 'Batch', payment: '+₹6,500', credit: '₹6,500', debit: '₹0', balance: '₹24,700', fulfilment: 'Home Delivery', status: 'Settled' },
+    { id: 'TXN-011', date: '12 Jul · 9:00 AM', ref: 'SETT-0712-01', type: 'Order Settlement', desc: 'Batch', payment: '+₹6,300', credit: '₹6,300', debit: '₹0', balance: '₹31,000', fulfilment: 'Home Delivery', status: 'Settled' },
+  ];
+
+  const state = { search: '', type: 'all', status: 'all' };
+  const tbody = document.getElementById('peTxnBody');
+
+  function badgeClass(status) {
+    if (status === 'Settled') return 'bg-green-50 text-kyc-green';
+    if (status === 'Processing → Failed' || status === 'Reversed') return 'bg-red-50 text-red-500';
+    return 'bg-blue-50 text-main-blue';
+  }
+
+  function renderTable() {
+    const q = state.search.trim().toLowerCase();
+    const rows = txns.filter(t => {
+      const matchSearch = !q || t.id.toLowerCase().includes(q) || t.ref.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+      const matchType = state.type === 'all' || t.type === state.type;
+      const matchStatus = state.status === 'all' || t.status === state.status;
+      return matchSearch && matchType && matchStatus;
+    });
+
+    tbody.innerHTML = rows.length ? rows.map(t => `
+      <tr class="hover:bg-slate-50/70 transition-colors">
+        <td class="px-4 py-4 text-center whitespace-nowrap">${t.date}</td>
+        <td class="px-3 py-4 text-center">
+          <button type="button" data-open-txn="${t.id}" class="text-main-blue font-semibold hover:underline cursor-pointer">${t.id}</button>
+        </td>
+        <td class="px-3 py-4 text-center whitespace-nowrap">${t.ref}</td>
+        <td class="px-3 py-4 text-center max-w-[120px] leading-snug">${t.type}</td>
+        <td class="px-3 py-4 text-center">${t.desc}</td>
+        <td class="px-3 py-4 text-center font-semibold ${t.payment.startsWith('+') ? 'text-green-dark' : 'text-ashy-blue'}">${t.payment}</td>
+        <td class="px-3 py-4 text-center whitespace-nowrap">
+          <span class="inline-block text-[12px] font-semibold px-3 py-1 rounded-full ${badgeClass(t.status)}">${t.status}</span>
+        </td>
+        <td class="px-4 py-4 text-center whitespace-nowrap">
+          <button type="button" data-open-txn="${t.id}" class="text-main-blue font-medium hover:underline cursor-pointer">View details</button>
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="8" class="px-4 py-8 text-center text-ashy-blue">No matching transactions found.</td></tr>`;
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+  }
+
+ function switchTab(tabName) {
+    document.querySelectorAll('.pe-tab').forEach(btn => {
+      const active = btn.dataset.peTab === tabName;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+
+    document.querySelectorAll('.pe-pane').forEach(pane => {
+      pane.classList.toggle('hidden', pane.id !== `pe-pane-${tabName}`);
+    });
+
+    const noteBox = document.getElementById('peTxnNoteBox');
+    if (noteBox) {
+      const showNote = tabName !== 'summary';
+      noteBox.classList.toggle('hidden', !showNote);
+      noteBox.classList.toggle('flex', showNote);
+    }
+  }
+
+  // Close transaction popup first, then open Download Receipt popup
+  document.getElementById('peOpenReceiptBtn').addEventListener('click', () => {
+    closeModal('m-pe-txn');
+    requestAnimationFrame(() => openModal('m-pe-receipt'));
+  });
+  // Open Transaction Modal
+  tbody.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-open-txn]');
+    if (!btn) return;
+    const t = txns.find(x => x.id === btn.dataset.openTxn);
+    if (!t) return;
+    document.getElementById('ptxType').textContent = t.type;
+    document.getElementById('ptxId').textContent = t.id.replace('-', ' - ');
+    const badge = document.getElementById('ptxStatusBadge');
+    badge.textContent = t.status;
+    badge.className = `text-[12px] font-semibold px-3 py-1 rounded-full ${badgeClass(t.status)}`;
+    document.getElementById('ptxDate').textContent = t.date.replace(' · ', ' ');
+    document.getElementById('ptxRef').textContent = t.ref;
+    document.getElementById('ptxCredit').textContent = t.credit;
+    document.getElementById('ptxDebit').textContent = t.debit;
+    document.getElementById('ptxBalance').textContent = t.balance;
+    document.getElementById('ptxFulfilment').textContent = t.fulfilment;
+    document.getElementById('ptxSummaryNote').textContent = `${t.desc} · This record is illustrative demo ledger data`;
+    switchTab('summary');
+    openModal('m-pe-txn');
+  });
+
+  // Tabs inside Transaction Modal
+  document.querySelectorAll('.pe-tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.peTab));
+  });
+
+  // Open Receipt Modal
+  document.getElementById('peOpenReceiptBtn').addEventListener('click', () => openModal('m-pe-receipt'));
+
+  // Close Modals
+  document.querySelectorAll('[data-pe-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.peClose));
+  });
+  ['m-pe-txn', 'm-pe-receipt'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+      if (e.target.id === id) closeModal(id);
+    });
+  });
+
+  // Header Menus (Period / Export)
+  const toggleMenu = (btnId, menuId) => {
+    document.getElementById(btnId).addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById(menuId).classList.toggle('hidden');
+    });
+  };
+  toggleMenu('pePeriodBtn', 'pePeriodMenu');
+  toggleMenu('peExportBtn', 'peExportMenu');
+
+  document.querySelectorAll('#pePeriodMenu [data-period]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('pePeriodLabel').textContent = btn.dataset.period;
+      document.getElementById('pePeriodMenu').classList.add('hidden');
+    });
+  });
+
+  // Filter Row Toggle
+  document.getElementById('peFilterToggle').addEventListener('click', () => {
+    const row = document.getElementById('peFilterRow');
+    row.classList.toggle('hidden');
+    row.classList.toggle('flex');
+  });
+
+  // Custom Dropdowns
+  document.querySelectorAll('[data-pe-dd]').forEach(dd => {
+    const key = dd.dataset.peDd;
+    const btn = dd.querySelector('.pe-dd-btn');
+    const menu = dd.querySelector('.pe-dd-menu');
+    const label = dd.querySelector('.pe-dd-label');
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.querySelectorAll('.pe-dd-menu').forEach(m => { if (m !== menu) m.classList.add('hidden'); });
+      menu.classList.toggle('hidden');
+    });
+
+    menu.querySelectorAll('[data-val]').forEach(opt => {
+      opt.addEventListener('click', () => {
+        state[key] = opt.dataset.val;
+        label.textContent = opt.textContent;
+        menu.classList.add('hidden');
+        renderTable();
+      });
+    });
+  });
+
+  // Search & Reset
+  document.getElementById('peSearch').addEventListener('input', (e) => {
+    state.search = e.target.value;
+    renderTable();
+  });
+
+  document.getElementById('peResetFilters').addEventListener('click', () => {
+    state.search = '';
+    state.type = 'all';
+    state.status = 'all';
+    document.getElementById('peSearch').value = '';
+    document.querySelector('[data-pe-dd="type"] .pe-dd-label').textContent = 'All Types';
+    document.querySelector('[data-pe-dd="status"] .pe-dd-label').textContent = 'All Status';
+    renderTable();
+  });
+
+  document.addEventListener('click', () => {
+    document.getElementById('pePeriodMenu').classList.add('hidden');
+    document.getElementById('peExportMenu').classList.add('hidden');
+    document.querySelectorAll('.pe-dd-menu').forEach(m => m.classList.add('hidden'));
+  });
+
+  renderTable();
+})();
+</script>
 {% endblock %}
 
 {% block extra_js %}

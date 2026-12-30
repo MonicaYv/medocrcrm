@@ -9958,3 +9958,16 @@ body:has(.rw-page) :has(.rw-page),
 .pharmacy-report-page .report-select-option[data-target="selectedReportView"] {
   color: #000 !important;
 }
+
+/* pharmacy homepage */
+ .orders-perf-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+  @media (min-width: 1024px) {
+    .orders-perf-grid {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+  }
