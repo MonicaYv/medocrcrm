@@ -203,17 +203,12 @@
     </div>
     <div class="overflow-x-auto">
       <table class="w-full min-w-175 table-fixed text-center [&_th]:border-r [&_th]:border-[#8AAFD9] [&_th]:bg-[#007BFF]/20 [&_th]:px-2.5 [&_th]:py-5 [&_th]:text-lg [&_th]:font-bold [&_th]:leading-[1.2] [&_th]:text-[#4B4B4B] [&_td]:px-2.5 [&_td]:font-semibold [&_td]:leading-[1.2] [&_td]:text-[#484848] [&_td]:h-[62px] [&_td]:text-lg [&_td:first-child]:text-base [&_td:last-child]:text-base">
-        <thead><tr><th><button type="button" data-sort="0" class="cursor-pointer">Date Claimed <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th><th>Category</th><th>Brand Name</th><th><button type="button" data-sort="3" class="cursor-pointer">Expired On <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th></tr></thead>
+        <thead><tr><th><button type="button" data-sort="0" class="cursor-pointer">Date Claimed <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th><th>Category</th><th>Brand Name</th><th>Code</th><th><button type="button" data-sort="4" class="cursor-pointer">Expired On <svg class="inline size-4 align-middle fill-none stroke-current stroke-2"><use href="#i-sort"/></svg></button></th></tr></thead>
         <tbody id="claimedBody">
           {% for item in redemptions %}
-          <tr data-row><td>{{ item.claimed_at|date:"d/m/y,H:i" }}</td><td>{{ item.category }}</td><td>{{ item.brand }}</td><td>{{ item.expires_at|date:"d/m/y,H:i" }}</td></tr>
+          <tr data-row><td>{{ item.date_claimed|date:"d/m/y,H:i" }}</td><td>{{ item.coupon.category.name|default:"—" }}</td><td>{{ item.coupon.brand_name.name|default:"—" }}</td><td>{{ item.coupon.code }}</td><td>{{ item.expiry_date|date:"d/m/y" }}</td></tr>
           {% empty %}
-          <tr data-row><td>20/03/25,14:30</td><td>Food &amp; Beverages</td><td>Zomato</td><td>20/03/25,14:30</td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Clothing &amp; Fashion</td><td>Nike</td><td>20/03/25,14:30</td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Transport &amp; Travel</td><td>Uber</td><td>20/03/25,14:30</td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Pharmacy &amp; Medical</td><td>Apollo Pharmacy</td><td>20/03/25,14:30</td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Clothing &amp; Fashion</td><td>Nike</td><td>20/03/25,14:30</td></tr>
-          <tr data-row><td>20/03/25,14:30</td><td>Food &amp; Beverages</td><td>Zomato</td><td>20/03/25,14:30</td></tr>
+          <tr data-row><td colspan="5" class="py-6 text-center text-[#64748B]">No coupons claimed yet.</td></tr>
           {% endfor %}
         </tbody>
       </table>

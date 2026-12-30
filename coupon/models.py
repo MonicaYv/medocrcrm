@@ -103,7 +103,6 @@ class Coupon(models.Model):
     validity = models.DateField(null=False, blank=False)
     image = models.CharField(max_length=255, null=True, blank=True)
     redeemed_count = models.PositiveIntegerField(default=0)
-    copy_count = models.PositiveIntegerField(default=0)
     views = models.PositiveIntegerField(default=0)
     displays_per_coupon = models.PositiveIntegerField(default=1)
     rate_per_display = models.DecimalField(max_digits=10, decimal_places=2, default=0)
