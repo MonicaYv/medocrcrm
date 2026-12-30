@@ -120,6 +120,17 @@ document.addEventListener("DOMContentLoaded", function () {
             const panNumber = document.getElementById('pan_number') ? document.getElementById('pan_number').value : '';
             const panDocument = document.getElementById('pan_document') ? document.getElementById('pan_document').files[0] : null;
 
+            if (!panNumber || panNumber.trim().length !== 10) {
+                toastr.error('Enter a valid 10-character PAN number.');
+                document.getElementById('pan_number')?.focus();
+                return;
+            }
+            if (!panDocument) {
+                toastr.error('Please upload your PAN document before paying.');
+                document.querySelector('.pan-upload-trigger')?.classList.add('border-red-500', 'ring-1', 'ring-red-500');
+                return;
+            }
+
             // Build FormData
             const formData = new FormData();
             formData.append('donation_amount', amount);
@@ -243,6 +254,7 @@ if (uploadTrigger && panInput) {
 document.querySelector('.pan-upload-input').addEventListener('change', function () {
   const checkbox = document.querySelector('.check-scan-donate');
   const statusText = document.querySelector('.status-text-donate');
+  document.querySelector('.pan-upload-trigger')?.classList.remove('border-red-500', 'ring-1', 'ring-red-500');
 
   if (this.files && this.files.length > 0) {
     checkbox.checked = true;

@@ -31,22 +31,8 @@ def _points_dashboard_context(request, user):
     return context
 
 
-@dashboard_login_required
-def points_dashboard(request):
-    user = request.user_obj
-    context = _points_dashboard_context(request, user)
-    context["sidebar_active"] = "points"
-    return render(request, "rewards.html", context)
-
-
-@dashboard_login_required
-def hospital_rewards(request):
-    """Render the dedicated Hospital Rewards page."""
-    user = request.user_obj
-
-    context = get_common_context(request, user)
-    context["sidebar_active"] = "rewards"
-    available_coupons = list(
+def _reward_coupon_items():
+    coupons = list(
         Coupon.objects.select_related("category", "brand_name")
         .filter(validity__gte=timezone.localdate())
         .order_by("-created_at")[:12]
@@ -60,14 +46,62 @@ def hospital_rewards(request):
             "category": coupon.category.name if coupon.category else "",
             "brand": coupon.brand_name.name if coupon.brand_name else "",
             "code": coupon.code,
+            "copy_count": coupon.redeemed_count,
+            "limit": coupon.max_redemptions,
         }
 
-    context["new_coupons"] = [reward_item(coupon) for coupon in available_coupons[:9]]
-    context["popular_coupons"] = [
-        reward_item(coupon)
-        for coupon in sorted(available_coupons, key=lambda item: -item.redeemed_count)[:6]
-    ]
+    items = [reward_item(coupon) for coupon in coupons]
+    return items[:9], sorted(items, key=lambda item: -item["copy_count"])[:6]
+
+
+@dashboard_login_required
+def points_dashboard(request):
+    user = request.user_obj
+    context = _points_dashboard_context(request, user)
+    context["new_coupons"], context["popular_coupons"] = _reward_coupon_items()
+    context["redemptions"] = (
+        CouponClaimed.objects.filter(user=user)
+        .select_related("coupon__category", "coupon__brand_name")
+        .order_by("-date_claimed")
+    )
+    context["sidebar_active"] = "points"
     return render(request, "rewards.html", context)
+
+
+@dashboard_login_required
+def hospital_rewards(request):
+    """Render the dedicated Hospital Rewards page."""
+    user = request.user_obj
+
+    context = get_common_context(request, user)
+    context["sidebar_active"] = "rewards"
+    context["new_coupons"], context["popular_coupons"] = _reward_coupon_items()
+    return render(request, "rewards.html", context)
+
+
+@require_POST
+@dashboard_login_required
+def copy_reward_coupon(request):
+    try:
+        data = json.loads(request.body or "{}")
+        coupon_id = int(data.get("coupon_id"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid coupon request."}, status=400)
+
+    coupon = Coupon.objects.filter(
+        pk=coupon_id,
+        validity__gte=timezone.localdate(),
+    ).first()
+    if coupon is None:
+        return JsonResponse({"error": "Coupon is unavailable or expired."}, status=404)
+
+    return JsonResponse({
+        "success": True,
+        "coupon_id": coupon.id,
+        "code": coupon.code,
+        "copy_count": coupon.redeemed_count,
+        "limit": coupon.max_redemptions,
+    })
 
 
 @dashboard_login_required
