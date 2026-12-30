@@ -13,7 +13,6 @@ urlpatterns = [
     path('history/', views.points_history_view, name='points_history'),
     path('history/ajax/', views.ajax_filtered_points, name='ajax_filtered_history'),
     path('claim-coupon/', views.claim_coupon, name='claim-coupon'),
-    path('copy-coupon/', views.record_coupon_copy, name='copy-coupon'),
     path("claimed-coupons/ajax/", views.get_claimed_coupons, name="get_claimed_coupons"),
 
 ]
