@@ -414,12 +414,26 @@
         });
     });
 
-    // Primary header button: Invite Member on Team tab, Add Role on Roles tab
+    // // Primary header button: Invite Member on Team tab, Add Role on Roles tab
+    // if ($primaryActionBtn) {
+    //     $primaryActionBtn.addEventListener("click", function () {
+    //         if (state.activeTab === "roles") {
+    //             openAddRoleModal();
+    //         } else {
+    //             openInviteModal("Lab Manager");
+    //         }
+    //     });
+    // }
     if ($primaryActionBtn) {
         $primaryActionBtn.addEventListener("click", function () {
-            if (state.activeTab === "roles") {
-                openAddRoleModal();
+            const rolesTab = document.querySelector('[data-tp-tab="roles"]');
+            const isRolesTab = rolesTab?.getAttribute("aria-selected") === "true";
+
+            if (isRolesTab) {
+              closeInviteModal();
+              openAddRoleModal();
             } else {
+                closeAddRoleModal();
                 openInviteModal("Lab Manager");
             }
         });

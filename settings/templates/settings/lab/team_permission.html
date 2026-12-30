@@ -61,14 +61,15 @@
 
                 <!-- Filter Toggle Button -->
                 <button type="button" id="tpFilterToggleBtn" aria-expanded="false" aria-controls="tpFilterPanel"
-                    class="self-start sm:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-kyc-medium-gray bg-white text-sm font-medium text-popup-label hover:bg-frosted-cloud transition cursor-pointer">
+                    class="hidden">
                     <span>Filter</span>
                     <span class="material-symbols-outlined text-[18px] text-dark-black">filter_alt</span>
                 </button>
             </div>
 
             <!-- Expandable Filter Row -->
-            <div id="tpFilterPanel" class="hidden flex-wrap items-center gap-3">
+            <!-- <div id="tpFilterPanel" class="hidden flex-wrap items-center gap-3"> -->
+            <div id="tpFilterPanel" class="flex flex-wrap items-center gap-3">
                 <!-- Custom Role Dropdown -->
                 <div class="relative inline-block" id="tpRoleDropdownWrapper">
                     <button type="button" id="tpRoleFilterBtn"
@@ -85,20 +86,20 @@
                         </button>
                         <button type="button" data-role-value="Lab Owner"
                             class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
-                            <span>Lab Owner</span>
+                            <span>Owner</span>
                             <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
                         </button>
-                        <button type="button" data-role-value="Lab Admin"
+                        <!-- <button type="button" data-role-value="Lab Admin"
                             class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                             <span>Lab Admin</span>
                             <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
-                        </button>
+                        </button> -->
                         <button type="button" data-role-value="Lab Manager"
                             class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                             <span>Lab Manager</span>
                             <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
                         </button>
-                        <button type="button" data-role-value="Lab Assistant"
+                        <!-- <button type="button" data-role-value="Lab Assistant"
                             class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                             <span>Lab Assistant</span>
                             <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
@@ -106,7 +107,21 @@
                         <button type="button" data-role-value="Receptionist"
                             class="tp-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                             <span>Receptionist</span>
-                            <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            <span class="tp-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span> -->
+                        </button>
+                        <button type="button" data-role-value="Lab Technician"
+                            class="tp-role-option w-full px-4 py-2 text-sm text-dark-black text-left">
+                            Lab Technician
+                        </button>
+
+                        <button type="button" data-role-value="Report Reviewer"
+                            class="tp-role-option w-full px-4 py-2 text-sm text-dark-black text-left">
+                            Report Reviewer
+                        </button>
+
+                        <button type="button" data-role-value="Finance Viewer"
+                            class="tp-role-option w-full px-4 py-2 text-sm text-dark-black text-left">
+                            Finance Viewer
                         </button>
                     </div>
                 </div>
@@ -162,7 +177,7 @@
                     </thead>
                     <tbody id="tpTeamTbody" class="divide-y divide-kyc-medium-gray text-sm text-dark-black">
                         <tr class="tp-data-row hover:bg-frosted-cloud transition-colors"
-                            data-name="{{ lab_team_name }}" data-email="{{ lab_team_email }}" data-role="Lab Owner" data-status="Active">
+                            data-name="{{ lab_team_name }}" data-email="{{ lab_team_email }}" data-role="Owner" data-status="Active">
                             <td class="py-4 px-5 align-middle text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-3 text-left">
                                     <span class="w-8 h-8 rounded-full bg-light-sky-blue text-primary-blue text-xs font-bold inline-flex items-center justify-center shrink-0">{{ lab_team_name|slice:":2"|upper }}</span>
@@ -423,7 +438,7 @@
                         </button>
                         <div id="inviteRoleMenu"
                             class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-40">
-                            <button type="button" data-invite-role="Lab Admin"
+                            <!-- <button type="button" data-invite-role="Lab Admin"
                                 class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                                 <span>Lab Admin</span>
                                 <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
@@ -443,7 +458,36 @@
                                 <span>Receptionist</span>
                                 <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
                             </button>
-                        </div>
+                        </div> -->
+                        <button type="button" data-invite-role="Lab Owner"
+                            class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                            <span>Owner</span>
+                            <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                        </button>
+
+                        <button type="button" data-invite-role="Lab Manager"
+                            class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                            <span>Lab Manager</span>
+                            <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
+                        </button>
+
+                        <button type="button" data-invite-role="Lab Technician"
+                            class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                            <span>Lab Technician</span>
+                            <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                        </button>
+
+                        <button type="button" data-invite-role="Report Reviewer"
+                           class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                           <span>Report Reviewer</span>
+                           <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                        </button>
+
+                        <button type="button" data-invite-role="Finance Viewer"
+                            class="invite-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                            <span>Finance Viewer</span>
+                            <span class="invite-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                        </button>
                     </div>
                 </div>
 
@@ -539,6 +583,10 @@
             </div>
 
             <div class="px-6 pb-6 pt-1 flex items-center justify-end gap-3">
+                <button type="button" id="deactivateCancelBtn"
+                    class="min-w-32.5 py-2.5 px-5 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-white2 transition cursor-pointer">
+                    Cancel
+                </button>
                 
                 <button type="button" id="deactivateConfirmBtn"
                     class="min-w-32.5 py-2.5 px-5 rounded-xl bg-strong-red1 text-white text-sm font-semibold hover:opacity-90 transition cursor-pointer">
@@ -635,5 +683,6 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/lab-team-permission.js' %}?v=20261228-1"></script>
+<!-- <script src="{% static 'js/lab-team-permission.js' %}?v=20261228-1"></script> -->
+<script src="{% static 'js/lab-team-permission.js' %}?v=20261230-1"></script>
 {% endblock %}

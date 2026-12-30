@@ -2261,6 +2261,83 @@ def doctor_settings_api(request):
             "documents": _build_doctor_documents_payload(doctor, updated_extra),
         })
 
+    if isinstance(payload, dict) and payload.get("section") == "notifications":
+        incoming = payload.get("data")
+        if not isinstance(incoming, dict):
+            return JsonResponse({"success": False, "message": "Invalid notification settings payload."}, status=400)
+        from datetime import time as dt_time
+
+        def parse_hhmm(val):
+            s = str(val or "").strip()
+            m = re.fullmatch(r"(\d{2}):(\d{2})", s)
+            if not m:
+                return None
+            hh, mm = int(m.group(1)), int(m.group(2))
+            if not (0 <= hh <= 23 and 0 <= mm <= 59):
+                return None
+            return dt_time(hh, mm)
+
+        existing_extra = _get_lab_extra_profile(lab.pk)
+        notif_meta = dict(existing_extra.get("notifications") or {})
+        user_update_fields = []
+
+        bool_user_fields = {
+            "inapp_notifications": "inapp_notifications",
+            "payment_notifications": "payment_notifications",
+            "promotions_and_offers": "promotions_and_offers",
+            "quite_mode": "quite_mode",
+        }
+        bool_meta_keys = [
+            "inapp_notifications",
+            "booking_updates",
+            "admission_updates",
+            "bed_availability_alerts",
+            "offer_notifications",
+            "document_notifications",
+            "payment_notifications",
+            "promotions_and_offers",
+            "quite_mode",
+        ]
+        for key in bool_meta_keys:
+            if key in incoming:
+                if not isinstance(incoming[key], bool):
+                    return JsonResponse({"success": False, "message": f"{key} must be a boolean."}, status=400)
+                notif_meta[key] = incoming[key]
+                if key in bool_user_fields:
+                    setattr(user, bool_user_fields[key], incoming[key])
+                    user_update_fields.append(bool_user_fields[key])
+
+        if "quiet_start" in incoming:
+            parsed_start = parse_hhmm(incoming["quiet_start"])
+            if parsed_start is None:
+                return JsonResponse({"success": False, "message": "Quiet start time must be in HH:MM format."}, status=400)
+            user.quite_mode_start_time = parsed_start
+            user_update_fields.append("quite_mode_start_time")
+            notif_meta["quiet_start"] = parsed_start.strftime("%H:%M")
+
+        if "quiet_end" in incoming:
+            parsed_end = parse_hhmm(incoming["quiet_end"])
+            if parsed_end is None:
+                return JsonResponse({"success": False, "message": "Quiet end time must be in HH:MM format."}, status=400)
+            user.quite_mode_end_time = parsed_end
+            user_update_fields.append("quite_mode_end_time")
+            notif_meta["quiet_end"] = parsed_end.strftime("%H:%M")
+
+        with transaction.atomic():
+            if user_update_fields:
+                user.save(update_fields=list(dict.fromkeys(user_update_fields)))
+            settings.MONGO_DB["lab_profile_settings"].update_one(
+                {"lab_id": int(lab.pk)},
+                {"$set": {"lab_id": int(lab.pk), "notifications": notif_meta, "updated_at": timezone.now().isoformat()}},
+                upsert=True,
+            )
+        updated_extra = _get_lab_extra_profile(lab.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Notification preferences saved successfully!",
+            "notifications": _build_doctor_notifications_payload(user, updated_extra),
+        })
+
     if isinstance(payload, dict) and payload.get("section") == "documents":
         existing_extra = _get_doctor_extra_profile(doctor.pk)
         docs_meta = dict(existing_extra.get("documents") or {})
@@ -2742,10 +2819,79 @@ def _get_lab_extra_profile(lab_id):
             "address_area": str(doc.get("address_area") or ""),
             "latitude": doc.get("latitude") if doc.get("latitude") not in (None, "") else "",
             "longitude": doc.get("longitude") if doc.get("longitude") not in (None, "") else "",
+            "gst_number": str(doc.get("gst_number") or ""),
+            "documents": doc.get("documents") if isinstance(doc.get("documents"), dict) else {},
+            "notifications": doc.get("notifications") if isinstance(doc.get("notifications"), dict) else {},
             "practice_locations": doc.get("practice_locations") if isinstance(doc.get("practice_locations"), list) else [],
         }
     except Exception:
         return {}
+
+
+LAB_DOCUMENT_FIELD_MAP = {
+    "hospital_license": ("lab_certificate_path", "lab_certificate_virus_scanned", "certificate", "lab_certificate_number", "Lab License Document"),
+    "admin_identity": ("identity_proof_aadhar_path", "identity_proof_aadhar_virus_scanned", "aadhar", "identity_proof_aadhar_number", "Admin Identity Proof"),
+    "pan_document": ("identity_proof_pan_path", "identity_proof_pan_virus_scanned", "pan", "identity_proof_pan_number", "PAN Document"),
+    "gst_document": (None, None, "gst", None, "GST Document"),
+    "hospital_image": (None, None, "lab_image", None, "Lab Image"),
+}
+
+
+def _safe_delete_lab_media_file(rel_path):
+    clean = str(rel_path or "").replace("\\", "/").lstrip("/")
+    if not clean or not clean.startswith("lab_docs/"):
+        return
+    media_root = os.path.abspath(settings.MEDIA_ROOT)
+    full_path = os.path.abspath(os.path.join(media_root, clean.replace("/", os.sep)))
+    try:
+        if os.path.commonpath([media_root, full_path]) == media_root and os.path.isfile(full_path):
+            os.remove(full_path)
+    except Exception:
+        pass
+
+
+def _build_lab_documents_payload(lab, extra_doc=None):
+    extra = extra_doc if isinstance(extra_doc, dict) else _get_lab_extra_profile(lab.pk)
+    docs_meta = extra.get("documents") if isinstance(extra.get("documents"), dict) else {}
+    rejection_reason = str(lab.rejection_reason or "").strip()
+    is_rejected_profile = (str(lab.verification_status or "").strip().lower() == "rejected" and bool(rejection_reason))
+    result = {
+        "rejection_reason": rejection_reason,
+        "verification_status": lab.verification_status or "pending",
+    }
+    for key, (path_field, scanned_field, _subdir, num_field, _label) in LAB_DOCUMENT_FIELD_MAP.items():
+        meta = docs_meta.get(key) if isinstance(docs_meta.get(key), dict) else {}
+        meta_path = str(meta.get("path") or "").strip()
+        if path_field:
+            path_val = str(getattr(lab, path_field, "") or "").strip()
+            virus_scanned = bool(getattr(lab, scanned_field, False))
+            if meta_path and path_val and path_val != meta_path:
+                abs_model_path = os.path.join(settings.MEDIA_ROOT, path_val.replace("/", os.sep).lstrip("\\/"))
+                abs_meta_path = os.path.join(settings.MEDIA_ROOT, meta_path.replace("/", os.sep).lstrip("\\/"))
+                if not os.path.isfile(abs_model_path) and os.path.isfile(abs_meta_path):
+                    path_val = meta_path
+                    virus_scanned = bool(meta.get("virus_scanned", virus_scanned))
+        else:
+            path_val = meta_path
+            virus_scanned = bool(meta.get("virus_scanned", bool(path_val)))
+        number_val = str(getattr(lab, num_field, "") or "").strip() if num_field else str(meta.get("number") or extra.get("gst_number") or "").strip()
+        filename_val = str(meta.get("filename") or (os.path.basename(path_val) if path_val else "")).strip()
+        status_val = str(meta.get("status") or "").strip()
+        if not status_val:
+            if not path_val:
+                status_val = "missing"
+            elif is_rejected_profile:
+                status_val = "rejected"
+            else:
+                status_val = "uploaded"
+        result[key] = {
+            "path": path_val,
+            "filename": filename_val,
+            "number": number_val,
+            "status": status_val,
+            "virus_scanned": virus_scanned,
+        }
+    return result
 
 
 def _build_lab_profile_payload(user, lab, extra_doc=None):
@@ -2825,7 +2971,8 @@ def lab_settings_api(request):
             "success": True,
             "profile": _build_lab_profile_payload(user, lab, extra_doc),
             "practice_locations": _build_doctor_practice_locations_payload(extra_doc),
-            "documents": {},
+            "documents": _build_lab_documents_payload(lab, extra_doc),
+            "notifications": _build_doctor_notifications_payload(user, extra_doc),
             "policies": _get_lab_policies_payload(),
         })
 
@@ -2844,6 +2991,141 @@ def lab_settings_api(request):
             "success": True,
             "message": "Lab photo removed.",
             "profile": _build_lab_profile_payload(user, lab),
+        })
+
+    if isinstance(payload, dict) and payload.get("action") == "delete_document":
+        doc_type = str(payload.get("doc_type") or "").strip()
+        if doc_type not in LAB_DOCUMENT_FIELD_MAP:
+            return JsonResponse({"success": False, "message": "Unsupported lab document."}, status=400)
+        path_field, scanned_field, _subdir, _num_field, _label = LAB_DOCUMENT_FIELD_MAP[doc_type]
+        existing_extra = _get_lab_extra_profile(lab.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        meta_entry = docs_meta.get(doc_type) if isinstance(docs_meta.get(doc_type), dict) else {}
+        old_path = str(getattr(lab, path_field, "") or "").strip() if path_field else str(meta_entry.get("path") or "").strip()
+
+        with transaction.atomic():
+            if path_field:
+                setattr(lab, path_field, "")
+                setattr(lab, scanned_field, False)
+                lab.save(update_fields=[path_field, scanned_field])
+            if doc_type in docs_meta:
+                entry_copy = dict(docs_meta[doc_type]) if isinstance(docs_meta[doc_type], dict) else {}
+                entry_copy["path"] = ""
+                entry_copy["filename"] = ""
+                entry_copy["status"] = "missing"
+                entry_copy["virus_scanned"] = False
+                settings.MONGO_DB["lab_profile_settings"].update_one(
+                    {"lab_id": int(lab.pk)},
+                    {"$set": {"lab_id": int(lab.pk), f"documents.{doc_type}": entry_copy, "updated_at": timezone.now().isoformat()}},
+                    upsert=True,
+                )
+        if old_path:
+            _safe_delete_lab_media_file(old_path)
+        updated_extra = _get_lab_extra_profile(lab.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Document removed successfully.",
+            "documents": _build_lab_documents_payload(lab, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "notifications":
+        incoming = payload.get("data")
+        if not isinstance(incoming, dict):
+            return JsonResponse({"success": False, "message": "Invalid notification settings payload."}, status=400)
+        from datetime import time as dt_time
+
+        def parse_hhmm(val):
+            s = str(val or "").strip()
+            m = re.fullmatch(r"(\d{2}):(\d{2})", s)
+            if not m:
+                return None
+            hh, mm = int(m.group(1)), int(m.group(2))
+            if not (0 <= hh <= 23 and 0 <= mm <= 59):
+                return None
+            return dt_time(hh, mm)
+
+        existing_extra = _get_lab_extra_profile(lab.pk)
+        notif_meta = dict(existing_extra.get("notifications") or {})
+        user_update_fields = []
+
+        bool_user_fields = {
+            "inapp_notifications": "inapp_notifications",
+            "payment_notifications": "payment_notifications",
+            "promotions_and_offers": "promotions_and_offers",
+            "quite_mode": "quite_mode",
+        }
+        bool_meta_keys = [
+            "inapp_notifications",
+            "booking_updates",
+            "admission_updates",
+            "bed_availability_alerts",
+            "offer_notifications",
+            "document_notifications",
+            "payment_notifications",
+            "promotions_and_offers",
+            "quite_mode",
+        ]
+        for key in bool_meta_keys:
+            if key in incoming:
+                if not isinstance(incoming[key], bool):
+                    return JsonResponse({"success": False, "message": f"{key} must be a boolean."}, status=400)
+                notif_meta[key] = incoming[key]
+                if key in bool_user_fields:
+                    setattr(user, bool_user_fields[key], incoming[key])
+                    user_update_fields.append(bool_user_fields[key])
+
+        if "quiet_start" in incoming:
+            parsed_start = parse_hhmm(incoming["quiet_start"])
+            if parsed_start is None:
+                return JsonResponse({"success": False, "message": "Quiet start time must be in HH:MM format."}, status=400)
+            user.quite_mode_start_time = parsed_start
+            user_update_fields.append("quite_mode_start_time")
+            notif_meta["quiet_start"] = parsed_start.strftime("%H:%M")
+
+        if "quiet_end" in incoming:
+            parsed_end = parse_hhmm(incoming["quiet_end"])
+            if parsed_end is None:
+                return JsonResponse({"success": False, "message": "Quiet end time must be in HH:MM format."}, status=400)
+            user.quite_mode_end_time = parsed_end
+            user_update_fields.append("quite_mode_end_time")
+            notif_meta["quiet_end"] = parsed_end.strftime("%H:%M")
+
+        with transaction.atomic():
+            if user_update_fields:
+                user.save(update_fields=list(dict.fromkeys(user_update_fields)))
+            settings.MONGO_DB["lab_profile_settings"].update_one(
+                {"lab_id": int(lab.pk)},
+                {"$set": {"lab_id": int(lab.pk), "notifications": notif_meta, "updated_at": timezone.now().isoformat()}},
+                upsert=True,
+            )
+        updated_extra = _get_lab_extra_profile(lab.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Notification preferences saved successfully!",
+            "notifications": _build_doctor_notifications_payload(user, updated_extra),
+        })
+
+    if isinstance(payload, dict) and payload.get("section") == "documents":
+        existing_extra = _get_lab_extra_profile(lab.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        incoming_docs = payload.get("data") if isinstance(payload.get("data"), dict) else {}
+        set_updates = {"lab_id": int(lab.pk), "updated_at": timezone.now().isoformat()}
+        for key, item in incoming_docs.items():
+            if key in LAB_DOCUMENT_FIELD_MAP and isinstance(item, dict):
+                prev = dict(docs_meta.get(key) or {}) if isinstance(docs_meta.get(key), dict) else {}
+                if "number" in item:
+                    prev["number"] = str(item.get("number") or "").strip()[:100]
+                set_updates[f"documents.{key}"] = prev
+        settings.MONGO_DB["lab_profile_settings"].update_one(
+            {"lab_id": int(lab.pk)},
+            {"$set": set_updates},
+            upsert=True,
+        )
+        updated_extra = _get_lab_extra_profile(lab.pk)
+        return JsonResponse({
+            "success": True,
+            "message": "Changes saved successfully!",
+            "documents": _build_lab_documents_payload(lab, updated_extra),
         })
 
     if isinstance(payload, dict) and payload.get("action") == "save_location":
@@ -3013,7 +3295,75 @@ def lab_settings_upload_api(request):
     if not upload:
         return JsonResponse({"success": False, "message": "Choose a file to upload."}, status=400)
 
+    upload_type = str(request.POST.get("upload_type") or "").strip()
+    doc_type = str(request.POST.get("doc_type") or "").strip()
     ext = os.path.splitext(getattr(upload, "name", "") or "")[1].lower()
+
+    if upload_type in {"lab_document", "doctor_document"}:
+        if doc_type not in LAB_DOCUMENT_FIELD_MAP:
+            return JsonResponse({"success": False, "message": "Unsupported lab document."}, status=400)
+        if ext not in {".pdf", ".jpg", ".jpeg", ".png"}:
+            return JsonResponse({"success": False, "message": "Only PDF, JPG, JPEG, and PNG files are allowed."}, status=400)
+        if getattr(upload, "size", 0) > 1 * 1024 * 1024:
+            return JsonResponse({"success": False, "message": "Maximum file size is 1MB."}, status=400)
+        content_err = _validate_doctor_upload_content(
+            upload, ext, {"application/pdf", "image/jpeg", "image/jpg", "image/png"}
+        )
+        if content_err:
+            return JsonResponse({"success": False, "message": content_err}, status=400)
+
+        path_field, scanned_field, subdir_prefix, _num_field, label = LAB_DOCUMENT_FIELD_MAP[doc_type]
+        file_path, error = validate_and_save_file(
+            upload,
+            f"{subdir_prefix}/{lab.pk}",
+            label,
+            user_type="lab",
+            user=user,
+        )
+        if error:
+            return JsonResponse({"success": False, "message": error}, status=400)
+
+        clean_path = str(file_path).replace("\\", "/").strip()
+        existing_extra = _get_lab_extra_profile(lab.pk)
+        docs_meta = dict(existing_extra.get("documents") or {})
+        prev_entry = docs_meta.get(doc_type) if isinstance(docs_meta.get(doc_type), dict) else {}
+        old_path = str(getattr(lab, path_field, "") or "").strip() if path_field else str(prev_entry.get("path") or "").strip()
+
+        doc_entry = {
+            "path": clean_path,
+            "filename": os.path.basename(getattr(upload, "name", "") or clean_path),
+            "status": "uploaded",
+            "virus_scanned": True,
+            "number": prev_entry.get("number", ""),
+        }
+        try:
+            with transaction.atomic():
+                if path_field:
+                    setattr(lab, path_field, clean_path)
+                    setattr(lab, scanned_field, True)
+                    lab.save(update_fields=[path_field, scanned_field])
+                settings.MONGO_DB["lab_profile_settings"].update_one(
+                    {"lab_id": int(lab.pk)},
+                    {"$set": {"lab_id": int(lab.pk), f"documents.{doc_type}": doc_entry, "updated_at": timezone.now().isoformat()}},
+                    upsert=True,
+                )
+        except Exception as exc:
+            _safe_delete_lab_media_file(clean_path)
+            return JsonResponse({"success": False, "message": str(exc)}, status=500)
+
+        if old_path and old_path != clean_path:
+            _safe_delete_lab_media_file(old_path)
+
+        updated_extra = _get_lab_extra_profile(lab.pk)
+        docs_payload = _build_lab_documents_payload(lab, updated_extra)
+        return JsonResponse({
+            "success": True,
+            "message": f"{label} uploaded.",
+            "path": clean_path,
+            "document": docs_payload[doc_type],
+            "documents": docs_payload,
+        })
+
     if ext not in {".png", ".jpg", ".jpeg"}:
         return JsonResponse({"success": False, "message": "Only PNG and JPG images are allowed."}, status=400)
     if getattr(upload, "size", 0) > 2 * 1024 * 1024:
@@ -3076,6 +3426,12 @@ def lab_settings_document(request, path):
         ]
         if p
     ]
+    extra = _get_lab_extra_profile(lab.pk)
+    docs_meta = extra.get("documents") if isinstance(extra.get("documents"), dict) else {}
+    for entry in docs_meta.values():
+        if isinstance(entry, dict) and entry.get("path"):
+            owned_paths.append(normalize_rel_path(entry["path"]))
+
     if not requested_path or requested_path not in owned_paths:
         raise Http404
 
@@ -3090,8 +3446,11 @@ def lab_settings_document(request, path):
     if not os.path.isfile(full_path):
         raise Http404
 
-    content_type, _ = mimetypes.guess_type(full_path)
-    return FileResponse(open(full_path, "rb"), content_type=content_type or "application/octet-stream")
+    content_type = mimetypes.guess_type(full_path)[0] or "application/octet-stream"
+    disposition = "attachment" if str(request.GET.get("download") or "").strip() in {"1", "true", "yes"} else "inline"
+    response = FileResponse(open(full_path, "rb"), content_type=content_type)
+    response["Content-Disposition"] = f'{disposition}; filename="{os.path.basename(full_path)}"'
+    return response
 
 
 @dashboard_login_required

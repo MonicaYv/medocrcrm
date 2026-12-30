@@ -2,6 +2,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.db.models import Value
@@ -54,6 +55,7 @@ from services.models import (
     LabBidStatus,
 )
 from services.views import resolve_lab_bid_price
+from staff.models import LabTechnician
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
 from offers.models import DoctorBidProposal
 from dashboard.notifications import create_notification
@@ -630,6 +632,184 @@ def appointment_view(request):
         template = "dashboard/layout.html"
 
     return render(request, template, context)
+
+
+def _lab_order_workflow_collection():
+    mongo_db = getattr(settings, "MONGO_DB", None)
+    return mongo_db["lab_appointment_workflow"] if mongo_db is not None else None
+
+
+@require_GET
+@dashboard_login_required
+def lab_appointments_data(request):
+    """Return real appointments assigned to the current lab and their workflow state."""
+    user = request.user_obj
+    if user.user_type != "lab":
+        return JsonResponse({"success": False, "message": "Lab access required."}, status=403)
+
+    lab = LabProfile.objects.filter(user=user).select_related("city", "state", "lab_timing").first()
+    if not lab:
+        return JsonResponse({"success": True, "orders": [], "lab": {"name": "", "location": ""}})
+
+    qs = LabAppointments.objects.filter(accepted_lab=lab).select_related(
+        "user__userprofile", "test_type", "test_package", "address__city", "address__state"
+    ).order_by("-preferred_date_time", "-created_at")
+    collection = _lab_order_workflow_collection()
+    workflow = {}
+    if collection is not None:
+        try:
+            workflow = {
+                str(item.get("appointment_id")): item
+                for item in collection.find({"lab_id": lab.id})
+            }
+        except PyMongoError:
+            logger.exception("Lab appointment workflow storage unavailable for lab %s", lab.id)
+
+    orders = []
+    for appointment in qs:
+        profile = getattr(appointment.user, "userprofile", None)
+        name = " ".join(filter(None, [getattr(profile, "first_name", ""), getattr(profile, "last_name", "")])).strip()
+        address = appointment.address
+        tests = [x for x in [getattr(appointment.test_package, "packages", None), getattr(appointment.test_type, "name", None), appointment.service_type] if x]
+        state = workflow.get(str(appointment.id), {})
+        status = (appointment.status or "").lower()
+        stage = state.get("stage") or ("completed" if status == "completed" else "cancelled" if status == "cancelled" else "scheduled")
+        scheduled_at = appointment.preferred_date_time or appointment.created_at
+        scheduled = timezone.localtime(scheduled_at) if scheduled_at else None
+        orders.append({
+            "id": f"LAB-{appointment.id}", "appointmentId": appointment.id,
+            "name": name or appointment.user.email, "age": getattr(profile, "age", None),
+            "phone": getattr(address, "phone_number", "") if address else "",
+            "address": ", ".join(filter(None, [
+                getattr(address, "address", "") if address else "",
+                getattr(getattr(address, "city", None), "name", "") if address else "",
+                getattr(getattr(address, "state", None), "name", "") if address else "",
+                getattr(address, "pincode", "") if address else "",
+            ])),
+            "tests": tests[0] if tests else "Test details unavailable", "testItems": [{"name": item} for item in tests],
+            "visit": "Home Collection" if (appointment.preferred_mode or "").strip().lower().replace("-", "_").replace(" ", "_") in {"home", "home_collection", "home_service"} else "Lab Visit",
+            "collector": state.get("collector", ""),
+            "date": state.get("date") or (scheduled.strftime("%Y-%m-%d") if scheduled else ""),
+            "time": state.get("time") or (scheduled.strftime("%I:%M %p").lstrip("0") if scheduled else "Time not set"),
+            "event": state.get("event") or appointment.get_status_display(), "stage": stage,
+            "stageDetail": state.get("stage_detail", ""), "action": {
+                "scheduled": "Record Collection", "sample-collected": "Record Receipt",
+                "processing": "Upload Report", "completed": "View Report", "cancelled": "View Details",
+            }.get(stage, "View Details"),
+            "sampleReference": state.get("sample_reference", ""), "collectionNote": state.get("collection_note", ""),
+            "receiptNote": state.get("receipt_note", ""), "processingNote": state.get("processing_note", ""),
+            "processingTeam": state.get("processing_team", ""), "reportDraft": state.get("report_draft"),
+            "history": state.get("history", []),
+            "assignmentNote": state.get("assignment_note", ""),
+            "collectionTimeLabel": state.get("collection_time_label", ""),
+            "identityVerified": state.get("identity_verified", False),
+            "labelsVerified": state.get("labels_verified", False),
+            "receiptStaff": state.get("receipt_staff", ""),
+            "receiptTimeLabel": state.get("receipt_time_label", ""),
+            "processingTimeLabel": state.get("processing_time_label", ""),
+            "rescheduleReason": state.get("reschedule_reason", ""),
+            "reportDraftSavedAtLabel": state.get("report_draft_saved_at", ""),
+            "reportFileUrl": default_storage.url(state["report_file"]) if state.get("report_file") else "",
+        })
+
+    collectors = list(
+        LabTechnician.objects.filter(lab=lab, status__iexact="active")
+        .order_by("full_name").values_list("full_name", flat=True)
+    )
+    processing_teams = list(
+        LabTechnician.objects.filter(lab=lab, status__iexact="active", specialization__isnull=False, specialization__is_active=True)
+        .order_by("specialization__name").values_list("specialization__name", flat=True).distinct()
+    )
+    if lab.owner_name:
+        collectors.insert(0, lab.owner_name)
+
+    return JsonResponse({"success": True, "orders": orders, "lab": {
+        "name": lab.lab_name or "", "location": ", ".join(filter(None, [getattr(lab.city, "name", ""), getattr(lab.state, "name", "")])),
+        "collectors": collectors,
+        "processingTeams": processing_teams,
+        "openTime": lab.lab_timing.open_time.strftime("%H:%M") if lab.lab_timing and lab.lab_timing.open_time else "",
+        "closeTime": lab.lab_timing.close_time.strftime("%H:%M") if lab.lab_timing and lab.lab_timing.close_time else "",
+    }})
+
+
+@require_POST
+@dashboard_login_required
+def update_lab_appointment_workflow(request):
+    """Persist collection and processing details without changing the relational schema."""
+    user = request.user_obj
+    if user.user_type != "lab":
+        return JsonResponse({"success": False, "message": "Lab access required."}, status=403)
+    try:
+        if request.content_type == "multipart/form-data":
+            payload = json.loads(request.POST.get("workflow", "{}"))
+            report_file = request.FILES.get("report_file")
+        else:
+            payload = json.loads(request.body or b"{}")
+            report_file = None
+        appointment_id = int(payload.get("appointment_id"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"success": False, "message": "Invalid appointment update."}, status=400)
+    lab = LabProfile.objects.filter(user=user).first()
+    if not lab or not LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).exists():
+        return JsonResponse({"success": False, "message": "Appointment not found."}, status=404)
+    allowed = {
+        "stage", "collector", "event", "stage_detail", "sample_reference",
+        "collection_note", "collection_time_label", "identity_verified", "labels_verified",
+        "receipt_note", "receipt_staff", "receipt_time_label", "processing_note",
+        "processing_team", "processing_time_label", "report_draft", "report_draft_saved_at",
+        "assignment_note", "reschedule_reason", "date", "time",
+    }
+    update = {key: value for key, value in payload.items() if key in allowed}
+    if update.get("stage") not in {None, "scheduled", "sample-collected", "processing", "completed", "cancelled"}:
+        return JsonResponse({"success": False, "message": "Invalid appointment stage."}, status=400)
+    rescheduled_at = None
+    if "date" in update or "time" in update:
+        appointment = LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).first()
+        if not appointment:
+            return JsonResponse({"success": False, "message": "Appointment not found."}, status=404)
+        existing_at = timezone.localtime(appointment.preferred_date_time or appointment.created_at)
+        date_value = update.get("date") or existing_at.strftime("%Y-%m-%d")
+        time_value = update.get("time") or existing_at.strftime("%I:%M %p")
+        try:
+            rescheduled_at = timezone.make_aware(
+                datetime.strptime(f"{date_value} {time_value}", "%Y-%m-%d %I:%M %p"),
+                timezone.get_current_timezone(),
+            )
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Choose a valid appointment date and time."}, status=400)
+    collection = _lab_order_workflow_collection()
+    if collection is None:
+        return JsonResponse({"success": False, "message": "Appointment workflow storage is unavailable."}, status=503)
+    if report_file:
+        if not report_file.name.lower().endswith(".pdf") or report_file.size > 2 * 1024 * 1024:
+            return JsonResponse({"success": False, "message": "Upload a PDF no larger than 2 MB."}, status=400)
+        update["report_file"] = default_storage.save(
+            f"lab-reports/{lab.id}/{appointment_id}/{report_file.name}", report_file
+        )
+    try:
+        collection.update_one(
+            {"lab_id": lab.id, "appointment_id": str(appointment_id)},
+            {
+                "$set": update,
+                "$push": {
+                    "history": {
+                        "event": update.get("event", "Appointment updated"),
+                        "at": timezone.now().isoformat(),
+                    }
+                },
+            },
+            upsert=True,
+        )
+    except PyMongoError:
+        logger.exception("Lab appointment workflow save failed for lab %s", lab.id)
+        return JsonResponse({"success": False, "message": "Could not save appointment update."}, status=503)
+    if update.get("stage") == "completed":
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(status=AppointmentStatus.COMPLETED)
+    elif update.get("stage") == "cancelled":
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(status=AppointmentStatus.CANCELLED)
+    if rescheduled_at:
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(preferred_date_time=rescheduled_at)
+    return JsonResponse({"success": True})
 
 
 # ======================================================

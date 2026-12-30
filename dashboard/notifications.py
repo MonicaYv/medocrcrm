@@ -51,9 +51,38 @@ def create_notification(
                         return None
         except Exception:
             pass
-    if getattr(user, "user_type", None) in {"doctor", "hospital"} and getattr(user, "quite_mode", False):
+    if preference_field and getattr(user, "user_type", None) == "lab":
+        try:
+            from django.conf import settings
+            from registration.models import LabProfile
+
+            lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).only("id").first()
+            if lab:
+                doc = settings.MONGO_DB["lab_profile_settings"].find_one({"lab_id": int(lab.pk)}) or {}
+                category = doc.get("notifications", {})
+                if isinstance(category, dict) and preference_field in category:
+                    if category[preference_field] is False:
+                        return None
+        except Exception:
+            pass
+    if getattr(user, "user_type", None) in {"doctor", "hospital", "lab"} and getattr(user, "quite_mode", False):
         start_t = getattr(user, "quite_mode_start_time", None)
         end_t = getattr(user, "quite_mode_end_time", None)
+        if (not start_t or not end_t) and getattr(user, "user_type", None) == "lab":
+            try:
+                from django.conf import settings
+                from django.utils.dateparse import parse_time
+                from registration.models import LabProfile
+
+                lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).only("id").first()
+                if lab:
+                    doc = settings.MONGO_DB["lab_profile_settings"].find_one({"lab_id": int(lab.pk)}) or {}
+                    notif = doc.get("notifications", {}) if isinstance(doc, dict) else {}
+                    if isinstance(notif, dict):
+                        start_t = start_t or parse_time(str(notif.get("quiet_start") or ""))
+                        end_t = end_t or parse_time(str(notif.get("quiet_end") or ""))
+            except Exception:
+                pass
         if (not start_t or not end_t) and getattr(user, "user_type", None) == "hospital":
             try:
                 from django.utils.dateparse import parse_time
