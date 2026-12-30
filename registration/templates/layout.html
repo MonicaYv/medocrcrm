@@ -33,6 +33,13 @@
     <script src="{% static 'js/auth/client-register.js' %}"></script>
     <script src="{% static 'js/files-upload.js' %}"></script>
     <script src="{% static 'js/auth/login.js' %}"></script>
+    <script src="{% static 'js/registration-required-fields.js' %}"></script>
+    <style>
+      .registration-required-marker {
+        color: #dc2626;
+        font-weight: 700;
+      }
+    </style>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('img:not([loading])').forEach(function (image) { image.loading = 'lazy'; });
