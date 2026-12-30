@@ -25,9 +25,9 @@
   class="relative transition-all duration-300 main-content h-full flex-1 flex flex-col p-3 overflow-y-auto scroll [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_*]:[scrollbar-width:none] [&_*::-webkit-scrollbar]:hidden"
 >
   <div
-    class="show-sidebar-toggle hidden fixed top-34 left-0 z-50 h-10 w-10 bg-transparent-dodger-blue items-center justify-center rounded-r-md cursor-pointer"
+    class="show-sidebar-toggle hidden fixed top-24 left-0 z-50 h-10 w-10 bg-transparent-dodger-blue items-center justify-center rounded-r-md cursor-pointer"
   >
-    <span class="material-symbols-outlined bold-weight text-dodger-blue"
+    <span class="material-symbols-outlined bold-weight !text-[20px] leading-none text-dodger-blue"
       >arrow_forward_ios</span
     >
   </div>
@@ -65,7 +65,7 @@
             >location_on</span
           >
           <span id="location-text" data-profile-location="true"
-            >{% if hospital_profile.city %}{{ hospital_profile.city.name }}{% endif %}{% if hospital_profile.state %}{% if hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}{% if not hospital_profile.city and not hospital_profile.state %}{{ hospital_profile.address|default:"Location not provided"|truncatechars:50 }}{% endif %}</span
+            >{% if hospital_profile.address %}{{ hospital_profile.address }}{% endif %}{% if hospital_profile.city %}{% if hospital_profile.address %}, {% endif %}{{ hospital_profile.city.name }}{% endif %}{% if hospital_profile.state %}{% if hospital_profile.address or hospital_profile.city %}, {% endif %}{{ hospital_profile.state.name }}{% endif %}{% if hospital_profile.pincode %} - {{ hospital_profile.pincode }}{% endif %}{% if not hospital_profile.address and not hospital_profile.city and not hospital_profile.state %}Location not provided{% endif %}</span
           >
         </div>
         <div class="flex items-center gap-2">
@@ -751,7 +751,7 @@
           >Showing 1–{{ appointment_requests|length }} of {{ request_tab_counts.all|default:0 }}</span
         >
         <div
-          class="flex items-center gap-2 text-[11px] text-cloud-burst [&>*:not(span)]:bg-white [&>*:not(span)]:border [&>*:not(span)]:border-gray-200 [&>*:not(span)]:rounded-md [&>*:not(span)]:h-[28px] [&>button]:px-3"
+          class="flex items-center gap-2 text-[11px] text-cloud-burst [&>*:not(span)]:bg-white [&>*:not(span)]:border [&>*:not(span)]:border-gray-200 [&>*:not(span)]:rounded-md [&>*:not(span)]:h-[28px] [&>button]:px-3 [&>button]:transition-colors [&>button]:cursor-pointer [&>button:hover]:bg-blue-50 [&>button:hover]:border-blue-300 [&>button:hover]:text-primary-blue1 [&>button:disabled]:opacity-50 [&>button:disabled]:cursor-not-allowed"
         >
           <select id="request-page-size" aria-label="Rows per page">
             <option value="8" selected>8</option>
