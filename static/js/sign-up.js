@@ -118,8 +118,22 @@ document.querySelectorAll("#signupTiles .service-tile").forEach((tile) => {
 
 const phoneInput = document.getElementById("phoneInput");
 const continueBtn = document.getElementById("continueBtn");
+const termsCheckbox = document.getElementById("termsCheckbox");
 const otpPhoneDisplay = document.getElementById("otpPhoneDisplay");
 const editNumberBtn = document.getElementById("editNumberBtn");
+const TERMS_ERROR_MESSAGE = "Please accept the Terms & Conditions before signing up.";
+
+function validateTermsAcceptance() {
+  if (!termsCheckbox || !termsCheckbox.checked) {
+    if (window.toastr) {
+      toastr.error(TERMS_ERROR_MESSAGE);
+    } else {
+      window.alert(TERMS_ERROR_MESSAGE);
+    }
+    return false;
+  }
+  return true;
+}
 
 function syncSignupContinueButton() {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
@@ -170,6 +184,7 @@ function maskNumber(num) {
 continueBtn.addEventListener("click", function () {
 
     if (continueBtn.disabled) return;
+    if (!validateTermsAcceptance()) return;
 
     const form = document.getElementById("signupForm");
     const formData = new FormData(form);
@@ -219,6 +234,8 @@ continueBtn.addEventListener("click", function () {
 
 document.getElementById("doneBtn").addEventListener("click", function () {
 
+    if (!validateTermsAcceptance()) return;
+
     const code = otpBoxes.map(box => box.value).join("");
 
     if (code.length !== 6) {
@@ -247,7 +264,7 @@ document.getElementById("doneBtn").addEventListener("click", function () {
         const data = await response.json();
 
         if (!response.ok) {
-            toastr.error(data.errors.phone_number || data.message);
+            toastr.error((data.errors && (data.errors.phone_number || data.errors.terms_accepted)) || data.message);
             return;
         }
 
@@ -418,10 +435,11 @@ const googleSignupBtn = document.getElementById("googleSignupBtn");
 
 if (googleSignupBtn) {
     googleSignupBtn.addEventListener("click", function () {
+        if (!validateTermsAcceptance()) return;
         const userType = document.getElementById("userType").value;
 
         window.location.href =
-            `/user/google/login/?mode=signup&role=${encodeURIComponent(userType)}`;
+            `/user/google/login/?mode=signup&role=${encodeURIComponent(userType)}&terms_accepted=true`;
     });
 }
 
