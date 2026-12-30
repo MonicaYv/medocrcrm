@@ -162,6 +162,20 @@ def get_common_context(request, user, include_points=True):
         )
         .order_by("order", "id")
     )
+    team_permission_route = (
+        "doctor_team_permission" if user_type == "doctor" else "hospital_team_permission"
+    )
+
+    def bind_team_permission_url(menu_item):
+        label = " ".join((getattr(menu_item, "name", "") or "").lower().split())
+        if "team" in label and "permission" in label:
+            menu_item.url = reverse(team_permission_route)
+
+    for item in menu_items:
+        bind_team_permission_url(item)
+        for child in getattr(item, "active_children", []) or []:
+            bind_team_permission_url(child)
+
     if user_type in {"doctor", "hospital"}:
         shared_tab_urls = {
             "profile": reverse("settings_profile"),
