@@ -244,6 +244,9 @@ Completion Center{% endblock %} {% block header %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Hospital Name -->
           <div>
+            <label for="hos_name" class="block text-sm font-medium text-blue-charcoal mb-2">
+            Hospital Name <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_name"
@@ -257,6 +260,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Owner Name -->
           <div>
+            <label for="hos_owner_name" class="block text-sm font-medium text-blue-charcoal mb-2">
+            Owner Name <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_owner_name"
@@ -270,6 +276,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Email Address -->
           <div>
+            <label for="hos_email" class="block text-sm font-medium text-blue-charcoal mb-2">
+            Email Address <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="email"
               id="hos_email"
@@ -284,6 +293,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Country Code & Phone Number -->
           <div>
+            <label for="hos_phn" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Phone Number <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
             <div class="flex gap-3">
               <!-- Custom Dropdown -->
               <div class="relative shrink-0 w-24">
@@ -345,6 +357,7 @@ Completion Center{% endblock %} {% block header %}
                 </div>
               </div>
               <!-- Phone Input -->
+              
               <input
                 type="tel"
                 id="hos_phn"
@@ -366,6 +379,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- alternative no  -->
           <div>
+            <label for="hos_alt_phn" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Alternative Phone Number <span class="text-slate-400 text-xs font-normal">(optional)</span>
+              </label>
             <div class="flex gap-3">
               <!-- Phone Input -->
               <input
@@ -381,6 +397,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- OTP verification -->
           <div class="flex flex-col gap-1.5 justify-end">
+            <label for="hos_otp" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Verify OTP <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
             <div class="flex gap-3">
               <button
                 type="button"
@@ -441,7 +460,11 @@ Completion Center{% endblock %} {% block header %}
           </div>
 
           <!-- Type of Hospital -->
+          
           <div class="relative">
+            <label for="hos_type" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Type of Hospital <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
             <select
               id="hos_type"
               name="hos_type"
@@ -469,13 +492,16 @@ Completion Center{% endblock %} {% block header %}
               {% endfor %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- Services -->
           <div class="relative">
+            <label for="hos_services" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Services <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_services"
               name="hos_services"
@@ -502,13 +528,16 @@ Completion Center{% endblock %} {% block header %}
               {% endfor %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- Website URL (takes full width) -->
           <div class="md:col-span-2">
+            <label for="hos_website_url" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Website URL <span class="text-slate-400 text-xs font-normal">(optional)</span>
+            </label>
             <input
               type="url"
               id="hos_website_url"
@@ -526,6 +555,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Working Hours (takes full width) -->
           <div class="md:col-span-2 relative">
+            <label for="hos_working_hours" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Working Hours <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_working_hours"
               name="hos_working_hours"
@@ -550,13 +582,16 @@ Completion Center{% endblock %} {% block header %}
               {% endfor %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- Address (takes full width) -->
           <div class="md:col-span-2">
+            <label for="hos_address" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Address <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_address"
@@ -570,6 +605,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Country -->
           <div class="relative">
+            <label for="hos_country" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Country <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_country"
               name="hos_country"
@@ -594,7 +632,7 @@ Completion Center{% endblock %} {% block header %}
               {% endfor %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
@@ -606,6 +644,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- State -->
           <div class="relative">
+            <label for="hos_state" class="block text-sm font-medium text-blue-charcoal mb-2">
+              State <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_state"
               name="hos_state"
@@ -619,13 +660,16 @@ Completion Center{% endblock %} {% block header %}
               {% endif %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- City / Town / District -->
           <div class="relative">
+            <label for="hos_city" class="block text-sm font-medium text-blue-charcoal mb-2">
+              City, Town, District <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_city"
               name="hos_city"
@@ -639,13 +683,16 @@ Completion Center{% endblock %} {% block header %}
               {% endif %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- Pincode -->
           <div>
+            <label for="hos_pincode" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Pincode <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_pincode"
@@ -676,12 +723,14 @@ Completion Center{% endblock %} {% block header %}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <!-- Admin Name -->
           <div>
+            <label for="hos_adm_name" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Admin Name <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_adm_name"
               name="hos_adm_name"
               value="{% if contact_person %}{{ contact_person.name }}{% endif %}"
-              placeholder="Admin Name"
               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm"
               placeholder="Enter admin name"
               required
@@ -690,6 +739,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Email Address -->
           <div>
+            <label for="hos_adm_email" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Email Address <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="email"
               id="hos_adm_email"
@@ -703,6 +755,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Country Code & Phone Number -->
           <div>
+            <label for="hos_phone" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Phone Number <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <!-- Custom Dropdown -->
               <div class="relative shrink-0 w-24">
@@ -781,6 +836,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- OTP verification -->
           <div class="flex flex-col gap-1.5 justify-end">
+            <label for="hos_personal_otp" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Verify OTP <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <div class="flex gap-3">
               <button
                 type="button"
@@ -843,6 +901,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Role -->
           <div>
+            <label for="hos_personal_role" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Role <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_personal_role"
@@ -856,6 +917,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Referral Code -->
           <div>
+            <label for="hos_personal_referral" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Referral Code <span class="text-slate-400 text-xs font-normal">(optional)</span>
+            </label>
             <input
               type="text"
               id="hos_personal_referral"
@@ -868,6 +932,9 @@ Completion Center{% endblock %} {% block header %}
 
           <!-- Country -->
           <div class="relative">
+            <label for="hos_personal_country" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Country <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_personal_country"
               name="hos_personal_country"
@@ -892,13 +959,16 @@ Completion Center{% endblock %} {% block header %}
               {% endfor %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- State -->
           <div class="relative">
+            <label for="hos_personal_state" class="block text-sm font-medium text-blue-charcoal mb-2">
+              State <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_personal_state"
               name="hos_personal_state"
@@ -912,13 +982,16 @@ Completion Center{% endblock %} {% block header %}
               {% endif %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- City, Town, District -->
           <div class="relative">
+            <label for="hos_personal_city" class="block text-sm font-medium text-blue-charcoal mb-2">
+              City, Town, District <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <select
               id="hos_personal_city"
               name="hos_personal_city"
@@ -932,13 +1005,16 @@ Completion Center{% endblock %} {% block header %}
               {% endif %}
             </select>
             <span
-              class="material-symbols-outlined absolute right-3 top-3 pointer-events-none text-slate-400"
+              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
               >expand_more</span
             >
           </div>
 
           <!-- Pincode -->
           <div>
+            <label for="hos_personal_pincode" class="block text-sm font-medium text-blue-charcoal mb-2">
+              Pincode <span class="text-red-500" aria-hidden="true">*</span>
+            </label>
             <input
               type="text"
               id="hos_personal_pincode"
@@ -975,10 +1051,10 @@ Completion Center{% endblock %} {% block header %}
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-slate-100 gap-4"
             >
-              <div>
-                <span class="text-sm font-bold text-black"
-                  >Hospital License Number & Document</span
-                >
+              <div class="flex-1 min-w-0">
+                <label for="hos_registration_no" class="block text-sm font-bold text-black mb-2">
+                  Hospital License Number <span class="text-red-500" aria-hidden="true">*</span>
+                </label>
                 <input
                   type="text"
                   id="hos_registration_no"
@@ -988,6 +1064,7 @@ Completion Center{% endblock %} {% block header %}
                   minlength="5"
                   maxlength="128"
                   pattern="[A-Za-z0-9][A-Za-z0-9/.-]{4,127}"
+                  required
                   class="w-full max-w-[200px] h-8 rounded border border-dark-gray px-2.5 text-xs text-blue-charcoal placeholder:text-kyc-light-gray focus:outline-none focus:border-kyc-icon transition-all"
                 />
                 <p
@@ -1012,8 +1089,9 @@ Completion Center{% endblock %} {% block header %}
                   class="hos_lic_img hidden border border-dashed border-blue-400 rounded-md px-3 py-1 bg-blue-50/10 text-xs font-semibold text-blue-500 cursor-pointer min-w-[90px] text-center"
                 ></div>
                 <!-- Upload Button Wrapper -->
-                <button
-                  type="button"
+                  <button
+                    type="button"
+                  aria-label="Upload hospital license document"
                   class="w-9 h-9 rounded-md border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all text-slate-500 hover:text-slate-800 relative overflow-hidden"
                 >
                   <span class="material-symbols-outlined text-lg">upload</span>
@@ -1023,6 +1101,7 @@ Completion Center{% endblock %} {% block header %}
                     accept=".jpg,.jpeg,.png,.pdf"
                     class="absolute inset-0 opacity-0 cursor-pointer step4-file-input hos_lic_upload"
                     data-target="#file-name-license"
+                    required
                   />
                 </button>
               </div>
@@ -1032,10 +1111,10 @@ Completion Center{% endblock %} {% block header %}
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-slate-100 gap-4"
             >
-              <div>
-                <span class="text-sm font-bold text-black"
-                  >Admin Aadhar Proof</span
-                >
+              <div class="flex-1 min-w-0">
+                <label for="hos_aadhar_no" class="block text-sm font-bold text-black mb-2">
+                  Admin Aadhaar Number <span class="text-red-500" aria-hidden="true">*</span>
+                </label>
                 <input
                   type="text"
                   id="hos_aadhar_no"
@@ -1049,6 +1128,7 @@ Completion Center{% endblock %} {% block header %}
                   oninput="
                     this.value = this.value.replace(/\D/g, '').slice(0, 12)
                   "
+                  required
                   class="w-full max-w-[200px] h-8 rounded border border-dark-gray px-2.5 text-xs text-blue-charcoal placeholder:text-kyc-light-gray focus:outline-none focus:border-kyc-icon transition-all"
                 />
                 <p
@@ -1073,8 +1153,9 @@ Completion Center{% endblock %} {% block header %}
                   class="hos_aadhar_img hidden border border-dashed border-blue-400 rounded-md px-3 py-1 bg-blue-50/10 text-xs font-semibold text-blue-500 cursor-pointer min-w-[90px] text-center"
                 ></div>
                 <!-- Upload Button Wrapper -->
-                <button
-                  type="button"
+                  <button
+                    type="button"
+                  aria-label="Upload admin Aadhaar proof"
                   class="w-9 h-9 rounded-md border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all text-slate-500 hover:text-slate-800 relative overflow-hidden"
                 >
                   <span class="material-symbols-outlined text-lg">upload</span>
@@ -1084,6 +1165,7 @@ Completion Center{% endblock %} {% block header %}
                     accept=".jpg,.jpeg,.png,.pdf"
                     class="absolute inset-0 opacity-0 cursor-pointer step4-file-input hos_aadhar_upload"
                     data-target="#file-name-aadhar"
+                    required
                   />
                 </button>
               </div>
@@ -1093,10 +1175,10 @@ Completion Center{% endblock %} {% block header %}
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-slate-100 gap-4"
             >
-              <div>
-                <span class="text-sm font-bold text-black"
-                  >PAN Number & Document</span
-                >
+              <div class="flex-1 min-w-0">
+                <label for="hos_pan_no" class="block text-sm font-bold text-black mb-2">
+                  PAN Number <span class="text-red-500" aria-hidden="true">*</span>
+                </label>
                 <input
                   type="text"
                   id="hos_pan_no"
@@ -1106,12 +1188,13 @@ Completion Center{% endblock %} {% block header %}
                   minlength="10"
                   maxlength="10"
                   pattern="[A-Z]{5}[0-9]{4}[A-Z]"
-                  oninput="
-                    this.value = this.value
+                    oninput="
+                      this.value = this.value
                       .toUpperCase()
                       .replace(/[^A-Z0-9]/g, '')
                       .slice(0, 10)
-                  "
+                    "
+                  required
                   class="w-full max-w-[200px] h-8 rounded border border-dark-gray px-2.5 text-xs text-blue-charcoal placeholder:text-kyc-light-gray focus:outline-none focus:border-kyc-icon transition-all"
                 />
                 <p
@@ -1136,8 +1219,9 @@ Completion Center{% endblock %} {% block header %}
                   class="hos_pan_img hidden border border-dashed border-blue-400 rounded-md px-3 py-1 bg-blue-50/10 text-xs font-semibold text-blue-500 cursor-pointer min-w-[90px] text-center"
                 ></div>
                 <!-- Upload Button Wrapper -->
-                <button
-                  type="button"
+                  <button
+                    type="button"
+                  aria-label="Upload PAN document"
                   class="w-9 h-9 rounded-md border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all text-slate-500 hover:text-slate-800 relative overflow-hidden"
                 >
                   <span class="material-symbols-outlined text-lg">upload</span>
@@ -1147,6 +1231,7 @@ Completion Center{% endblock %} {% block header %}
                     accept=".jpg,.jpeg,.png,.pdf"
                     class="absolute inset-0 opacity-0 cursor-pointer step4-file-input hos_pan_upload"
                     data-target="#file-name-pan"
+                    required
                   />
                 </button>
               </div>
@@ -1156,8 +1241,8 @@ Completion Center{% endblock %} {% block header %}
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-slate-100 gap-4"
             >
-              <div>
-                <span class="text-sm font-bold text-black">Hospital Logo</span>
+              <div class="flex-1 min-w-0">
+                <span class="block text-sm font-bold text-black">Hospital Logo <span class="text-red-500" aria-hidden="true">*</span></span>
               </div>
               <div class="flex items-center gap-3 self-end sm:self-auto">
                 <!-- Verification Badge -->
@@ -1176,8 +1261,9 @@ Completion Center{% endblock %} {% block header %}
                   class="hos_logo_img hidden border border-dashed border-blue-400 rounded-md px-3 py-1 bg-blue-50/10 text-xs font-semibold text-blue-500 cursor-pointer min-w-[90px] text-center"
                 ></div>
                 <!-- Upload Button Wrapper -->
-                <button
-                  type="button"
+                  <button
+                    type="button"
+                  aria-label="Upload hospital logo"
                   class="w-9 h-9 rounded-md border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all text-slate-500 hover:text-slate-800 relative overflow-hidden"
                 >
                   <span class="material-symbols-outlined text-lg">upload</span>
@@ -1187,6 +1273,7 @@ Completion Center{% endblock %} {% block header %}
                     accept=".jpg,.jpeg,.png,.pdf"
                     class="absolute inset-0 opacity-0 cursor-pointer step4-file-input hos_logo_upload"
                     data-target="#file-name-hospital-logo"
+                    required
                   />
                 </button>
               </div>
@@ -1196,8 +1283,8 @@ Completion Center{% endblock %} {% block header %}
             <div
               class="flex flex-col sm:flex-row sm:items-center justify-between py-4 border-b border-slate-100 gap-4"
             >
-              <div>
-                <span class="text-sm font-bold text-black">Hospital Image</span>
+              <div class="flex-1 min-w-0">
+                <span class="block text-sm font-bold text-black">Hospital Image <span class="text-red-500" aria-hidden="true">*</span></span>
               </div>
               <div class="flex items-center gap-3 self-end sm:self-auto">
                 <!-- Verification Badge -->
@@ -1216,8 +1303,9 @@ Completion Center{% endblock %} {% block header %}
                   class="hos_image_img hidden border border-dashed border-blue-400 rounded-md px-3 py-1 bg-blue-50/10 text-xs font-semibold text-blue-500 cursor-pointer min-w-[90px] text-center"
                 ></div>
                 <!-- Upload Button Wrapper -->
-                <button
-                  type="button"
+                  <button
+                    type="button"
+                  aria-label="Upload hospital image"
                   class="w-9 h-9 rounded-md border border-slate-200 flex items-center justify-center hover:bg-slate-50 transition-all text-slate-500 hover:text-slate-800 relative overflow-hidden"
                 >
                   <span class="material-symbols-outlined text-lg">upload</span>
@@ -1227,6 +1315,7 @@ Completion Center{% endblock %} {% block header %}
                     accept=".jpg,.jpeg,.png,.pdf"
                     class="absolute inset-0 opacity-0 cursor-pointer step4-file-input hos_image_upload"
                     data-target="#file-name-hospital-img"
+                    required
                   />
                 </button>
               </div>
