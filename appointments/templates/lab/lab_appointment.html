@@ -3,7 +3,7 @@
 {% block title %}Home{% endblock %}
 
 {% block content %}
-      <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4 lab-appointments-page">
+      <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4 lab-appointments-page" data-orders-url="{% url 'lab-appointments-data' %}" data-workflow-url="{% url 'lab-appointment-workflow' %}">
         <div class="show-sidebar-toggle hidden fixed top-18 left-0 z-50 h-10 w-10 bg-transparent-dark-blue items-center justify-center rounded-r-md cursor-pointer">
           <span class="material-symbols-outlined bold-weight text-dark-blue">
             arrow_forward_ios
@@ -40,7 +40,7 @@
                 <div class="relative dropdown">
                   <button type="button" class="filterToggle inline-flex w-full min-w-31 h-10 items-center justify-center gap-2 rounded-lg border border-slim-white bg-white heading-12 font-bold text-slim-black px-2" aria-label="Filter orders by date">
                     <span class="material-symbols-outlined balance-icon">calendar_today</span>
-                    <span>{% now "d M Y" %}</span>
+                    <span data-active-date-label>All dates</span>
                   </button>
                   <div class="filterDropdown absolute right-0 top-10.5 z-40 hidden w-40 rounded-md border border-slim-white bg-white p-1 heading-12 font-bold text-slim-black">
                     <div data-date-filter="custom" class="flex cursor-pointer items-center justify-between rounded px-3 py-2 hover:bg-[#f3f7fb]">
@@ -79,28 +79,28 @@
           </div>
         </div>
 
-        <span class="text-[11px] font-medium text-slim-gray">Sunrise Diagnostics & Pathology · Andheri East</span>
+        <span id="labOrdersBranch" class="text-[11px] font-medium text-slim-gray"></span>
         <div class="max-w-full appointment-page">
           <div class="flex flex-col gap-10">
             <section class="overflow-hidden rounded-xl border border-rage-gray shadow-blue-box bg-white" aria-label="Lab orders list">
               <div id="labOrdersStatusTabs" class="mb-3 flex gap-2 overflow-x-auto border-b border-rage-gray pt-3 px-8">
                 <button type="button" data-stage-filter="all" class="lab-orders-tab active flex shrink-0 items-center gap-1.5 border-b-2 border-main-blue px-5 py-4 heading-12 font-bold text-main-blue">
-                  All Appointment <span data-stage-count="all" class="rounded bg-slim-gray2 px-1.5 py-0.5 text-[9px] font-bold">12</span>
+                  All Appointment <span data-stage-count="all" class="rounded bg-slim-gray2 px-1.5 py-0.5 text-[9px] font-bold">0</span>
                 </button>
                 <button type="button" data-stage-filter="scheduled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
-                  Scheduled <span data-stage-count="scheduled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">5</span>
+                  Scheduled <span data-stage-count="scheduled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">0</span>
                 </button>
                 <button type="button" data-stage-filter="sample-collected" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
-                  Sample Collected <span data-stage-count="sample-collected" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">3</span>
+                  Sample Collected <span data-stage-count="sample-collected" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">0</span>
                 </button>
                 <button type="button" data-stage-filter="processing" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
-                  Processing <span data-stage-count="processing" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
+                  Processing <span data-stage-count="processing" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">0</span>
                 </button>
                 <button type="button" data-stage-filter="completed" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
-                  Completed <span data-stage-count="completed" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
+                  Completed <span data-stage-count="completed" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">0</span>
                 </button>
                 <button type="button" data-stage-filter="cancelled" class="lab-orders-tab flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-5 py-4 heading-12 font-bold text-slim-gray3 hover:text-primary-blue">
-                  Cancelled <span data-stage-count="cancelled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">2</span>
+                  Cancelled <span data-stage-count="cancelled" class="rounded bg-slim-gray4 font-medium px-1.5 py-0.5 text-[9px]">0</span>
                 </button>
               </div>
 
@@ -117,10 +117,6 @@
                 <div class="relative w-full sm:w-auto sm:min-w-36" data-lab-select>
                   <select id="labOrdersTestFilter" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                     <option value="all">Test / Package</option>
-                    <option value="cbc">CBC</option>
-                    <option value="thyroid profile">Thyroid Profile</option>
-                    <option value="lipid profile">Lipid Profile</option>
-                    <option value="hba1c">HbA1c</option>
                   </select>
                   <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-rage-gray bg-white px-3 heading-12 font-medium focus:outline-none text-slim-gray5 cursor-pointer">
                     <span data-lab-select-label class="truncate">Test / Package</span>
@@ -131,10 +127,6 @@
                 <div class="relative w-full sm:w-auto sm:min-w-40" data-lab-select>
                   <select id="labOrdersCollectorFilter" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
                     <option value="all">Assigned collector</option>
-                    <option value="amit sharma">Amit Sharma</option>
-                    <option value="sana khan">Sana Khan</option>
-                    <option value="front desk 1">Front Desk 1</option>
-                    <option value="riya kapoor">Riya Kapoor</option>
                   </select>
                   <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-rage-gray bg-white px-3 heading-12 font-medium focus:outline-none text-slim-gray5 cursor-pointer">
                     <span data-lab-select-label class="truncate">Assigned collector</span>
@@ -159,7 +151,7 @@
                 </div>
               </div>
 
-              <p id="labOrdersResultCount" class="mx-5 my-2 text-[10px] font-medium text-slim-gray7" aria-live="polite">Showing 12 of 12 orders</p>
+              <p id="labOrdersResultCount" class="mx-5 my-2 text-[10px] font-medium text-slim-gray7" aria-live="polite"></p>
               
               <div class="overflow-x-auto">
                 <table class="w-full min-w-225 table-auto border-collapse text-left">
@@ -193,7 +185,7 @@
                   </div>
                 </div>
                 <div class="flex items-center justify-end gap-2">
-                  <span id="labOrdersPaginationSummary">1-10 of 12</span>
+                  <span id="labOrdersPaginationSummary">0-0 of 0</span>
                   <button type="button" id="labOrdersPreviousPage" class="flex h-7 w-7 items-center justify-center rounded-md border border-rage-gray text-[#98a1b1] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Previous page" disabled>
                     <span class="material-symbols-outlined balance-icon">chevron_left</span>
                   </button>
@@ -204,7 +196,7 @@
               </footer>
             </section>
             <footer class="flex flex-col gap-2 text-[10px] text-[#9AA4B2] font-medium sm:flex-row sm:items-center sm:justify-between">
-              <p>Demo data · Filters apply locally · No live patient records</p>
+              <p>Appointment records for your lab</p>
               <p>MedOCR / Lab Operations</p>
             </footer>
           </div>
@@ -272,7 +264,7 @@
         <div class="mt-5 flex max-h-[88vh] w-full max-w-146 flex-col overflow-hidden rounded-2xl border border-popup-border bg-white p-3">
           <header class="flex items-start justify-between border-b border-rage-gray px-4 py-3">
             <div class="flex flex-col items-start gap-3">
-              <h2 id="labOrderDetailsTitle" class="heading-18 font-bold text-main-blue">LAB-2401</h2>
+              <h2 id="labOrderDetailsTitle" class="heading-18 font-bold text-main-blue"></h2>
               <div class="flex gap-2">
                 <span id="labOrderDetailsStatus" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-main-blue">Scheduled</span>
                 <span id="labOrderDetailsVisit" class="rounded-md bg-lime-blue px-2 py-1 text-[10px] text-slim-gray8">Home Collection</span>
@@ -286,9 +278,9 @@
           <section class="flex items-center gap-3 bg-lime-white px-4 py-5">
             <div id="labOrderDetailsInitials" class="flex h-11.25 w-11.25 shrink-0 items-center justify-center rounded-full bg-lime-white2 text-[11px] font-bold text-[#5A7CAA]">RV</div>
             <div>
-              <p id="labOrderDetailsPatient" class="heading-16 font-bold text-dark-black">Rahul Verma</p>
-              <p id="labOrderDetailsPatientMeta" class="mt-1 heading-12 font-medium leading-4 text-darkk-gray">42 years · Demo patient</p>
-              <p id="labOrderDetailsPatientSource" class="heading-12 font-medium text-darkk-gray">Platform request · Andheri East branch</p>
+              <p id="labOrderDetailsPatient" class="heading-16 font-bold text-dark-black"></p>
+              <p id="labOrderDetailsPatientMeta" class="mt-1 heading-12 font-medium leading-4 text-darkk-gray"></p>
+              <p id="labOrderDetailsPatientSource" class="heading-12 font-medium text-darkk-gray"></p>
             </div>
           </section>
 
@@ -304,14 +296,14 @@
               <h3 class="mb-2 text-[13px] font-bold text-dark-black">Tests &amp; package</h3>
               <div id="labOrderDetailsTests" class="divide-y divide-[#edf0f4]"></div>
               <div class="my-5 grid grid-cols-2 gap-x-4 gap-y-3">
-                <div><p class="heading-12 font-medium text-dark-black">Appointment</p><p id="labOrderDetailsAppointment" class="mt-1 font-medium text-darkk-gray">29 Oct 2026 · 10:30 AM</p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Appointment</p><p id="labOrderDetailsAppointment" class="mt-1 font-medium text-darkk-gray"></p></div>
                 <div><p class="heading-12 font-medium text-dark-black">Visit type</p><p id="labOrderDetailsVisitType" class="mt-1 font-medium text-darkk-gray">Home Collection</p></div>
-                <div><p class="heading-12 font-medium text-dark-black">Lab branch</p><p id="labOrderDetailsBranch" class="mt-1 font-medium text-darkk-gray">Sunrise Diagnostics · Andheri East</p></div>
-                <div><p class="heading-12 font-medium text-dark-black">Assignment</p><p id="labOrderDetailsAssignment" class="mt-1 font-medium text-darkk-gray">Amit Sharma</p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Lab branch</p><p id="labOrderDetailsBranch" class="mt-1 font-medium text-darkk-gray"></p></div>
+                <div><p class="heading-12 font-medium text-dark-black">Assignment</p><p id="labOrderDetailsAssignment" class="mt-1 font-medium text-darkk-gray"></p></div>
               </div>
               <div id="labOrderDetailsAddressBlock" class="my-5">
                 <p class="heading-12 font-medium text-dark-black">Home collection address</p>
-                <p id="labOrderDetailsAddress" class="mt-1 font-medium text-darkk-gray">12 Demo Residency, Andheri East, Mumbai 400069</p>
+                <p id="labOrderDetailsAddress" class="mt-1 font-medium text-darkk-gray"></p>
               </div>
               <div class="border-b border-white2 pb-3">
                 <p class="heading-12 font-medium text-dark-black">Preparation</p>
@@ -362,24 +354,23 @@
               </div>
               <div class="py-4">
                 <h3 class="text-[13px] font-bold text-dark-black">Collection History</h3>
-                <div class="h-100 flex items-center justify-center text-darkk-gray font-medium heading-14">
-                  <span>No activity recorded yet</span>
-                </div>
+                <p id="labOrderCollectionHistoryEmpty" class="mt-3 text-darkk-gray font-medium heading-12">No collection activity recorded yet.</p>
+                <ul id="labOrderCollectionHistory" class="mt-3 space-y-3"></ul>
               </div>
             </section>
             <section data-details-pane="reports" class="hidden" role="tabpanel">
               <div class="flex items-center justify-between">
                 <h3 class="text-[13px] font-bold text-dark-black">Reports & approval</h3>
-                <div class="py-2 px-4 rounded-md bg-lime-blue text-[10px] font-medium text-darkk-gray">
+                <div id="labOrderDetailsDocumentCount" class="py-2 px-4 rounded-md bg-lime-blue text-[10px] font-medium text-darkk-gray">
                   0 Documents
                 </div>
               </div>
-              <div class="h-100 flex flex-col gap-1 items-center justify-center text-dark-black font-bold heading-14">
+              <a id="labOrderDetailsReportLink" class="mt-5 hidden rounded-lg border border-popup-border px-4 py-3 text-main-blue heading-14 font-semibold" target="_blank" rel="noopener noreferrer">Open uploaded report</a>
+              <div id="labOrderDetailsReportsEmpty" class="h-100 flex flex-col gap-1 items-center justify-center text-dark-black font-bold heading-14">
                 <span class="material-symbols-outlined medium-icon">assignment</span>
                   <span>No report uploaded</span>
-                  <span class="heading-12 font-medium text-darkk-gray">Report upload becomes available after processing starts.</span>
+                  <span class="heading-12 font-medium text-darkk-gray">Uploaded reports for this appointment appear here.</span>
               </div>
-              <span class="heading-14 font-medium text-darkk-gray">Sample reports contain placeholders only. Reviewer approval and sharing are simulated locally in this demo.</span>
             </section>
             <section data-details-pane="activity" class="hidden" role="tabpanel">
               <h3 class="heading-14 font-bold text-dark-black">Order activity</h3>
@@ -388,7 +379,7 @@
           </main>
 
           <footer class="flex items-center justify-between gap-2 border-t border-[#edf0f4] bg-white px-4 py-2.5">
-            <span id="labOrderDetailsSampleId" class="text-[8px] text-[#98a1b1]">SMP-2401</span>
+            <span id="labOrderDetailsSampleId" class="text-[8px] text-[#98a1b1]"></span>
             <div class="flex items-center">
               <button type="button" id="labOrderDetailsFooterAction" class="h-10 rounded-md bg-main-blue px-3 heading-12 font-bold text-white hover:bg-main-blue">Record Collection</button>
             </div>
@@ -556,14 +547,11 @@
             <div class="block text-base font-semibold text-dark-black">
               <span>Processing team</span>
               <div class="relative mt-2" data-lab-select>
-                <select id="labProcessingTeam" name="processingTeam" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
-                  <option value="Hematology">Hematology</option>
-                  <option value="Biochemistry">Biochemistry</option>
-                  <option value="Microbiology">Microbiology</option>
-                  <option value="Clinical Pathology">Clinical Pathology</option>
+                <select id="labProcessingTeam" name="processingTeam" tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
+                  <option value="">No processing team assigned</option>
                 </select>
                 <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-14 w-full items-center justify-between gap-2 rounded-2xl border border-slate-300 bg-white px-5 text-base font-normal text-slate-800 focus:outline-none cursor-pointer">
-                  <span data-lab-select-label class="truncate">Hematology</span>
+                  <span data-lab-select-label class="truncate">No processing team assigned</span>
                   <span class="material-symbols-outlined shrink-0 text-slate-500 transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
                 </button>
                 <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-slate-300 bg-white py-1 shadow-lg"></div>
@@ -613,9 +601,8 @@
               PDF report (up to 2 MB)
               <input id="labUploadReportFile" name="reportFile" type="file" accept=".pdf,application/pdf" class="mt-2 block h-12 w-full rounded-xl border border-popup-border2 bg-white px-3 py-2 heading-14 font-normal text-darkk-gray shadow-blue-box file:mr-3 file:rounded-lg file:border-0 file:bg-alice-blue1 file:px-3 file:py-1.5 file:heading-12 file:font-semibold file:text-main-blue">
             </label>
-            <p id="labUploadReportFileStatus" class="heading-12 font-medium text-darkk-gray" aria-live="polite">Select a PDF or use the sample document below.</p>
+            <p id="labUploadReportFileStatus" class="heading-12 font-medium text-darkk-gray" aria-live="polite">Select a PDF report to upload.</p>
 
-            <button type="button" id="useLabSamplePdf" class="h-9 rounded-lg border border-popup-border bg-white px-4 heading-12 font-bold text-dark-black hover:bg-slim-gray4 cursor-pointer">Use sample PDF</button>
 
             <fieldset>
               <legend class="mb-2 heading-14 font-semibold text-dark-black">Tests covered</legend>
@@ -623,13 +610,11 @@
               <p id="labUploadReportTestsError" class="mt-2 hidden heading-12 font-medium text-red-600" role="alert">Select at least one test covered by this report.</p>
             </fieldset>
 
-            <p class="rounded-xl border border-pale-blue1 bg-alice-blue1 px-4 py-3 heading-12 font-medium leading-5 text-main-blue">
-              Sample PDFs use placeholders only. Files stay in this browser and are never uploaded to a server.
-            </p>
           </div>
 
           <footer class="flex shrink-0 justify-end gap-3 border-t border-white2 bg-white px-5 py-4 sm:px-7">
-            <button type="submit" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Save draft</button>
+            <button type="submit" name="reportAction" value="draft" class="h-10 rounded-lg border border-popup-border px-6 heading-12 font-bold text-dark-black hover:bg-slim-gray4 focus:outline-none cursor-pointer">Save draft</button>
+            <button type="submit" name="reportAction" value="publish" class="h-10 rounded-lg bg-main-blue px-6 heading-12 font-bold text-white hover:opacity-95 focus:outline-none cursor-pointer">Publish report</button>
           </footer>
         </form>
       </div>
@@ -878,21 +863,10 @@
               <span>Available slot (IST)</span>
               <div class="relative mt-2" data-lab-select>
                 <select id="labRescheduleSlot" name="appointmentSlot" required tabindex="-1" aria-hidden="true" class="pointer-events-none absolute inset-0 h-full w-full opacity-0">
-                  <option value="08:30">08:30</option>
-                  <option value="09:00">09:00</option>
-                  <option value="09:30">09:30</option>
-                  <option value="10:00">10:00</option>
-                  <option value="10:30">10:30</option>
-                  <option value="11:00">11:00</option>
-                  <option value="11:30">11:30</option>
-                  <option value="12:00">12:00</option>
-                  <option value="12:30">12:30</option>
-                  <option value="14:00">14:00</option>
-                  <option value="15:00">15:00</option>
-                  <option value="16:00">16:00</option>
+                  <option value="">Select a slot</option>
                 </select>
                 <button type="button" data-lab-select-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-12 w-full items-center justify-between gap-2 rounded-xl border border-popup-border2 bg-white px-4 heading-14 font-medium text-dark-black shadow-blue-box focus:outline-none cursor-pointer">
-                  <span data-lab-select-label class="truncate">11:30</span>
+                  <span data-lab-select-label class="truncate">Select a slot</span>
                   <span class="material-symbols-outlined shrink-0 text-darkk-gray transition-transform" data-lab-select-arrow>keyboard_arrow_down</span>
                 </button>
                 <div data-lab-select-menu role="listbox" class="hidden absolute left-0 top-full z-50 mt-1.5 max-h-60 w-full overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-slim-white2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-popup-border2 [&::-webkit-scrollbar-thumb:hover]:bg-slim-gray7 rounded-xl border border-popup-border2 bg-white py-1 shadow-lg"></div>
