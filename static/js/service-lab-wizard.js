@@ -872,25 +872,14 @@ function makeCollectionCard() {
     }).join('') || `<tr><td colspan="${heads.length}" class="py-8 text-gray-500">No items found</td></tr>`);
   }
 
-function isCatalogMode() {
-  return new URLSearchParams(window.location.search).get('catalog') === '1';
-}
-
 function show() {
-  const openCatalog = isCatalogMode();
+  const openCatalog = true;
 
   // catalog mode → home + wizard hide, catalog show
   // home mode → home show, wizard hide, catalog hide
   $('.home-section').toggleClass('hidden', openCatalog);
   $('.services-section').addClass('hidden');
   $('#lab-catalog').toggleClass('hidden', !openCatalog);
-
-  if (openCatalog) {
-    const params = new URLSearchParams(window.location.search);
-    params.delete('catalog');
-    const clean = window.location.pathname + (params.toString() ? `?${params.toString()}` : '');
-    window.history.replaceState({}, '', clean);
-  }
 }
   const open = html => { $('#lc-box').html(html); $('#lc-modal').removeClass('hidden').addClass('flex'); };
   const close = () => $('#lc-modal').addClass('hidden').removeClass('flex');
@@ -1020,4 +1009,6 @@ function show() {
     })
     .on('click', '#cancel-steps', show);
   $('.main-section').on('scroll', () => $('#lc-menu').addClass('hidden'));
+  show();
+  $.getJSON(LIST);
 })();

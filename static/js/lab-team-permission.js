@@ -99,7 +99,8 @@
 
     let selectedInviteRole = "Lab Manager";
     let selectedInviteBranch = "Andheri East";
-    let selectedAddRole = "Lab Admin";
+    // let selectedAddRole = "Lab Admin";
+    let selectedAddRole = "Lab Manager";
     let selectedEditRoleName = "Lab Manager";
     let activeEditRoleRow = null;
     let pendingDeactivateRow = null;
@@ -130,6 +131,21 @@
             "Manage patient appointments and check-ins",
             "View consultation schedule",
             "Cannot access earnings or team settings"
+        ],
+        "Lab Technician": [
+            "Manage lab tests and sample processing",
+            "View patient and test details",
+            "Cannot manage team access"
+        ],
+        "Report Reviewer": [
+            "View and review lab reports",
+            "Approve or reject reports",
+            "Cannot manage team access"
+        ],
+        "Finance Viewer": [
+            "View earnings and payment reports",
+            "View financial analytics",
+            "Cannot edit financial settings"
         ]
     };
 
@@ -138,7 +154,10 @@
         "Lab Admin": "bg-light-sky-blue1 text-shazam-blue",
         "Lab Manager": "bg-light-mint-green text-pharmaceutical-green",
         "Lab Assistant": "bg-lavender text-deep-purple",
-        "Receptionist": "bg-peach text-burnt-orange"
+        "Receptionist": "bg-peach text-burnt-orange",
+        "Lab Technician": "bg-light-sky-blue1 text-shazam-blue",
+        "Report Reviewer": "bg-lavender text-deep-purple",
+        "Finance Viewer": "bg-peach text-burnt-orange"
     };
 
     function escapeHtml(value) {
@@ -414,31 +433,17 @@
         });
     });
 
-    // // Primary header button: Invite Member on Team tab, Add Role on Roles tab
-    // if ($primaryActionBtn) {
-    //     $primaryActionBtn.addEventListener("click", function () {
-    //         if (state.activeTab === "roles") {
-    //             openAddRoleModal();
-    //         } else {
-    //             openInviteModal("Lab Manager");
-    //         }
-    //     });
-    // }
     if ($primaryActionBtn) {
         $primaryActionBtn.addEventListener("click", function () {
-            const rolesTab = document.querySelector('[data-tp-tab="roles"]');
-            const isRolesTab = rolesTab?.getAttribute("aria-selected") === "true";
-
-            if (isRolesTab) {
-              closeInviteModal();
-              openAddRoleModal();
+            if (state.activeTab === "roles") {
+               closeInviteModal();
+               openAddRoleModal();
             } else {
                 closeAddRoleModal();
-                openInviteModal("Lab Manager");
+               openInviteModal("Lab Manager");
             }
-        });
+       });
     }
-
     // Search
     if ($searchInput) {
         $searchInput.addEventListener("input", function () {
@@ -710,7 +715,8 @@
     }
 
     function setAddRole(role) {
-        selectedAddRole = role || "Lab Admin";
+        // selectedAddRole = role || "Lab Admin";
+        selectedAddRole = role || "Lab Manager";
         if ($addRoleSelectLabel) $addRoleSelectLabel.textContent = selectedAddRole;
         document.querySelectorAll(".add-role-option").forEach((opt) => {
             const chk = opt.querySelector(".add-role-check");
@@ -720,7 +726,8 @@
 
     function openAddRoleModal() {
         if (!$addRoleModal) return;
-        setAddRole("Lab Admin");
+        // setAddRole("Lab Admin");
+        setAddRole("Lab Manager");
         closeAddRoleMenu();
         $addRoleModal.classList.remove("hidden");
         $addRoleModal.classList.add("flex");

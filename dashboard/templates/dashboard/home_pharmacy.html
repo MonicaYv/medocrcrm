@@ -30,31 +30,34 @@
         <span class="material-symbols-outlined bold-weight text-dodger-blue">arrow_forward_ios</span>
     </div>
 
-    <!-- 1. Page header -->
+
+   <!-- 1. Page header -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
+        <div class="space-y-1">
             <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined !text-[22px]">home</span>
-                <h1 class="text-[18px] font-bold">Home</h1>
+                <span class="material-symbols-outlined !text-[22px] text-dark-black">home</span>
+                <h1 class="heading-24 leading-tight font-bold text-dark-black">Home</h1>
             </div>
-            <div id="date" class="mt-0.5 text-[13px] text-slate-500">{% now "l, F j, Y" %}</div>
+            <div id="date" class="heading-14 font-medium text-ashy-blue">{% now "l, F j, Y" %}</div>
+            <p class="heading-12 font-medium text-slate-400">Welcome back, {{ user_display_name|default:"Ananya" }}</p>
         </div>
-        <div id="infoSection" class="flex items-center gap-5 text-[13px] text-slate-600">
+        <div id="infoSection" class="flex items-center gap-5 heading-14 font-medium text-ashy-blue">
             <div id="location" class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined !text-[18px]">location_on</span>
-                <span id="location-text">{{ pharmacy_profile.city|default:"Location unavailable" }}</span>
+                <span class="material-symbols-outlined !text-[18px] text-ashy-blue">location_on</span>
+                <span id="location-text">{{ pharmacy_profile.city|default:"Andheri East, Mumbai" }}</span>
             </div>
             <div class="flex items-center gap-2">
-                <p class="font-medium">Auto Bid</p>
+                <p class="font-medium text-darkk-gray">Auto Bid</p>
                 <label class="relative inline-block h-6 w-11 cursor-pointer">
                     <input type="checkbox" id="autobid-toggle" class="peer sr-only" aria-label="Enable Auto Bid">
-                    <span class="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-[#1A73E8]"></span>
+                    <span class="absolute inset-0 rounded-full bg-slate-300 transition-colors peer-checked:bg-shazam-blue"></span>
                     <span class="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span>
                 </label>
-                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 text-[14px] font-medium text-[#1A73E8]">Rx</span>
+                <span class="rounded-full bg-blue-50 px-2.5 py-0.5 heading-12 font-semibold text-shazam-blue">Configure</span>
             </div>
         </div>
     </div>
+
 
    <!-- Banner -->
     <div
@@ -84,392 +87,669 @@
         <a
           href="{% url 'settings_page' %}"
           class="heading-12 shrink-0 text-white border border-white/60 bg-white/10 hover:bg-white/20 rounded-[8px] px-[14px] py-[8px]"
-          >View Hospital Profile</a
-        >
+          >View Hospital Profile</a>
       </div>
     </div>
-    <!-- Overview -->
-    <div class="flex flex-col gap-[10px]">
-      <div class="flex justify-between items-center gap-4">
-        <p class="heading-16 font-normal! leading-[24px]! text-[#111827]">
-          Overview
-        </p>
-        <div
-          class="flex items-center gap-1 [&>button]:bg-transparent [&>button]:text-darkk-gray [&>button]:shadow-none [&>button]:text-[12px] [&>button]:px-3 [&>button]:py-1.5 [&>button]:rounded-lg [&>button[aria-pressed=true]]:bg-[#E8F0FE]! [&>button[aria-pressed=true]]:text-header-blue!"
-          id="hh-date-pills"
-        >
-          <button
-            type="button"
-            data-filter="today"
-            aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
-          >
-            Today
-          </button>
-          <button
-            type="button"
-            data-filter="week"
-            aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
-          >
-            Last 7 Days
-          </button>
-          <button
-            type="button"
-            data-filter="month"
-            aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
-          >
-            This Month
-          </button>
-        </div>
-        <div class="relative dropdown hidden">
-          <p id="hospital-home-filter-label"></p>
-          <button class="filterToggle" type="button"></button>
-          <div class="filterDropdown hospital-home-filter hidden">
-            <div data-filter="today"></div>
-            <div data-filter="week"></div>
-            <div data-filter="month"></div>
-            <div data-filter="custom"></div>
-          </div>
-          <div class="datepicker-container hidden">
-            <div class="datepicker-inline"></div>
-          </div>
-        </div>
-      </div>
+{# ===================== OVERVIEW ===================== #}
+<div id="overview-section"
+     class="overview-section mt-2 flex flex-col gap-3"
+     data-active-filter="{{ date_filter|default:'today' }}"
+     data-filter-url="{{ request.path }}">
+    <div class="flex flex-wrap justify-between items-center gap-3">
+        <p class="heading-18 font-semibold leading-tight text-dark-black">Overview</p>
 
-      <div
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:bg-white [&>div]:border [&>div]:border-header-2 [&>div]:rounded-xl [&>div]:p-4 [&>div]:flex [&>div]:items-start [&>div]:gap-3 [&>div]:min-h-[142.5px] [&_.ic]:rounded-lg [&_.ic]:flex [&_.ic]:items-center [&_.ic]:justify-center [&_.ic]:shrink-0 [&_.ic]:size-[36px] [&_.lb]:text-[13px] [&_.lb]:leading-[19.5px] [&_.lb]:text-darkk-gray [&_.lb]:mb-[4px] [&_.vl]:text-[28px] [&_.vl]:leading-[42px] [&_.vl]:font-bold [&_.vl]:text-[#111827] [&_.sb]:text-[10.4px] [&_.sb]:leading-[15.6px] [&_.sb]:text-darkk-gray [&_.sb]:mt-[8px]"
-      >
-        <div>
-          <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#E8F1FD] text-primary-blue1"
-            style="display: grid; place-items: center"
-            >event_available</span
-          >
-          <div>
-            <div class="lb">
-              <span id="overview-booking-label"
-                >{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings
-                · Selected{% endif %}</span
-              >
-            </div>
-            <div id="overview-booking-count" class="vl">
-              {{ overview_appointment_count|default:0 }}
-            </div>
-            <div id="overview-booking-breakdown" class="sb">
-              {{ upcoming_count|default:0 }} Upcoming · {{ checked_in_count|default:0 }} Checked In · {{ progress_count|default:0 }} In Progress · {{ completed_count|default:0 }} Completed
-            </div>
-          </div>
+        <div id="overview-tabs" class="flex items-center gap-1 sm:gap-2" role="tablist" aria-label="Overview time range">
+            <button type="button"
+                    role="tab"
+                    data-filter="today"
+                    aria-selected="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full heading-12 font-semibold transition-colors cursor-pointer {% if date_filter == 'today' or not date_filter %}bg-report-eef5ff text-shazam-blue{% else %}text-ashy-blue hover:bg-alice-blue hover:text-dark-black{% endif %}">
+                Today
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="week"
+                    aria-selected="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full heading-12 font-semibold transition-colors cursor-pointer {% if date_filter == 'week' %}bg-report-eef5ff text-shazam-blue{% else %}text-ashy-blue hover:bg-alice-blue hover:text-dark-black{% endif %}">
+                Last 7 Days
+            </button>
+
+            <button type="button"
+                    role="tab"
+                    data-filter="month"
+                    aria-selected="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
+                    class="overview-tab px-4 py-1.5 rounded-full heading-12 font-semibold transition-colors cursor-pointer {% if date_filter == 'month' %}bg-report-eef5ff text-shazam-blue{% else %}text-ashy-blue hover:bg-alice-blue hover:text-dark-black{% endif %}">
+                This Month
+            </button>
         </div>
-        <div>
-          <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#E8F1FD] text-primary-blue1"
-            style="display: grid; place-items: center"
-            >description</span
-          >
-          <div>
-            <div class="lb">
-              <span id="overview-request-label"
-                >{% if date_filter == "week" %}Requests · Last 7 Days{% elif date_filter == "month" %}Requests · This Month{% elif date_filter == "today" or not date_filter %}Today Requests{% else %}Requests · Selected{% endif %}</span
-              >
-            </div>
-            <div id="overview-request-count" class="vl">
-              {{ request_count|default:0 }}
-            </div>
-            <div id="overview-request-breakdown" class="sb">
-              {{ new_requests|default:0 }} New · {{ draft_requests|default:0 }}
-              Drafts · {{ submitted_requests|default:0 }} Bids Submitted
-            </div>
-          </div>
-        </div>
-        <div>
-          <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#F3E8FF] text-[#9333EA]"
-            style="display: grid; place-items: center"
-            >bed</span
-          >
-          <div>
-            <div class="lb">Bed Occupancy</div>
-            <div class="vl">{{ bed_occupancy_percent|default:0 }}%</div>
-            <div class="sb">
-              {{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds
-            </div>
-          </div>
-        </div>
-        <div>
-          <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#FEF3C7] text-[#D97706]"
-            style="display: grid; place-items: center"
-            >task_alt</span
-          >
-          <div>
-            <div class="lb">Customer Rating</div>
-            <div class="vl">
-              {% if customer_rating %}{{ customer_rating }}/5{% else %}—{% endif %}
-            </div>
-            <div class="sb">
-              {% if review_count %}<span class="text-[#9CA3AF]">★★★★☆</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-        <div class="hidden"><span id="pharmacy-wallet-balance">₹{{ wallet_balance|default:"0.00" }}</span><span id="pharmacy-active-bids-count">{{ active_bids|default:"0" }}</span><span id="pharmacy-today-orders-count">{{ today_orders_count|default:"0" }}</span><span id="pharmacy-today-orders-subtext"></span><span id="pharmacy-overview-total-stock">{{ pharmacy_overview.total_stock }}</span><span id="pharmacy-overview-available-stock">{{ pharmacy_overview.available_stock }}</span><span id="pharmacy-overview-low-stock">{{ pharmacy_overview.low_stock_medicines }}</span><span id="pharmacy-overview-revenue">{{ pharmacy_overview.revenue }}</span><span id="pharmacy-overview-prescription-revenue">{{ pharmacy_overview.prescription_revenue }}</span><span id="pharmacy-overview-otc-revenue">{{ pharmacy_overview.otc_revenue }}</span></div>
     </div>
 
-  <!-- 4. Recent Orders + This Week -->
-<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.45fr_1fr]">
-    <div class="rounded-[14px] border border-[#E8EEF2] bg-white p-4">
-        <div class="mb-3 flex items-center justify-between">
-            <p class="text-[14px] font-bold">Recent Orders</p>
-            <a href="{% url 'orders' %}" class="text-[14px] text-[#1A73E8] hover:underline">View all →</a>
-        </div>
+    <div id="overview-cards-grid" class="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
 
-        <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
-            {% for order in recent_orders|slice:":3" %}
-            <div class="order-card popup-btn cursor-pointer rounded-[10px] border border-[#E8EEF2] bg-white p-3.5 transition-shadow hover:shadow-sm"
-                 data-popup="order-details-popup" data-order-id="{{ order.id }}">
-                <div class="flex items-center justify-between gap-1 text-[11px] font-medium">
-                    <span class="rounded-full bg-green-50 px-2.5 py-1 text-green-700">{{ order.delivery_label|default:"Home Delivery" }}</span>
-                    <span class="rounded-full px-2.5 py-1 {% if order.order_status == 'delivered' %}bg-green-100 text-green-700{% elif order.order_status == 'shipped' %}bg-blue-100 text-blue-700{% else %}bg-amber-100 text-amber-700{% endif %}">{{ order.order_status_label|default:"Pending Pickup" }}</span>
-                </div>
-                <p class="mt-3 truncate text-[14px] font-bold text-slate-900" title="{{ order.customer_name }}">{{ order.customer_name|default:"Customer" }}</p>
-                <p class="mt-1 text-[14px] text-[#1A73E8]">{{ order.local_created_at|date:"d/m/Y, h:i A" }}</p>
-                {% if order.medicines %}<p class="mt-2 line-clamp-2 text-[11.6px] leading-4 text-slate-500" title="{{ order.medicines }}">{{ order.medicines }}</p>{% endif %}
-                {% if order.total_amount %}
-                <p class="mt-3 text-[13px] font-semibold {% if order.payment_mode == 'Cash on Delivery' %}text-amber-500{% else %}text-green-600{% endif %}">
-                    ₹{{ order.total_amount }} · {{ order.payment_mode|default:"UPI Paid" }}{% if order.payment_mode != 'Cash on Delivery' %} ✅{% endif %}
+        {# Today Orders / Appointments #}
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-report-eef5ff text-shazam-blue flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">calendar_month</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p id="overview-appt-label" class="heading-14 font-medium text-ashy-blue">
+                    {% if date_filter == "week" %}Last 7 Days Orders
+                    {% elif date_filter == "month" %}This Month Orders
+                    {% else %}Today Orders{% endif %}
                 </p>
-                {% else %}
-                <p class="mt-3 text-[14px] text-slate-500">Order #{{ order.id }}</p>
-                {% endif %}
+                <p id="overview-appt-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ total_appointments_today|default:"12" }}
+                </p>
+                <p id="overview-appt-sub" class="heading-12 font-medium text-ashy-blue leading-relaxed break-words">
+                    {{ appointments_sub|default:"5 Pending · 3 Processing · 2 Delivered" }}
+                </p>
             </div>
-            {% endfor %}
-
-            {% if not recent_orders %}
-            <div class="col-span-full rounded-lg border border-dashed border-[#E8EEF2] p-6 text-center text-sm text-slate-500">No recent orders yet.</div>
-            {% endif %}
         </div>
-    </div>
 
-    <div class="rounded-[14px] border border-[#E8EEF2] bg-white p-4">
-        <div class="mb-3 flex items-center justify-between">
-            <p class="text-[14px] font-bold">This Week</p>
-            <p class="text-[14px] text-slate-500">16–22 Jul 2025</p>
+        {# Pending Request #}
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">hourglass_empty</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="heading-14 font-medium text-ashy-blue">Pending Request</p>
+                <p id="overview-bids-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ pending_requests_count|default:"8" }}
+                </p>
+                <p id="overview-bids-sub" class="heading-12 font-medium text-ashy-blue leading-relaxed break-words">
+                    {{ date_filter_label|default:"today pending" }}
+                </p>
+            </div>
         </div>
-        <div class="grid grid-cols-2 text-[14px] text-slate-500">
-            <div class="border-b border-[#E8EEF2] px-3 py-4"><p class="text-[18px] font-bold text-green-600">48</p>Orders Won</div>
-            <div class="border-b border-[#E8EEF2] px-3 py-4"><p class="text-[18px] font-bold text-red-600">2</p>Cancelled</div>
-            <div class="border-b border-[#E8EEF2] px-3 py-4"><p class="text-[18px] font-bold text-[#1A73E8]">52</p>Bids Answered</div>
-            <div class="border-b border-[#E8EEF2] px-3 py-4"><p class="text-[18px] font-bold text-slate-700">8</p>Docs Shared</div>
+
+        {# Out For Delivery #}
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#F2ECFF] text-dark-purple flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">local_shipping</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="heading-14 font-medium text-ashy-blue">Out For Delivery</p>
+                <p id="overview-orders-count" class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ ongoing_orders_count|default:"2" }}
+                </p>
+                <p id="overview-orders-sub" class="heading-12 font-medium text-ashy-blue leading-relaxed break-words">
+                    {{ date_filter_label|default:"On the way" }}
+                </p>
+            </div>
+        </div>
+
+        {# Customer Rating #}
+        <div class="min-h-[132px] bg-white border border-header-2 rounded-2xl p-4 flex items-start gap-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+            <div class="w-11 h-11 rounded-xl bg-[#FDF4E3] text-[#C6841A] flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined !text-[22px]">verified</span>
+            </div>
+            <div class="flex flex-col gap-1 min-w-0 flex-1">
+                <p class="heading-14 font-medium text-ashy-blue">Customer Rating</p>
+                <p class="font-bold text-[28px] leading-tight text-dark-inky-blue">
+                    {{ customer_rating|default:"4.7/5" }}
+                </p>
+                <div class="flex items-center gap-1.5 heading-12 font-medium text-ashy-blue leading-relaxed">
+                    <span class="inline-flex items-center text-[#C6841A] tracking-tight" aria-label="4.7 out of 5 stars">
+                        <span class="material-symbols-outlined !text-[14px] filled">star</span>
+                        <span class="material-symbols-outlined !text-[14px] filled">star</span>
+                        <span class="material-symbols-outlined !text-[14px] filled">star</span>
+                        <span class="material-symbols-outlined !text-[14px] filled">star</span>
+                        <span class="material-symbols-outlined !text-[14px]">star_half</span>
+                    </span>
+                    <span>· {{ reviews_count|default:"120" }} reviews</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-    <!-- 5. Target vs Actual -->
-<div class="flex flex-col gap-3 rounded-[14px] border border-[#E8EEF2] bg-white p-4">
-    <p class="text-[14px] font-bold text-slate-900">Target vs Actual</p>
+<script>
+(() => {
+    const section = document.getElementById('overview-section');
+    if (!section || section.dataset.tabsBound === '1') return;
+    section.dataset.tabsBound = '1';
+
+    const tabs = Array.from(section.querySelectorAll('.overview-tab'));
+    const labelEl = document.getElementById('overview-appt-label');
+    const countEl = document.getElementById('overview-appt-count');
+    const subEl = document.getElementById('overview-appt-sub');
+    const bidsCountEl = document.getElementById('overview-bids-count');
+    const bidsSubEl = document.getElementById('overview-bids-sub');
+    const ordersCountEl = document.getElementById('overview-orders-count');
+    const ordersSubEl = document.getElementById('overview-orders-sub');
+
+    const presets = {
+        today: {
+            label: 'Today Orders',
+            count: '{{ total_appointments_today|default:"12" }}',
+            sub: '{{ appointments_sub|default:"5 Pending · 3 Processing · 2 Delivered" }}',
+            bidsCount: '{{ pending_requests_count|default:"8" }}',
+            bidsSub: 'today pending',
+            ordersCount: '{{ ongoing_orders_count|default:"2" }}',
+            ordersSub: 'On the way'
+        },
+        week: {
+            label: 'Last 7 Days Orders',
+            count: '{{ week_orders_count|default:"64" }}',
+            sub: '{{ week_orders_sub|default:"14 Pending · 11 Processing · 39 Delivered" }}',
+            bidsCount: '{{ week_pending_count|default:"19" }}',
+            bidsSub: 'last 7 days pending',
+            ordersCount: '{{ week_ongoing_count|default:"5" }}',
+            ordersSub: 'On the way'
+        },
+        month: {
+            label: 'This Month Orders',
+            count: '{{ month_orders_count|default:"248" }}',
+            sub: '{{ month_orders_sub|default:"22 Pending · 18 Processing · 208 Delivered" }}',
+            bidsCount: '{{ month_pending_count|default:"31" }}',
+            bidsSub: 'this month pending',
+            ordersCount: '{{ month_ongoing_count|default:"9" }}',
+            ordersSub: 'On the way'
+        }
+    };
+
+    function setActiveTab(filter) {
+        tabs.forEach(tab => {
+            const isActive = tab.dataset.filter === filter;
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            tab.classList.toggle('bg-report-eef5ff', isActive);
+            tab.classList.toggle('text-shazam-blue', isActive);
+            tab.classList.toggle('text-ashy-blue', !isActive);
+            tab.classList.toggle('hover:bg-alice-blue', !isActive);
+            tab.classList.toggle('hover:text-dark-black', !isActive);
+        });
+        section.dataset.activeFilter = filter;
+    }
+
+    function applyPreset(filter) {
+        const data = presets[filter] || presets.today;
+        if (labelEl) labelEl.textContent = data.label;
+        if (countEl) countEl.textContent = data.count;
+        if (subEl) subEl.textContent = data.sub;
+        if (bidsCountEl) bidsCountEl.textContent = data.bidsCount;
+        if (bidsSubEl) bidsSubEl.textContent = data.bidsSub;
+        if (ordersCountEl) ordersCountEl.textContent = data.ordersCount;
+        if (ordersSubEl) ordersSubEl.textContent = data.ordersSub;
+    }
+
+    async function handleFilterChange(filter) {
+        setActiveTab(filter);
+        applyPreset(filter);
+
+        const baseUrl = section.dataset.filterUrl;
+        if (!baseUrl) return;
+
+        try {
+            const url = new URL(baseUrl, window.location.origin);
+            url.searchParams.set('date_filter', filter);
+            url.searchParams.set('partial', 'overview');
+
+            const res = await fetch(url.toString(), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!res.ok) return;
+
+            const contentType = res.headers.get('content-type') || '';
+            if (contentType.includes('application/json')) {
+                const payload = await res.json();
+                if (payload.label && labelEl) labelEl.textContent = payload.label;
+                if (payload.count !== undefined && countEl) countEl.textContent = payload.count;
+                if (payload.sub && subEl) subEl.textContent = payload.sub;
+                if (payload.bids_count !== undefined && bidsCountEl) bidsCountEl.textContent = payload.bids_count;
+                if (payload.bids_sub && bidsSubEl) bidsSubEl.textContent = payload.bids_sub;
+                if (payload.orders_count !== undefined && ordersCountEl) ordersCountEl.textContent = payload.orders_count;
+                if (payload.orders_sub && ordersSubEl) ordersSubEl.textContent = payload.orders_sub;
+            }
+        } catch (_) {
+            // Keep preset values if backend endpoint does not return JSON
+        }
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => handleFilterChange(tab.dataset.filter));
+    });
+})();
+</script>
+
+<!-- 4. Recent Orders + This Week -->
+<div class="orders-perf-grid mt-2">
+  <div class="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+      <h2 class="heading-18 font-semibold text-dark-inky-blue">Recent Orders</h2>
+      <a href="{% url 'orders' %}" class="heading-14 font-semibold text-shazam-blue">View all →</a>
+    </div>
+    <div class="mt-4 grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="rounded-xl border border-slate-200 p-3.5">
+        <div class="flex items-center justify-between gap-2 heading-12 font-medium">
+          <span class="rounded-full bg-green-50 px-3 py-1 text-green-700">Home Delivery</span>
+          <span class="rounded-full bg-green-100 px-3 py-1 text-green-700">Delivered</span>
+        </div>
+        <p class="mt-3 heading-14 font-bold text-dark-inky-blue">Monica Singh</p>
+        <p class="mt-0.5 heading-14 text-shazam-blue">22/07/2025, 10:30 AM</p>
+        <p class="mt-2 heading-14 text-grayish-blue-slate">Crocin 500mg × 3 · Vitamin C × 2</p>
+        <p class="mt-2 heading-14 font-semibold text-green-600">₹480 · UPI Paid ✅</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 p-3.5">
+        <div class="flex items-center justify-between gap-2 heading-12 font-medium">
+          <span class="rounded-full bg-green-50 px-3 py-1 text-green-700">Home Delivery</span>
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-amber-700">Pending Pickup</span>
+        </div>
+        <p class="mt-3 heading-14 font-bold text-dark-inky-blue">Priya Sharma</p>
+        <p class="mt-0.5 heading-14 text-shazam-blue">22/07/2025, 11:30 AM</p>
+        <p class="mt-2 heading-14 text-grayish-blue-slate">Amoxicillin 500mg × 2 · Paracetamol × 1</p>
+        <p class="mt-2 heading-14 font-semibold text-amber-500">₹320 · Cash on Delivery</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 p-3.5">
+        <div class="flex items-center justify-between gap-2 heading-12 font-medium">
+          <span class="rounded-full bg-green-50 px-3 py-1 text-green-700">Home Delivery</span>
+          <span class="rounded-full bg-green-100 px-3 py-1 text-green-700">Delivered</span>
+        </div>
+        <p class="mt-3 heading-14 font-bold text-dark-inky-blue">Monica Singh</p>
+        <p class="mt-0.5 heading-14 text-shazam-blue">22/07/2025, 10:30 AM</p>
+        <p class="mt-2 heading-14 text-grayish-blue-slate">Crocin 500mg × 3 · Vitamin C × 2</p>
+        <p class="mt-2 heading-14 font-semibold text-green-600">₹480 · UPI Paid ✅</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 p-3.5">
+        <div class="flex items-center justify-between gap-2 heading-12 font-medium">
+          <span class="rounded-full bg-green-50 px-3 py-1 text-green-700">Home Delivery</span>
+          <span class="rounded-full bg-amber-100 px-3 py-1 text-amber-700">Pending Pickup</span>
+        </div>
+        <p class="mt-3 heading-14 font-bold text-dark-inky-blue">Priya Sharma</p>
+        <p class="mt-0.5 heading-14 text-shazam-blue">22/07/2025, 11:30 AM</p>
+        <p class="mt-2 heading-14 text-grayish-blue-slate">Amoxicillin 500mg × 2 · Paracetamol × 1</p>
+        <p class="mt-2 heading-14 font-semibold text-amber-500">₹320 · Cash on Delivery</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex h-full min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="flex items-start justify-between">
+      <div>
+        <h2 class="heading-18 font-semibold text-dark-inky-blue">This Week’s Performance</h2>
+        <p class="mt-1 heading-12 text-grayish-blue-slate">23–29 Sep 2026</p>
+      </div>
+      <span class="material-symbols-outlined !text-[22px] text-dark-inky-blue">bar_chart</span>
+    </div>
+    <div class="mt-4 grid grid-cols-2 gap-3">
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-[26px] font-bold text-green-700">12</p>
+        <p class="mt-1 heading-14 text-grayish-blue-slate">Bids Won</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-[26px] font-bold text-red-600">6</p>
+        <p class="mt-1 heading-14 text-grayish-blue-slate">Bids Lost</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-[26px] font-bold text-dark-inky-blue">18</p>
+        <p class="mt-1 heading-14 text-grayish-blue-slate">Bids Answered</p>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-4">
+        <p class="text-[26px] font-bold text-dark-inky-blue">8</p>
+        <p class="mt-1 heading-14 text-grayish-blue-slate">Docs Shared</p>
+      </div>
+    </div>
+    <div class="mt-auto pt-5">
+      <div class="flex items-center justify-between">
+        <span class="heading-14 font-medium text-dark-inky-blue">Resolved Bid Win Rate</span>
+        <span class="heading-18 font-semibold text-dark-inky-blue">66.7%</span>
+      </div>
+      <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+        <div class="h-full w-[66.7%] rounded-full bg-green-700"></div>
+      </div>
+      <p class="mt-2 heading-14 text-grayish-blue-slate">12 wins divided by 18 answered bids · Average response 4 min</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- New Requests -->
+<div class="rounded-2xl border mt-2 border-slate-200 bg-white p-5 shadow-sm">
+  <div class="flex flex-wrap items-center justify-between gap-2">
     <div>
-        <div class="mb-1.5 flex items-center justify-between text-[14px]">
-            <span class="text-slate-600">Avg Delivery Time</span>
-            <span class="font-medium text-slate-700">28 min avg</span>
-        </div>
-        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/75">
-            <div class="h-2.5 w-[62%] rounded-full bg-amber-500"></div>
-        </div>
+      <h2 class="heading-18 font-semibold text-dark-inky-blue">New Requests</h2>
+      <p class="mt-1 heading-12 text-grayish-blue-slate">New opportunities from customers</p>
     </div>
-    <div>
-        <div class="mb-1.5 flex items-center justify-between text-[14px]">
-            <span class="text-slate-600">Bid Conversion Rate</span>
-            <span class="font-medium text-slate-700">72%</span>
-        </div>
-        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/75">
-            <div class="h-2.5 w-[72%] rounded-full bg-[#1A73E8]"></div>
-        </div>
+    <a href="{% url 'appointment' %}" class="heading-14 font-semibold text-shazam-blue">View All Offers and Bids →</a>
+  </div>
+  <div class="mt-4 overflow-x-auto rounded-xl border border-popup-border shadow-blue-box">
+    <table class="w-full min-w-240 table-auto text-center">
+      <thead>
+        <tr class="bg-transparent-blue text-dark-gray1 heading-12 font-semibold uppercase tracking-wide">
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Request</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Customer</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Medicines</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Service Type</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Budget</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Time Left</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Bid Status</th>
+          <th class="px-4 py-4 font-semibold text-center whitespace-nowrap">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <tr data-id="REQ-5501" data-name="Monica Singh" data-medicines="Crocin 500mg Tablet, Vitamin C 500mg" data-budget="500">
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-semibold text-shazam-blue">REQ-5501</p>
+            <p class="heading-12 text-ashy-blue">11:30 AM</p>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2.5 text-left">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full heading-12 font-bold text-white bg-shazam-blue">MS</span>
+              <div>
+                <p class="heading-14 font-semibold text-dark-inky-blue">Monica Singh</p>
+                <p class="heading-12 text-ashy-blue">Andheri East · 1.2 km</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-medium text-dark-inky-blue">Crocin 500mg Tablet</p>
+            <p class="heading-12 text-ashy-blue">Vitamin C 500mg</p>
+            <div class="mt-1.5 flex justify-center gap-1.5">
+              <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 heading-12 font-medium text-ashy-blue">Not Required</span>
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Available</span>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-left">
+              <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0">local_shipping</span>
+              <div>
+                <p class="heading-14 font-medium text-dark-inky-blue">Home Delivery</p>
+                <p class="heading-12 text-ashy-blue">12 Km Away</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-shazam-blue">₹500</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-amber-600">18m</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <span class="inline-block rounded-full border border-green-400 bg-green-50/60 px-3 py-0.5 heading-12 font-medium text-green-dark">Open</span>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <details name="req-menu" class="req-menu relative inline-block">
+              <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-dark-inky-blue hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Actions for REQ-5501">
+                <span class="material-symbols-outlined">more_horiz</span>
+              </summary>
+              <div class="absolute right-full top-0 z-20 mr-1 w-44 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                <button type="button" class="req-view block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">View</button>
+                <button type="button" class="pharmacy-bid-btn block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue" data-order-id="5501" data-customer-name="Monica Singh" data-medicines="Crocin 500mg Tablet, Vitamin C 500mg" data-budget="500">Submit Bid</button>
+                <a href="tel:" class="block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">Contact Customer</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+        <tr data-id="REQ-5502" data-name="Gaurav Sharma" data-medicines="Metformin 500mg, Pantop 40mg" data-budget="300">
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-semibold text-shazam-blue">REQ-5502</p>
+            <p class="heading-12 text-ashy-blue">12:00 PM</p>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2.5 text-left">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full heading-12 font-bold text-white bg-amber-600">GS</span>
+              <div>
+                <p class="heading-14 font-semibold text-dark-inky-blue">Gaurav Sharma</p>
+                <p class="heading-12 text-ashy-blue">Borivali · 6.4 km</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-medium text-dark-inky-blue">Metformin 500mg</p>
+            <p class="heading-12 text-ashy-blue">Pantop 40mg</p>
+            <div class="mt-1.5 flex justify-center gap-1.5">
+              <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 heading-12 font-medium text-amber-600">Pending Review</span>
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Available</span>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-left">
+              <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0">local_shipping</span>
+              <div>
+                <p class="heading-14 font-medium text-dark-inky-blue">Home Delivery</p>
+                <p class="heading-12 text-ashy-blue">12 Km Away</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-shazam-blue">₹300</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-rose-600">12m</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <span class="inline-block rounded-full border border-green-400 bg-green-50/60 px-3 py-0.5 heading-12 font-medium text-green-dark">Open</span>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <details name="req-menu" class="req-menu relative inline-block">
+              <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-dark-inky-blue hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Actions for REQ-5502">
+                <span class="material-symbols-outlined">more_horiz</span>
+              </summary>
+              <div class="absolute right-full top-0 z-20 mr-1 w-44 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                <button type="button" class="req-view block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">View</button>
+                <button type="button" class="pharmacy-bid-btn block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue" data-order-id="5502" data-customer-name="Gaurav Sharma" data-medicines="Metformin 500mg, Pantop 40mg" data-budget="300">Submit Bid</button>
+                <a href="tel:" class="block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">Contact Customer</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+        <tr data-id="REQ-5503" data-name="Priya Sharma" data-medicines="Amoxicillin 500mg, Prescribed Item" data-budget="450">
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-semibold text-shazam-blue">REQ-5503</p>
+            <p class="heading-12 text-ashy-blue">12:10 PM</p>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2.5 text-left">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full heading-12 font-bold text-white bg-purple-600">PS</span>
+              <div>
+                <p class="heading-14 font-semibold text-dark-inky-blue">Priya Sharma</p>
+                <p class="heading-12 text-ashy-blue">Goregaon · 4.1 km</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-medium text-dark-inky-blue">Amoxicillin 500mg</p>
+            <p class="heading-12 text-ashy-blue">Prescribed Item</p>
+            <div class="mt-1.5 flex justify-center gap-1.5">
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Verified</span>
+              <span class="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 heading-12 font-medium text-amber-600">Partial</span>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-left">
+              <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0">local_shipping</span>
+              <div>
+                <p class="heading-14 font-medium text-dark-inky-blue">Home Delivery</p>
+                <p class="heading-12 text-ashy-blue">12 Km Away</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-shazam-blue">₹450</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-rose-600">8m</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <span class="inline-block rounded-full border border-green-400 bg-green-50/60 px-3 py-0.5 heading-12 font-medium text-green-dark">Open</span>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <details name="req-menu" class="req-menu relative inline-block">
+              <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-dark-inky-blue hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Actions for REQ-5503">
+                <span class="material-symbols-outlined">more_horiz</span>
+              </summary>
+              <div class="absolute right-full top-0 z-20 mr-1 w-44 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                <button type="button" class="req-view block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">View</button>
+                <button type="button" class="pharmacy-bid-btn block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue" data-order-id="5503" data-customer-name="Priya Sharma" data-medicines="Amoxicillin 500mg, Prescribed Item" data-budget="450">Submit Bid</button>
+                <a href="tel:" class="block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">Contact Customer</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+        <tr data-id="REQ-5504" data-name="Rajan Mehta" data-medicines="Atorva 10mg, Ecosprin 75mg" data-budget="220">
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-semibold text-shazam-blue">REQ-5504</p>
+            <p class="heading-12 text-ashy-blue">11:00 AM</p>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2.5 text-left">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full heading-12 font-bold text-white bg-teal-700">RM</span>
+              <div>
+                <p class="heading-14 font-semibold text-dark-inky-blue">Rajan Mehta</p>
+                <p class="heading-12 text-ashy-blue">Andheri West · 2.3 km</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-medium text-dark-inky-blue">Atorva 10mg</p>
+            <p class="heading-12 text-ashy-blue">Ecosprin 75mg</p>
+            <div class="mt-1.5 flex justify-center gap-1.5">
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Verified</span>
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Available</span>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-left">
+              <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0">local_shipping</span>
+              <div>
+                <p class="heading-14 font-medium text-dark-inky-blue">Home Delivery</p>
+                <p class="heading-12 text-ashy-blue">12 Km Away</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-shazam-blue">₹220</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-green-dark">34m</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <span class="inline-block rounded-full border border-green-400 bg-green-50/60 px-3 py-0.5 heading-12 font-medium text-green-dark">Open</span>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <details name="req-menu" class="req-menu relative inline-block">
+              <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-dark-inky-blue hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Actions for REQ-5504">
+                <span class="material-symbols-outlined">more_horiz</span>
+              </summary>
+              <div class="absolute right-full bottom-0 z-20 mr-1 w-44 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                <button type="button" class="req-view block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">View</button>
+                <button type="button" class="pharmacy-bid-btn block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue" data-order-id="5504" data-customer-name="Rajan Mehta" data-medicines="Atorva 10mg, Ecosprin 75mg" data-budget="220">Submit Bid</button>
+                <a href="tel:" class="block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">Contact Customer</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+        <tr data-id="REQ-5505" data-name="Anil Kumar" data-medicines="Combiflam, Volini Gel 50g" data-budget="250">
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-semibold text-shazam-blue">REQ-5505</p>
+            <p class="heading-12 text-ashy-blue">11:45 AM</p>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2.5 text-left">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full heading-12 font-bold text-white bg-emerald-700">AK</span>
+              <div>
+                <p class="heading-14 font-semibold text-dark-inky-blue">Anil Kumar</p>
+                <p class="heading-12 text-ashy-blue">Jogeshwari · 3.2 km</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <p class="heading-14 font-medium text-dark-inky-blue">Combiflam</p>
+            <p class="heading-12 text-ashy-blue">Volini Gel 50g</p>
+            <div class="mt-1.5 flex justify-center gap-1.5">
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Verified</span>
+              <span class="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 heading-12 font-medium text-green-dark">Available</span>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle whitespace-nowrap">
+            <div class="inline-flex items-center gap-2 text-left">
+              <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0">local_shipping</span>
+              <div>
+                <p class="heading-14 font-medium text-dark-inky-blue">Home Delivery</p>
+                <p class="heading-12 text-ashy-blue">12 Km Away</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-shazam-blue">₹250</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap heading-14 font-semibold text-green-dark">47m</td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <span class="inline-block rounded-full border border-green-400 bg-green-50/60 px-3 py-0.5 heading-12 font-medium text-green-dark">Open</span>
+          </td>
+          <td class="px-4 py-4 align-middle text-center whitespace-nowrap">
+            <details name="req-menu" class="req-menu relative inline-block">
+              <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-lg text-dark-inky-blue hover:bg-slate-100 [&::-webkit-details-marker]:hidden" aria-label="Actions for REQ-5505">
+                <span class="material-symbols-outlined">more_horiz</span>
+              </summary>
+              <div class="absolute right-full bottom-0 z-20 mr-1 w-44 rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                <button type="button" class="req-view block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">View</button>
+                <button type="button" class="pharmacy-bid-btn block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue" data-order-id="5505" data-customer-name="Anil Kumar" data-medicines="Combiflam, Volini Gel 50g" data-budget="250">Submit Bid</button>
+                <a href="tel:" class="block w-full px-5 py-2.5 text-left heading-14 font-medium text-dark-inky-blue hover:bg-blue-50 hover:text-shazam-blue">Contact Customer</a>
+              </div>
+            </details>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3 heading-14 text-grayish-blue-slate">
+    <span>Showing 1–5 of 12</span>
+    <div class="flex items-center gap-3">
+      <select aria-label="Rows per page" class="rounded-lg border border-slate-200 bg-white px-3 py-2 heading-14 text-dark-inky-blue"><option>5</option><option>8</option></select>
+      <button type="button" disabled class="rounded-lg border border-slate-200 px-4 py-2 heading-14 text-slate-400">Previous</button>
+      <span class="heading-14 text-dark-inky-blue">1/3</span>
+      <button type="button" class="rounded-lg border border-slate-200 px-4 py-2 heading-14 text-dark-inky-blue hover:bg-slate-50">Next</button>
     </div>
+  </div>
 </div>
 
-<!-- 6. Inventory Alerts -->
-<div class="rounded-[14px] border border-[#E8EEF2] bg-white p-4">
-    <div class="mb-3 flex items-center justify-between">
-        <p class="flex items-center gap-2 text-[14px] font-bold text-amber-800">
-            <span class="material-symbols-outlined !text-[18px] text-amber-600">info</span>Inventory Alerts
-        </p>
-        <a href="{% url 'services' %}" class="text-[14px] text-[#1A73E8] hover:underline">View all inventory →</a>
+
+<!-- View request popup -->
+<dialog id="req-view-dialog" class="m-auto w-[90%] max-w-[420px] rounded-2xl p-6 shadow-2xl backdrop:bg-black/60">
+  <h3 id="rv-id" class="text-[18px] font-semibold text-dark-inky-blue"></h3>
+  <dl class="mt-4 space-y-3 text-[14px]">
+    <div class="flex justify-between gap-4"><dt class="text-grayish-blue-slate">Customer</dt><dd id="rv-name" class="font-semibold"></dd></div>
+    <div class="flex justify-between gap-4"><dt class="text-grayish-blue-slate">Medicines</dt><dd id="rv-meds" class="text-right font-semibold"></dd></div>
+    <div class="flex justify-between gap-4"><dt class="text-grayish-blue-slate">Budget</dt><dd id="rv-budget" class="font-semibold text-shazam-blue"></dd></div>
+  </dl>
+  <form method="dialog"><button class="mt-5 w-full rounded-lg border border-slate-300 py-2.5 text-[14px] font-semibold text-slate-600">Close</button></form>
+</dialog>
+
+<script>
+  document.addEventListener("click", function (e) {
+    const current = e.target.closest(".req-menu");
+    const chosen = e.target.closest(".req-menu button, .req-menu a");
+    document.querySelectorAll(".req-menu[open]").forEach(function (menu) {
+      if (menu !== current || chosen) menu.open = false;
+    });
+    const view = e.target.closest(".req-view");
+    if (!view) return;
+    const row = view.closest("tr").dataset;
+    document.getElementById("rv-id").textContent = row.id;
+    document.getElementById("rv-name").textContent = row.name;
+    document.getElementById("rv-meds").textContent = row.medicines;
+    document.getElementById("rv-budget").textContent = "₹" + row.budget;
+    document.getElementById("req-view-dialog").showModal();
+  });
+</script>
+
+
+ {# ===================== MARKET TRENDS ===================== #}
+<div class="w-full mt-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col gap-4">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-alice-blue text-shazam-blue flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined !text-[20px]">bar_chart</span>
+      </div>
+      <div>
+        <h2 class="heading-18 font-semibold text-dark-inky-blue">Market Trends — Doctor Insights</h2>
+        <p class="mt-0.5 heading-12 text-ashy-blue">Based on your consultation and bid activity this week</p>
+      </div>
     </div>
+    <a href="{% url 'reports' %}"
+       class="inline-flex items-center justify-center px-5 py-2.5 heading-14 font-medium text-dark-inky-blue bg-white border border-popup-border3 rounded-lg hover:bg-slate-50 transition-colors">
+      View Reports
+    </a>
+  </div>
 
-    <div class="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        {% for alert in inventory_alerts|slice:":3" %}
-        <div class="flex flex-col justify-between rounded-[10px] border-l-4 border-amber-500 {{ alert.card_bg|default:'bg-amber-50/70' }} p-4">
-            <div>
-                <span class="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] {{ alert.badge_color|default:'text-amber-600' }}">
-                    {{ alert.status_badge|default:"Low Stock" }}
-                </span>
-                <p class="mt-3 truncate text-[14px] font-bold text-slate-900" title="{{ alert.name }}">{{ alert.name }}</p>
-                <p class="mt-0.5 truncate text-[14px] text-slate-500" title="{{ alert.details }}">{{ alert.details }}</p>
-            </div>
-            <div class="mt-3">
-                <p class="text-[14px] font-semibold {{ alert.badge_color|default:'text-amber-600' }}">{{ alert.remaining_text }}</p>
-                <a href="{% url 'services' %}" class="mt-1 inline-block text-[14px] font-medium {{ alert.badge_color|default:'text-amber-600' }} hover:underline">Reorder Now →</a>
-            </div>
-        </div>
-        {% endfor %}
-
-        {% if inventory_alerts|length < 3 %}
-        <div class="flex flex-col justify-between rounded-[10px] border-l-4 border-amber-500 bg-[#FFFDF2] p-4">
-            <div>
-                <span class="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-amber-600 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">Low Stock</span>
-                <p class="mt-3 truncate text-[14px] font-bold text-slate-900">Crocin 500mg Tablet</p>
-                <p class="mt-0.5 truncate text-[14px] text-slate-500">GSK Pharma · Pain Relief</p>
-            </div>
-            <div class="mt-3">
-                <p class="text-[14px] font-semibold text-amber-600">12 strips remaining</p>
-                <a href="{% url 'services' %}" class="mt-1 inline-block text-[14px] font-medium text-amber-600 hover:underline">Reorder Now →</a>
-            </div>
-        </div>
-        {% endif %}
-
-        {% if inventory_alerts|length < 2 %}
-        <div class="flex flex-col justify-between rounded-[10px] border-l-4 border-amber-500 bg-[#FFF7F5] p-4">
-            <div>
-                <span class="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">Critical</span>
-                <p class="mt-3 truncate text-[14px] font-bold text-slate-900">Metformin 500mg</p>
-                <p class="mt-0.5 truncate text-[14px] text-slate-500">Sun Pharma · Diabetes</p>
-            </div>
-            <div class="mt-3">
-                <p class="text-[14px] font-semibold text-red-600">3 strips remaining</p>
-                <a href="{% url 'services' %}" class="mt-1 inline-block text-[14px] font-medium text-red-600 hover:underline">Reorder Now →</a>
-            </div>
-        </div>
-        {% endif %}
-
-        {% if inventory_alerts|length < 1 %}
-        <div class="flex flex-col justify-between rounded-[10px] border-l-4 border-amber-500 bg-[#FFF7F5] p-4">
-            <div>
-                <span class="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">Out of Stock</span>
-                <p class="mt-3 truncate text-[14px] font-bold text-slate-900">Insulin Glargine 100IU</p>
-                <p class="mt-0.5 truncate text-[14px] text-slate-500">Sanofi · Diabetes</p>
-            </div>
-            <div class="mt-3">
-                <p class="text-[14px] font-semibold text-red-600">0 units</p>
-                <a href="{% url 'services' %}" class="mt-1 inline-block text-[14px] font-medium text-red-600 hover:underline">Reorder Now →</a>
-            </div>
-        </div>
-        {% endif %}
-    </div>
+  <ul class="flex flex-col gap-3 heading-14 font-medium text-dark-inky-blue">
+    <li class="flex items-center gap-2">
+      <span class="material-symbols-outlined !text-[18px] text-green-dark shrink-0">check_circle</span>
+      <span>Accepted consultations this week: <strong class="font-semibold">{{ consults_won }}</strong></span>
+    </li>
+    <li class="flex items-center gap-2">
+      <span class="material-symbols-outlined !text-[18px] text-green-dark shrink-0">check_circle</span>
+      <span>Your average accepted bid this week: <strong class="font-semibold">₹{{ avg_winning_bid|floatformat:"0" }} per consultation</strong></span>
+    </li>
+    <li class="flex items-center gap-2">
+      <span class="material-symbols-outlined !text-[18px] text-green-dark shrink-0">check_circle</span>
+      <span>Your most-used consultation mode this week: <strong class="font-semibold">{{ top_mode|default:"No accepted consultations" }}</strong></span>
+    </li>
+  </ul>
 </div>
-
-    <!-- 7. Order Requests -->
-    <div class="overflow-hidden rounded-[14px] border border-[#E8EEF2] bg-white">
-    <div class="flex items-center justify-between p-4">
-        <p class="text-[14px] font-bold">Order Requests</p>
-        <a href="{% url 'orders' %}" class="text-[14px] text-[#1A73E8] hover:underline">View all →</a>
-    </div>
-    <div class="overflow-x-auto">
-        <table class="w-full min-w-[1000px] text-center">
-            <thead class="bg-[#0A84FF] text-white">
-                <tr class="text-[14px] font-medium uppercase">
-                    <th class="px-4 py-3.5 text-left font-medium">Customer</th>
-                    <th class="px-3 py-3.5 font-medium">Medicines Requested</th>
-                    <th class="px-3 py-3.5 font-medium">Date & Time</th>
-                    <th class="px-3 py-3.5 font-medium">Delivery</th>
-                    <th class="px-3 py-3.5 font-medium">Prescription</th>
-                    <th class="px-3 py-3.5 font-medium">Urgency</th>
-                    <th class="px-3 py-3.5 font-medium">Budget</th>
-                    <th class="px-3 py-3.5 font-medium">Timer</th>
-                    <th class="px-3 py-3.5 font-medium">Actions</th>
-                </tr>
-            </thead>
-            <tbody id="pharmacy-order-requests-tbody" class="divide-y divide-[#E8EEF2] text-[14px]">
-                {% for order in order_requests %}
-                <tr class="transition-colors even:bg-slate-50/70 hover:bg-slate-50" id="order-row-{{ order.id }}" data-order-id="{{ order.id }}">
-                    <td class="px-4 py-2.5 text-left">
-                        <div class="flex items-center gap-2.5">
-                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold text-white {{ order.avatar_color }}">{{ order.customer_initials }}</span>
-                            <div class="min-w-0">
-                                <p class="truncate text-[14px] font-bold text-slate-900">{{ order.customer_name }}</p>
-                                <p class="truncate text-[9px] leading-3 text-slate-500">{% if order.notes %}{{ order.notes|truncatechars:22 }}{% else %}Order #{{ order.id }}{% endif %}</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-3 py-2.5 text-[14px] text-slate-600">{{ order.medicines_summary }}</td>
-                    <td class="whitespace-nowrap px-3 py-2.5 text-[14px] text-slate-700">{{ order.local_created_at|date:"d/m h:i A" }}</td>
-                    <td class="px-3 py-2.5">
-                        <div class="flex items-center justify-center gap-2">
-                            <span class="material-symbols-outlined !text-[18px] text-slate-500">local_shipping</span>
-                            <div class="text-left leading-4">
-                                <p class="text-[14px] font-medium text-slate-800">{{ order.delivery_label|default:"Home Delivery" }}</p>
-                                <p class="text-[9px] leading-3 text-slate-400">{{ order.distance|default:"12" }} Km Away</p>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="px-3 py-2.5">
-                        {% if order.has_prescription %}
-                        <span class="rounded-full bg-red-50 px-3 py-1 text-[9px] font-medium text-red-600">Required</span>
-                        {% else %}
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-[9px] font-medium text-slate-500">Not Required</span>
-                        {% endif %}
-                    </td>
-                    <td class="px-3 py-2.5">
-                        {% if order.urgency == 'Emergency' %}
-                        <span class="rounded-full bg-red-50 px-3 py-1 text-[9px] font-semibold text-red-600">Emergency</span>
-                        {% else %}
-                        <span class="rounded-full bg-slate-100 px-3 py-1 text-[9px] font-medium text-slate-600">Normal</span>
-                        {% endif %}
-                    </td>
-                    <td class="px-3 py-2.5 text-[14px] font-bold text-[#1A73E8]">₹{{ order.budget }}</td>
-                    <td class="timer-col px-3 py-2.5">
-                        {% if order.is_bid_placed %}
-                        <span class="whitespace-nowrap rounded-full bg-blue-50 px-3 py-1 text-[9px] font-medium text-[#1A73E8]">Bid Sent</span>
-                        {% else %}
-                        <span class="text-[14px] font-semibold text-green-600">14m left</span>
-                        {% endif %}
-                    </td>
-                    <td class="actions-col px-3 py-2.5">
-                        <div class="flex items-center justify-center">
-                            <button type="button"
-                                    class="pharmacy-view-order-btn flex cursor-pointer items-center justify-center rounded p-1 text-[#1A73E8] transition-colors hover:bg-slate-100"
-                                    data-order-id="{{ order.id }}" title="View Order Details">
-                                <span class="material-symbols-outlined !text-[20px]">visibility</span>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="9" class="py-8 text-center text-[14px] text-slate-400">No pending order requests found.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-    <!-- 8. Market Trends -->
-    <div class="flex flex-col gap-3 rounded-[14px] border border-[#E8EEF2] bg-white p-4">
-        <div class="flex items-center justify-between">
-            <p class="flex items-center gap-2 text-[14px] font-bold">
-                <span class="material-symbols-outlined !text-[18px] text-[#1A73E8]">bar_chart</span>Market Trends — Pharmacy Insights
-            </p>
-            <a href="{% url 'orders' %}" class="text-[13px] font-medium text-[#1A73E8] hover:underline" aria-label="View pharmacy orders">₹200 →</a>
-        </div>
-        <ul class="flex flex-col gap-2 text-[14px] text-slate-600">
-            <li class="flex items-center gap-2">
-                <span class="material-symbols-outlined !text-[18px] text-green-600">check_box</span>
-                <span>Top requested medicines in your area: <b class="text-slate-900">Crocin 500mg · Metformin 500mg · Vitamin D3</b></span>
-            </li>
-            <li class="flex items-center gap-2">
-                <span class="material-symbols-outlined !text-[18px] text-green-600">check_box</span>
-                <span>Avg winning bid by Pharmacy: <b class="text-slate-900">₹320 per medicine order</b></span>
-            </li>
-            <li class="flex items-center gap-2">
-                <span class="material-symbols-outlined !text-[18px] text-green-600">check_box</span>
-                <span>Most popular delivery mode this week: <b class="text-slate-900">Home Delivery (+24%)</b></span>
-            </li>
-        </ul>
-        <a href="{% url 'reports' %}" class="mt-1 flex w-full items-center justify-center rounded-lg bg-[#1A73E8] py-3 text-[14px] font-bold text-white transition-colors hover:bg-blue-600">
-            View Full Insights Report →
-        </a>
-    </div>
-
 
     <!-- Order Details Popup (logic/IDs unchanged) -->
     <div class="order-details-popup popup-overlay fixed inset-0 z-50 flex hidden items-center justify-center bg-black/40 px-3"
@@ -1072,4 +1352,4 @@
             });
         });
     </script>
-{% endblock %}
+{% endblock %}  

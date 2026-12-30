@@ -3,7 +3,7 @@ import os
 import re
 
 import json
-
+import hashlib
 import logging
 
 import uuid
@@ -15,6 +15,7 @@ import requests
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
+from django.contrib.sessions.models import Session
 
 from django.views.decorators.csrf import csrf_protect
 
@@ -25,7 +26,7 @@ from django.core.cache import cache
 from django.core.files.storage import default_storage
 
 from django.utils import timezone
-from django.utils.dateparse import parse_time
+from django.utils.dateparse import parse_datetime, parse_time
 
 from asgiref.sync import async_to_sync
 
@@ -1472,6 +1473,129 @@ def settings_section(request, section_key="profile"):
         })
 
     return render(request, template_name, context)
+
+
+def _session_device_label(user_agent):
+    user_agent = str(user_agent or "")
+    lower_agent = user_agent.lower()
+    if not user_agent:
+        return "Device details unavailable"
+
+    if "edg/" in lower_agent:
+        browser = "Edge"
+    elif "opr/" in lower_agent or "opera" in lower_agent:
+        browser = "Opera"
+    elif "firefox/" in lower_agent:
+        browser = "Firefox"
+    elif "chrome/" in lower_agent:
+        browser = "Chrome"
+    elif "safari/" in lower_agent:
+        browser = "Safari"
+    else:
+        browser = "Browser"
+
+    if "android" in lower_agent:
+        platform = "Android"
+    elif "iphone" in lower_agent or "ipad" in lower_agent:
+        platform = "iOS"
+    elif "windows" in lower_agent:
+        platform = "Windows"
+    elif "mac os" in lower_agent or "macintosh" in lower_agent:
+        platform = "macOS"
+    elif "linux" in lower_agent:
+        platform = "Linux"
+    else:
+        platform = "Device"
+
+    return f"{browser} on {platform}"
+
+
+def _active_session_id(session_key):
+    return hashlib.sha256(session_key.encode("utf-8")).hexdigest()
+
+
+@dashboard_login_required
+@require_GET
+def active_sessions_api(request):
+    user = request.user_obj
+    if user.user_type not in {"doctor", "hospital"}:
+        return JsonResponse({"error": "Doctor or hospital account required."}, status=403)
+
+    now = timezone.now()
+    active_sessions = []
+    for session in Session.objects.filter(expire_date__gt=now).iterator():
+        session_data = session.get_decoded()
+        if str(session_data.get("user_id")) != str(user.pk):
+            continue
+
+        last_active = "Not recorded"
+        last_active_value = session_data.get(
+            "_active_session_last_active",
+            session_data.get("_doctor_session_last_active"),
+        )
+        if isinstance(last_active_value, str):
+            last_active_date = parse_datetime(last_active_value)
+            if last_active_date:
+                last_active = timezone.localtime(last_active_date).strftime(
+                    "%d %b %Y, %I:%M %p"
+                )
+
+        active_sessions.append({
+            "id": _active_session_id(session.session_key),
+            "device": _session_device_label(
+                session_data.get(
+                    "_active_session_user_agent",
+                    session_data.get("_doctor_session_user_agent"),
+                )
+            ),
+            "last_active": last_active,
+            "is_current": session.session_key == request.session.session_key,
+        })
+
+    active_sessions.sort(
+        key=lambda item: (not item["is_current"], item["last_active"]),
+    )
+    response = JsonResponse({"sessions": active_sessions})
+    response["Cache-Control"] = "no-store"
+    return response
+
+
+@dashboard_login_required
+@require_POST
+def revoke_active_session_api(request):
+    user = request.user_obj
+    if user.user_type not in {"doctor", "hospital"}:
+        return JsonResponse({"error": "Doctor or hospital account required."}, status=403)
+
+    try:
+        payload = json.loads(request.body or "{}")
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "Invalid session request."}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "Invalid session request."}, status=400)
+
+    session_id = payload.get("session_id")
+    if not isinstance(session_id, str) or not re.fullmatch(r"[a-f0-9]{64}", session_id):
+        return JsonResponse({"error": "Select a valid session."}, status=400)
+
+    now = timezone.now()
+    for session in Session.objects.filter(expire_date__gt=now).iterator():
+        session_data = session.get_decoded()
+        if str(session_data.get("user_id")) != str(user.pk):
+            continue
+        if _active_session_id(session.session_key) != session_id:
+            continue
+        if session.session_key == request.session.session_key:
+            return JsonResponse({
+                "error": "You cannot revoke the current session here."
+            }, status=400)
+        session.delete()
+        response = JsonResponse({"success": True})
+        response["Cache-Control"] = "no-store"
+        return response
+
+    return JsonResponse({"error": "Session not found or already expired."}, status=404)
+
 
 @dashboard_login_required
 def hospital_team_permission(request):
