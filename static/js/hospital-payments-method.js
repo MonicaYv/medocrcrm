@@ -32,32 +32,6 @@
     var methodsUrl = page.getAttribute('data-methods-url') || '/payout/hospital/payout-methods/';
     var pmType = 'Savings';
     var pmEditing = null;
-    var usingSampleMethods = false;
-
-    var DEFAULT_SAMPLE_METHODS = [
-        {
-            id: -1,
-            bank: 'HDFC Bank',
-            last4: '4821',
-            holder: 'Lifecare Multispeciality Hospital',
-            ifsc: 'HDFC0001234',
-            type: 'Savings',
-            status: 'Verified',
-            isDefault: true,
-            _sample: true
-        },
-        {
-            id: -2,
-            bank: 'ICICI Bank',
-            last4: '4698',
-            holder: 'Lifecare Multispeciality Hospital',
-            ifsc: 'ICIC0004698',
-            type: 'Current',
-            status: 'Verified',
-            isDefault: false,
-            _sample: true
-        }
-    ];
 
     var methods = [];
 
@@ -326,18 +300,10 @@
             if (!target) { return; }
             if (!window.confirm('Remove ' + target.bank + ' ending in ' + target.last4 + ' as a payout method?')) { return; }
 
-            if (target._sample) {
-                methods = methods.filter(function (x) { return Number(x.id) !== id; });
-                renderMethods();
-                notify('Payment method removed.', false);
-                return;
-            }
-
             rm.disabled = true;
             sendMethod({ action: 'remove', id: id })
                 .then(function (result) {
                     methods = Array.isArray(result.methods) ? result.methods : [];
-                    usingSampleMethods = false;
                     renderMethods();
                     notify('Payment method removed.', false);
                 })
@@ -391,26 +357,12 @@
             type: pmType
         };
 
-        // If editing one of the initial sample cards locally, update it in memory
-        if (pmEditing && pmEditing._sample) {
-            methods = methods.map(function (item) {
-                if (Number(item.id) !== Number(pmEditing.id)) { return item; }
-                return Object.assign({}, item, methodPayload, { status: 'Pending verification' });
-            });
-            pmForm.reset();
-            closePm();
-            renderMethods();
-            notify('Payout method updated. Verification is pending.', false);
-            return;
-        }
-
         if (pmEditing) { methodPayload.id = pmEditing.id; }
         if (pmSubmit) { pmSubmit.disabled = true; }
 
         sendMethod({ action: pmEditing ? 'update' : 'add', method: methodPayload })
             .then(function (result) {
                 methods = Array.isArray(result.methods) ? result.methods : [];
-                usingSampleMethods = false;
                 pmForm.reset();
                 closePm();
                 renderMethods();
@@ -428,22 +380,27 @@
      * Initial Load
      * ------------------------------------------------------------------ */
     function loadMethods() {
+        pmList.textContent = 'Loading payment methods...';
         requestJson(methodsUrl, { method: 'GET' })
             .then(function (result) {
-                var serverMethods = Array.isArray(result.methods) ? result.methods : [];
-                if (serverMethods.length) {
-                    methods = serverMethods;
-                    usingSampleMethods = false;
-                } else {
-                    methods = DEFAULT_SAMPLE_METHODS.slice();
-                    usingSampleMethods = true;
-                }
+                methods = Array.isArray(result.methods) ? result.methods : [];
                 renderMethods();
-            })
-            .catch(function () {
-                methods = DEFAULT_SAMPLE_METHODS.slice();
-                usingSampleMethods = true;
-                renderMethods();
+            }).catch(function (error) {
+                methods = [];
+                pmList.replaceChildren();
+
+                var errorState = document.createElement('div');
+                errorState.className = 'rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-center text-sm text-rose-700';
+                var message = document.createElement('p');
+                message.textContent = 'Payment methods could not be loaded.';
+                var retry = document.createElement('button');
+                retry.type = 'button';
+                retry.className = 'mt-3 rounded-lg border border-rose-300 bg-white px-4 py-2 font-semibold';
+                retry.textContent = 'Try again';
+                retry.addEventListener('click', loadMethods);
+                errorState.append(message, retry);
+                pmList.appendChild(errorState);
+                notify(error.message, true);
             });
     }
 

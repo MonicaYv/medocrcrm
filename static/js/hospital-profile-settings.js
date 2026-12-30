@@ -173,6 +173,8 @@
 
     var settingsApi = root.getAttribute('data-settings-api') || '/settings/api/hospital-settings/';
     var settingsUploadApi = root.getAttribute('data-settings-upload-api') || '/settings/api/hospital-settings/upload/';
+    var activeSessionsApi = root.getAttribute('data-active-sessions-url') || '/settings/api/active-sessions/';
+    var revokeActiveSessionApi = root.getAttribute('data-revoke-active-session-url') || '/settings/api/active-sessions/revoke/';
     var documentPreviewTemplate = root.getAttribute('data-document-preview-template') || '/settings/api/hospital-settings/document/__PATH__';
     var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
     var csrfMeta = $('meta[name="csrf-token"]');
@@ -196,6 +198,62 @@
                 return data;
             });
         });
+    }
+
+    function renderActiveSessions(sessions) {
+        var list = $('#active-session-list');
+        var count = $('#session-count');
+        if (!list) { return; }
+        sessions = Array.isArray(sessions) ? sessions : [];
+        if (count) { count.textContent = String(sessions.length); }
+        if (!sessions.length) {
+            list.innerHTML = '<p class="py-3 text-sm text-ashy-blue">No active sessions found.</p>';
+            return;
+        }
+        list.innerHTML = sessions.map(function (session) {
+            var action = session.is_current
+                ? '<span class="text-xs sm:text-sm font-semibold text-primary-blue whitespace-nowrap">Current</span>'
+                : '<button type="button" data-revoke-session="' + esc(session.id) + '" class="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">Sign out</button>';
+            return '<div class="flex items-center justify-between gap-3 py-3.5">' +
+                '<div class="flex items-center gap-3.5 min-w-0">' +
+                    '<div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue"><span class="material-symbols-outlined text-[20px]">devices</span></div>' +
+                    '<div class="min-w-0"><p class="text-sm sm:text-base font-bold text-dark-black">' + esc(session.device || 'Unknown device') + '</p>' +
+                    '<p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Last active: ' + esc(session.last_active || 'Not recorded') + '</p></div>' +
+                '</div>' + action + '</div>';
+        }).join('');
+    }
+
+    function loadActiveSessions() {
+        var list = $('#active-session-list');
+        if (list) { list.textContent = 'Loading active sessions...'; }
+        return requestJson(activeSessionsApi, { method: 'GET' })
+            .then(function (result) {
+                renderActiveSessions(result.sessions);
+            })
+            .catch(function (error) {
+                if (list) {
+                    list.innerHTML = '<p class="py-3 text-sm text-rose-600">Could not load active sessions. Use Refresh to try again.</p>';
+                }
+                toast(error.message, 'error');
+            });
+    }
+
+    function revokeActiveSession(button) {
+        if (!window.confirm('Sign out this device?')) { return; }
+        button.disabled = true;
+        requestJson(revokeActiveSessionApi, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: button.getAttribute('data-revoke-session') })
+        })
+            .then(function () {
+                toast('Device signed out.', 'success');
+                return loadActiveSessions();
+            })
+            .catch(function (error) {
+                button.disabled = false;
+                toast(error.message, 'error');
+            });
     }
 
     function saveSection(section, data) {
@@ -767,6 +825,16 @@
     document.addEventListener('click', function (e) {
         var t = e.target;
 
+        var revokeSessionButton = t.closest('[data-revoke-session]');
+        if (revokeSessionButton) {
+            revokeActiveSession(revokeSessionButton);
+            return;
+        }
+        if (t.closest('[data-refresh-sessions]')) {
+            loadActiveSessions();
+            return;
+        }
+
         // --- modal close (button or backdrop)
         var closer = t.closest('[data-close-modal]');
         if (closer) {
@@ -786,6 +854,9 @@
         var opener = t.closest('[data-open-modal]');
         if (opener) {
             var modalId = opener.getAttribute('data-open-modal');
+            if (modalId === 'modal-active-sessions') {
+                loadActiveSessions();
+            }
             if (opener.hasAttribute('data-doc-target')) {
                 docTarget = opener.getAttribute('data-doc-target');
                 docMode = modalId === 'modal-replace-document' ? 'replace' : 'add';
@@ -821,18 +892,6 @@
                 openPinLocationMap();
             }
             if (modalId === 'modal-upload-logo') { resetLogoModal(); }
-            if (modalId === 'modal-current-session') {
-                closeModal('modal-active-sessions');
-                var sessionTitle = $('#session-detail-title');
-                var sessionLast = $('#session-detail-last');
-                var sessionName = opener.getAttribute('data-session-name') || 'Current session';
-                if (sessionTitle) {
-                    sessionTitle.textContent = sessionName === 'This Device' ? 'Current session' : sessionName;
-                }
-                if (sessionLast) {
-                    sessionLast.textContent = opener.getAttribute('data-session-last') || '14 Oct 2026 Mumbai';
-                }
-            }
             if (modalId === 'modal-account-verification') {
                 var phoneField = $('#hospital_phone') || $('#contact_phone');
                 var emailField = $('#hospital_email') || $('#contact_email');
@@ -1376,4 +1435,5 @@
     loadSettings().catch(function (error) {
         toast(error.message, 'error');
     });
+    loadActiveSessions();
 })();
