@@ -24,6 +24,7 @@ from appointments.models import LabAppointments, AppointmentStatus, DoctorAppoin
 from appointments.utils import apply_appointment_date_filter
 from registration.models import LabProfile, HospitalProfile, DoctorProfile, PharmacyProfile
 from services.models import (
+    LabAutoBidSettings,
     HospitalBidStatus,
     HospitalBidding,
     HospitalRoomRateCard,
@@ -942,6 +943,14 @@ def confirm_appointment(request):
             ).first()
             if not bid:
                 return JsonResponse({"success": False, "message": "Pending lab appointment was not found"})
+            if bid.is_auto_bid and bid.expires_at and bid.expires_at <= timezone.now():
+                bid.bid_status = LabBidStatus.EXPIRED
+                bid.is_active = False
+                bid.save(update_fields=["bid_status", "is_active", "updated_at"])
+                return JsonResponse(
+                    {"success": False, "message": "This automatic bid has expired."},
+                    status=409,
+                )
 
             LabBidding.objects.filter(
                 appointment=appointment, bid_status=LabBidStatus.PENDING
@@ -955,14 +964,21 @@ def confirm_appointment(request):
             appointment.save(update_fields=[
                 "status", "accepted_lab", "accepted_bid", "accepted_total_amount", "updated_at"
             ])
-            create_notification(
-                user,
-                "Bid Accepted",
-                "Your lab bid was accepted.",
-                "lab_bid_status",
-                bid.id,
-                preference_field="offer_notifications",
+            notify_auto_acceptance = (
+                not bid.is_auto_bid
+                or LabAutoBidSettings.objects.filter(
+                    lab=lab, notify_bid_accepted=True
+                ).exists()
             )
+            if notify_auto_acceptance:
+                create_notification(
+                    user,
+                    "Bid Accepted",
+                    "Your lab bid was accepted.",
+                    "lab_bid_status",
+                    bid.id,
+                    preference_field="offer_notifications",
+                )
 
     elif user_type == "hospital":
         hospital = HospitalProfile.objects.filter(user=user).first()
