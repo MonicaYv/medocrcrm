@@ -276,9 +276,9 @@
                 </button>
                 <div id="editRoleSelectMenu"
                     class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-30">
-                    <button type="button" data-edit-role="Lab Admin"
-                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
-                        <span>Lab Admin</span>
+                    <!-- <button type="button" data-edit-role="Lab Admin"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left"> -->
+                        <!-- <span>Lab Admin</span>
                         <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
                     </button>
                     <button type="button" data-edit-role="Lab Manager"
@@ -289,13 +289,36 @@
                     <button type="button" data-edit-role="Lab Assistant"
                         class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                         <span>Lab Assistant</span>
-                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
-                    </button>
-                    <button type="button" data-edit-role="Receptionist"
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span> -->
+                    <!-- </button> -->
+                    <!-- <button type="button" data-edit-role="Receptionist"
                         class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-[17px] text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                         <span>Receptionist</span>
                         <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button> -->
+                    <button type="button" data-edit-role="Lab Manager"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Lab Manager</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
                     </button>
+
+                    <button type="button" data-edit-role="Lab Technician"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Lab Technician</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+
+                    <button type="button" data-edit-role="Report Reviewer"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Report Reviewer</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                    </button>
+
+                    <button type="button" data-edit-role="Finance Viewer"
+                        class="edit-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                        <span>Finance Viewer</span>
+                        <span class="edit-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                     </button>
                 </div>
             </div>
         </div>
@@ -490,6 +513,7 @@
                         </button>
                     </div>
                 </div>
+            </div>
 
                 <!-- Branch Access -->
                 <div>
@@ -616,22 +640,23 @@
                     <div class="relative" id="addRoleSelectWrapper">
                         <button type="button" id="addRoleSelectBtn"
                             class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-kyc-medium-gray bg-white text-sm font-medium text-dark-black hover:bg-frosted-cloud transition cursor-pointer">
-                            <span id="addRoleSelectLabel">Lab Admin</span>
+                            <!-- <span id="addRoleSelectLabel">Lab Admin</span> -->
+                            <span id="addRoleSelectLabel">Lab Manager</span>
                             <span id="addRoleSelectChevron" class="material-symbols-outlined text-[18px] text-dark-black transition-transform duration-200">keyboard_arrow_down</span>
                         </button>
                         <div id="addRoleSelectMenu"
                             class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-kyc-medium-gray rounded-2xl shadow-lg py-2 z-40">
-                            <button type="button" data-add-role="Lab Admin"
+                            <!-- <button type="button" data-add-role="Lab Admin"
                                 class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                                 <span>Lab Admin</span>
                                 <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue">check</span>
-                            </button>
-                            <button type="button" data-add-role="Lab Manager"
+                            </button> -->
+                            <!-- <button type="button" data-add-role="Lab Manager"
                                 class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                                 <span>Lab Manager</span>
                                 <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
-                            </button>
-                            <button type="button" data-add-role="Lab Assistant"
+                            </button> -->
+                            <!-- <button type="button" data-add-role="Lab Assistant"
                                 class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                                 <span>Lab Assistant</span>
                                 <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
@@ -640,6 +665,29 @@
                                 class="add-role-option w-full flex items-center justify-between px-4 py-2 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
                                 <span>Receptionist</span>
                                 <span class="add-role-check material-symbols-outlined text-[17px] text-primary-blue hidden!">check</span>
+                            </button> -->
+                            <button type="button" data-add-role="Lab Manager"
+                               class="add-role-option w-full flex items-center justify-between px-4 py-3 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                               <span>Lab Manager</span>
+                               <span class="add-role-check material-symbols-outlined text-primary-blue">check</span>
+                            </button>
+
+                            <button type="button" data-add-role="Lab Technician"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-3 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Lab Technician</span>
+                                <span class="add-role-check material-symbols-outlined text-primary-blue hidden!">check</span>
+                            </button>
+
+                            <button type="button" data-add-role="Report Reviewer"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-3 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Report Reviewer</span>
+                                <span class="add-role-check material-symbols-outlined text-primary-blue hidden!">check</span>
+                            </button>
+
+                            <button type="button" data-add-role="Finance Viewer"
+                                class="add-role-option w-full flex items-center justify-between px-4 py-3 text-sm text-dark-black hover:bg-light-blue-2 transition cursor-pointer text-left">
+                                <span>Finance Viewer</span>
+                                <span class="add-role-check material-symbols-outlined text-primary-blue hidden!">check</span>
                             </button>
                         </div>
                     </div>
