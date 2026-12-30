@@ -36,6 +36,7 @@ from django.db.models import (
     Avg,
     Count,
     DecimalField,
+    Exists,
     ExpressionWrapper,
     F,
     Max,
@@ -1555,7 +1556,8 @@ def dashboard_home(request):
                     "user",
                     "user__userprofile",
                     "test_type",
-                    "test_package"
+                    "test_description",
+                    "test_package",
                 )
                 .order_by("preferred_date_time")
             )
@@ -1568,6 +1570,38 @@ def dashboard_home(request):
             # Change only the in-memory display status.
             # The database status remains unchanged.
             for appointment in scheduled_appointments:
+                patient_profile = getattr(
+                    appointment.user,
+                    "userprofile",
+                    None,
+                )
+                patient_name = " ".join(
+                    part
+                    for part in (
+                        getattr(patient_profile, "first_name", ""),
+                        getattr(patient_profile, "last_name", ""),
+                    )
+                    if part
+                ).strip()
+                appointment.dashboard_customer_name = patient_name or "Patient"
+                appointment.dashboard_customer_initials = "".join(
+                    name_part[0].upper()
+                    for name_part in appointment.dashboard_customer_name.split()[:2]
+                ) or "P"
+                appointment.dashboard_test_name = (
+                    appointment.test_package.packages
+                    if appointment.test_package
+                    else appointment.test_type.name
+                    if appointment.test_type
+                    else appointment.test_description.description
+                    if appointment.test_description
+                    else "Diagnostic Test"
+                )
+                appointment.dashboard_visit_type = (
+                    appointment.preferred_mode
+                    or appointment.service_type
+                    or "Not specified"
+                )
 
                 if appointment.status == AppointmentStatus.ACCEPTED:
                     appointment.status = "Scheduled"
@@ -1766,23 +1800,96 @@ def dashboard_home(request):
                 .filter(
                     status=AppointmentStatus.PENDING
                 )
-                .exclude(
-                    lab_bids__lab=lab_profile,
-                    lab_bids__bid_status__in=[
-                        LabBidStatus.PENDING,
-                        LabBidStatus.ACCEPTED
-                    ]
+                .annotate(
+                    dashboard_bid_submitted=Exists(
+                        LabBidding.objects.filter(
+                            appointment_id=OuterRef("pk"),
+                            lab=lab_profile,
+                            bid_status__in=[
+                                LabBidStatus.PENDING,
+                                LabBidStatus.ACCEPTED,
+                            ],
+                        )
+                    )
                 )
                 .select_related(
                     "user",
                     "user__userprofile",
                     "test_type",
+                    "test_description",
                     "test_package",
-                    "address"
+                    "address",
+                    "address__city",
+                    "address__state",
                 )
-                .distinct()
                 .order_by("-created_at")[:5]
             )
+            request_total = LabAppointments.objects.filter(
+                status=AppointmentStatus.PENDING
+            ).count()
+
+            for appointment in appointment_requests:
+                patient_profile = getattr(
+                    appointment.user,
+                    "userprofile",
+                    None,
+                )
+                patient_name = " ".join(
+                    part
+                    for part in (
+                        getattr(patient_profile, "first_name", ""),
+                        getattr(patient_profile, "last_name", ""),
+                    )
+                    if part
+                ).strip()
+                appointment.dashboard_customer_name = patient_name or "Patient"
+                appointment.dashboard_customer_initials = "".join(
+                    name_part[0].upper()
+                    for name_part in appointment.dashboard_customer_name.split()[:2]
+                ) or "P"
+
+                appointment.dashboard_test_name = (
+                    appointment.test_package.packages
+                    if appointment.test_package
+                    else appointment.test_type.name
+                    if appointment.test_type
+                    else appointment.test_description.description
+                    if appointment.test_description
+                    else "Diagnostic Test"
+                )
+
+                visit_mode = (
+                    appointment.preferred_mode
+                    or appointment.service_type
+                    or ""
+                ).strip()
+                normalized_visit_mode = (
+                    visit_mode.lower().replace("_", " ").replace("-", " ")
+                )
+                if normalized_visit_mode in {"home", "home collection"}:
+                    appointment.dashboard_visit_type = "Home Collection"
+                elif normalized_visit_mode in {"lab", "lab visit"}:
+                    appointment.dashboard_visit_type = "Lab Visit"
+                elif normalized_visit_mode in {"lab walk in", "walk in"}:
+                    appointment.dashboard_visit_type = "Lab Walk-in"
+                else:
+                    appointment.dashboard_visit_type = (
+                        " ".join(visit_mode.split()).title()
+                        if visit_mode
+                        else "Not specified"
+                    )
+
+                address = appointment.address
+                appointment.dashboard_address = ", ".join(
+                    str(value)
+                    for value in (
+                        address.address if address else "",
+                        address.city.name if address and address.city else "",
+                        address.state.name if address and address.state else "",
+                        address.pincode if address else "",
+                    )
+                    if value
+                )
 
             # --------------------------------------------------
             # REPORTS DUE TODAY
@@ -1979,6 +2086,7 @@ def dashboard_home(request):
 
                 # Profile
                 "lab_profile": lab_profile,
+                "clinic_photo_url": context.get("admin_profile_photo_url", ""),
                 "contact_person": contact_person,
                 "user_display_name": lab_profile.lab_name,
                 "lab_open_status": lab_open_status,
@@ -2003,6 +2111,8 @@ def dashboard_home(request):
                 "total_technicians": total_technicians,
                 "available_collectors": available_collectors,
                 "awaiting_review": awaiting_review,
+                "request_total": request_total,
+                "attention_count": request_total + awaiting_review,
                 "customer_rating": customer_rating,
                 "review_count": review_count,
 

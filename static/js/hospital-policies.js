@@ -65,36 +65,17 @@
 
         if (titleEl) { titleEl.textContent = policy.title || key; }
         if (metaEl) {
-            var metaText = 'Version ' + (policy.version || '1.0') + ' \u2022 Last updated ' + (policy.last_updated || '');
-            if (key === 'terms' && policy.accepted && policy.accepted_at) {
-                var acceptedDate = formatAcceptedDate(policy.accepted_at);
-                if (acceptedDate) {
-                    metaText += ' \u2022 Accepted on ' + acceptedDate;
-                }
-            }
-            metaEl.textContent = metaText;
+            metaEl.textContent = 'Version ' + (policy.version || '1.0') + ' \u2022 Last updated ' + (policy.last_updated || '');
         }
 
         if (statusEl) {
-            statusEl.className = 'inline-flex items-center justify-center px-3 py-1 rounded-full heading-12 font-semibold';
-            if (policy.accepted) {
-                statusEl.classList.add('bg-light-blue-2', 'text-primary-blue');
-                statusEl.textContent = 'Accepted';
-            } else {
-                statusEl.classList.add('bg-amber-50', 'text-amber-700');
-                statusEl.textContent = 'Not Accepted';
-            }
+            statusEl.className = 'inline-flex items-center justify-center px-3 py-1 rounded-full heading-12 font-semibold bg-light-blue-2 text-primary-blue';
+            statusEl.textContent = 'Accepted';
         }
 
         if (acceptBtn) {
-            if (policy.accepted) {
-                acceptBtn.classList.add('hidden');
-                acceptBtn.disabled = true;
-            } else {
-                acceptBtn.classList.remove('hidden');
-                acceptBtn.disabled = false;
-                acceptBtn.textContent = 'Accept';
-            }
+            acceptBtn.classList.add('hidden');
+            acceptBtn.disabled = true;
         }
 
         if (bodyEl) {

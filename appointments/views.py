@@ -52,8 +52,8 @@ from services.models import (
     DoctorVisitCharge,
     LabBidding,
     LabBidStatus,
-    LabRatePackage,
 )
+from services.views import resolve_lab_bid_price
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
 from offers.models import DoctorBidProposal
 from dashboard.notifications import create_notification
@@ -1039,20 +1039,46 @@ def appointment_details(request, appointment_id):
         appointment = LabAppointments.objects.select_related(
             "user__userprofile",
             "address",
+            "address__city",
+            "address__state",
+            "test_type",
+            "test_description",
+            "test_package",
         ).filter(id=appointment_id).first()
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found"})
 
-        profile = appointment.user.userprofile
+        profile = getattr(appointment.user, "userprofile", None)
+        test_name = (
+            appointment.test_type.name
+            if appointment.test_type
+            else appointment.test_package.packages
+            if appointment.test_package
+            else "Diagnostic Test"
+        )
+        address = appointment.address
+        full_address = ", ".join(
+            str(value)
+            for value in [
+                address.address if address else "",
+                address.city.name if address and address.city else "",
+                address.state.name if address and address.state else "",
+                address.pincode if address else "",
+            ]
+            if value
+        )
         
         return JsonResponse({
             "success": True,
             "appointment": {
                 "id": appointment.id,
-                "patient_name": f"{profile.first_name} {profile.last_name or ''}",
-                "gender": profile.gender,
-                "age": profile.age,
+                "patient_name": (
+                    f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile else ""
+                ),
+                "gender": profile.gender or "" if profile else "",
+                "age": profile.age or "" if profile else "",
                 "phone": " ".join(
                     part
                     for part in (
@@ -1061,14 +1087,28 @@ def appointment_details(request, appointment_id):
                     )
                     if part
                 ),
-                "address": appointment.address.address if appointment.address else "",
+                "address": full_address,
                 "appointment_date": (
                     appointment.preferred_date_time.strftime("%d/%m/%Y, %I:%M %p")
                     if appointment.preferred_date_time else ""
                 ),
-                "service_type": appointment.service_type,
+                "service_type": appointment.preferred_mode or appointment.service_type or "",
+                "preferred_mode": appointment.preferred_mode or "",
+                "visit_type": appointment.preferred_mode or appointment.service_type or "",
+                "medical_requirement": test_name,
+                "details": (
+                    appointment.test_description.description
+                    if appointment.test_description
+                    else test_name
+                ),
+                "budget": (
+                    str(appointment.budget)
+                    if appointment.budget is not None
+                    else ""
+                ),
+                "status": appointment.status,
+                "created_at": appointment.created_at.isoformat(),
                 "order_id": f"LAB-{appointment.id}",
-                "service_type": appointment.service_type or "",
             }
         })
 
@@ -1322,7 +1362,7 @@ def place_bid(request):
             return JsonResponse({"success": False, "message": "Lab profile not found"})
 
         appointment = LabAppointments.objects.select_related(
-            "test_type", "test_package"
+            "test_type", "test_description", "test_package"
         ).filter(id=appointment_id, status="Pending").first()
 
         if not appointment:
@@ -1335,100 +1375,25 @@ def place_bid(request):
         ).exists():
             return JsonResponse({"success": False, "message": "You already accepted this appointment"})
 
-        # Lab appointments use the legacy ``labtest_packages`` table, while
-        # lab rate cards use ``lab_test_package_master``. The IDs therefore
-        # are not guaranteed to be the same; prefer the package name and use
-        # the ID as a backwards-compatible fallback for old shared data.
-        package_name = appointment.test_package.packages if appointment.test_package else ""
-        package_label = _normalized_label(package_name)
-        description_label = _normalized_label(
-            appointment.test_description.description
-            if appointment.test_description else ""
-        )
-        category_label = _normalized_label(
-            appointment.test_type.name if appointment.test_type else ""
-        )
-
-        # Some installations contain rate cards created before is_active was
-        # added. Treat NULL as active, but continue to exclude explicitly
-        # disabled cards.
-        package_rates = list(
-            LabRatePackage.objects.filter(
-                lab=lab,
-            ).filter(
-                Q(is_active=True) | Q(is_active__isnull=True)
-            ).select_related("category", "package")
-        )
-
-        def package_matches(rate):
-            rate_package_label = _normalized_label(rate.package.name)
-            return (
-                rate_package_label == package_label
-                or rate_package_label == description_label
-                or (
-                    package_label
-                    and (
-                        package_label in rate_package_label
-                        or rate_package_label in package_label
-                    )
-                )
-                or (
-                    description_label
-                    and (
-                        description_label in rate_package_label
-                        or rate_package_label in description_label
-                    )
-                )
-            )
-
-        def category_matches(rate):
-            return (
-                _normalized_label(rate.category.name) == category_label
-                or rate.category_id == appointment.test_type_id
-            )
-
-        # Prefer the exact package, then legacy shared IDs, then the package
-        # category. The category fallback supports appointments created from
-        # the older lab master tables whose package IDs cannot be translated.
-        package_matches_by_name = [rate for rate in package_rates if package_matches(rate)]
-        rate_package = None
-        if package_matches_by_name:
-            category_package_rates = [
-                rate for rate in package_matches_by_name if category_matches(rate)
-            ]
-            rate_package = min(
-                category_package_rates or package_matches_by_name,
-                key=lambda rate: rate.price,
-            )
-        else:
-            legacy_id_rates = [
-                rate for rate in package_rates
-                if rate.package_id == appointment.test_package_id
-            ]
-            category_rates = [rate for rate in package_rates if category_matches(rate)]
-            # The legacy package catalog contains more entries than the
-            # current rate-card catalog. If the requested legacy package has
-            # no one-to-one translation, use the lab's category rate and then
-            # its lowest configured package rate as a final fallback.
-            candidates = legacy_id_rates or category_rates or package_rates
-            if candidates:
-                rate_package = min(candidates, key=lambda rate: rate.price)
-
-        if not rate_package:
+        bid_amount, pricing_source = resolve_lab_bid_price(lab, appointment)
+        if bid_amount is None:
             return JsonResponse({
                 "success": False,
-                "message": "No matching rate package found for this appointment.",
+                "message": "No matching rate package or customer budget is available.",
                 "missing_ratecard": {
                     "package_id": appointment.test_package_id,
-                    "package_name": package_name or None,
+                    "package_name": (
+                        appointment.test_package.packages
+                        if appointment.test_package else None
+                    ),
                     "category_id": appointment.test_type_id,
                     "category_name": appointment.test_type.name if appointment.test_type else None,
                 },
-                "action": "Please add this package in your lab rate cards",
+                "action": "Add a matching package to the lab rate cards or set a customer budget.",
             })
 
-        bid_amount = float(rate_package.price)
-        bid_gst = bid_amount * 0.18
+        bid_amount = Decimal(bid_amount)
+        bid_gst = (bid_amount * Decimal("0.18")).quantize(Decimal("0.01"))
         total_amount = bid_amount + bid_gst
 
         with transaction.atomic():
@@ -1451,7 +1416,11 @@ def place_bid(request):
                 bid_gst=bid_gst,
                 total_amount=total_amount,
                 delivery_time=24,
-                remarks="Auto-generated based on lab rate card",
+                remarks=(
+                    "Auto-generated based on lab rate card"
+                    if pricing_source == "rate_card"
+                    else "Auto-generated using appointment budget"
+                ),
                 bid_status=LabBidStatus.PENDING,
                 is_active=True,
             )
@@ -1475,9 +1444,9 @@ def place_bid(request):
             "message": "Appointment moved to Pending history. Confirm it there to accept.",
             "bid": {
                 "bid_id": bid.id,
-                "bid_amount": bid_amount,
-                "bid_gst": bid_gst,
-                "total_amount": total_amount,
+                "bid_amount": float(bid_amount),
+                "bid_gst": float(bid_gst),
+                "total_amount": float(total_amount),
                 "delivery_time": 24,
             },
         })

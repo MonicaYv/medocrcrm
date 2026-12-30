@@ -101,6 +101,13 @@ def new_signin(request):
         return existing_redirect
     return render(request, 'registration/new_signin.html')
 
+TERMS_REQUIRED_MESSAGE = "Please accept the Terms & Conditions before signing up."
+
+
+def _is_terms_accepted(value):
+    return str(value or "").strip().lower() in {"true", "1", "yes", "on"}
+
+
 def new_signup(request):
     existing_redirect = get_existing_login_redirect(request)
     if existing_redirect:
@@ -268,12 +275,23 @@ def google_login(request):
                 status=400
             )
 
-        # Remember the role selected by the user
+        if not _is_terms_accepted(request.GET.get("terms_accepted")):
+            return JsonResponse(
+                {
+                    "success": False,
+                    "message": TERMS_REQUIRED_MESSAGE,
+                },
+                status=400,
+            )
+
+        # Remember the role and Terms acceptance selected by the user
         request.session["google_signup_role"] = role
+        request.session["google_signup_terms_accepted"] = True
 
     else:
-        # Make sure an old signup role isn't reused
+        # Make sure an old signup role or consent isn't reused
         request.session.pop("google_signup_role", None)
+        request.session.pop("google_signup_terms_accepted", None)
 
     params = {
         "client_id": settings.GOOGLE_CLIENT_ID,
@@ -533,6 +551,12 @@ def google_callback(request):
     # ============================================================
     # 10. GOOGLE SIGN UP
     # ============================================================
+
+    if not request.session.get("google_signup_terms_accepted"):
+        return JsonResponse({
+            "success": False,
+            "message": TERMS_REQUIRED_MESSAGE,
+        }, status=400)
 
     role = request.session.get("google_signup_role")
 
@@ -2211,6 +2235,9 @@ def save_user(request):
     phone_country_code = data.get("phone_country_code")
     phone_number = data.get("phone_number")
     
+    if not _is_terms_accepted(data.get("terms_accepted")):
+        errors["terms_accepted"] = TERMS_REQUIRED_MESSAGE
+
     # Validate phone number
     if not phone_number or not re.match(r"^\d{10}$", phone_number):
         errors["phone_number"] = "Enter a valid phone number (10 digits)."   
@@ -2221,7 +2248,7 @@ def save_user(request):
 
     # If any errors, return as JSON
     if errors:
-        return JsonResponse({"success": False, "errors": errors}, status=400)
+        return JsonResponse({"success": False, "message": errors.get("terms_accepted") or errors.get("phone_number"), "errors": errors}, status=400)
 
     user = User.objects.create(
         phone_country_code=phone_country_code,
@@ -2807,6 +2834,12 @@ def check_pharmacy_kyc(user_id):
 @csrf_protect
 @require_POST
 def check_phone(request):
+    if not _is_terms_accepted(request.POST.get("terms_accepted")):
+        return JsonResponse({
+            "success": False,
+            "message": TERMS_REQUIRED_MESSAGE,
+        }, status=400)
+
     phone_number = request.POST.get("phone_number")
 
     if not phone_number:

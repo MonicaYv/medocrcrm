@@ -66,6 +66,35 @@ class LabTechnician(models.Model):
         return self.full_name
 
 
+class LabCollectionAssignment(models.Model):
+    appointment = models.OneToOneField(
+        "appointments.LabAppointments",
+        on_delete=models.CASCADE,
+        related_name="collection_assignment",
+    )
+    collector = models.ForeignKey(
+        LabTechnician,
+        on_delete=models.PROTECT,
+        related_name="collection_assignments",
+    )
+    collection_date = models.DateField()
+    pickup_time = models.TimeField()
+    sample_tube = models.CharField(max_length=150, blank=True)
+    instructions = models.TextField(blank=True)
+    assigned_by = models.ForeignKey(
+        "registration.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="lab_collection_assignments",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "lab_collection_assignments"
+
+
 class DoctorsProfile(models.Model):
     user = models.ForeignKey(
         "registration.User", 

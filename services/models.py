@@ -31,6 +31,7 @@ class LabBidStatus(models.TextChoices):
     PENDING = "pending", "Pending"
     ACCEPTED = "accepted", "Accepted"
     REJECTED = "rejected", "Rejected"
+    EXPIRED = "expired", "Expired"
     CANCELLED = "cancelled", "Cancelled"
     COMPLETED = "completed", "Completed"
 
@@ -227,6 +228,7 @@ class LabBidding(models.Model):
     bid_gst = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2)
     delivery_time = models.IntegerField()
+    appointment_slot = models.TimeField(null=True, blank=True)
     remarks = models.CharField(max_length=255, blank=True, null=True)
 
     bid_status = models.CharField(
@@ -235,6 +237,8 @@ class LabBidding(models.Model):
         default=LabBidStatus.PENDING
     )
     is_active = models.BooleanField(default=True)
+    is_auto_bid = models.BooleanField(default=False)
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
