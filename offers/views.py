@@ -23,6 +23,7 @@ from registration.models import (
     DoctorProfile,
     DoctorSpeciality,
     HospitalProfile,
+    LabProfile,
     UserProfile,
 )
 from services.models import (
@@ -82,6 +83,10 @@ def offers_view(request):
         return render(request, "hospital_offers.html", context)
 
     elif user.user_type == "lab":
+        lab_profile = LabProfile.objects.select_related("city", "state").filter(
+            user=user
+        ).first()
+        context["lab_profile"] = lab_profile
         return render(request, "lab_offers.html", context)
 
 

@@ -771,7 +771,7 @@ def add_technician(request):
 def get_technicians(request):
 
     try:
-        user = request.user
+        user = request.user_obj
 
         lab = LabProfile.objects.filter(user_id=user.id).first()
 
@@ -829,7 +829,8 @@ def get_technicians(request):
 
                 "gender": t.gender,
                 "age": t.age,
-                "education": t.education
+                "education": t.education,
+                "status": t.status,
             })
 
         return JsonResponse(data, safe=False)

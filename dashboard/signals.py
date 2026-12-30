@@ -1,3 +1,6 @@
+import logging
+
+from django.db import transaction
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
@@ -18,6 +21,8 @@ from services.models import (
     PharmacyBidding,
 )
 from dashboard.notifications import create_notification, stable_notification_reference_id
+
+logger = logging.getLogger(__name__)
 
 
 @receiver(post_save, sender=HospitalAppointments)
@@ -82,6 +87,22 @@ def wallet_payment_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=LabAppointments)
 def lab_booking_notification(sender, instance, created, **kwargs):
+    if created and instance.status == "Pending":
+        appointment_id = instance.pk
+
+        def submit_auto_bids():
+            try:
+                from services.views import process_lab_auto_bid_for_appointment
+
+                process_lab_auto_bid_for_appointment(appointment_id)
+            except Exception:
+                logger.exception(
+                    "Unable to process Auto Bid for lab appointment %s",
+                    appointment_id,
+                )
+
+        transaction.on_commit(submit_auto_bids)
+
     if instance.accepted_lab and instance.accepted_lab.is_verified:
         status = str(instance.status or ("Pending" if created else "")).replace("_", " ").title()
         if created or status:

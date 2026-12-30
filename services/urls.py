@@ -17,6 +17,7 @@ urlpatterns = [
     path('lab-bidding/update/<int:bid_id>/', views.update_lab_bid, name='update_lab_bid'),
     path('lab-bidding/cancel/<int:bid_id>/', views.cancel_lab_bid, name='cancel_lab_bid'),
     path('lab-bidding/details/<int:bid_id>/', views.get_lab_bid_details, name='get_lab_bid_details'),
+    path('lab-bidding/assign-collector/<int:bid_id>/', views.save_lab_collector_assignment, name='save_lab_collector_assignment'),
     path('lab-bidding/accepted-orders/', views.get_lab_accepted_orders, name='get_lab_accepted_orders'),
     path('lab-bidding/completed-orders/', views.get_lab_completed_orders, name='get_lab_completed_orders'),
     path('lab-bidding/auto-bid-settings/', views.get_lab_auto_bid_settings, name='get_lab_auto_bid_settings'),

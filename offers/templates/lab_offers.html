@@ -5,6 +5,15 @@
     <div id="lab-offers-page"
         data-autobid-get-url="{% url 'get_lab_auto_bid_settings' %}"
         data-autobid-save-url="{% url 'save_lab_auto_bid_settings' %}"
+        data-new-request-url="{% url 'get_lab_new_requests' %}"
+        data-my-bids-url="{% url 'get_lab_my_bids' %}"
+        data-accepted-url="{% url 'get_lab_accepted_orders' %}"
+        data-submit-url-template="{% url 'submit_lab_bid' 0 %}"
+        data-update-url-template="{% url 'update_lab_bid' 0 %}"
+        data-details-url-template="{% url 'get_lab_bid_details' 0 %}"
+        data-assignment-url-template="{% url 'save_lab_collector_assignment' 0 %}"
+        data-collectors-url="{% url 'get_technicians' %}"
+        data-cancel-url-template="{% url 'cancel_lab_bid' 0 %}"
         class="offers-bids bg-transparent relative text-dark-gray main-content h-full flex-1 flex flex-col gap-4 overflow-y-auto scroll p-2">
         <nav class="flex items-center gap-2 py-4 text-breadcrumbs heading-12 font-normal" aria-label="Breadcrumb">
             <a href="{% url 'dashboard' %}" class="cursor-pointer hover:text-shazam-blue">Home</a>
@@ -29,7 +38,16 @@
                 <p id="offers-page-date-time" aria-live="polite" class="heading-14 text-ashy-blue font-medium">
                 </p>
                 <p class="text-sm font-bold text-black">
-                    Sunrise Diagnostics &amp; Pathology · Andheri East, Mumbai
+                    {% if lab_profile %}
+                        {{ lab_profile.lab_name|default:"Laboratory" }}
+                        {% if lab_profile.city or lab_profile.state %}
+                            · {% if lab_profile.city %}{{ lab_profile.city.name }}{% endif %}{% if lab_profile.city and lab_profile.state %}, {% endif %}{% if lab_profile.state %}{{ lab_profile.state.name }}{% endif %}
+                        {% elif lab_profile.address %}
+                            · {{ lab_profile.address }}
+                        {% endif %}
+                    {% else %}
+                        Laboratory profile not found
+                    {% endif %}
                 </p>
             </div>
             <button type="button" data-open="export-offers-bids" class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 text-sm text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
@@ -74,12 +92,12 @@
             </div>
 
             <!-- Expiring Requests Banner -->
-            <div id="lab-expiring-banner" class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-instant-orange bg-soft-ivory px-4 py-2.5 text-xs sm:text-sm text-instant-orange">
+            <div id="lab-available-requests-banner" class="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-shazam-blue bg-frosted-cloud px-4 py-2.5 text-xs sm:text-sm text-shazam-blue">
                 <div class="flex items-center gap-2 font-medium">
-                    <span class="material-symbols-outlined text-base text-instant-orange">info</span>
-                    <span>2 requests expire within 15 minutes.</span>
+                    <span class="material-symbols-outlined text-base text-shazam-blue">info</span>
+                    <span data-open-request-count>Loading available requests...</span>
                 </div>
-                <button type="button" id="lab-review-expiring-btn" class="inline-flex items-center gap-1 font-semibold text-instant-orange hover:underline cursor-pointer">
+                <button type="button" id="lab-review-requests-btn" class="inline-flex items-center gap-1 font-semibold text-shazam-blue hover:underline cursor-pointer">
                     <span>Review Now</span>
                     <span class="material-symbols-outlined text-base">arrow_forward</span>
                 </button>
@@ -394,7 +412,9 @@
                                 <th class="px-3 py-3 text-center font-semibold uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
+                        <tbody id="my-bids-tbody"
+                            data-api-url="{% url 'get_lab_my_bids' %}"
+                            class="divide-y divide-gray-100">
                        
                             <tr data-row data-mode="Home Collection" data-urgency="Standard" data-price="450"
                                 data-date="2026-09-29" class="hover:bg-frosted-cloud">
@@ -515,7 +535,6 @@
                                 <th class="px-3 py-3 text-center font-semibold uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <!-- <tbody class="divide-y divide-gray-100"> -->
                         <tbody id="accepted-orders-tbody"
                             data-api-url="{% url 'get_lab_accepted_orders' %}"
                             class="divide-y divide-kyc-medium-gray">
@@ -670,7 +689,9 @@
                                 <th class="px-3 py-3 text-center font-semibold uppercase tracking-wide">Actions</th>
                             </tr>
                         </thead>
-                        <tbody id="rejected-orders-tbody" class="divide-y divide-kyc-medium-gray">
+                        <tbody id="rejected-orders-tbody"
+                            data-api-url="{% url 'get_lab_my_bids' %}?status=rejected"
+                            class="divide-y divide-kyc-medium-gray">
                             <tr data-row data-request-id="REQ-H5508" data-customer="Kavitha Nair" data-initials="KN" data-test="HbA1c" data-mode="Lab visit" data-distance="05 km Away" data-slot="Today, 5:00 PM" data-urgency="Standard" data-status="Rejected" data-price="600" data-bid-amount="680" data-reason="Customer selected a lower-priced bid within the ₹600 budget." data-date="2026-09-29" class="hover:bg-frosted-cloud">
                                 <td class="px-3 py-3.5 align-middle">
                                     <div class="mx-auto flex w-44 max-w-full items-center gap-3 text-left">
@@ -766,7 +787,7 @@
             <!-- ============ AUTO BID SETTINGS ============ -->
             <div id="tab-auto-bid" class="ob-panel hidden space-y-4 p-0 sm:p-4">
               <section class="flex flex-col gap-4 rounded-2xl border border-kyc-medium-gray bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-                <div><h2 class="text-xl font-semibold text-dark-black">Auto Bid Settings</h2><p class="mt-1 text-sm text-ashy-blue">Automatically respond to eligible lab requests.</p></div>
+                <div><h2 class="text-xl font-semibold text-dark-black">Auto Bid Settings</h2><p class="mt-1 text-sm text-ashy-blue">Configure eligibility, limits, and notifications for automatic bidding.</p></div>
                 <div class="flex items-center gap-3">
                   <span data-auto-bid-status class="inline-flex items-center gap-1.5 rounded-full border border-shazam-blue px-3 py-1.5 text-xs font-medium text-shazam-blue"><span class="h-1.5 w-1.5 rounded-full bg-shazam-blue"></span>Auto Bid is paused</span>
                   <label class="relative inline-flex cursor-pointer items-center"><input type="checkbox" id="auto-bid-toggle" class="peer sr-only" aria-label="Enable Auto Bid"><span class="h-5 w-10 rounded-full bg-gray-300 transition peer-checked:bg-shazam-blue after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span></label>
@@ -799,7 +820,7 @@
                    <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm text-dark-gray">
                         <label class="flex items-center gap-2">
                            <input type="checkbox" id="auto-require-test-kit" checked class="h-4 w-4 accent-shazam-blue">
-                            Require full test kit availability
+                            Require a matching active rate card
                         </label>
                         <label class="flex items-center gap-2">
                            <input type="checkbox" id="auto-exclude-expired" checked class="h-4 w-4 accent-shazam-blue">
@@ -827,11 +848,11 @@
                 </section>
               </div>
 
-              <section class="min-h-52 rounded-2xl border border-kyc-medium-gray bg-white p-5 shadow-sm"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-light-blue-2 text-shazam-blue"><span class="material-symbols-outlined text-base">description</span></span><div><h3 class="text-sm font-semibold text-dark-black">Auto Bid Activity</h3><p class="text-xs text-ashy-blue">Track all auto bid submissions and outcomes.</p></div></div><div class="flex min-h-36 flex-col items-center justify-center text-center text-sm text-ashy-blue"><span class="material-symbols-outlined text-4xl text-gray-300">pending_actions</span><p>No auto-bid activity yet. Enable Auto Bid to get started.</p></div></section>
-              <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-kyc-medium-gray bg-white p-4 sm:flex-row sm:px-5"><div class="flex items-center gap-3 text-sm text-ashy-blue"><span class="flex h-9 w-9 items-center justify-center rounded-full border border-kyc-medium-gray bg-frosted-cloud text-shazam-blue"><span class="material-symbols-outlined text-base">bolt</span></span><span>No auto-bid activity yet. Enable Auto Bid to get started.</span></div>
+              <section class="rounded-2xl border border-kyc-medium-gray bg-white p-5 shadow-sm"><div class="flex items-start gap-3"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-light-blue-2 text-shazam-blue"><span class="material-symbols-outlined text-base">description</span></span><div><h3 class="text-sm font-semibold text-dark-black">Auto Bid Activity</h3><p class="text-xs text-ashy-blue">Automatically submitted bids and their current status.</p></div></div><p data-auto-bid-execution-status class="mt-3 rounded-lg bg-frosted-cloud px-3 py-2 text-xs text-ashy-blue" aria-live="polite">Checking Auto Bid readiness...</p><div data-auto-bid-activity class="mt-4"><p class="py-8 text-center text-sm text-ashy-blue">Loading Auto Bid activity...</p></div></section>
+              <div class="flex flex-col items-center justify-between gap-3 rounded-2xl border border-kyc-medium-gray bg-white p-4 sm:flex-row sm:px-5"><div class="flex items-center gap-3 text-sm text-ashy-blue"><span class="flex h-9 w-9 items-center justify-center rounded-full border border-kyc-medium-gray bg-frosted-cloud text-shazam-blue"><span class="material-symbols-outlined text-base">bolt</span></span><span data-auto-bid-save-state aria-live="polite">Loading settings...</span><button type="button" data-auto-bid-retry class="hidden text-sm font-medium text-shazam-blue underline">Retry</button></div>
               <!-- <button type="button" class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto">Save Changes</button></div> -->
                 <button type="button" id="save-auto-bid-settings"
-                   class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto">
+                   class="w-full rounded-lg bg-shazam-blue px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto">
                    Save Changes
                 </button>
             </div>
@@ -852,13 +873,13 @@
       </button>
     </header>
     <div class="no-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-3 sm:px-7 sm:py-4">
-      <fieldset>
+      <fieldset hidden>
         <legend class="mb-2.5 text-base font-semibold text-dark-black">Date range</legend>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label class="sr-only" for="offers-export-from">Start date</label>
-          <input id="offers-export-from" type="date" value="2026-09-29" class="h-11 w-full rounded-xl border border-kyc-medium-gray bg-white px-3 text-sm text-dark-gray shadow-sm focus:outline-none">
+          <input id="offers-export-from" type="date" class="h-11 w-full rounded-xl border border-kyc-medium-gray bg-white px-3 text-sm text-dark-gray shadow-sm focus:outline-none">
           <label class="sr-only" for="offers-export-to">End date</label>
-          <input id="offers-export-to" type="date" value="2026-09-29" class="h-11 w-full rounded-xl border border-kyc-medium-gray bg-white px-3 text-sm text-dark-gray shadow-sm focus:outline-none">
+          <input id="offers-export-to" type="date" class="h-11 w-full rounded-xl border border-kyc-medium-gray bg-white px-3 text-sm text-dark-gray shadow-sm focus:outline-none">
         </div>
       </fieldset>
       <fieldset>
@@ -871,7 +892,7 @@
       <fieldset>
         <legend class="mb-2.5 text-sm font-semibold text-dark-black">Scope</legend>
         <div class="space-y-2.5 text-sm text-dark-black">
-          <label class="flex cursor-pointer items-center gap-2"><input type="radio" name="offers-export-scope" value="current" checked class="h-4 w-4 accent-shazam-blue"><span>Current tab — Customer Requests (8)</span></label>
+          <label class="flex cursor-pointer items-center gap-2"><input type="radio" name="offers-export-scope" value="current" checked class="h-4 w-4 accent-shazam-blue"><span data-export-current-scope>Current tab — New Requests (0)</span></label>
           <label class="flex cursor-pointer items-center gap-2"><input type="radio" name="offers-export-scope" value="all" class="h-4 w-4 accent-shazam-blue"><span>All Offers &amp; Bids data</span></label>
         </div>
       </fieldset>
@@ -885,10 +906,10 @@
         <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" name="export-columns" value="Status" checked class="h-4 w-4 rounded accent-shazam-blue">Status</label>
         <label class="flex cursor-pointer items-center gap-2"><input type="checkbox" name="export-columns" value="Deadline" checked class="h-4 w-4 rounded accent-shazam-blue">Deadline</label>
       </fieldset>
-      <p class="text-xs text-ashy-blue">This export will include 8 records</p>
+      <p data-export-count class="text-xs text-ashy-blue">This export will include 0 records</p>
     </div>
     <footer class="flex justify-end bg-white px-10 py-6 sm:px-7">
-      <button type="button" data-close class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-shazam-blue px-4 text-sm font-semibold text-white cursor-pointer">
+      <button type="button" id="export-lab-data" class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-shazam-blue px-4 text-sm font-semibold text-white cursor-pointer">
         Export
       </button>
     </footer>
@@ -899,25 +920,25 @@
 <div id="submit-bid" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-3 sm:p-4">
   <section class="flex max-h-[94vh] w-full max-w-135 flex-col overflow-hidden rounded-xl border border-kyc-medium-gray bg-white">
     <header class="flex items-center justify-between border-b border-kyc-medium-gray px-4 py-3 sm:px-5">
-        <h2 class="text-xl font-semibold text-dark-black">Submit Bid — REQ-L5507</h2>
+        <h2 id="edit-lab-bid-title" class="text-xl font-semibold text-dark-black">Edit Bid</h2>
         <button type="button" data-close aria-label="Close submit bid" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black cursor-pointer">
             <span class="material-symbols-outlined">cancel</span>
         </button>
     </header>
     <div class="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3.5 sm:px-5">
       <div class="rounded-xl border border-shazam-blue bg-frosted-cloud p-3">
-        <p class="text-base font-semibold text-dark-black">Lipid Profile</p>
-        <p class="mt-1 text-sm text-ashy-blue">Today, 4:00 PM · Home collection</p>
-        <p class="mt-1 text-sm text-[#1E293B]">Budget: ₹800 · 1h 20m left</p>
+        <p data-edit-bid-test class="text-base font-semibold text-dark-black">Loading test details...</p>
+        <p data-edit-bid-slot class="mt-1 text-sm text-ashy-blue">Loading request details...</p>
+        <p data-edit-bid-budget class="mt-1 text-sm text-[#1E293B]">Budget: —</p>
       </div>
       <label for="lab-bid-amount" class="block text-sm font-semibold text-dark-black">
      Your Bid Amount 
         <span class="text-living-coral">*</span>
         <span class="mt-1.5 flex h-11 items-center overflow-hidden rounded-lg border border-kyc-medium-gray bg-white">
             <span class="border-r border-kyc-medium-gray px-3 text-ashy-blue">₹</span>
-            <input id="lab-bid-amount" type="number" min="0" placeholder="Enter your price" class="h-full w-full px-3 text-sm font-normal outline-none focus:border-shazam-blue">
+            <input id="lab-bid-amount" type="number" min="0.01" step="0.01" placeholder="Enter your price" class="h-full w-full px-3 text-sm font-normal outline-none focus:border-shazam-blue">
         </span>
-        <span class="mt-1 block text-xs font-normal text-cloud-burst-1">Customer budget: ₹800</span>
+        <span data-edit-bid-budget-hint class="mt-1 block text-xs font-normal text-cloud-burst-1">Customer budget: —</span>
       </label>
       <fieldset>
         <legend class="mb-1.5 text-sm font-semibold text-dark-black">Appointment Slot 
@@ -941,19 +962,23 @@
       
       <div class="flex items-center justify-between py-0.5 text-base">
         <span class="font-medium text-dark-black">Total Quoted Amount</span>
-        <span id="lab-total-quoted" class="text-lg font-bold text-dark-black">₹50</span>
+        <span id="lab-total-quoted" class="text-lg font-bold text-dark-black">₹0</span>
       </div>
+      <label for="lab-delivery-time" class="block text-sm font-semibold text-dark-black">
+        Result turnaround time (minutes)
+        <input id="lab-delivery-time" type="number" min="1" max="10080" step="1" class="mt-1.5 h-11 w-full rounded-lg border border-kyc-medium-gray px-3 text-sm font-normal outline-none focus:border-shazam-blue">
+      </label>
       <label for="lab-bid-message" class="block text-sm font-semibold text-dark-black">
         Message to Customer
-        <textarea id="lab-bid-message" rows="3" placeholder="Add a note for the customer..." class="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-kyc-medium-gray p-2.5 text-xs font-normal focus:outline-none"></textarea>
+        <textarea id="lab-bid-message" maxlength="255" rows="3" placeholder="Add a note for the customer..." class="mt-1.5 block min-h-24 w-full resize-y rounded-xl border border-kyc-medium-gray p-2.5 text-xs font-normal focus:outline-none"></textarea>
       </label>
     </div>
     <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-4 py-3">
         <button type="button" data-close class="h-9 rounded-lg border border-shazam-blue text-xs font-medium text-shazam-blue cursor-pointer">
-            Save as Draft
+            Close
         </button>
-        <button type="button" data-open="bid-saved" data-bid="BID - L5507" class="h-9 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">
-            Submit Bid
+        <button type="button" id="update-lab-bid" class="h-9 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">
+            Update Bid
         </button>
     </footer>
   </section>
@@ -964,41 +989,36 @@
   <section class="flex max-h-[94vh] w-full max-w-125 flex-col overflow-hidden rounded-2xl border border-kyc-medium-gray bg-white shadow-xl">
     <header class="flex items-start justify-between border-b border-gray-100 px-5 py-4">
       <div>
-        <p class="text-lg font-semibold text-shazam-blue">REQ-L5501</p>
+        <p data-request-modal-id class="text-lg font-semibold text-shazam-blue">Lab Request</p>
         <span class="mt-1.5 inline-flex rounded-full bg-alice-blue px-2.5 py-1 text-xs text-shazam-blue">New</span>
       </div>
       <button type="button" data-close aria-label="Close request details" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black hover:bg-gray-100 cursor-pointer"><span class="material-symbols-outlined">cancel</span></button>
     </header>
     <div class="no-scrollbar min-h-0 flex-1 overflow-y-auto text-sm text-dark-black">
       <section class="border-b border-gray-100 px-5 py-5">
-        <h3 class="text-base font-semibold">Dolly Paris</h3>
-        <p class="mt-1 text-sm text-grayish-blue-slate">+91 98••••1234</p>
+        <h3 data-request-modal-customer class="text-base font-semibold">Customer</h3>
+        <p data-request-modal-phone class="mt-1 text-sm text-grayish-blue-slate">—</p>
         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ashy-blue">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-alice-blue px-2.5 py-1 text-shazam-blue"><span class="material-symbols-outlined text-base">home</span>Home Collection</span>
-          <span>12 km away</span>
+          <span data-request-modal-mode class="inline-flex items-center gap-1.5 rounded-full bg-alice-blue px-2.5 py-1 text-shazam-blue">Not specified</span>
         </div>
-        <p class="mt-1.5 flex items-center gap-1.5 text-sm text-ashy-blue"><span class="material-symbols-outlined text-base text-shazam-blue">location_on</span>Andheri East area <span class="material-symbols-outlined text-base text-shazam-blue">open_in_new</span></p>
+        <p data-request-modal-location class="mt-1.5 flex items-center gap-1.5 text-sm text-ashy-blue">—</p>
       </section>
       <section class="space-y-4 px-5 py-5">
         <div>
           <p class="text-xs font-medium uppercase tracking-wide text-ashy-blue">Test / Package</p>
-          <p class="mt-1 text-base font-semibold">CBC</p>
+          <p data-request-modal-test class="mt-1 text-base font-semibold">Lab Test</p>
         </div>
         <div class="space-y-3">
           <p class="text-xs font-medium uppercase tracking-wide text-ashy-blue">Request Details</p>
-          <div><p class="text-xs text-ashy-blue">Preferred slot</p><p class="mt-0.5 text-sm font-semibold">Today, 11:30 AM</p></div>
-          <div><p class="text-xs text-ashy-blue">Budget</p><p class="mt-0.5 text-base font-semibold text-shazam-blue">₹450</p></div>
-          <div><p class="text-xs text-ashy-blue">Time remaining</p><p class="mt-0.5 text-sm font-semibold text-instant-orange">18m</p></div>
+          <div><p class="text-xs text-ashy-blue">Preferred slot</p><p data-request-modal-slot class="mt-0.5 text-sm font-semibold">—</p></div>
+          <div><p class="text-xs text-ashy-blue">Budget</p><p data-request-modal-budget class="mt-0.5 text-base font-semibold text-shazam-blue">—</p></div>
+          <div><p class="text-xs text-ashy-blue">Time remaining</p><p class="mt-0.5 text-sm font-semibold text-instant-orange">Not provided</p></div>
           <div><p class="text-xs text-ashy-blue">Source</p><p class="mt-0.5 text-sm">Platform request</p></div>
         </div>
-        <ol class="space-y-3 border-l-2 border-kyc-medium-gray py-0.5 pl-4 text-sm">
-          <li><p class="font-semibold">Request received</p><p class="mt-0.5 text-xs text-ashy-blue">29 Sep, 9:30 AM</p></li>
-          <li><p class="font-semibold">Viewed by lab</p><p class="mt-0.5 text-xs text-ashy-blue">29 Sep, 9:35 AM</p></li>
-        </ol>
       </section>
     </div>
     <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-5 py-4">
-      <button type="button" data-close class="h-10 rounded-lg border border-shazam-blue text-sm font-semibold text-shazam-blue cursor-pointer">Save as Draft</button>
+      <button type="button" data-close class="h-10 rounded-lg border border-shazam-blue text-sm font-semibold text-shazam-blue cursor-pointer">Close</button>
       <button type="button" data-open="new-request-submit-bid" class="h-10 rounded-lg bg-shazam-blue text-sm font-semibold text-white cursor-pointer">Submit Bid</button>
     </footer>
   </section>
@@ -1008,7 +1028,7 @@
 <div id="new-request-submit-bid" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-2 sm:p-4">
   <section class="flex max-h-[94vh] w-full max-w-125 flex-col overflow-hidden rounded-2xl border border-kyc-medium-gray bg-white shadow-xl">
     <header class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-      <h2 class="text-base font-semibold text-dark-black sm:text-lg">Submit Bid — REQ-L5501</h2>
+      <h2 data-new-bid-title class="text-base font-semibold text-dark-black sm:text-lg">Submit Bid</h2>
       <button type="button" data-close aria-label="Close submit bid" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black cursor-pointer"><span class="material-symbols-outlined">cancel</span></button>
     </header>
     <div class="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 text-sm">
@@ -1017,7 +1037,7 @@
         <p class="mt-1 text-sm text-ashy-blue">Today, 11:30 AM · Home collection</p>
         <p class="mt-1 text-sm text-dark-black">Budget: <strong>₹450</strong> · 18m left</p>
       </div>
-      <div class="relative">
+      <div class="relative" hidden>
         <button type="button" data-new-test-trigger aria-expanded="true" class="flex h-10 w-full items-center justify-between rounded-lg border border-kyc-medium-gray bg-white px-3 text-left text-sm text-dark-gray cursor-pointer">
           <span data-new-test-label>Select test</span><span class="material-symbols-outlined text-lg text-ashy-blue">keyboard_arrow_down</span>
         </button>
@@ -1032,11 +1052,15 @@
           </div>
         </div>
       </div>
-      <label for="new-bid-amount" class="block text-sm font-semibold text-dark-black">Your service price (₹)  <span class="text-living-coral">*</span>
-        <span class="mt-1.5 flex h-11 items-center overflow-hidden rounded-lg border border-kyc-medium-gray bg-white"><span class="border-r border-kyc-medium-gray px-3 text-ashy-blue">₹</span><input id="new-bid-amount" type="number" min="0" placeholder="Enter your price" class="h-full w-full px-3 text-sm font-normal outline-none focus:border-shazam-blue"></span>
-        <span class="mt-1 block text-xs font-normal text-cloud-burst-1">Customer budget: ₹450</span>
+      <label for="new-bid-amount" class="block text-sm font-semibold text-dark-black">Bid amount (₹)  <span class="text-living-coral">*</span>
+        <span class="mt-1.5 flex h-11 items-center overflow-hidden rounded-lg border border-kyc-medium-gray bg-white"><span class="border-r border-kyc-medium-gray px-3 text-ashy-blue">₹</span><input id="new-bid-amount" type="number" min="0.01" step="0.01" placeholder="Auto-calculated" class="h-full w-full px-3 text-sm font-normal outline-none focus:border-shazam-blue"></span>
+        <span data-new-bid-price-source class="mt-1 block text-xs font-normal text-cloud-burst-1" aria-live="polite"></span>
+        <span data-new-bid-budget class="mt-1 block text-xs font-normal text-cloud-burst-1">Customer budget</span>
       </label>
-      <fieldset>
+      <label for="new-bid-delivery-time" class="block text-sm font-semibold text-dark-black">Result turnaround time (minutes)
+        <input id="new-bid-delivery-time" type="number" min="1" max="10080" step="1" value="60" class="mt-1.5 h-11 w-full rounded-lg border border-kyc-medium-gray px-3 text-sm font-normal outline-none focus:border-shazam-blue">
+      </label>
+      <fieldset aria-describedby="new-bid-slot-error">
         <legend class="mb-1.5 text-sm font-semibold text-dark-black">Appointment Slot 
             <span class="text-living-coral">*</span>
         </legend>
@@ -1054,14 +1078,15 @@
             <button type="button" data-slot data-on="border-shazam-blue bg-light-blue-2 text-shazam-blue" data-off="border-kyc-medium-gray bg-white text-dark-gray" aria-pressed="false" class="lab-slot h-10 rounded-xl border border-kyc-medium-gray bg-white px-2 text-sm text-[#1E293B] cursor-pointer">4:00 PM</button>
             <button type="button" data-slot data-on="border-shazam-blue bg-light-blue-2 text-shazam-blue" data-off="border-kyc-medium-gray bg-white text-dark-gray" aria-pressed="false" class="lab-slot h-10 rounded-xl border border-kyc-medium-gray bg-white px-2 text-sm text-[#1E293B] cursor-pointer">5:00 PM</button>
         </div>
+        <p id="new-bid-slot-error" data-appointment-slot-error role="alert" hidden class="mt-2 text-xs font-medium text-strong-red1">Choose an appointment slot before submitting your bid.</p>
       </fieldset>
       
-      <div class="flex items-center justify-between py-0.5 text-sm"><span class="font-medium text-dark-black">Total Quoted Amount</span><span id="new-total-quoted" class="text-lg font-bold text-dark-black">₹50</span></div>
-      <label for="new-bid-message" class="block text-sm font-semibold text-dark-black">Message to Customer<textarea id="new-bid-message" rows="3" placeholder="Add a note for the customer..." class="mt-1.5 block min-h-20 w-full resize-y rounded-xl border border-kyc-medium-gray p-3 text-sm font-normal focus:outline-none focus:border-shazam-blue"></textarea></label>
+      <div class="flex items-center justify-between py-0.5 text-sm"><span class="font-medium text-dark-black">Total Quoted Amount</span><span id="new-total-quoted" class="text-lg font-bold text-dark-black">₹0</span></div>
+      <label for="new-bid-message" class="block text-sm font-semibold text-dark-black">Message to Customer<textarea id="new-bid-message" maxlength="255" rows="3" placeholder="Add a note for the customer..." class="mt-1.5 block min-h-20 w-full resize-y rounded-xl border border-kyc-medium-gray p-3 text-sm font-normal focus:outline-none focus:border-shazam-blue"></textarea></label>
     </div>
     <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-5 py-4">
-      <button type="button" data-close class="h-9 rounded-lg border border-shazam-blue text-xs font-medium text-shazam-blue cursor-pointer">Save as Draft</button>
-      <button type="button" data-open="bid-saved" data-bid="BID - L5501" class="h-9 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">Review Bid</button>
+      <button type="button" data-close class="h-9 rounded-lg border border-shazam-blue text-xs font-medium text-shazam-blue cursor-pointer">Cancel</button>
+      <button type="button" id="submit-new-lab-bid" class="h-9 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">Submit Bid</button>
     </footer>
   </section>
 </div>
@@ -1210,11 +1235,11 @@
         <footer class="grid grid-cols-2 gap-2 border-t border-gray-100 bg-white px-3.5 py-3">
             <button type="button" data-close
                 class="h-8 rounded-lg border border-shazam-blue text-xs font-medium text-shazam-blue cursor-pointer">
-                Save as Draft
+                Close
             </button>
-            <button type="button" data-open="submit-bid"
+            <button type="button" data-close
                 class="h-8 rounded-lg bg-shazam-blue text-xs font-semibold text-white cursor-pointer">
-                Bid
+                Close
             </button>
         </footer>
     </section>
@@ -1224,7 +1249,7 @@
   <section class="flex max-h-[94vh] w-full max-w-125 flex-col overflow-hidden rounded-xl border border-kyc-medium-gray bg-white shadow-xl">
     <header class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
         <div>
-            <h2 class="text-lg font-semibold text-shazam-blue">REQ-L5507</h2>
+            <h2 data-pending-bid-id class="text-lg font-semibold text-shazam-blue">Loading bid...</h2>
             <span class="mt-1.5 inline-flex rounded-full bg-purple-50 px-3 py-1 text-xs text-purple-700">Bid Submitted</span>
         </div>
         <button type="button" data-close aria-label="Close bid details" class="flex h-8 w-8 items-center justify-center rounded-full text-dark-black cursor-pointer">
@@ -1233,36 +1258,39 @@
     </header>
     <div class="no-scrollbar min-h-0 flex-1 overflow-y-auto">
       <section class="border-b border-gray-100 px-5 py-4">
-        <p class="text-base font-semibold text-dark-black">Vijay Mehta</p>
-        <p class="mt-1 text-sm text-grayish-blue-slate">+91 98••••1234</p>
+        <p data-pending-customer class="text-base font-semibold text-dark-black">Loading customer...</p>
+        <p data-pending-phone class="mt-1 text-sm text-grayish-blue-slate">—</p>
         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ashy-blue">
-            <span class="rounded-full bg-light-blue-2 px-2.5 py-1 text-shazam-blue">⌂ Home Collection</span>
-            <span>12 km away</span>
+            <span data-pending-mode class="rounded-full bg-light-blue-2 px-2.5 py-1 text-shazam-blue">—</span>
         </div>
         <p class="mt-1.5 flex items-center gap-1.5 text-xs text-ashy-blue">
             <span class="material-symbols-outlined text-sm text-shazam-blue">location_on</span>
-            Andheri East area 
+            <span data-pending-location>—</span>
             <span class="material-symbols-outlined text-sm text-shazam-blue">open_in_new</span>
         </p>
       </section>
       <div class="space-y-5 px-5 py-5">
         <section>
             <p class="text-[11px] font-medium uppercase tracking-wide text-ashy-blue">Test / Package</p>
-            <p class="mt-1 text-base font-semibold text-dark-black">Lipid Profile</p>
+            <p data-pending-test class="mt-1 text-base font-semibold text-dark-black">—</p>
         </section>
         <section class="space-y-3">
             <h3 class="text-[11px] font-medium uppercase tracking-wide text-ashy-blue">Request Details</h3>
             <div>
                 <p class="text-xs text-ashy-blue">Preferred slot</p>
-                <p class="mt-0.5 text-sm font-semibold text-dark-black">Today, 4:00 PM</p>
+                <p data-pending-slot class="mt-0.5 text-sm font-semibold text-dark-black">—</p>
+            </div>
+            <div>
+                <p class="text-xs text-ashy-blue">Your proposed slot</p>
+                <p data-pending-proposed-slot class="mt-0.5 text-sm font-semibold text-dark-black">Not selected</p>
             </div>
             <div>
                 <p class="text-xs text-ashy-blue">Budget</p>
-                <p class="mt-0.5 text-sm font-semibold text-shazam-blue">₹800</p>
+                <p data-pending-budget class="mt-0.5 text-sm font-semibold text-shazam-blue">—</p>
             </div>
             <div>
-                <p class="text-xs text-ashy-blue">Time remaining</p>
-                <p class="mt-0.5 text-sm font-semibold text-amber-600">1h 20m</p>
+                <p class="text-xs text-ashy-blue">Your bid</p>
+                <p data-pending-bid-amount class="mt-0.5 text-sm font-semibold text-amber-600">—</p>
             </div>
             <div>
                 <p class="text-xs text-ashy-blue">Source</p>
@@ -1271,12 +1299,12 @@
         </section>
         <section class="border-l-2 border-kyc-medium-gray pl-4">
             <div class="mb-4">
-                <p class="text-sm font-semibold text-dark-black">Request received</p>
-                <p class="mt-0.5 text-xs text-ashy-blue">29 Sep, 9:30 AM</p>
+                <p class="text-sm font-semibold text-dark-black">Bid submitted</p>
+                <p data-pending-created class="mt-0.5 text-xs text-ashy-blue">—</p>
             </div>
             <div>
-                <p class="text-sm font-semibold text-dark-black">Viewed by lab</p>
-                <p class="mt-0.5 text-xs text-ashy-blue">29 Sep, 9:35 AM</p>
+                <p class="text-sm font-semibold text-dark-black">Result turnaround</p>
+                <p data-pending-delivery class="mt-0.5 text-xs text-ashy-blue">—</p>
             </div>
         </section>
       </div>
@@ -1591,22 +1619,23 @@
     </header>
     <div class="no-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5 text-sm sm:px-5">
       <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud p-3">
-        <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-base font-semibold text-white">AS</span>
+        <span data-accepted-initials class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-base font-semibold text-white">C</span>
         <div class="min-w-0 flex-1 space-y-1">
-            <p class="text-base font-semibold text-dark-black">Ankit Sharma</p>
+            <p data-accepted-customer class="text-base font-semibold text-dark-black">Customer</p>
+            <p data-accepted-meta class="text-[10px] text-ashy-blue">Request details</p>
             <p class="flex flex-wrap items-center gap-x-2 text-xs text-dark-black">
                 <span class="flex items-center gap-1">
-                    <span class="material-symbols-outlined mini-icon text-ashy-blue">call</span> +91 98765 43210
+                    <span class="material-symbols-outlined mini-icon text-ashy-blue">call</span><span data-accepted-phone>—</span>
                 </span>
-                <span class="text-ashy-blue">· ankit.sharma@email.com</span>
+                <span data-accepted-email class="text-ashy-blue"></span>
             </p>
             <p class="mt-1 flex items-center gap-1 text-xs text-dark-black">
                 <span class="material-symbols-outlined mini-icon text-shazam-blue">location_on</span>
-                Andheri East area
+                <span data-accepted-location>—</span>
                 <span class="material-symbols-outlined ml-1 mini-icon text-sm text-shazam-blue">open_in_new</span>
             </p>
         </div>
-        <span class="rounded-full border border-kyc-green bg-light-mint-green px-3 py-1 text-xs font-semibold text-pharmaceutical-green">Accepted</span>
+        <span data-accepted-status class="rounded-full border border-kyc-green bg-light-mint-green px-3 py-1 text-xs font-semibold text-pharmaceutical-green">Accepted</span>
       </div>
       <section class="rounded-xl border border-white2 p-3 shadow-popup-box">
         <h3 class="mb-2 flex items-center gap-1.5 text-sm font-semibold text-dark-black">
@@ -1616,24 +1645,24 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-white2 pt-3">
             <div>
                 <div class="flex items-center gap-2">
-                    <p class="font-semibold text-dark-black">Lipid Profile</p>
+                    <p data-accepted-test class="font-semibold text-dark-black">Lab Test</p>
                     <span class="rounded-full bg-alice-blue px-2 py-1 text-xs font-medium text-shazam-blue flex items-center gap-1">
-                        <span class="material-symbols-outlined mini-icon">home</span>
-                            Home Collection
+                        <span data-accepted-mode-icon class="material-symbols-outlined mini-icon">home</span>
+                        <span data-accepted-test-mode>Not specified</span>
                     </span>
                 </div>
-                <p class="mt-1 text-xs text-cloud-burst-1">Includes: Total Cholesterol, HDL, LDL, Triglycerides, VLDL</p>
+                <p data-accepted-test-description class="mt-1 text-xs text-cloud-burst-1">No additional test description.</p>
             </div>
-            <p class="text-lg font-bold text-shazam-blue">₹800</p>
+            <p data-accepted-bid-amount class="text-lg font-bold text-shazam-blue">—</p>
         </div>
         <div class="mt-3 grid grid-cols-1 gap-2 border-t border-white2 pt-2.5 sm:grid-cols-3">
             <div class="flex items-start gap-1.5">
                 <div class="w-7 h-7 rounded bg-frosted-cloud flex items-center justify-center">
-                    <span class="material-symbols-outlined text-shazam-blue">home</span>
+                    <span data-accepted-visit-icon class="material-symbols-outlined text-shazam-blue">home</span>
                 </div>
                 <div>
                     <p class="text-xs text-grayish-blue-slate">Visit Type</p>
-                    <p class="text-xs font-medium text-dark-black">Home Collection</p>
+                    <p data-accepted-visit-type class="text-xs font-medium text-dark-black">Not specified</p>
                 </div>
             </div>
             <div class="flex items-start gap-1.5">
@@ -1642,9 +1671,7 @@
                 </div>
                 <div>
                     <p class="text-xs text-grayish-blue-slate">Preferred Slot</p>
-                    <p class="text-xs font-medium text-dark-black">24 Sep 2026<br>
-                        <span class="text-east-bay text-[10px]">4:00 PM</span>
-                    </p>
+                    <p data-accepted-slot class="text-xs font-medium text-dark-black">No preferred time</p>
                 </div>
             </div>
             <div class="flex items-start gap-1.5">
@@ -1653,7 +1680,7 @@
                 </div>
                 <div>
                     <p class="text-xs text-grayish-blue-slate">Customer Budget</p>
-                    <p class="text-xs font-medium text-dark-black">₹800</p>
+                    <p data-accepted-budget class="text-xs font-medium text-dark-black">—</p>
                 </div>
             </div>
         </div>
@@ -1671,18 +1698,14 @@
                     <span class="material-symbols-outlined normal-icon">check</span>
                 </span>
                 <p class="mt-2 text-xs font-semibold text-dark-black">Request Received</p>
-                <p class="mt-0.5 text-[11px] leading-4 text-east-bay">23 Sep 2026<br>
-                    <span class="text-ashy-blue">10:15 AM</span>
-                </p>
+                <p data-accepted-requested-at class="mt-0.5 text-[11px] leading-4 text-east-bay">—</p>
             </li>
             <li class="flex w-28 flex-col items-center">
                 <span class="relative z-10 flex h-6 w-6 items-center justify-center rounded-full bg-shazam-blue text-white">
                     <span class="material-symbols-outlined normal-icon">check</span>
                 </span>
                 <p class="mt-2 text-xs font-semibold text-dark-black">Bid Accepted</p>
-                <p class="mt-0.5 text-[11px] leading-4 text-east-bay">23 Sep 2026<br>
-                    <span class="text-ashy-blue">12:30 PM</span>
-                </p>
+                <p data-accepted-at class="mt-0.5 text-[11px] leading-4 text-east-bay">—</p>
             </li>
           </ol>
         </div>
@@ -1692,7 +1715,7 @@
             <span class="material-symbols-outlined mini-icon text-shazam-blue">description</span>
             Additional Notes
         </h3>
-        <p class="text-xs leading-5 text-east-bay">Customer prefers morning slot. Please confirm 10 AM - 12 PM if possible.</p>
+        <p data-accepted-notes class="text-xs leading-5 text-east-bay">No additional notes.</p>
       </section>
     </div>
     <footer class="grid grid-cols-2 gap-3 border-t border-kyc-medium-gray bg-white px-4 py-3 sm:px-5">
@@ -1716,7 +1739,7 @@
         </span>
         <div>
           <h2 class="text-lg font-semibold text-dark-black">Assign Collector</h2>
-          <p class="text-xs text-shazam-blue font-normal">Home Service Sample Collection · REQ-L5501</p>
+          <p data-assignment-heading class="text-xs text-shazam-blue font-normal">Loading request details...</p>
         </div>
       </div>
       <button type="button" data-close aria-label="Close assign collector" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black cursor-pointer">
@@ -1725,16 +1748,16 @@
     </header>
     <div class="no-scrollbar min-h-0 flex-1 space-y-3.5 overflow-y-auto px-4 py-4 text-sm sm:px-5">
       <div class="flex flex-wrap items-center gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud p-3">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">AS</span>
+        <span data-assignment-initials class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-shazam-blue text-sm font-semibold text-white">C</span>
         <div class="min-w-0 flex-1 space-y-0.5">
-          <p class="text-sm font-semibold text-dark-black">Ankit Sharma</p>
+          <p data-assignment-customer class="text-sm font-semibold text-dark-black">Customer</p>
           <p class="flex flex-wrap items-center gap-x-2 text-xs text-dark-black">
-            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined mini-icon text-ashy-blue">call</span>+91 98765 43210</span>
-            <span class="text-ashy-blue">· ankit.sharma@email.com</span>
+            <span class="inline-flex items-center gap-1"><span class="material-symbols-outlined mini-icon text-ashy-blue">call</span><span data-assignment-phone>—</span></span>
+            <span data-assignment-email class="text-ashy-blue"></span>
           </p>
           <p class="flex items-center gap-1 text-xs text-dark-black">
             <span class="material-symbols-outlined mini-icon text-shazam-blue">location_on</span>
-            Andheri East area
+            <span data-assignment-location>—</span>
             <span class="material-symbols-outlined ml-1 mini-icon text-sm text-shazam-blue">open_in_new</span>
           </p>
         </div>
@@ -1749,25 +1772,24 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-t border-kyc-medium-gray pt-2.5">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <p class="font-semibold text-dark-black">Lipid Profile</p>
+              <p data-assignment-test class="font-semibold text-dark-black">Lab Test</p>
               <span class="inline-flex items-center gap-1 rounded-full bg-alice-blue px-2 py-0.5 text-xs font-medium text-shazam-blue">
-                <span class="material-symbols-outlined mini-icon">home</span>
-                Home Collection
+                <span data-assignment-mode-icon class="material-symbols-outlined mini-icon">home</span>
+                <span data-assignment-mode>Not specified</span>
               </span>
-              <span class="text-xs font-medium text-ashy-blue">12 km away</span>
             </div>
-            <p class="mt-1 text-xs text-ashy-blue">Includes: Total Cholesterol, HDL, LDL, Triglycerides, VLDL</p>
+            <p data-assignment-test-description class="mt-1 text-xs text-ashy-blue">No additional test description.</p>
           </div>
-          <p class="text-lg font-bold text-shazam-blue">₹800</p>
+          <p data-assignment-bid-amount class="text-lg font-bold text-shazam-blue">—</p>
         </div>
         <div class="mt-3 grid grid-cols-1 gap-2 border-t border-kyc-medium-gray pt-2.5 sm:grid-cols-3">
           <div class="flex items-start gap-2">
             <div class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-frosted-cloud">
-              <span class="material-symbols-outlined text-base text-shazam-blue">home</span>
+              <span data-assignment-visit-icon class="material-symbols-outlined text-base text-shazam-blue">home</span>
             </div>
             <div>
               <p class="text-xs text-ashy-blue">Visit Type</p>
-              <p class="text-xs font-semibold text-dark-black">Home Collection</p>
+              <p data-assignment-visit-type class="text-xs font-semibold text-dark-black">Not specified</p>
             </div>
           </div>
           <div class="flex items-start gap-2">
@@ -1776,7 +1798,7 @@
             </div>
             <div>
               <p class="text-xs text-ashy-blue">Preferred Slot</p>
-              <p class="text-xs font-semibold text-dark-black">Today<br><span class="text-[11px] font-normal text-ashy-blue">4:00 PM</span></p>
+              <p data-assignment-preferred-slot class="text-xs font-semibold text-dark-black">No preferred time</p>
             </div>
           </div>
           <div class="flex items-start gap-2">
@@ -1785,27 +1807,26 @@
             </div>
             <div>
               <p class="text-xs text-ashy-blue">Customer Budget</p>
-              <p class="text-xs font-semibold text-dark-black">₹800</p>
+              <p data-assignment-budget class="text-xs font-semibold text-dark-black">Not provided</p>
             </div>
           </div>
         </div>
       </section>
 
       <div class="space-y-3">
+        <p data-assignment-status class="rounded-lg border border-light-blue-2 bg-frosted-cloud px-3 py-2 text-xs text-ashy-blue">Choose an active team member and save the collection details.</p>
         <div class="relative" data-custom-dropdown>
           <label class="mb-1.5 block text-xs font-medium text-dark-black">Pick Collector</label>
           <button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-11 w-full items-center justify-between gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5 text-sm text-dark-black cursor-pointer">
             <span class="flex items-center gap-2.5 min-w-0">
               <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0">account_circle</span>
-              <span data-custom-value class="truncate">Mr. Suresh Kadam</span>
+              <span data-custom-value class="truncate">Loading collectors...</span>
             </span>
             <span class="material-symbols-outlined text-base text-ashy-blue shrink-0">keyboard_arrow_down</span>
           </button>
-          <input type="hidden" id="assign-collector-name" value="Mr. Suresh Kadam">
+          <input type="hidden" id="assign-collector-id" value="">
           <div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-kyc-medium-gray bg-white p-1 shadow-lg">
-            <button type="button" role="option" aria-selected="true" data-value="Mr. Suresh Kadam" class="w-full rounded-lg bg-light-blue-2 px-3 py-2 text-left text-sm text-dark-black">Mr. Suresh Kadam</button>
-            <button type="button" role="option" aria-selected="false" data-value="Mr. Rajesh Verma" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">Mr. Rajesh Verma</button>
-            <button type="button" role="option" aria-selected="false" data-value="Ms. Pooja Nair" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">Ms. Pooja Nair</button>
+            <p class="px-3 py-2 text-sm text-ashy-blue">Loading collectors...</p>
           </div>
         </div>
 
@@ -1813,56 +1834,35 @@
           <label for="assign-collection-date" class="mb-1.5 block text-xs font-medium text-dark-black">Collection Date</label>
           <div class="flex h-11 w-full items-center gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5">
             <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0">calendar_today</span>
-            <input type="date" id="assign-collection-date" value="2026-10-16" class="w-full bg-transparent text-sm text-dark-black focus:outline-none">
+            <input type="date" id="assign-collection-date" class="w-full bg-transparent text-sm text-dark-black focus:outline-none">
           </div>
         </div>
 
-        <div class="relative" data-custom-dropdown>
-          <label class="mb-1.5 block text-xs font-medium text-dark-black">Pickup Slot</label>
-          <button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-11 w-full items-center justify-between gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5 text-sm text-dark-black cursor-pointer">
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0">schedule</span>
-              <span data-custom-value class="truncate">11:30 AM - 12:30 PM IST</span>
-            </span>
-            <span class="material-symbols-outlined text-base text-ashy-blue shrink-0">keyboard_arrow_down</span>
-          </button>
-          <input type="hidden" id="assign-pickup-slot" value="11:30 AM - 12:30 PM IST">
-          <div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-kyc-medium-gray bg-white p-1 shadow-lg">
-            <button type="button" role="option" aria-selected="true" data-value="11:30 AM - 12:30 PM IST" class="w-full rounded-lg bg-light-blue-2 px-3 py-2 text-left text-sm text-dark-black">11:30 AM - 12:30 PM IST</button>
-            <button type="button" role="option" aria-selected="false" data-value="09:00 AM - 10:00 AM IST" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">09:00 AM - 10:00 AM IST</button>
-            <button type="button" role="option" aria-selected="false" data-value="02:00 PM - 03:00 PM IST" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">02:00 PM - 03:00 PM IST</button>
+        <div>
+          <label for="assign-pickup-time" class="mb-1.5 block text-xs font-medium text-dark-black">Pickup Time</label>
+          <div class="flex h-11 w-full items-center gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5">
+            <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0">schedule</span>
+            <input type="time" id="assign-pickup-time" class="w-full bg-transparent text-sm text-dark-black focus:outline-none">
           </div>
         </div>
 
-        <div class="relative" data-custom-dropdown>
-          <label class="mb-1.5 block text-xs font-medium text-dark-black">Sample &amp; Tube Type</label>
-          <button type="button" data-custom-trigger aria-haspopup="listbox" aria-expanded="false" class="flex h-11 w-full items-center justify-between gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5 text-sm text-dark-black cursor-pointer">
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0">science</span>
-              <span data-custom-value class="truncate">Whole Blood (EDTA Tube - CBC)</span>
-            </span>
-            <span class="material-symbols-outlined text-base text-ashy-blue shrink-0">keyboard_arrow_down</span>
-          </button>
-          <input type="hidden" id="assign-sample-tube" value="Whole Blood (EDTA Tube - CBC)">
-          <div data-custom-menu role="listbox" class="hidden absolute left-0 top-full z-40 mt-1 w-full rounded-xl border border-kyc-medium-gray bg-white p-1 shadow-lg">
-            <button type="button" role="option" aria-selected="true" data-value="Whole Blood (EDTA Tube - CBC)" class="w-full rounded-lg bg-light-blue-2 px-3 py-2 text-left text-sm text-dark-black">Whole Blood (EDTA Tube - CBC)</button>
-            <button type="button" role="option" aria-selected="false" data-value="Serum (SST Tube - Lipid/Thyroid)" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">Serum (SST Tube - Lipid/Thyroid)</button>
-            <button type="button" role="option" aria-selected="false" data-value="Fluoride Tube (Blood Glucose)" class="w-full rounded-lg px-3 py-2 text-left text-sm text-dark-black hover:bg-frosted-cloud">Fluoride Tube (Blood Glucose)</button>
-          </div>
+        <div>
+          <label for="assign-sample-tube" class="mb-1.5 block text-xs font-medium text-dark-black">Sample &amp; Tube Type</label>
+          <input type="text" id="assign-sample-tube" maxlength="150" placeholder="Enter the sample or tube type if specified" class="h-11 w-full rounded-xl border border-kyc-medium-gray bg-frosted-cloud px-3.5 text-sm text-dark-black focus:outline-none">
         </div>
 
         <div>
           <label class="mb-1.5 block text-xs font-medium text-dark-black">Home Collection Instructions</label>
           <div class="flex items-start gap-2.5 rounded-xl border border-kyc-medium-gray bg-frosted-cloud p-3.5 text-xs text-dark-black">
             <span class="material-symbols-outlined text-[18px] text-shazam-blue shrink-0 mt-0.5">notes</span>
-            <p class="leading-relaxed">Quick Service (2-4 hrs). Carry EDTA vacutainer &amp; cold-chain kit; call Dolly Paris 15 mins before arrival.</p>
+            <textarea id="assign-collector-instructions" maxlength="1000" rows="2" placeholder="Instructions for the collector" class="w-full resize-y bg-transparent leading-relaxed focus:outline-none"></textarea>
           </div>
         </div>
       </div>
     </div>
     <footer class="grid grid-cols-2 gap-3 border-t border-kyc-medium-gray bg-white px-4 py-3 sm:px-5">
       <button type="button" data-close class="h-10 rounded-xl border border-kyc-medium-gray bg-white text-xs font-semibold text-east-bay hover:bg-frosted-cloud cursor-pointer">Close</button>
-      <button type="button" id="assign-collector-submit" class="h-10 rounded-xl bg-shazam-blue text-xs font-semibold text-white hover:opacity-90 cursor-pointer">Assign Collector</button>
+      <button type="button" id="assign-collector-submit" class="h-10 rounded-xl bg-shazam-blue text-xs font-semibold text-white hover:opacity-90 cursor-pointer">Save Assignment</button>
     </footer>
   </section>
 </div>
@@ -2312,7 +2312,7 @@
                 class="h-9 rounded-lg border border-shazam-blue bg-white text-xs font-medium text-shazam-blue cursor-pointer">
                 Keep It
             </button>
-            <button type="button" data-close
+            <button type="button" id="confirm-withdraw-bid"
                 class="h-9 rounded-lg bg-red-500 text-xs font-semibold text-white cursor-pointer">
                 Withdraw
             </button>
@@ -2412,5 +2412,5 @@
 
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/lab-offers.js' %}?v=20261229-1"></script>
+<script src="{% static 'js/lab-offers.js' %}?v=20261230-2"></script>
 {% endblock %}
