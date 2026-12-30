@@ -68,7 +68,7 @@
   }
 </style>
 
-<main class="lab-reports-page px-4 py-5 md:px-6" id="labReportsRoot">
+<main class="lab-reports-page px-4 py-5 md:px-6" id="labReportsRoot" data-report-url="{% url 'lab_report_data' %}">
   <div class="mb-4 text-[12px] text-[#697386]">Home / Reports &amp; Analytics</div>
 
   <header class="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -78,8 +78,8 @@
         <h1 class="text-[24px] font-semibold leading-none text-[#172033]">Reports</h1>
       </div>
       <p class="mt-2 text-[12px] text-[#697386]">Track lab performance, revenue, bids, popular tests, and turnaround time.</p>
-      <p class="mt-1 text-[12px] text-[#697386]">Sunrise Diagnostics &amp; Pathology · Andheri East, Mumbai</p>
-      <p class="mt-1 text-[12px] text-[#8794a8]" id="labReportTimestamp">Tuesday, 29 September 2026 · 10:00 AM IST</p>
+      <p class="mt-1 text-[12px] text-[#697386]" id="labReportIdentity">Loading lab details...</p>
+      <p class="mt-1 text-[12px] text-[#8794a8]" id="labReportTimestamp"></p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
@@ -87,7 +87,7 @@
         <button type="button" id="labReportDateToggle" class="report-control shadow-sm">
           <span class="material-symbols-outlined !text-[14px]">calendar_month</span>
           <span id="labReportDateLabel">Last 30 days</span>
-          <span id="labReportDateRangeLabel">31 Aug - 29 Sep 2026</span>
+          <span id="labReportDateRangeLabel">Loading...</span>
           <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
         </button>
         <div id="labReportDatePopover" class="report-popover hidden w-[270px]">
@@ -96,6 +96,8 @@
             <button type="button" data-report-period="today">Today</button>
             <button type="button" data-report-period="week">Last 7 days</button>
             <button type="button" data-report-period="month">Last 30 days</button>
+            <button type="button" data-report-period="year">This year</button>
+            <button type="button" data-report-period="all">All dates</button>
             <button type="button" data-report-period="custom">Custom range</button>
           </div>
           <div id="labReportCustomRange" class="hidden border-t border-[#edf0f4] px-2 pt-2">
@@ -121,20 +123,12 @@
           <span class="material-symbols-outlined !text-[14px]">download</span>Export
         </button>
       </div>
+      <button type="button" id="labReportRefresh" class="report-control" aria-label="Refresh reports"><span class="material-symbols-outlined !text-[15px]">refresh</span>Refresh</button>
     </div>
   </header>
 
   <div class="mt-4 flex flex-wrap items-center gap-3">
-    <div class="relative">
-      <button type="button" class="lab-report-filter-toggle report-control">
-        Branch: <span id="labReportBranchValue">All branches</span>
-        <span class="material-symbols-outlined !text-[15px]">keyboard_arrow_down</span>
-      </button>
-      <div class="lab-report-filter-menu report-popover hidden left-0 right-auto min-w-[150px]">
-        <button type="button" data-filter-value="All branches">All branches</button>
-        <button type="button" data-filter-value="Andheri East">Andheri East</button>
-      </div>
-    </div>
+    <div class="report-control" aria-label="Current lab">Lab: <span id="labReportLabName">Loading...</span></div>
     <div class="relative">
       <button type="button" class="lab-report-filter-toggle report-control">
         Collection type: <span id="labReportCollectionValue">All collection types</span>
@@ -164,38 +158,38 @@
     <article class="metric-card">
       <div class="flex items-center justify-between gap-2">
         <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">currency_rupee</span></span>
-        <p class="text-right text-[14px] text-[#172033]">Gross Revenue</p>
+        <p class="text-right text-[14px] text-[#172033]">Completed Revenue</p>
       </div>
-      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labGrossRevenue">₹4,82,600</p>
-      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span id="labPreviousRange">1-30 Aug 2026</span></p>
-      <p class="mt-1 text-[12px] text-[#22b45d]" id="labGrossChange">+12.8%</p>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labGrossRevenue">₹0</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span id="labPreviousRange">No previous period</span></p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labGrossChange">0%</p>
     </article>
     <article class="metric-card">
       <div class="flex items-center justify-between gap-2">
         <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">trending_up</span></span>
-        <p class="text-right text-[14px] text-[#172033]">Net Recorded Earnings</p>
+        <p class="text-right text-[14px] text-[#172033]">Completed Orders</p>
       </div>
-      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labNetEarnings">₹4,31,000</p>
-      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
-      <p class="mt-1 text-[12px] text-[#22b45d]" id="labNetChange">+9.4%</p>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labCompletedOrders">0</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">No previous period</span></p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labCompletedChange">0%</p>
     </article>
     <article class="metric-card">
       <div class="flex items-center justify-between gap-2">
         <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span>
-        <p class="text-right text-[14px] text-[#172033]">Awaiting Customer Payment</p>
+        <p class="text-right text-[14px] text-[#172033]">Accepted Order Value</p>
       </div>
-      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labAwaitingPayment">₹18,500</p>
-      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
-      <p class="mt-1 text-[12px] text-[#22b45d]" id="labPaymentChange">-3.1%</p>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labAwaitingPayment">₹0</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Accepted orders</p>
+      <p class="mt-1 text-[12px] text-[#22b45d]" id="labPaymentChange">0</p>
     </article>
     <article class="metric-card">
       <div class="flex items-center justify-between gap-2">
         <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">undo</span></span>
-        <p class="text-right text-[14px] text-[#172033]">Completed Refunds</p>
+        <p class="text-right text-[14px] text-[#172033]">Cancelled Orders</p>
       </div>
-      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labCompletedRefunds">₹12,600</p>
-      <p class="mt-1 text-[12px] text-[#98a1b1]">Vs <span class="lab-prev-range">1-30 Aug 2026</span></p>
-      <p class="mt-1 text-[12px] text-[#ef4444]" id="labRefundChange">+4.2%</p>
+      <p class="mt-2 text-[25px] font-semibold leading-none text-[#172033]" id="labCompletedRefunds">0</p>
+      <p class="mt-1 text-[12px] text-[#98a1b1]">Cancelled in selected period</p>
+      <p class="mt-1 text-[12px] text-[#ef4444]" id="labRefundChange">0%</p>
     </article>
   </section>
 
@@ -222,7 +216,7 @@
     <article class="report-card chart-card flex flex-col p-3 sm:p-4">
       <div>
         <h2 class="text-[16px] font-semibold text-[#344054]">Revenue by Category</h2>
-        <p class="mt-1 text-[12px] text-[#8794a8]">Revenue contribution by test category</p>
+        <p class="mt-1 text-[12px] text-[#8794a8]">Completed revenue grouped by the lab test catalog category</p>
       </div>
       <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
         <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labRevenueCategoryChart" aria-label="Revenue by category doughnut chart"></canvas></div>
@@ -239,9 +233,12 @@
     <article class="report-card flex flex-col p-3 sm:p-4">
       <div>
         <h2 class="text-[16px] font-semibold text-[#344054]">Revenue by payment method</h2>
-        <p class="mt-1 text-[12px] text-[#8794a8]">UPI, card, net banking and cash</p>
+        <p class="mt-1 text-[12px] text-[#8794a8]">Payment methods will appear when payment method data is recorded for lab appointments</p>
       </div>
-      <div class="payment-method-chart mt-2"><canvas id="labPaymentMethodChart" aria-label="Payment method bar chart"></canvas></div>
+      <div class="payment-method-chart mt-2">
+        <canvas id="labPaymentMethodChart" aria-label="Payment method bar chart"></canvas>
+        <p id="labPaymentMethodEmpty" class="hidden py-10 text-center text-[12px] text-[#8794a8]">No payment method data is available for this period.</p>
+      </div>
     </article>
 
     <article class="report-card flex flex-col p-3 sm:p-4">
@@ -277,96 +274,7 @@
             <th class="px-3 py-2.5 text-center font-medium">Actions</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-[#edf0f4] text-[#53627a]">
-          <!-- <tr>
-            <td class="px-3 py-3">30 Sep 2026</td><td class="px-3 py-3">TXN-29091</td><td class="px-3 py-3">Bloods Test</td><td class="px-3 py-3">Online Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹450</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-appointment-id="{{ transaction.id }}">View details</button></td>
-          </tr>
-          <tr> -->
-            <!-- <td class="px-3 py-3">25 Sep 2025</td><td class="px-3 py-3">TXN-29092</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">Provider Settlement completed</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#f1cd63] bg-[#fff8e4] px-2 py-1 text-[12px] text-[#bd8315]">Pending</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-appointment-id="{{ transaction.id }}">View details</button></td>
-          </tr>
-          <tr>
-            <td class="px-3 py-3">28 Sep 2026</td><td class="px-3 py-3">TXN-29093</td><td class="px-3 py-3">Health Services</td><td class="px-3 py-3">Refund Completed Thyroid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹1,20,000</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29093">View details</button></td>
-          </tr> -->
-          <!-- <tr>
-            <td class="px-3 py-3">26 Sep 2026</td><td class="px-3 py-3">TXN-2994</td><td class="px-3 py-3">Radiology Services</td><td class="px-3 py-3">Direct Payment Recorded Lipid Profile</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹8,000</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">Processing</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-2994">View details</button></td>
-          </tr> -->
-          <tr class="hidden lab-extra-transaction">
-            <td class="px-3 py-3">22 Sep 2026</td><td class="px-3 py-3">TXN-29095</td><td class="px-3 py-3">Pathology test</td><td class="px-3 py-3">UPI Payment received CBC</td><td class="px-3 py-3 font-semibold text-[#18a66a]">+₹1,250</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29095">View details</button></td>
-          </tr>
-          <!-- <tr class="hidden lab-extra-transaction">
-            <td class="px-3 py-3">19 Sep 2026</td><td class="px-3 py-3">TXN-29096</td><td class="px-3 py-3">Health Packages</td><td class="px-3 py-3">Settlement for preventive health package</td><td class="px-3 py-3 font-semibold text-[#18a66a]">₹2,800</td>
-            <td class="px-3 py-3"><span class="rounded-full border border-[#79d99d] bg-[#edfff3] px-2 py-1 text-[12px] text-[#18a66a]">Cleared</span></td>
-            <td class="px-3 py-3 text-center"><button type="button" class="lab-transaction-details text-[12px] text-[#1683ff]" data-transaction="TXN-29096">View details</button></td>
-          </tr> -->
-          
-
-            {% for transaction in transactions %}
-
-            <tr class="{% if forloop.counter > 1 %}lab-extra-transaction hidden{% endif %}">
-              <td class="px-3 py-3">
-                {{ transaction.date|date:"d M Y" }}
-              </td>
-
-              <td class="px-3 py-3">
-                {{ transaction.reference }}
-              </td>
-
-              <td class="px-3 py-3">
-                {{ transaction.test_name }}
-              </td>
-
-              <td class="px-3 py-3">
-                {{ transaction.description|default:"—" }}
-              </td>
-
-              <td class="px-3 py-3 font-semibold text-[#18a66a]">
-                ₹{{ transaction.amount|floatformat:2 }}
-              </td>
-
-              <td class="px-3 py-3">
-                <span class="rounded-full border border-[#1683ff] bg-[#eff7ff] px-2 py-1 text-[12px] text-[#1683ff]">
-                  {{ transaction.status }}
-                </span>
-              </td>
-
-                <td class="px-3 py-3 text-center">
-                  <button
-                    type="button"
-                    class="lab-transaction-details text-[12px] text-[#1683ff] hover:underline"
-                    data-appointment-id="{{ transaction.id }}"
-                    data-reference="{{ transaction.reference }}"
-                    data-test-type="{{ transaction.test_name }}"
-                    data-description="{{ transaction.description }}"
-                    data-amount="{{ transaction.amount }}"
-                    data-status="{{ transaction.status }}"
-                    data-date="{{ transaction.date|date:'d M Y' }}">
-                    View details
-                  </button>
-                </td>
-              </tr>
-
-              {% empty %}
-
-            <tr>
-              <td colspan="7" class="px-3 py-8 text-center text-[#8794a8]">
-                No transactions found.
-              </td>
-            </tr>
-
-            {% endfor %}
-
-          
-        </tbody>
+        <tbody id="labTransactionsBody" class="divide-y divide-[#edf0f4] text-[#53627a]"><tr><td colspan="7" class="px-3 py-8 text-center text-[#8794a8]">Loading transactions...</td></tr></tbody>
       </table>
     </div>
   </section>
@@ -376,30 +284,30 @@
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">inventory_2</span></span><p class="text-right text-[14px] text-[#172033]">Total Orders</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">520</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+8.1%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">check_circle</span></span><p class="text-right text-[14px] text-[#172033]">Completed Orders</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">428</p><p class="mt-1 text-[12px] text-[#98a1b1]">82.3% of total orders</p><p class="mt-1 text-[12px] text-[#22b45d]">+5.4%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span><p class="text-right text-[14px] text-[#172033]">Pending Orders</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">52</p><p class="mt-1 text-[12px] text-[#98a1b1]">10% of total orders</p><p class="mt-1 text-[12px] text-[#22b45d]">-2.4%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">cancel</span></span><p class="text-right text-[14px] text-[#172033]">Cancelled Orders</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">40</p><p class="mt-1 text-[12px] text-[#98a1b1]">7.7% of total orders</p><p class="mt-1 text-[12px] text-[#ef4444]">+1.5%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#ef4444]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#8b7cf6] bg-[#f3f1ff] text-[#7866e8]"><span class="material-symbols-outlined !text-[18px]">timer</span></span><p class="text-right text-[14px] text-[#172033]">Avg Turnaround Time</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">7.4 hrs</p><p class="mt-1 text-[12px] text-[#98a1b1]">Faster than previous period</p><p class="mt-1 text-[12px] text-[#22b45d]">-0.8 hrs</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">Not tracked</p><p class="mt-1 text-[12px] text-[#98a1b1]">Completion timestamps are not stored</p><p class="mt-1 text-[12px] text-[#22b45d]"></p>
       </article>
     </div>
 
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
       <article class="report-card chart-card flex flex-col p-3 sm:p-4">
         <div class="flex items-start justify-between gap-2">
-          <div><h2 class="text-[16px] font-semibold text-[#344054]">Order trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Aug 2026 orders per day</p></div>
+          <div><h2 class="text-[16px] font-semibold text-[#344054]">Order trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Orders in selected period</p></div>
           <div class="flex items-center gap-1 text-[12px]">
             <button type="button" class="lab-order-trend-period border-b-2 border-[#1683ff] px-2 py-1.5 font-semibold text-[#1683ff]" data-period="daily">Daily</button>
             <button type="button" class="lab-order-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="weekly">Weekly</button>
@@ -414,7 +322,7 @@
       </article>
 
       <article class="report-card chart-card flex flex-col p-3 sm:p-4">
-        <div><h2 class="text-[16px] font-semibold text-[#344054]">Order by Category</h2><p class="mt-1 text-[12px] text-[#8794a8]">Revenue contribution by test category</p></div>
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Orders by Test Type</h2><p class="mt-1 text-[12px] text-[#8794a8]">Orders grouped by test type</p></div>
         <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
           <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labOrderCategoryChart" aria-label="Orders by category doughnut chart"></canvas></div>
           <div id="labOrderCategoryLegend" class="w-full space-y-2 sm:w-[52%]"></div>
@@ -423,7 +331,7 @@
       </article>
 
       <article class="report-card chart-card flex flex-col p-3 sm:p-4">
-        <div><h2 class="text-[16px] font-semibold text-[#344054]">Order Status Distribution</h2><p class="mt-1 text-[12px] text-[#8794a8]">Scheduled, sample collected, processing, completed and cancelled</p></div>
+        <div><h2 class="text-[16px] font-semibold text-[#344054]">Order Status Distribution</h2><p class="mt-1 text-[12px] text-[#8794a8]">Orders grouped by current status</p></div>
         <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-3 sm:flex-row">
           <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labOrderStatusChart" aria-label="Order status doughnut chart"></canvas></div>
           <div id="labOrderStatusLegend" class="w-full space-y-2 sm:w-[52%]"></div>
@@ -438,22 +346,8 @@
     </div>
 
     <article class="report-card mt-3 p-3 sm:p-4">
-      <div>
-        <h2 class="text-[16px] font-semibold text-[#344054]">Turnaround Time <span class="material-symbols-outlined align-middle !text-[14px] text-[#8794a8]" title="Time from sample collection to report completion">info</span></h2>
-        <p class="mt-1 text-[12px] text-[#8794a8]">Completed orders by report completion time</p>
-      </div>
-      <div class="mt-3 flex flex-wrap gap-2 text-[12px]">
-        <span class="rounded-md bg-[#eff7ff] px-2 py-1 text-[#1683ff]">Avg TAT: 7.4 hours</span>
-        <span class="rounded-md bg-[#effcf4] px-2 py-1 text-[#18a66a]">With SLA: 91.6%</span>
-        <span class="rounded-md bg-[#fff2f2] px-2 py-1 text-[#ef4444]">Overdue: 39 orders</span>
-      </div>
-      <div class="mt-3 flex min-h-[48px] overflow-hidden rounded-md text-white">
-        <div class="flex flex-col justify-center bg-[#2ec65b] px-2 py-1" style="width:30%"><strong class="text-[12px]">0-4 hrs</strong><span class="text-[12px]">126 orders</span></div>
-        <div class="flex flex-col justify-center bg-[#1683ff] px-2 py-1" style="width:41%"><strong class="text-[12px]">4-8 hrs</strong><span class="text-[12px]">176 orders</span></div>
-        <div class="flex flex-col justify-center bg-[#ff922e] px-2 py-1" style="width:24%"><strong class="text-[12px]">8-24 hrs</strong><span class="text-[12px]">102 orders</span></div>
-        <div class="flex flex-col justify-center bg-[#ff3e42] px-2 py-1" style="width:5%"><strong class="whitespace-nowrap text-[12px]">24+ hrs</strong><span class="whitespace-nowrap text-[12px]">24</span></div>
-      </div>
-      <p class="mt-2 text-[12px] text-[#8794a8]"><span class="material-symbols-outlined align-middle !text-[13px]">schedule</span> SLA target varies by test and package</p>
+      <h2 class="text-[16px] font-semibold text-[#344054]">Turnaround Time</h2>
+      <p class="mt-2 text-[12px] text-[#8794a8]">Average is calculated from recorded sample collection to report publication times. New records will be included as those workflow events are saved.</p>
     </article>
   </section>
 
@@ -461,30 +355,30 @@
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#1683ff] bg-[#f0f7ff] text-[#1683ff]"><span class="material-symbols-outlined !text-[18px]">sell</span></span><p class="text-right text-[14px] text-[#172033]">Total Bids Received</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">320</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+11.5%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#22c55e] bg-[#effcf4] text-[#22b45d]"><span class="material-symbols-outlined !text-[18px]">check_circle</span></span><p class="text-right text-[14px] text-[#172033]">Accepted Bids</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">182</p><p class="mt-1 text-[12px] text-[#98a1b1]">58.1% of total bids</p><p class="mt-1 text-[12px] text-[#22b45d]">+14.2%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
-        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span><p class="text-right text-[14px] text-[#172033]">Pending Orders</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">82</p><p class="mt-1 text-[12px] text-[#98a1b1]">26.3% of total bids</p><p class="mt-1 text-[12px] text-[#22b45d]">-5.6%</p>
+        <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#f5b400] bg-[#fff9e8] text-[#e2a300]"><span class="material-symbols-outlined !text-[18px]">schedule</span></span><p class="text-right text-[14px] text-[#172033]">Pending Bids</p></div>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#ff4d4f] bg-[#fff2f2] text-[#ff4d4f]"><span class="material-symbols-outlined !text-[18px]">cancel</span></span><p class="text-right text-[14px] text-[#172033]">Rejected Expired Bids</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">50</p><p class="mt-1 text-[12px] text-[#98a1b1]">15.6% of total bids</p><p class="mt-1 text-[12px] text-[#ef4444]">+2.0%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#ef4444]">0%</p>
       </article>
       <article class="metric-card">
         <div class="flex items-center justify-between gap-2"><span class="flex h-8 w-8 items-center justify-center rounded-md border border-[#8b7cf6] bg-[#f3f1ff] text-[#7866e8]"><span class="material-symbols-outlined !text-[18px]">paid</span></span><p class="text-right text-[14px] text-[#172033]">Average Accepted Bid</p></div>
-        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">₹3842</p><p class="mt-1 text-[12px] text-[#98a1b1]">Vs Previous Period</p><p class="mt-1 text-[12px] text-[#22b45d]">+4.2%</p>
+        <p class="mt-2 text-[24px] font-semibold leading-none text-[#172033]">₹0</p><p class="mt-1 text-[12px] text-[#98a1b1]">Loading report data...</p><p class="mt-1 text-[12px] text-[#22b45d]">0%</p>
       </article>
     </div>
 
     <div class="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
       <article class="report-card chart-card flex flex-col p-3 sm:p-4">
         <div class="flex items-start justify-between gap-2">
-          <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Aug 2026 orders per day</p></div>
+          <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid trend</h2><p class="mt-1 text-[12px] text-[#8794a8]">Orders in selected period</p></div>
           <div class="flex items-center gap-1 text-[12px]">
             <button type="button" class="lab-bid-trend-period border-b-2 border-[#1683ff] px-2 py-1.5 font-semibold text-[#1683ff]" data-period="daily">Daily</button>
             <button type="button" class="lab-bid-trend-period border-b-2 border-transparent px-2 py-1.5 text-[#53627a]" data-period="weekly">Weekly</button>
@@ -502,10 +396,8 @@
         <div><h2 class="text-[16px] font-semibold text-[#344054]">Bid Acceptance Rate</h2><p class="mt-1 text-[12px] text-[#8794a8]">Accepted versus rejected and expired bids</p></div>
         <div class="flex min-h-[220px] flex-1 flex-col items-center justify-center gap-2 sm:flex-row sm:gap-4">
           <div class="h-[175px] w-full max-w-[220px] shrink-0 sm:w-[45%]"><canvas id="labBidAcceptanceChart" aria-label="Bid acceptance rate doughnut chart"></canvas></div>
-          <div class="w-full space-y-2 sm:w-[52%]">
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Accepted</span><span class="text-[#172033]">72%</span></div>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#b9eee2]"></i>Rejected</span><span class="text-[#172033]">16%</span></div>
-            <div class="flex items-center justify-between gap-2 text-[12px]"><span class="flex items-center gap-1.5 text-[#697386]"><i class="h-2.5 w-2.5 rounded-full bg-[#ddd5f7]"></i>Expired</span><span class="text-[#172033]">12%</span></div>
+          <div class="lab-bid-status-legend w-full space-y-2 sm:w-[52%]">
+            <p class="text-[12px] text-[#8794a8]">Loading bid status...</p>
           </div>
         </div>
         <div class="mt-2 flex items-center gap-3 text-[12px] text-[#697386]"><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#1683ff]"></i>Current Period</span><span><i class="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-[#64748b]"></i>Previous Period</span></div>
@@ -513,15 +405,12 @@
 
       <!-- Replace the Bid by Category and Bid Conversion Rate <article> blocks with these -->
 <article id="labBidCategoryCard" class="report-card chart-card flex flex-col">
-        <h2>Bid by Category</h2>
-        <p class="lab-bid-sub">Share of bids across categories</p>
+        <h2>Bids by Test Type</h2>
+        <p class="lab-bid-sub">Bids grouped by test type</p>
         <div class="lab-bidcat-body">
           <div class="lab-bidcat-donut"><canvas id="labBidCategoryChart" aria-label="Bids by category doughnut chart"></canvas></div>
           <ul class="lab-bidcat-legend">
-            <li><i style="background:#0088ff"></i>Hematology<span>32 %</span></li>
-            <li><i style="background:#c2efe4"></i>Diabetes<span>28 %</span></li>
-            <li><i style="background:#fae9cc"></i>Thyroid<span>24 %</span></li>
-            <li><i style="background:#dde1e4"></i>Biochemistry<span>16%</span></li>
+            <li class="text-[12px] text-[#8794a8]">Loading bid categories...</li>
           </ul>
         </div>
       </article>
@@ -659,5 +548,5 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <!-- <script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261129"></script> -->
-<script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261215"></script>
+<script src="{% static 'js/lab-reports-dashboard.js' %}?v=20261230"></script>
 {% endblock %}

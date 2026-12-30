@@ -787,6 +787,14 @@ def update_lab_appointment_workflow(request):
             f"lab-reports/{lab.id}/{appointment_id}/{report_file.name}", report_file
         )
     try:
+        existing_workflow = collection.find_one(
+            {"lab_id": lab.id, "appointment_id": str(appointment_id)},
+            {"sample_collected_at": 1, "report_completed_at": 1},
+        ) or {}
+        if update.get("stage") == "sample-collected" and not existing_workflow.get("sample_collected_at"):
+            update["sample_collected_at"] = timezone.now().isoformat()
+        if update.get("stage") == "completed" and not existing_workflow.get("report_completed_at"):
+            update["report_completed_at"] = timezone.now().isoformat()
         collection.update_one(
             {"lab_id": lab.id, "appointment_id": str(appointment_id)},
             {
