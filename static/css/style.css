@@ -5523,6 +5523,33 @@ body,
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 16px;
   }
+  .dr-empty-state {
+    grid-column: 1 / -1;
+    min-height: 240px;
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #64748b;
+    text-align: center;
+  }
+  .dr-empty-state .material-symbols-outlined {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #3b82f6;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+  }
+  .dr-empty-state p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
   .dr-card {
     position: relative;
     background: #ffffff;
