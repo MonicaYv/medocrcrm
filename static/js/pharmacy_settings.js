@@ -883,6 +883,82 @@
     }
   }
 
+  function setupPharmacyLocation() {
+    const root = document.querySelector('[data-location-api-url]');
+    const latitude = document.getElementById('pharmacy-location-latitude');
+    const longitude = document.getElementById('pharmacy-location-longitude');
+    const message = document.getElementById('pharmacy-location-message');
+    const locateButton = document.getElementById('pharmacy-use-current-location');
+    const saveButton = document.getElementById('pharmacy-save-location');
+    if (!root || !latitude || !longitude || !message || !locateButton || !saveButton) return;
+
+    const apiUrl = root.dataset.locationApiUrl;
+    const csrfToken = document.querySelector('#modal-pin-location [name="csrfmiddlewaretoken"]')?.value || '';
+    const showError = error => {
+      message.textContent = error.message || 'Unable to save the pharmacy location.';
+      message.classList.add('text-rose-600');
+      console.error(error);
+    };
+
+    fetch(apiUrl, { credentials: 'same-origin' })
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load the saved location.');
+        if (data.latitude != null) latitude.value = data.latitude;
+        if (data.longitude != null) longitude.value = data.longitude;
+      })
+      .catch(showError);
+
+    locateButton.addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showError(new Error('This browser does not support location access.'));
+        return;
+      }
+      message.textContent = 'Waiting for browser location permission…';
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          latitude.value = position.coords.latitude.toFixed(6);
+          longitude.value = position.coords.longitude.toFixed(6);
+          message.textContent = 'Location captured. Save it to use this pin for Auto Bid radius checks.';
+          message.classList.remove('text-rose-600');
+        },
+        error => showError(new Error(error.message || 'Unable to read the current location.')),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
+      );
+    });
+
+    saveButton.addEventListener('click', async () => {
+      const lat = Number(latitude.value);
+      const lon = Number(longitude.value);
+      if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+        showError(new Error('Enter valid latitude and longitude coordinates.'));
+        return;
+      }
+      saveButton.disabled = true;
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+          body: JSON.stringify({ latitude: lat, longitude: lon })
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) throw new Error(data.message || 'Unable to save the pharmacy location.');
+        latitude.value = data.latitude;
+        longitude.value = data.longitude;
+        message.textContent = data.location_name
+          ? `Pharmacy location saved: ${data.location_name}. Auto Bid can now enforce the configured radius.`
+          : `Pharmacy location saved. ${data.location_lookup_error || 'City lookup is unavailable.'}`;
+        message.classList.remove('text-rose-600');
+        toast(data.location_name ? `Location saved: ${data.location_name}` : 'Pharmacy location saved.', 'success');
+      } catch (error) {
+        showError(error);
+      } finally {
+        saveButton.disabled = false;
+      }
+    });
+  }
+
   /* ─── Init ───────────────────────────────────────────────────────────── */
   function init() {
     // Start on first tab
@@ -908,6 +984,7 @@
     setupGlobalFieldValidation();
     restoreAll();
     setupIdentitySync();
+    setupPharmacyLocation();
     document.querySelectorAll('[data-validate]').forEach(applyFieldValidation);
   }
 

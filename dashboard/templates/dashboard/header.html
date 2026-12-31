@@ -29,9 +29,9 @@
         <!--Share Popup-->
         <div
           id="shareModal"
-          class="hidden absolute right-0 mt-2 bg-white shadow-lg rounded-md z-50 w-130 border border-{{ border }}"
+          class="hidden absolute right-0 mt-2 bg-white shadow-lg rounded-md z-50 w-[min(92vw,420px)] border border-{{ border }}"
         >
-          <div class="bg-white w-130 rounded-lg shadow-lg p-6 relative">
+          <div class="bg-white w-full rounded-lg shadow-lg p-4 sm:p-5 relative">
             <div class="flex justify-between items-center">
               <p class="font-semibold text-xl">Share</p>
               <span
@@ -41,7 +41,7 @@
               </span>
             </div>
             <hr class="text-{{ text }} mt-4" />
-            <div class="flex justify-between pt-4">
+            <div class="flex flex-wrap justify-center gap-x-2 gap-y-4 pt-4">
               <div
                 class="flex flex-col items-center gap-2 w-20 text-center share-app"
                 data-app="whatsapp"
@@ -166,7 +166,7 @@
           >
             <button
               onclick="closeNotificationModal()"
-              class="absolute top-2 right-2 text-gray-500 hover:text-black"
+              class="absolute top-2 right-2 text-gray-500 hover:text-black cursor-pointer"
             >
               &times;
             </button>
@@ -176,6 +176,12 @@
               <p id="modalDescription" class="mb-4">Notification </p>
               <a id="modalWebsite" href="#" target="_blank" class="text-blue-600 underline mb-4 block"></a>            
             </div> -->
+            <div class="flex items-center justify-between px-4 pt-2">
+              <h2 class="text-base font-semibold text-gray-800">Notifications</h2>
+              {% if user.user_type == 'hospital' %}
+              <button id="clear-all-notifications" type="button" class="text-xs font-semibold text-primary-blue1 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">Clear all</button>
+              {% endif %}
+            </div>
             <div
               id="postDetailContent"
               class="flex flex-col items-center justify-center text-center py-8 px-4"

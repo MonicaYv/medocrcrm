@@ -185,7 +185,7 @@
 
       <!-- Security Note -->
       <div class="rounded-lg bg-slate-50 border border-slate-100 px-4 py-3 text-[12px] sm:text-[13px] text-slate-500 leading-relaxed">
-        Account details are encrypted and stored securely. Verification may take 1–2 business days.
+        For security, only the last four digits of the account number are stored; the full number is not retained. Verification may take 1–2 business days.
       </div>
     </div>
 
@@ -211,5 +211,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/hospital-payments-method.js' %}"></script>
+<script src="{% static 'js/hospital-payments-method.js' %}?v=20261230-payout-methods-v2"></script>
 {% endblock %}

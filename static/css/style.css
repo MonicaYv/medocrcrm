@@ -194,6 +194,9 @@
   --color-soft-pastel-blue: #bbddff;
   --color-inactive-blue: #d3d7fc;
   --color-inactive-orange: #ffd4d0;
+  --color-orange-call: #BB4D00;
+  --color-yellow-call-b2: #FFD230;
+  --color-yellow-call-b3: #FFB900;
   --color-white-opacity: #ffffff80;
   --color-platinum: #e4e4e4;
   --color-ashy-blue:#64748B;
@@ -5523,6 +5526,33 @@ body,
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 16px;
   }
+  .dr-empty-state {
+    grid-column: 1 / -1;
+    min-height: 240px;
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #64748b;
+    text-align: center;
+  }
+  .dr-empty-state .material-symbols-outlined {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #3b82f6;
+    display: grid;
+    place-items: center;
+    font-size: 26px;
+  }
+  .dr-empty-state p {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
   .dr-card {
     position: relative;
     background: #ffffff;
@@ -9931,3 +9961,16 @@ body:has(.rw-page) :has(.rw-page),
 .pharmacy-report-page .report-select-option[data-target="selectedReportView"] {
   color: #000 !important;
 }
+
+/* pharmacy homepage */
+ .orders-perf-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+  @media (min-width: 1024px) {
+    .orders-perf-grid {
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    }
+  }

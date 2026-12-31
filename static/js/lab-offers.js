@@ -901,6 +901,40 @@ document.addEventListener("DOMContentLoaded", () => {
       setText("[data-accepted-requested-at]", formatDetailDate(data.appointment_created_at));
       setText("[data-accepted-at]", formatDetailDate(data.accepted_at || data.updated_at));
       setText("[data-accepted-notes]", bid.remarks || "No additional notes.");
+
+      const legacyModal = $("#my-bid-accepted-details");
+      if (legacyModal) {
+        const setLegacyText = (selector, value) => {
+          const element = $(selector, legacyModal);
+          if (element) element.textContent = value || "—";
+        };
+        const ageGender = [customer.age ? `${customer.age} yrs` : "", customer.gender || ""].filter(Boolean).join(" · ");
+        const offeredSlot = appointmentSlotLabel(bid.appointment_slot);
+        const appointmentDate = test.preferred_date_time
+          ? formatDetailDate(test.preferred_date_time)
+          : "Not provided";
+        const statusText = String(bid.bid_status || "accepted").replace(/^\w/, (letter) => letter.toUpperCase());
+
+        setLegacyText("[data-legacy-accepted-initials]", initials(customerName));
+        setLegacyText("[data-legacy-accepted-customer]", customerName);
+        setLegacyText("[data-legacy-accepted-meta]", `${data.order_id || `LAB-${data.appointment_id}`} · ${ageGender || "Patient details not provided"}`);
+        setLegacyText("[data-legacy-accepted-status]", statusText);
+        setLegacyText("[data-legacy-accepted-service]", testLabel);
+        setLegacyText("[data-legacy-accepted-visit-type]", visitType);
+        setLegacyText("[data-legacy-accepted-service-type]", test.service_type || "Not specified");
+        setLegacyText("[data-legacy-accepted-bid]", `₹${Number(bid.total_amount || 0).toLocaleString("en-IN")}`);
+        setLegacyText("[data-legacy-accepted-slot]", offeredSlot);
+        setLegacyText("[data-legacy-patient-name]", customerName);
+        setLegacyText("[data-legacy-patient-meta]", ageGender || "Not provided");
+        setLegacyText("[data-legacy-patient-phone]", customer.phone || "Not provided");
+        setLegacyText("[data-legacy-request-id]", data.order_id || `LAB-${data.appointment_id}`);
+        setLegacyText("[data-legacy-request-service]", testLabel);
+        setLegacyText("[data-legacy-request-visit-type]", visitType);
+        setLegacyText("[data-legacy-request-service-type]", test.service_type || "Not specified");
+        setLegacyText("[data-legacy-appointment-date]", appointmentDate);
+        setLegacyText("[data-legacy-appointment-slot]", offeredSlot);
+        setLegacyText("[data-legacy-status]", statusText);
+      }
     } catch (error) {
       console.error("Accepted bid details API Error:", error);
       setText("[data-accepted-customer]", "Unable to load customer details");

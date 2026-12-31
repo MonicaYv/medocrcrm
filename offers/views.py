@@ -1,10 +1,14 @@
 import json
+import logging
 from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from math import isfinite
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import render
@@ -24,7 +28,13 @@ from registration.models import (
     DoctorSpeciality,
     HospitalProfile,
     LabProfile,
+    PharmacyProfile,
     UserProfile,
+)
+from orders.models import (
+    OrderStatusChoices,
+    PurchaseMedicine,
+    UserPurchase,
 )
 from services.models import (
     DoctorBidStatus,
@@ -32,11 +42,278 @@ from services.models import (
     DoctorVisitCharge,
     HospitalBidStatus,
     HospitalBidding,
+    PharmacyBidding,
+    PharmacyBidStatus,
 )
 from settings.models import SellerSubscription, SellerType
 
 
 HOSPITAL_BID_RESPONSE_WINDOW = timedelta(minutes=15)
+logger = logging.getLogger(__name__)
+
+
+def _reverse_geocode_city(latitude, longitude):
+    query = urlencode({
+        "lat": latitude,
+        "lon": longitude,
+        "format": "jsonv2",
+        "addressdetails": 1,
+        "zoom": 10,
+    })
+    request = Request(
+        f"https://nominatim.openstreetmap.org/reverse?{query}",
+        headers={
+            "User-Agent": "MedOCRCRM/1.0",
+            "Accept-Language": "en",
+        },
+    )
+    try:
+        with urlopen(request, timeout=5) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except (OSError, TimeoutError, UnicodeDecodeError, json.JSONDecodeError) as error:
+        logger.warning("Nominatim city lookup failed: %s", error)
+        return None, "City lookup is temporarily unavailable."
+
+    address = result.get("address") if isinstance(result, dict) else None
+    if not isinstance(address, dict):
+        return None, "No city name was found for this GPS location."
+
+    city = next(
+        (
+            address.get(key)
+            for key in ("city", "town", "village", "municipality", "locality")
+            if address.get(key)
+        ),
+        None,
+    )
+    district = address.get("state_district") or address.get("county")
+    if not city:
+        city = district
+        district = None
+    if not city:
+        return None, "No city name was found for this GPS location."
+    if district and district.casefold() != city.casefold():
+        return f"{city}, {district}", None
+    return city, None
+
+
+def _pharmacy_location_name(pharmacy):
+    if pharmacy.latitude is None or pharmacy.longitude is None:
+        return None, None
+    if pharmacy.gps_city_lookup_at is None:
+        city_name, _error = _reverse_geocode_city(
+            pharmacy.latitude,
+            pharmacy.longitude,
+        )
+        pharmacy.gps_city_name = city_name or ""
+        pharmacy.gps_city_lookup_at = timezone.now()
+        pharmacy.save(update_fields=["gps_city_name", "gps_city_lookup_at"])
+    if pharmacy.gps_city_name:
+        return pharmacy.gps_city_name, None
+    return None, "City lookup is unavailable for this GPS location."
+
+
+def _pharmacy_offers_payload(user):
+    pharmacy = PharmacyProfile.objects.filter(user=user).first()
+    if not pharmacy:
+        return [], {}
+
+    bids = list(
+        PharmacyBidding.objects.filter(pharmacy=pharmacy)
+        .select_related("order", "order__user", "order__address")
+        .defer(
+            "order__prescriptions",
+            "order__doctor_name",
+            "order__patient_name",
+        )
+        .order_by("-created_at", "-id")
+    )
+
+    def customer_details(order):
+        profile = None
+        try:
+            if order.user_id:
+                profile = order.user.userprofile
+        except ObjectDoesNotExist:
+            pass
+        address = order.address
+        first = (
+            getattr(profile, "first_name", None)
+            or getattr(address, "first_name", None)
+            or ""
+        )
+        last = (
+            getattr(profile, "last_name", None)
+            or getattr(address, "last_name", None)
+            or ""
+        )
+        name = f"{first} {last}".strip() or f"Customer #{order.id}"
+        phone = getattr(address, "phone_number", None) or getattr(order.user, "phone_number", "") or ""
+        city = getattr(getattr(address, "city", None), "name", "")
+        state = getattr(getattr(address, "state", None), "name", "")
+        location = city or state or "Location not available"
+        address_text = getattr(address, "address", "") or location
+        return name, phone, location, address_text
+
+    def prescription_label(medicines):
+        return "Pending Review" if any(
+            medicine.requires_prescription for medicine in medicines
+        ) else "Not Required"
+
+    def serialize(order, bid=None, tab=""):
+        medicines = list(
+            PurchaseMedicine.objects.filter(purchase=order)
+            .defer("mongo_snapshot")
+            .order_by("id")
+        )
+        med_items = [
+            {
+                "n": medicine.product_name or f"Medicine #{medicine.id}",
+                "u": medicine.medicine_id or "",
+                "q": medicine.quantity or 1,
+                "p": float(medicine.price or 0),
+                "ok": 1,
+            }
+            for medicine in medicines
+        ]
+        name, phone, location, address_text = customer_details(order)
+        rx = prescription_label(medicines)
+        stock = "Available" if med_items else "Unavailable"
+        delivery_type = str(order.delivery_type or "regular").lower()
+        fulfilment = "Store Pickup" if "pickup" in delivery_type else "Home Delivery"
+
+        now = timezone.now()
+        created_at = order.created_at
+        if timezone.is_aware(now) and timezone.is_naive(created_at):
+            created_at = timezone.make_aware(
+                created_at, timezone.get_current_timezone()
+            )
+        elapsed = max(0, int((now - created_at).total_seconds() // 60))
+        left = max(0, 60 - elapsed)
+        if bid:
+            left = max(0, bid.delivery_time - elapsed)
+
+        status = "Open"
+        if bid:
+            if bid.bid_status == PharmacyBidStatus.PENDING:
+                status = "Submitted"
+            elif bid.bid_status == PharmacyBidStatus.ACCEPTED:
+                status = "Submitted"
+            elif bid.bid_status == PharmacyBidStatus.REJECTED:
+                status = "Rejected"
+            elif bid.bid_status == PharmacyBidStatus.CANCELLED:
+                status = "Withdrawn"
+            elif bid.bid_status == PharmacyBidStatus.EXPIRED:
+                status = "Expired"
+
+        if tab == "accepted":
+            status = "In progress"
+            if order.order_status == OrderStatusChoices.SHIPPED:
+                status = "Out for Delivery"
+            elif order.order_status == OrderStatusChoices.DELIVERED:
+                status = "Won"
+
+        budget = float(order.final_amount or order.total_amount or 0)
+        bid_amount = float(bid.total_amount) if bid else None
+        local_created = (
+            timezone.localtime(created_at)
+            if timezone.is_aware(created_at)
+            else created_at
+        )
+        tags = [
+            [rx, "g" if rx == "Verified" or rx == "Not Required" else "a"],
+            [stock, "g" if stock == "Available" else "a"],
+        ]
+
+        reason = ""
+        if bid and bid.bid_status == PharmacyBidStatus.REJECTED:
+            reason = bid.remarks or "Customer selected another quotation."
+        elif bid and bid.bid_status == PharmacyBidStatus.EXPIRED:
+            reason = "The automatic bid expired after its configured validity period."
+
+        return {
+            "id": f"BID-{bid.id}" if bid else f"REQ-{order.id}",
+            "order_id": order.id,
+            "bid_id": bid.id if bid else None,
+            "time": local_created.strftime("%I:%M %p"),
+            "name": name,
+            "loc": location,
+            "km": 0,
+            "ph": phone,
+            "call_phone": phone,
+            "note": order.notes or "",
+            "med": med_items[0]["n"] if med_items else "No medicines listed",
+            "sub": ", ".join(item["n"] for item in med_items[1:3]) if len(med_items) > 1 else "",
+            "tags": tags,
+            "meds": med_items,
+            "svc": fulfilment,
+            "budget": budget,
+            "bid": bid_amount,
+            "left": left,
+            "status": status,
+            "tab": tab,
+            "rx": rx,
+            "timing": f"{bid.delivery_time} min" if bid else "Pending quote",
+            "stock": stock,
+            "address": address_text,
+            "accepted_at": local_created.strftime("%d %b %Y, %I:%M %p")
+            if tab == "accepted" and bid
+            else "",
+            "orderStatus": (
+                "Out for Delivery"
+                if order.order_status == OrderStatusChoices.SHIPPED
+                else "Delivered"
+                if order.order_status == OrderStatusChoices.DELIVERED
+                else "Preparing Order"
+            ),
+            "reason": reason,
+        }
+
+    active_order_ids = set(
+        bid.order_id
+        for bid in bids
+        if bid.bid_status in (
+            PharmacyBidStatus.PENDING,
+            PharmacyBidStatus.ACCEPTED,
+        )
+    )
+    new_orders = (
+        UserPurchase.objects.filter(order_status=OrderStatusChoices.PENDING)
+        .filter(Q(assigned_pharmacy=pharmacy) | Q(assigned_pharmacy__isnull=True))
+        .exclude(id__in=active_order_ids)
+        .select_related("user", "address", "address__city", "address__state")
+        .defer("prescriptions", "doctor_name", "patient_name")
+        .prefetch_related("medicines")
+        .order_by("-created_at", "-id")
+    )
+    new_requests = [serialize(order, tab="new") for order in new_orders]
+
+    mine_bids = [
+        serialize(bid.order, bid=bid, tab="mine")
+        for bid in bids
+        if bid.bid_status in (PharmacyBidStatus.PENDING,)
+    ]
+    accepted_bids = [
+        serialize(bid.order, bid=bid, tab="accepted")
+        for bid in bids
+        if bid.bid_status == PharmacyBidStatus.ACCEPTED
+    ]
+    rejected_bids = [
+        serialize(bid.order, bid=bid, tab="rejected")
+        for bid in bids
+        if bid.bid_status in (
+            PharmacyBidStatus.REJECTED,
+            PharmacyBidStatus.CANCELLED,
+            PharmacyBidStatus.EXPIRED,
+        )
+    ]
+
+    settings_row = PharmacyAutoBidSettings.objects.filter(pharmacy_id=pharmacy.id).first()
+    auto_bid_settings = settings_row.settings if settings_row else {}
+    return (
+        new_requests + mine_bids + accepted_bids + rejected_bids,
+        auto_bid_settings,
+    )
 
 
 def _hospital_bid_deadline(appointment):
@@ -58,6 +335,13 @@ from .models import (
     HospitalBidDraft,
     HospitalBidMetadata,
     DoctorBidProposal,
+    PharmacyAutoBidSettings,
+)
+from .pharmacy_autobid import (
+    _read_auto_settings,
+    enforce_pharmacy_autobid_subscription,
+    pharmacy_autobid_subscription_active,
+    process_pharmacy_auto_bids,
 )
 
 
@@ -67,6 +351,10 @@ def offers_view(request):
     user = request.user_obj
     context = get_common_context(request, user)
     if user.user_type == "pharmacy":
+        pharmacy_profile = PharmacyProfile.objects.filter(user=user).first()
+        context["csrf_token"] = get_token(request)
+        context["offer_requests"] = _pharmacy_offers_payload(user)[0]
+        context["pharmacy_profile"] = pharmacy_profile
         return render(request, "pharmacy_offers.html", context)
 
     elif user.user_type == "doctor":
@@ -1045,3 +1333,358 @@ def doctor_offers_data(request):
     payload["success"] = True
     payload["auto_bid_enabled"] = _autobid_is_enabled(doctor)
     return JsonResponse(payload)
+
+
+@require_http_methods(["GET", "POST"])
+@dashboard_login_required
+def pharmacy_offers_api(request):
+    user = request.user_obj
+    if user.user_type != "pharmacy":
+        return JsonResponse(
+            {"success": False, "message": "Only pharmacies can access this page."},
+            status=403,
+        )
+
+    pharmacy = PharmacyProfile.objects.filter(user=user).first()
+    if not pharmacy:
+        return JsonResponse(
+            {"success": False, "message": "Pharmacy profile not found."},
+            status=404,
+        )
+
+    if request.method == "GET":
+        subscription_active = enforce_pharmacy_autobid_subscription(pharmacy.id)
+        if request.GET.get("skip_auto_bid") != "1" and subscription_active:
+            process_pharmacy_auto_bids(pharmacy.id)
+        requests, settings = _pharmacy_offers_payload(user)
+        settings_record = PharmacyAutoBidSettings.objects.filter(
+            pharmacy_id=pharmacy.id
+        ).first()
+        return JsonResponse({
+            "success": True,
+            "requests": requests,
+            "settings": settings,
+            "auto_bid_enabled": bool(settings.get("enabled")),
+            "auto_bid_subscription_active": subscription_active,
+            "location_configured": (
+                pharmacy.latitude is not None and pharmacy.longitude is not None
+            ),
+            "latitude": pharmacy.latitude,
+            "longitude": pharmacy.longitude,
+            "location_name": pharmacy.gps_city_name or None,
+            "location_lookup_error": None,
+        })
+
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            data = json.loads(request.body or "{}")
+        except json.JSONDecodeError:
+            return JsonResponse(
+                {"success": False, "message": "Invalid JSON payload."},
+                status=400,
+            )
+    else:
+        data = request.POST.dict()
+
+    action = str(data.get("action") or "").strip().lower()
+
+    if action in ("settings", "toggle"):
+        settings_record = PharmacyAutoBidSettings.objects.filter(
+            pharmacy_id=pharmacy.id
+        ).first()
+        if action == "toggle":
+            stored_settings = (
+                settings_record.settings
+                if settings_record and isinstance(settings_record.settings, dict)
+                else {}
+            )
+            settings = dict(stored_settings)
+            settings["enabled"] = data.get("enabled") is True
+        else:
+            settings = data.get("settings")
+            if isinstance(settings, str):
+                try:
+                    settings = json.loads(settings)
+                except json.JSONDecodeError:
+                    settings = None
+            if not isinstance(settings, dict):
+                return JsonResponse(
+                    {"success": False, "message": "Invalid settings payload."},
+                    status=400,
+                )
+
+        if settings.get("enabled") is True:
+            if not pharmacy_autobid_subscription_active(pharmacy.id):
+                return JsonResponse(
+                    {
+                        "success": False,
+                        "message": "An active subscription that includes Auto Bid is required.",
+                    },
+                    status=403,
+                )
+            if pharmacy.latitude is None or pharmacy.longitude is None:
+                return JsonResponse(
+                    {
+                        "success": False,
+                        "message": "Allow GPS access and save your current location before enabling Auto Bid.",
+                    },
+                    status=400,
+                )
+
+        was_enabled = (
+            _read_auto_settings(settings_record.settings)["enabled"]
+            if settings_record
+            else False
+        )
+        enabled = settings.get("enabled") is True
+        enabled_since = settings_record.enabled_since if settings_record else None
+        if enabled and (not was_enabled or enabled_since is None):
+            enabled_since = timezone.now()
+        elif not enabled:
+            enabled_since = None
+        settings_record, _ = PharmacyAutoBidSettings.objects.update_or_create(
+            pharmacy_id=pharmacy.id,
+            defaults={
+                "settings": settings,
+                "enabled_since": enabled_since,
+            },
+        )
+        return JsonResponse({
+            "success": True,
+            "message": (
+                "Auto Bid state saved."
+                if action == "toggle"
+                else "Auto Bid settings saved."
+            ),
+            "settings": settings_record.settings,
+        })
+
+    if action == "submit":
+        try:
+            order_id = int(data.get("order_id"))
+            bid_amount = Decimal(str(data.get("bid_amount")))
+            delivery_time = int(data.get("delivery_time"))
+        except (InvalidOperation, TypeError, ValueError):
+            return JsonResponse(
+                {"success": False, "message": "Enter valid bid details."},
+                status=400,
+            )
+        if bid_amount <= 0 or delivery_time <= 0:
+            return JsonResponse(
+                {"success": False, "message": "Bid amount and delivery time must be greater than zero."},
+                status=400,
+            )
+
+        order = (
+            UserPurchase.objects
+            .defer("prescriptions", "doctor_name", "patient_name")
+            .filter(id=order_id)
+            .first()
+        )
+        if not order:
+            return JsonResponse(
+                {"success": False, "message": "Order not found."},
+                status=404,
+            )
+        if order.order_status != OrderStatusChoices.PENDING:
+            return JsonResponse(
+                {"success": False, "message": "This order is no longer open for bids."},
+                status=400,
+            )
+        if order.assigned_pharmacy and order.assigned_pharmacy_id != pharmacy.id:
+            return JsonResponse(
+                {"success": False, "message": "This order is assigned to another pharmacy."},
+                status=400,
+            )
+        if PharmacyBidding.objects.filter(
+            order=order,
+            pharmacy=pharmacy,
+            is_active=True,
+        ).exists():
+            return JsonResponse(
+                {"success": False, "message": "A bid already exists for this order."},
+                status=400,
+            )
+
+        bid_gst = Decimal("0.00")
+        total_amount = bid_amount.quantize(Decimal("0.01"))
+        remarks = str(data.get("remarks") or "").strip()[:255]
+        with transaction.atomic():
+            bid = PharmacyBidding.objects.create(
+                order=order,
+                pharmacy=pharmacy,
+                bid_amount=bid_amount,
+                bid_gst=bid_gst,
+                total_amount=total_amount,
+                delivery_time=delivery_time,
+                remarks=remarks or None,
+                bid_status=PharmacyBidStatus.PENDING,
+                is_active=True,
+            )
+        requests, settings = _pharmacy_offers_payload(user)
+        return JsonResponse({
+            "success": True,
+            "message": "Bid submitted successfully.",
+            "bid_id": bid.id,
+            "requests": requests,
+        })
+
+    if action == "withdraw":
+        try:
+            bid_id = int(data.get("bid_id"))
+        except (TypeError, ValueError):
+            return JsonResponse(
+                {"success": False, "message": "Invalid bid."},
+                status=400,
+            )
+        bid = PharmacyBidding.objects.filter(
+            id=bid_id,
+            pharmacy=pharmacy,
+            is_active=True,
+        ).first()
+        if not bid:
+            return JsonResponse(
+                {"success": False, "message": "Bid not found."},
+                status=404,
+            )
+        bid.bid_status = PharmacyBidStatus.CANCELLED
+        bid.is_active = False
+        bid.remarks = str(data.get("reason") or bid.remarks or "")[:255]
+        bid.save(update_fields=["bid_status", "is_active", "remarks", "updated_at"])
+        requests, settings = _pharmacy_offers_payload(user)
+        return JsonResponse({
+            "success": True,
+            "message": "Bid withdrawn.",
+            "requests": requests,
+        })
+
+    if action == "update_status":
+        try:
+            order_id = int(data.get("order_id"))
+        except (TypeError, ValueError):
+            return JsonResponse(
+                {"success": False, "message": "Invalid order."},
+                status=400,
+            )
+        bid = (
+            PharmacyBidding.objects
+            .filter(
+                order_id=order_id,
+                pharmacy=pharmacy,
+                bid_status=PharmacyBidStatus.ACCEPTED,
+                is_active=True,
+            )
+            .select_related("order")
+            .defer(
+                "order__prescriptions",
+                "order__doctor_name",
+                "order__patient_name",
+            )
+            .first()
+        )
+        if not bid:
+            return JsonResponse(
+                {"success": False, "message": "Accepted bid not found."},
+                status=404,
+            )
+        order = bid.order
+        if order.order_status == OrderStatusChoices.PENDING:
+            order.order_status = OrderStatusChoices.CONFIRMED
+        elif order.order_status == OrderStatusChoices.CONFIRMED:
+            order.order_status = OrderStatusChoices.SHIPPED
+        elif order.order_status == OrderStatusChoices.SHIPPED:
+            order.order_status = OrderStatusChoices.DELIVERED
+            bid.bid_status = PharmacyBidStatus.ACCEPTED
+        else:
+            return JsonResponse({
+                "success": True,
+                "message": "Order is already delivered.",
+                "requests": _pharmacy_offers_payload(user)[0],
+            })
+        order.save(update_fields=["order_status", "updated_at"])
+        requests, settings = _pharmacy_offers_payload(user)
+        return JsonResponse({
+            "success": True,
+            "message": "Order status updated.",
+            "status": order.order_status,
+            "requests": requests,
+        })
+
+    return JsonResponse(
+        {"success": False, "message": "Choose a valid pharmacy offers action."},
+        status=400,
+    )
+
+
+@require_http_methods(["GET", "POST"])
+@dashboard_login_required
+def pharmacy_location_api(request):
+    user = request.user_obj
+    if user.user_type != "pharmacy":
+        return JsonResponse(
+            {"success": False, "message": "Only pharmacies can update this location."},
+            status=403,
+        )
+    pharmacy = PharmacyProfile.objects.filter(user=user).first()
+    if not pharmacy:
+        return JsonResponse(
+            {"success": False, "message": "Pharmacy profile not found."},
+            status=404,
+        )
+    if request.method == "GET":
+        return JsonResponse({
+            "success": True,
+            "latitude": pharmacy.latitude,
+            "longitude": pharmacy.longitude,
+            "location_name": pharmacy.gps_city_name or None,
+            "location_lookup_error": None,
+        })
+
+    try:
+        payload = json.loads(request.body or "{}")
+        latitude = float(payload["latitude"])
+        longitude = float(payload["longitude"])
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+        return JsonResponse(
+            {"success": False, "message": "Enter valid latitude and longitude coordinates."},
+            status=400,
+        )
+    if (
+        not isfinite(latitude)
+        or not isfinite(longitude)
+        or not -90 <= latitude <= 90
+        or not -180 <= longitude <= 180
+    ):
+        return JsonResponse(
+            {"success": False, "message": "Coordinates are outside the valid range."},
+            status=400,
+        )
+    cached_city_is_nearby = (
+        pharmacy.gps_city_name
+        and pharmacy.gps_city_lookup_at
+        and pharmacy.latitude is not None
+        and pharmacy.longitude is not None
+        and round(pharmacy.latitude, 3) == round(latitude, 3)
+        and round(pharmacy.longitude, 3) == round(longitude, 3)
+    )
+    pharmacy.latitude = latitude
+    pharmacy.longitude = longitude
+    if not cached_city_is_nearby:
+        pharmacy.gps_city_name = ""
+        pharmacy.gps_city_lookup_at = None
+    pharmacy.save(
+        update_fields=[
+            "latitude",
+            "longitude",
+            "gps_city_name",
+            "gps_city_lookup_at",
+        ]
+    )
+    location_name, location_lookup_error = _pharmacy_location_name(pharmacy)
+    return JsonResponse({
+        "success": True,
+        "latitude": pharmacy.latitude,
+        "longitude": pharmacy.longitude,
+        "location_name": location_name,
+        "location_lookup_error": location_lookup_error,
+    })

@@ -85,6 +85,13 @@ PHARMACY_LOW_STOCK_THRESHOLD = 20
 @dashboard_login_required
 def dashboard_notifications(request):
     if request.method == "POST":
+        if request.POST.get("clear_all") == "1":
+            Notification.objects.filter(
+                user=request.user_obj,
+                is_active=True,
+            ).exclude(title__iexact="Welcome to MedOCR CRM").update(is_active=False)
+            return JsonResponse({"success": True, "cleared_all": True})
+
         notification_id = request.POST.get("notification_id")
         if notification_id:
             Notification.objects.filter(

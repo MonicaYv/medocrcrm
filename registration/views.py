@@ -3867,17 +3867,14 @@ def doctor_profile_verification(request):
         request.session.flush()
         return redirect("login")
 
-    phone_number = user.phone_number
-    phone_country_code = user.phone_country_code    
+    phone_number = user.phone_number or ""
+    phone_country_code = user.phone_country_code or "+91"
     
     countries = CountryOption.objects.filter(
         is_active=1
     ).order_by("name")
     
     fresh_kyc_start = request.session.get("kyc_fresh_start", False)
-    if fresh_kyc_start:
-        phone_number = ""
-        phone_country_code = "+91"
     profile = None if fresh_kyc_start else DoctorProfile.objects.filter(
         user_id=user.id
     ).first()
@@ -3894,10 +3891,6 @@ def doctor_profile_verification(request):
         is_active=1
     ).order_by("name")
     
-    experiences = DoctorExperience.objects.filter(
-        is_active=1
-    ).order_by("years")
-
     auth_method = request.session.get("auth_method", "phone")
     return render(
         request, 
@@ -3912,7 +3905,6 @@ def doctor_profile_verification(request):
             "contact_person": contact_person,
             "specialties": specialties,
             "educations": educations,
-            "experiences": experiences,
             "kyc_email": "" if fresh_kyc_start else user.email,
             "kyc_initial_step": request.session.get("kyc_resume_step_doctor", 1),
             "kyc_fresh_start": fresh_kyc_start,
@@ -4021,7 +4013,7 @@ def save_doctor_step_1(request):
     ]
 
     other_education = request.POST.get("other_education", "").strip()
-    experience = request.POST.get("doc_experience_value")
+    experience_value = request.POST.get("doc_experience_value", "").strip()
     clinic_name = request.POST.get("doc_clinic")
     owner_name = request.POST.get("doc_owner_name")
     alt_contact_number = request.POST.get("doc_alt_phn")
@@ -4048,7 +4040,7 @@ def save_doctor_step_1(request):
         "Speciality": specialty,
         # "Education": education,
         # "education_id": education,
-        "Experience": experience,
+        "Experience": experience_value,
         "Address": full_address,
         "Country": country,
         "State": state_id,
@@ -4077,6 +4069,19 @@ def save_doctor_step_1(request):
             "missing_fields": missing_fields,
         }, status=400)
 
+    try:
+        experience_years = int(experience_value)
+    except ValueError:
+        return JsonResponse({
+            "success": False,
+            "message": "Enter experience as a whole number of years.",
+        }, status=400)
+    if experience_years < 0:
+        return JsonResponse({
+            "success": False,
+            "message": "Experience cannot be negative.",
+        }, status=400)
+
     if len(otp.strip()) != 6 or otp.strip() != "123456":
         return JsonResponse({
             "success": False,
@@ -4088,6 +4093,8 @@ def save_doctor_step_1(request):
             "success": False,
             "message": "Alternative phone number must be exactly 10 digits.",
         }, status=400)
+
+    experience, _ = DoctorExperience.objects.get_or_create(years=experience_years)
         
     user.email = email
     user.phone_country_code = country_code
@@ -4147,7 +4154,7 @@ def save_doctor_step_1(request):
                 # "education_id": education,
                 "education_id": education_ids[0] if education_ids else None,
                 "other_education": other_education,
-                "experience_id": experience,
+                "experience": experience,
                 "clinic_name": clinic_name,
                 "owner_name": owner_name,
                 "contact_number": contact_number,

@@ -6,6 +6,10 @@
 
 {% block content %}
 <style>
+    .lab-services-page button:not(:disabled) {
+        cursor: pointer;
+    }
+
     .lab-services-page .home-section > div:first-child {
         gap: 16px;
     }
@@ -421,7 +425,7 @@ build
     <select id="lc-category" class="border border-gray-200 rounded-lg px-3 py-2"></select>
     <select id="lc-visit" class="border border-gray-200 rounded-lg px-3 py-2"><option value="">All Collection</option><option value="home_collection">Home Collection</option><option value="lab_visit">Lab Visit</option></select>
     <select id="lc-status" class="border border-gray-200 rounded-lg px-3 py-2"><option value="">All Status</option><option value="active">Active</option><option value="draft">Draft</option><option value="paused">Paused</option></select>
-    <button type="button" id="lc-reset" class="px-3 text-gray-500">Reset Filters</button>
+    <button type="button" id="lc-reset" class="px-3 text-gray-500 cursor-pointer">Reset Filters</button>
   </div>
 
   <div class="overflow-x-auto mt-4">
@@ -432,16 +436,16 @@ build
       <div id="lc-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
     <div class="flex justify-end mt-4">
-      <button type="button" id="lc-add" aria-label="Add" class="w-12 h-12 rounded-full bg-dodger-blue text-white flex items-center justify-center shadow-lg"><span class="material-symbols-outlined">add</span></button>
+      <button type="button" id="lc-add" aria-label="Add" class="w-12 h-12 rounded-full bg-dodger-blue text-white flex items-center justify-center shadow-lg cursor-pointer"><span class="material-symbols-outlined">add</span></button>
     </div>
   </div>
 </div>
 
-<div id="lc-menu" class="hidden fixed z-50 w-36 bg-white rounded-xl shadow-xl py-2 text-sm">
-  <button type="button" data-act="edit" class="block w-full text-left px-4 py-2 hover:bg-gray-100">Edit</button>
-  <button type="button" data-act="duplicate" class="block w-full text-left px-4 py-2 hover:bg-gray-100">Duplicate</button>
-  <button type="button" data-act="pause" class="block w-full text-left px-4 py-2 hover:bg-gray-100">Pause</button>
-  <button type="button" data-act="archive" class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600">Archive</button>
+<div id="lc-menu" class="hidden fixed z-50 w-36 bg-white rounded-xl shadow-xl py-2 text-sm cursor-pointer">
+  <button type="button" data-act="edit" class="block w-full text-left px-4 py-2 hover:bg-gray-100 cursor-pointer">Edit</button>
+  <button type="button" data-act="duplicate" class="block w-full text-left px-4 py-2 hover:bg-gray-100 cursor-pointer">Duplicate</button>
+  <button type="button" data-act="pause" class="block w-full text-left px-4 py-2 hover:bg-gray-100 cursor-pointer">Pause</button>
+  <button type="button" data-act="archive" class="block w-full text-left px-4 py-2 hover:bg-gray-100 text-red-600 cursor-pointer">Archive</button>
 </div>
 
 <div id="lc-modal" class="hidden fixed inset-0 bg-black/40 items-center justify-center p-4" style="z-index:100">
@@ -515,13 +519,6 @@ build
 {% endblock %}
 
 {% block extra_js %}
-<script>
-  if (new URLSearchParams(location.search).get('catalog') === '1') {
-    document.querySelector('.home-section')?.classList.add('hidden');
-    document.querySelector('.services-section')?.classList.add('hidden');
-    document.querySelector('#lab-catalog')?.classList.remove('hidden');
-  }
-</script>
 {{ lab_services_data|json_script:"lab-service-data" }}
 <script>
 window.LAB_SERVICES_DATA = JSON.parse(document.getElementById('lab-service-data').textContent);

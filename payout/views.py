@@ -1744,9 +1744,7 @@ def hospital_payout_methods(request):
                 return JsonResponse({"error": "Payout method not found."}, status=404)
             if action == "remove":
                 was_default = method.is_default
-                removed_pk = method.pk
                 method.delete()
-                _delete_payout_account_hash("doctor_profile_settings", "doctor_id", doctor.pk, removed_pk)
             else:
                 HospitalPayoutMethod.objects.filter(hospital_id=hospital.pk).update(
                     is_default=False

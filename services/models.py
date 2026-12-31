@@ -41,6 +41,7 @@ class PharmacyBidStatus(models.TextChoices):
     ACCEPTED = "accepted", "Accepted"
     REJECTED = "rejected", "Rejected"
     CANCELLED = "cancelled", "Cancelled"
+    EXPIRED = "expired", "Expired"
 
 
 ## Doctor Services
@@ -536,6 +537,8 @@ class PharmacyBidding(models.Model):
         default=PharmacyBidStatus.PENDING
     )
     is_active = models.BooleanField(default=True)
+    is_auto_bid = models.BooleanField(default=False)
+    expires_at = models.DateTimeField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

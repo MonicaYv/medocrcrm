@@ -734,6 +734,7 @@
   function request(url, options) {
     options = options || {};
     options.credentials = "same-origin";
+    options.cache = "no-store";
 
     options.headers = Object.assign(
       {
@@ -839,10 +840,15 @@
   });
 
   $("#erRefresh").addEventListener("click", function () {
-    $("#erRefreshIcon").classList.add("animate-spin");
+    var button = $("#erRefresh");
+    button.disabled = true;
+    button.classList.add("is-refreshing");
+    button.setAttribute("aria-busy", "true");
 
     loadData().finally(function () {
-      $("#erRefreshIcon").classList.remove("animate-spin");
+      button.classList.remove("is-refreshing");
+      button.removeAttribute("aria-busy");
+      button.disabled = false;
     });
   });
 

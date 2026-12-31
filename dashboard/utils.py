@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.cache import never_cache
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 import datetime
 from registration.models import (
     User,
@@ -92,6 +93,11 @@ def dashboard_login_required(view_func):
         # The database is authoritative; older signup flows did not always
         # populate user_type in the session.
         request.session['user_type'] = (request.user_obj.user_type or '').strip().lower()
+        if request.session['user_type'] in {"doctor", "hospital"}:
+            request.session["_active_session_user_agent"] = request.META.get(
+                "HTTP_USER_AGENT", ""
+            )[:512]
+            request.session["_active_session_last_active"] = timezone.now().isoformat()
 
         return view_func(request, *args, **kwargs)
 
@@ -162,6 +168,20 @@ def get_common_context(request, user, include_points=True):
         )
         .order_by("order", "id")
     )
+    team_permission_route = (
+        "doctor_team_permission" if user_type == "doctor" else "hospital_team_permission"
+    )
+
+    def bind_team_permission_url(menu_item):
+        label = " ".join((getattr(menu_item, "name", "") or "").lower().split())
+        if "team" in label and "permission" in label:
+            menu_item.url = reverse(team_permission_route)
+
+    for item in menu_items:
+        bind_team_permission_url(item)
+        for child in getattr(item, "active_children", []) or []:
+            bind_team_permission_url(child)
+
     if user_type in {"doctor", "hospital"}:
         shared_tab_urls = {
             "profile": reverse("settings_profile"),
