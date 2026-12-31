@@ -139,21 +139,3 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("resize", closeActionMenu);
     document.addEventListener("scroll", closeActionMenu, true);
 });
-
-/* Service Requests: clicking anywhere on a row opens View Bid */
-document.addEventListener("DOMContentLoaded", () => {
-    document.addEventListener("click", (event) => {
-        const row = event.target.closest(".request-row");
-        if (!row) return;
-
-        // Buttons, links, fields and the three-dots menu keep their own behaviour
-        if (event.target.closest("button, a, input, select, label, .request-action-menu")) return;
-
-        // Don't open while the user is selecting text
-        if (window.getSelection().toString()) return;
-
-        const viewBid = row.querySelector('.request-action-menu [data-can-bid="false"]');
-        // Wait for this click to finish so it can't immediately close the popup
-        if (viewBid) setTimeout(() => viewBid.click(), 0);
-    });
-});

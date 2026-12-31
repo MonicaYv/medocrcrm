@@ -2913,33 +2913,34 @@ input[type="number"] {
     align-items: center;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 10px;
+    font-size: 12px;
+    line-height: 18px;
     font-weight: 500;
     white-space: nowrap;
   }
   .hh-green {
-    background: #dcfce7;
-    color: #15803d;
+    background: var(--color-light-mint-green);
+    color: var(--color-pharmaceutical-green);
   }
   .hh-blue {
-    background: #e0edff;
-    color: #1d6fe8;
+    background: var(--color-alice-blue1);
+    color: var(--color-primary-blue1);
   }
   .hh-gray {
-    background: #f3f4f6;
-    color: #4b5563;
+    background: var(--color-frost-white);
+    color: var(--color-darkk-gray);
   }
   .hh-red {
-    background: #fee2e2;
-    color: #dc2626;
+    background: var(--color-soft-pink1);
+    color: var(--color-strong-red1);
   }
   .hh-yellow {
-    background: #fef3c7;
-    color: #b45309;
+    background: var(--color-soft-ivory);
+    color: var(--color-burnt-orange2);
   }
   .hh-purple {
-    background: #ede9fe;
-    color: #6d28d9;
+    background: var(--color-lavender);
+    color: var(--color-dark-purple);
   }
   /* two column */
   .hh-two {
@@ -9974,3 +9975,23 @@ body:has(.rw-page) :has(.rw-page),
       grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
     }
   }
+
+
+  /* hospital homepage */
+  #schedule-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #schedule-tabs > button { justify-self: start; }
+
+  .sc-row { display: flex; align-items: center; }
+  .sc-time { width: 25%; flex-shrink: 0; }
+  .sc-cust { flex: 1; min-width: 0; }
+  .sc-end { width: 25%; flex-shrink: 0; justify-content: flex-start; }
+
+  
+  #schedule-tabs > button { flex: 1 1 0; justify-content: flex-start; }
+      .sc-row { display: flex; align-items: center; }
+      .sc-time { width: 25%; flex-shrink: 0; }
+      .sc-cust { flex: 1; min-width: 0; }
+      .sc-end { width: 25%; flex-shrink: 0; }

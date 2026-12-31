@@ -914,7 +914,7 @@ def hospital_offers_api(request):
         _, available_date, available_time, details, error = _parse_bid_fields(data)
         if error:
             return JsonResponse({"success": False, "message": error}, status=400)
-        department, _ = details
+        department, remarks = details
         bid = HospitalBidding.objects.filter(
             id=bid_id,
             hospital=hospital,
@@ -932,6 +932,9 @@ def hospital_offers_api(request):
                 "department": department,
             },
         )
+        if remarks:
+            bid.remarks = remarks
+            bid.save(update_fields=["remarks"])
         HospitalBidDraft.objects.filter(
             hospital_id=hospital.id,
             appointment_id=bid.appointment_id,

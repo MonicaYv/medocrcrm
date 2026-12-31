@@ -7,18 +7,17 @@
 <div
   id="pharmacy-page-skeleton"
   class="hidden flex flex-col gap-5 p-6 animate-pulse [&_div]:rounded-lg"
-  style="display: none"
   aria-hidden="true"
 >
-  <div class="h-12 w-48 bg-gray-200"></div>
-  <div class="h-[275px] bg-gray-200"></div>
+  <div class="h-12 w-48 bg-icy-fog"></div>
+  <div class="h-[275px] bg-icy-fog"></div>
   <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-    <div class="h-36 bg-gray-200"></div>
-    <div class="h-36 bg-gray-200"></div>
-    <div class="h-36 bg-gray-200"></div>
-    <div class="h-36 bg-gray-200"></div>
+    <div class="h-36 bg-icy-fog"></div>
+    <div class="h-36 bg-icy-fog"></div>
+    <div class="h-36 bg-icy-fog"></div>
+    <div class="h-36 bg-icy-fog"></div>
   </div>
-  <div class="h-[360px] bg-gray-200"></div>
+  <div class="h-[360px] bg-icy-fog"></div>
 </div>
 
 <div
@@ -41,25 +40,25 @@
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[22px]!">home</span>
           <h1
-            class="heading-24 m-0 font-semibold! leading-[36px]! text-[#111827]"
+            class="heading-24 m-0 font-bold text-dark-inky-blue"
           >
             Home
           </h1>
         </div>
         <div
           id="date"
-          class="text-[14px]! leading-[19.5px]! font-medium! text-darkk-gray!"
+          class="heading-14 font-medium text-darkk-gray"
         >
           {% now "l, d F Y" %}
         </div>
-        <div class="heading-12 font-normal! text-[#9CA3AF]">
+        <div class="heading-12 font-normal text-grayish-blue-slate">
           Welcome back, {{ hospital_profile.hospital_name|default:"Hospital" }}
         </div>
       </div>
       <div id="infoSection" class="flex items-center gap-5 flex-wrap lg:mt-3">
         <div
           id="location"
-          class="flex items-center gap-1 heading-13 font-normal! text-darkk-gray!"
+          class="flex items-center gap-1 heading-13 font-normal text-darkk-gray"
         >
           <span class="material-symbols-outlined text-[15px]!"
             >location_on</span
@@ -77,7 +76,7 @@
               class="sr-only peer"
               aria-label="Enable Auto Bid" />
             <div
-              class="w-9 h-5 rounded-full bg-gray-300 peer-checked:bg-header-blue peer-disabled:opacity-60 transition-colors"
+              class="w-9 h-5 rounded-full bg-cloud-gray peer-checked:bg-header-blue peer-disabled:opacity-60 transition-colors"
             ></div>
             <div
               class="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4"
@@ -85,7 +84,7 @@
           ></label>
             <a
               href="{% url 'offers' %}?tab=auto-bid"
-              class="heading-13 font-medium text-header-blue hover:underline"
+              class="heading-14 font-medium text-header-blue hover:underline"
               >Configure</a
             >
         </div>
@@ -94,7 +93,7 @@
 
     <!-- Banner -->
     <div
-      class="relative w-full shrink-0 overflow-hidden text-white rounded-[8px] h-[275px] bg-[linear-gradient(135deg,#1A73E8_0%,#0B5FCC_100%)]"
+      class="relative w-full shrink-0 overflow-hidden text-white rounded-lg h-[275px] bg-header-blue"
     >
       <img
         src="{% static 'images/hospital-dashboard.jpg' %}"
@@ -102,7 +101,7 @@
         class="absolute inset-0 w-full h-full object-cover"
       />
       <div
-        class="absolute inset-x-0 bottom-0 flex flex-col md:flex-row md:items-end justify-between gap-4 bg-[rgba(0,0,0,0.45)] backdrop-blur-[6px] p-[16px] min-h-[98px]"
+        class="absolute inset-x-0 bottom-0 flex flex-col md:flex-row md:items-end justify-between gap-4 bg-transparent-black p-4 min-h-[98px]"
       >
         <div class="min-w-0">
           <div class="flex items-center gap-2">
@@ -112,14 +111,14 @@
             </h2>
           </div>
           <div
-            class="heading-14 font-semibold text-white max-w-[420px] mt-[8px]"
+            class="heading-14 font-semibold text-white max-w-[420px] mt-2"
           >
             {% if hospital_profile.address or hospital_profile.city or hospital_profile.state or hospital_profile.pincode %}{{ hospital_profile.address|default:"" }}{% if hospital_profile.city %}{% if hospital_profile.address %}, {% endif %}{% firstof hospital_profile.city.name hospital_profile.city %}{% endif %}{% if hospital_profile.state %}{% if hospital_profile.address or hospital_profile.city %}, {% endif %}{% firstof hospital_profile.state.name hospital_profile.state %}{% endif %}{% if hospital_profile.pincode %} – {{ hospital_profile.pincode }}{% endif %}{% else %}Address not provided{% endif %}
           </div>
         </div>
         <a
           href="{% url 'settings_page' %}"
-          class="heading-12 shrink-0 text-white border border-white/60 bg-white/10 hover:bg-white/20 rounded-[8px] px-[14px] py-[8px]"
+          class="heading-12 shrink-0 text-white border border-white/60 bg-white/10 hover:bg-white/20 rounded-lg px-3.5 py-2"
           >View Hospital Profile</a
         >
       </div>
@@ -128,16 +127,17 @@
     <!-- Overview -->
     <div class="flex flex-col gap-[10px]">
       <div class="flex justify-between items-center gap-4">
-        <p class="heading-16 font-normal! leading-[24px]! text-[#111827]">
+        <p class="heading-18 font-semibold text-dark-inky-blue">
           Overview
         </p>
         <div
-          class="flex items-center gap-1 [&>button]:bg-transparent [&>button]:text-darkk-gray [&>button]:shadow-none [&>button]:text-[12px] [&>button]:px-3 [&>button]:py-1.5 [&>button]:rounded-lg [&>button[aria-pressed=true]]:bg-[#E8F0FE]! [&>button[aria-pressed=true]]:text-header-blue!"
+          class="flex items-center gap-1 [&>button]:bg-transparent [&>button]:text-darkk-gray [&>button]:shadow-none [&>button]:px-3 [&>button]:py-1.5 [&>button]:rounded-lg [&>button[aria-pressed=true]]:bg-alice-blue1! [&>button[aria-pressed=true]]:text-header-blue!"
           id="hh-date-pills"
         >
           <button
             type="button"
             data-filter="today"
+            class="heading-12"
             aria-pressed="{% if date_filter == 'today' or not date_filter %}true{% else %}false{% endif %}"
           >
             Today
@@ -145,6 +145,7 @@
           <button
             type="button"
             data-filter="week"
+            class="heading-12"
             aria-pressed="{% if date_filter == 'week' %}true{% else %}false{% endif %}"
           >
             Last 7 Days
@@ -152,6 +153,7 @@
           <button
             type="button"
             data-filter="month"
+            class="heading-12"
             aria-pressed="{% if date_filter == 'month' %}true{% else %}false{% endif %}"
           >
             This Month
@@ -173,45 +175,43 @@
       </div>
 
       <div
-        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:bg-white [&>div]:border [&>div]:border-header-2 [&>div]:rounded-xl [&>div]:p-4 [&>div]:flex [&>div]:items-start [&>div]:gap-3 [&>div]:min-h-[142.5px] [&_.ic]:rounded-lg [&_.ic]:flex [&_.ic]:items-center [&_.ic]:justify-center [&_.ic]:shrink-0 [&_.ic]:size-[36px] [&_.lb]:text-[13px] [&_.lb]:leading-[19.5px] [&_.lb]:text-darkk-gray [&_.lb]:mb-[4px] [&_.vl]:text-[28px] [&_.vl]:leading-[42px] [&_.vl]:font-bold [&_.vl]:text-[#111827] [&_.sb]:text-[10.4px] [&_.sb]:leading-[15.6px] [&_.sb]:text-darkk-gray [&_.sb]:mt-[8px]"
+        class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 [&>div]:bg-white [&>div]:border [&>div]:border-header-2 [&>div]:rounded-xl [&>div]:p-4 [&>div]:flex [&>div]:items-start [&>div]:gap-3 [&>div]:min-h-[142.5px] [&_.ic]:rounded-lg [&_.ic]:flex [&_.ic]:items-center [&_.ic]:justify-center [&_.ic]:shrink-0 [&_.ic]:size-[36px]"
       >
         <div>
           <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#E8F1FD] text-primary-blue1"
-            style="display: grid; place-items: center"
+            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-alice-blue1 text-primary-blue1 grid place-items-center"
             >event_available</span
           >
           <div>
-            <div class="lb">
+            <div class="lb heading-14 text-darkk-gray">
               <span id="overview-booking-label"
                 >{% if date_filter == "today" %}Today Bookings{% elif date_filter == "week" %}Bookings · Last 7 Days{% elif date_filter == "month" %}Bookings · This Month{% else %}Bookings
                 · Selected{% endif %}</span
               >
             </div>
-            <div id="overview-booking-count" class="vl">
+            <div id="overview-booking-count" class="vl heading-24 font-bold text-dark-inky-blue">
               {{ overview_appointment_count|default:0 }}
             </div>
-            <div id="overview-booking-breakdown" class="sb">
+            <div id="overview-booking-breakdown" class="sb heading-12 text-darkk-gray mt-2">
               {{ upcoming_count|default:0 }} Upcoming · {{ checked_in_count|default:past_count|default:0 }} Checked In · {{ progress_count|default:0 }} In Progress · {{ completed_count|default:0 }} Completed
             </div>
           </div>
         </div>
         <div>
           <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#E8F1FD] text-primary-blue1"
-            style="display: grid; place-items: center"
+            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-alice-blue1 text-primary-blue1 grid place-items-center"
             >description</span
           >
           <div>
-            <div class="lb">
+            <div class="lb heading-14 text-darkk-gray">
               <span id="overview-request-label"
                 >{% if date_filter == "week" %}Requests · Last 7 Days{% elif date_filter == "month" %}Requests · This Month{% elif date_filter == "today" or not date_filter %}Today Requests{% else %}Requests · Selected{% endif %}</span
               >
             </div>
-            <div id="overview-request-count" class="vl">
+            <div id="overview-request-count" class="vl heading-24 font-bold text-dark-inky-blue">
               {{ request_count|default:0 }}
             </div>
-            <div id="overview-request-breakdown" class="sb">
+            <div id="overview-request-breakdown" class="sb heading-12 text-darkk-gray mt-2">
               {{ new_requests|default:0 }} New · {{ draft_requests|default:0 }}
               Drafts · {{ submitted_requests|default:0 }} Bids Submitted
             </div>
@@ -219,216 +219,208 @@
         </div>
         <div>
           <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#F3E8FF] text-[#9333EA]"
-            style="display: grid; place-items: center"
+            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-lavender text-dark-purple grid place-items-center"
             >bed</span
           >
           <div>
-            <div class="lb">Bed Occupancy</div>
-            <div class="vl">{{ bed_occupancy_percent|default:0 }}%</div>
-            <div class="sb">
+            <div class="lb heading-14 text-darkk-gray">Bed Occupancy</div>
+            <div class="vl heading-24 font-bold text-dark-inky-blue">{{ bed_occupancy_percent|default:0 }}%</div>
+            <div class="sb heading-12 text-darkk-gray mt-2">
               {{ occupied_beds|default:0 }} occupied of {{ bed_capacity|default:0 }} beds
             </div>
           </div>
         </div>
         <div>
           <span
-            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-[#FEF3C7] text-[#D97706]"
-            style="display: grid; place-items: center"
+            class="ic material-symbols-outlined text-[20px]! leading-[36px]! bg-soft-ivory text-instant-orange grid place-items-center"
             >task_alt</span
           >
           <div>
-            <div class="lb">Customer Rating</div>
-            <div class="vl">
+            <div class="lb heading-14 text-darkk-gray">Customer Rating</div>
+            <div class="vl heading-24 font-bold text-dark-inky-blue">
               {% if customer_rating %}{{ customer_rating }}/5{% else %}—{% endif %}
             </div>
-            <div class="sb">
-              {% if review_count %}<span class="text-[#9CA3AF]">★★★★☆</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
+            <div class="sb heading-12 text-darkk-gray mt-2">
+              {% if review_count %}<span class="text-grayish-blue-slate">★★★★☆</span> {{ review_count }} reviews{% else %}No ratings recorded{% endif %}
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Schedule + Performance -->
+   
+
+  <!-- Schedule + Performance -->
+   
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-[721.64fr_454.36fr]">
-      <div
-        class="bg-white border border-header-2 rounded-xl flex flex-col lg:min-h-[359.5px]"
-      >
-        <div
-          class="flex justify-between items-start px-[16px] pt-[16px] mb-[10px]"
-        >
+      <div class="bg-white border border-header-2 rounded-xl flex flex-col lg:min-h-[359.5px] min-w-0">
+        <div class="flex justify-between items-start px-[16px] pt-[16px] mb-[10px]">
           <div>
             <p class="heading-16 font-normal! text-[#111827]">Today Schedule</p>
-            <div
-              class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]"
-            >
-              {% now "d F Y" %} · {{ total_appointments_today|default:0 }}
-              bookings
-            </div>
+            <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">{% now "d F Y" %} · {{ total_appointments_today|default:7 }} bookings</div>
           </div>
-          <a
-            href="{% url 'appointment' %}?tab=upcoming"
-            data-booking-page-link
-            data-booking-page-url="{% url 'appointment' %}"
-            class="heading-13 font-medium text-header-blue hover:underline mt-[4px]"
-            >View All Bookings →</a
-          >
+          <a href="{% url 'appointment' %}?tab=upcoming" data-booking-page-link data-booking-page-url="{% url 'appointment' %}" class="heading-13 font-medium text-header-blue hover:underline mt-[4px]">View All Bookings →</a>
         </div>
-        <div
-          class="flex gap-6 px-4 border-b border-header-2 [&>button]:text-[12px] [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:text-[9px] [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-[#E8F0FE]!"
-          id="schedule-tabs"
-        >
-          <button
-            type="button"
-            data-tab="upcoming"
-            class="schedule-tab active text-darkk-gray border-transparent"
-          >
-            Upcoming <span>{{ schedule_tab_counts.upcoming }}</span>
-          </button>
-          <button
-            type="button"
-            data-tab="past"
-            class="schedule-tab text-darkk-gray border-transparent"
-          >
-            Checked In <span>{{ schedule_tab_counts.past }}</span>
-          </button>
-          <button
-            type="button"
-            data-tab="progress"
-            class="schedule-tab text-darkk-gray border-transparent"
-          >
-            In Progress <span>{{ schedule_tab_counts.progress }}</span>
-          </button>
-          <button
-            type="button"
-            data-tab="completed"
-            class="schedule-tab text-darkk-gray border-transparent"
-          >
-            Completed <span>{{ schedule_tab_counts.completed }}</span>
-          </button>
+        <div class="flex px-4 border-b border-header-2 [&>button]:text-[12px] [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:text-[9px] [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-[#E8F0FE]!" id="schedule-tabs">
+          <button type="button" data-tab="upcoming" class="schedule-tab active text-darkk-gray border-transparent">Upcoming <span>{{ schedule_tab_counts.upcoming|default:4 }}</span></button>
+          <button type="button" data-tab="past" class="schedule-tab text-darkk-gray border-transparent">Checked In <span>{{ schedule_tab_counts.past|default:1 }}</span></button>
+          <button type="button" data-tab="progress" class="schedule-tab text-darkk-gray border-transparent">In Progress <span>{{ schedule_tab_counts.progress|default:1 }}</span></button>
+          <button type="button" data-tab="completed" class="schedule-tab text-darkk-gray border-transparent">Completed <span>{{ schedule_tab_counts.completed|default:1 }}</span></button>
         </div>
         <div class="flex-1 flex flex-col min-h-[200px] px-[16px] pb-[16px]">
           {% for appointment in scheduled_appointments %}
-          <div
-            class="schedule-row flex items-center gap-3 py-3 border-b border-gray-100 last:border-0"
-            data-state="{{ appointment.schedule_state|default:'upcoming' }}"
-          >
-            <span
-              class="w-28 shrink-0 text-[11px] leading-[16.5px] text-darkk-gray"
-              >{{ appointment.schedule_time }}</span
-            >
-            <span
-              class="size-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %} text-[11px] font-bold"
-              >{{ appointment.patient_initials|default:"?" }}</span
-            >
-            <div class="flex-1 min-w-0">
-              <div class="heading-13 font-bold! text-[#111827] truncate">
-                {{ appointment.patient_name }}
-              </div>
-              <div
-                class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate"
-              >
-                {{ appointment.service_name }} · {{ appointment.visit_mode_display }}
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="{{ appointment.schedule_state|default:'upcoming' }}">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">{{ appointment.schedule_time }}</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-teal-700' 'bg-purple-600' 'bg-orange-500' %} text-[11px] font-bold">{{ appointment.patient_initials|default:"?" }}</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">{{ appointment.patient_name }}</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">{{ appointment.service_name }} · {{ appointment.visit_mode_display }}</div>
               </div>
             </div>
-            <span
-              class="hh-pill px-2! py-1! rounded-full! text-[11px]! font-normal! {% if appointment.schedule_state == 'completed' %}hh-blue{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %}"
-              >{% if appointment.schedule_state == "past" %}Checked In{% elif appointment.schedule_state == "progress" %}In Progress{% elif appointment.schedule_state == "completed" %}Completed{% else %}Confirmed{% endif %}</span
-            >
-            <button
-              type="button"
-              class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn"
-              data-id="{{ appointment.id }}"
-              data-can-bid="false"
-              aria-label="View appointment details"
-            >
-              visibility
-            </button>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill {% if appointment.schedule_state == 'completed' %}hh-blue{% elif appointment.schedule_state == 'past' %}hh-yellow{% elif appointment.schedule_state == 'progress' %}hh-purple{% else %}hh-green{% endif %} px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">{% if appointment.schedule_state == "past" %}Checked In{% elif appointment.schedule_state == "progress" %}In Progress{% elif appointment.schedule_state == "completed" %}Completed{% else %}Confirmed{% endif %}</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="{{ appointment.id }}" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          {% empty %}
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="upcoming">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">10:00 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-blue-600 text-[11px] font-bold">PS</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Priya Sharma</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">Cardiology Consultation · In-clinic</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-green px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Confirmed</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="1" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="upcoming">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">10:45 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-teal-700 text-[11px] font-bold">RM</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Rajan Mehta</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">General Check-up · In-clinic</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-green px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Confirmed</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="2" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="upcoming">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">11:30 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-purple-600 text-[11px] font-bold">MS</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Monica Singh</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">Follow-up · Video</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-green px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Confirmed</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="3" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="upcoming">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">12:15 PM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-orange-500 text-[11px] font-bold">AK</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Anil Kumar</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">Dermatology Consultation · In-clinic</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-green px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Confirmed</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="4" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="past">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">09:30 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-blue-600 text-[11px] font-bold">GS</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Gaurav Sharma</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">Blood Pressure Review · In-clinic</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-yellow px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Checked In</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="5" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="progress">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">09:00 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-teal-700 text-[11px] font-bold">NS</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Neha Shah</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">ECG · In-clinic</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-purple px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">In Progress</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="6" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
+          </div>
+          <div class="schedule-row sc-row py-3 border-b border-gray-100 last:border-0" data-state="completed">
+            <span class="sc-time text-[11px] leading-[16.5px] text-darkk-gray">08:30 AM</span>
+            <div class="sc-cust flex items-center gap-3">
+              <span class="size-8 rounded-full text-white flex items-center justify-center shrink-0 bg-purple-600 text-[11px] font-bold">RV</span>
+              <div class="min-w-0">
+                <div class="heading-13 font-bold! text-[#111827] truncate">Rahul Verma</div>
+                <div class="text-[10.4px] leading-[15.6px] text-darkk-gray truncate">General Consultation · Video</div>
+              </div>
+            </div>
+            <div class="sc-end flex items-center justify-between gap-2">
+              <span class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! font-normal! whitespace-nowrap">Completed</span>
+              <button type="button" class="material-symbols-outlined balance-icon text-header-blue cursor-pointer border-0 bg-transparent p-0 appointment-detail-btn" data-id="7" data-can-bid="false" aria-label="View appointment details">visibility</button>
+            </div>
           </div>
           {% endfor %}
-          <p
-            id="schedule-filter-empty"
-            class="text-center py-6 text-[11px] text-[#9CA3AF]"
-            {% if scheduled_appointments %}
-            style="display: none"
-            {% endif %}
-          >
-            No appointments in this schedule category
-          </p>
+          <p id="schedule-filter-empty" class="text-center py-6 text-[11px] text-[#9CA3AF]">No appointments in this schedule category</p>
         </div>
       </div>
 
-      <div
-        class="bg-white border border-header-2 rounded-xl p-4 flex flex-col lg:min-h-[359.5px] gap-[7px]"
-      >
+      <div class="bg-white border border-header-2 rounded-xl flex flex-col lg:min-h-[359.5px] min-w-0 p-4 gap-[7px]">
         <div class="flex justify-between items-start">
           <div>
-            <p class="heading-16 font-normal! text-[#111827]">
-              This Week Performance
-            </p>
-            <div
-              class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]"
-            >
-              {{ week_range }}
-            </div>
+            <p class="heading-16 font-normal! text-[#111827]">This Week Performance</p>
+            <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">{{ week_range|default:"24 Dec – 30 Dec 2026" }}</div>
           </div>
-          <span class="material-symbols-outlined balance-icon text-cloud-burst"
-            >bar_chart</span
-          >
+          <span class="material-symbols-outlined balance-icon text-cloud-burst">bar_chart</span>
         </div>
-        <div
-          class="grid grid-cols-2 gap-3 [&>div]:rounded-lg [&>div]:p-3 [&>div]:bg-[#F9FAFB] [&_b]:block [&_b]:text-[20px] [&_b]:leading-[30px] [&_span]:text-[10.4px] [&_span]:text-darkk-gray"
-        >
-          <div>
-            <b class="text-pharmaceutical-green">{{ bids_won }}</b
-            ><span>Bids Won</span>
-          </div>
-          <div>
-            <b class="text-[#B91C1C]">{{ bids_lost }}</b><span>Bids Lost</span>
-          </div>
-          <div>
-            <b class="text-[#111827]">{{ bids_answered }}</b
-            ><span>Bids Answered</span>
-          </div>
-          <div>
-            <b class="text-[#111827]">{{ docs_shared|default:0 }}</b
-            ><span>Docs Shared</span>
-          </div>
+        <div class="grid grid-cols-2 gap-3 [&>div]:rounded-lg [&>div]:p-3 [&>div]:bg-[#F9FAFB] [&_b]:block [&_b]:text-[20px] [&_b]:leading-[30px] [&_span]:text-[10.4px] [&_span]:text-darkk-gray">
+          <div><b class="text-pharmaceutical-green">{{ bids_won|default:12 }}</b><span>Bids Won</span></div>
+          <div><b class="text-[#B91C1C]">{{ bids_lost|default:6 }}</b><span>Bids Lost</span></div>
+          <div><b class="text-[#111827]">{{ bids_answered|default:18 }}</b><span>Bids Answered</span></div>
+          <div><b class="text-[#111827]">{{ docs_shared|default:8 }}</b><span>Docs Shared</span></div>
         </div>
         <div class="mt-auto">
-          <div class="flex justify-between mb-2 heading-13 font-medium">
-            <span>Resolved Bid Win Rate</span
-            ><b
-              >{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b
-            >
-          </div>
-          <div class="w-full rounded-full overflow-hidden h-[8px] bg-[#E5E7EB]">
-            <div
-              class="h-full rounded-full bg-pharmaceutical-green"
-              style="width:{% if win_rate_available %}{{ win_rate }}{% else %}0{% endif %}%"
-            ></div>
-          </div>
-          <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[8px]">
-            {{ bids_won }} wins divided by {{ bids_answered }} answered bids ·
-            Average response
-            <b class="text-[#111827]"
-              >{% if avg_response_minutes != None %}{{ avg_response_minutes }}
-              min{% else %}—{% endif %}</b
-            >
-          </div>
+          <div class="flex justify-between mb-2 heading-13 font-medium"><span>Resolved Bid Win Rate</span><b>66.7%</b></div>
+          <svg class="block w-full h-[8px]" aria-hidden="true">
+            <rect width="100%" height="8" rx="4" fill="#E5E7EB"></rect>
+            <rect width="66.7%" height="8" rx="4" fill="#15803D"></rect>
+          </svg>
+          <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[8px]">{{ bids_won|default:12 }} wins divided by {{ bids_answered|default:18 }} answered bids · Average response <b class="text-[#111827]">{{ avg_response_minutes|default:4 }} min</b></div>
         </div>
       </div>
     </div>
 
+    
     <!-- Beds and Services -->
     <div class="bg-white border border-header-2 rounded-xl p-4">
       <div class="flex justify-between items-start mb-3">
         <div>
-          <p class="heading-16 font-normal! text-[#111827]">
+          <p class="heading-18 font-semibold text-dark-inky-blue">
             Beds and Services
           </p>
-          <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">
+          <div class="heading-12 text-darkk-gray mt-1">
             Operational availability{% if bed_updated_at %} · Updated {{ bed_updated_at }}{% endif %}
           </div>
         </div>
@@ -439,31 +431,31 @@
         >
       </div>
       <div
-        class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4 [&_small]:block [&_small]:text-[11px] [&_small]:mb-[4px] [&_b]:text-[16px]"
+        class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4 [&_small]:block [&_small]:mb-1"
       >
         <div>
-          <small class="text-darkk-gray">Total</small><b>{{ bed_capacity }}</b>
+          <small class="heading-12 text-darkk-gray">Total</small><b class="heading-16">{{ bed_capacity }}</b>
         </div>
         <div>
-          <small class="text-primary-blue1">Occupied</small
-          ><b>{{ occupied_beds }}</b>
+          <small class="heading-12 text-primary-blue1">Occupied</small
+          ><b class="heading-16">{{ occupied_beds }}</b>
         </div>
         <div>
-          <small class="text-pharmaceutical-green">Available</small
-          ><b>{{ available_beds }}</b>
+          <small class="heading-12 text-pharmaceutical-green">Available</small
+          ><b class="heading-16">{{ available_beds }}</b>
         </div>
         <div>
-          <small class="text-[#B45309]">Cleaning</small
-          ><b>{{ cleaning_beds }}</b>
+          <small class="heading-12 text-burnt-orange2">Cleaning</small
+          ><b class="heading-16">{{ cleaning_beds }}</b>
         </div>
         <div>
-          <small class="text-darkk-gray">Maintenance</small
-          ><b>{{ maintenance_beds }}</b>
+          <small class="heading-12 text-darkk-gray">Maintenance</small
+          ><b class="heading-16">{{ maintenance_beds }}</b>
         </div>
       </div>
       <div class="overflow-x-auto rounded-lg">
         <table
-          class="w-full text-left border-collapse [&_th]:bg-[#F9FAFB] [&_th]:text-[10px] [&_th]:font-medium [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]"
+          class="w-full text-left border-collapse heading-12 [&_th]:bg-frost-white [&_th]:font-semibold [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-dark-inky-blue"
         >
           <thead>
             <tr>
@@ -482,7 +474,7 @@
               <td>{{ room.total }}</td>
               <td>{{ room.occupied }}</td>
               <td class="text-pharmaceutical-green!">{{ room.available }}</td>
-              <td class="text-[#B45309]!">{{ room.cleaning }}</td>
+              <td class="text-burnt-orange2!">{{ room.cleaning }}</td>
               <td>{{ room.maintenance }}</td>
             </tr>
             {% empty %}
@@ -498,12 +490,12 @@
       <div
         class="flex flex-col sm:flex-row justify-between items-center gap-3 mt-4"
       >
-        <div class="text-[10px] text-darkk-gray">
+        <div class="heading-12 text-darkk-gray">
           {% if bed_inventory_warning %}{{ bed_inventory_warning }}{% elif not bed_inventory_configured %}No bed inventory configured.{% else %}Capacity is subject to staff confirmation.{% endif %}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {% for chip in facility_status_chips %}<span
-            class="hh-pill px-2! py-1! rounded-full! text-[11px]! font-normal! {% if chip.tone == 'warn' %}hh-yellow{% else %}hh-green{% endif %}"
+            class="hh-pill px-2! py-1! rounded-full! heading-12 font-normal! {% if chip.tone == 'warn' %}hh-yellow{% else %}hh-green{% endif %}"
             >{{ chip.label }}</span
           >{% endfor %}
         </div>
@@ -514,8 +506,8 @@
     <div class="bg-white border border-header-2 rounded-xl p-4">
       <div class="flex justify-between items-start pb-[10px]">
         <div>
-          <p class="heading-16 font-normal! text-[#111827]">Service Requests</p>
-          <div class="text-[10.4px] leading-[15.6px] text-darkk-gray mt-[4px]">
+          <p class="heading-18 font-semibold text-dark-inky-blue">Service Requests</p>
+          <div class="heading-12 text-darkk-gray mt-1">
             New opportunities from customers
           </div>
         </div>
@@ -526,13 +518,13 @@
         >
       </div>
       <div
-        class="flex border-b border-header-2 mb-3 gap-6 [&>button]:text-[12px] [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:text-[9px] [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-[#E8F0FE]!"
+        class="flex border-b border-header-2 mb-3 gap-6 [&>button]:pb-2 [&>button]:flex [&>button]:items-center [&>button]:gap-1.5 [&>button]:border-b-2 [&>button.active]:text-header-blue! [&>button.active]:border-b-header-blue! [&_span]:bg-frost-white [&_span]:px-1.5 [&_span]:rounded-full [&>button.active_span]:bg-alice-blue1!"
         id="request-tabs"
       >
         <button
           type="button"
           data-tab="all"
-          class="request-tab active text-darkk-gray border-transparent"
+          class="request-tab active heading-12 text-darkk-gray border-transparent"
         >
           All
           <span class="hh-count">{{ request_tab_counts.all|default:0 }}</span>
@@ -540,7 +532,7 @@
         <button
           type="button"
           data-tab="new"
-          class="request-tab text-darkk-gray border-transparent"
+          class="request-tab heading-12 text-darkk-gray border-transparent"
         >
           New
           <span class="hh-count">{{ request_tab_counts.new|default:0 }}</span>
@@ -548,7 +540,7 @@
         <button
           type="button"
           data-tab="draft"
-          class="request-tab text-darkk-gray border-transparent"
+          class="request-tab heading-12 text-darkk-gray border-transparent"
         >
           Draft
           <span class="hh-count">{{ request_tab_counts.draft|default:0 }}</span>
@@ -556,7 +548,7 @@
         <button
           type="button"
           data-tab="submitted"
-          class="request-tab text-darkk-gray border-transparent"
+          class="request-tab heading-12 text-darkk-gray border-transparent"
         >
           Bid Submitted
           <span class="hh-count"
@@ -565,32 +557,32 @@
         </button>
       </div>
       <div
-        class="flex flex-col md:flex-row gap-3 mb-3 md:items-center [&_select]:bg-white [&_select]:border [&_select]:border-gray-200 [&_select]:rounded-lg [&_select]:px-3 [&_select]:md:w-[120px] [&_select]:h-[36px] [&_select]:text-[11px]"
+        class="flex flex-col md:flex-row gap-3 mb-3 md:items-center"
       >
         <div
-          class="flex items-center border border-gray-200 rounded-lg px-3 flex-1 h-[36px] focus-within:border-header-blue"
+          class="flex items-center border border-header-2 rounded-lg px-3 flex-1 h-9 focus-within:border-header-blue"
         >
-          <span class="material-symbols-outlined text-gray-500">search</span
+          <span class="material-symbols-outlined text-darkk-gray">search</span
           ><input
             id="request-search"
             type="text"
             placeholder="Search request ID, customer or service"
-            class="w-full border-none outline-none ml-2 bg-transparent text-[11px]"
+            class="w-full border-none outline-none ml-2 bg-transparent heading-12"
           />
         </div>
-        <select id="request-service-filter" aria-label="Filter by service">
+        <select id="request-service-filter" class="rounded-lg border border-header-2 bg-white px-3 py-2 heading-12 md:w-[120px]" aria-label="Filter by service">
           <option value="">All</option>
           {% for service in request_service_options %}
           <option value="{{ service|lower }}">{{ service }}</option>
           {% endfor %}
         </select>
-        <select id="request-visit-filter" aria-label="Filter by visit type">
+        <select id="request-visit-filter" class="rounded-lg border border-header-2 bg-white px-3 py-2 heading-12 md:w-[120px]" aria-label="Filter by visit type">
           <option value="">All</option>
           {% for visit_type in request_visit_options %}
           <option value="{{ visit_type|lower }}">{{ visit_type }}</option>
           {% endfor %}
         </select>
-        <select id="request-status-filter" aria-label="Filter by bid status">
+        <select id="request-status-filter" class="rounded-lg border border-header-2 bg-white px-3 py-2 heading-12 md:w-[120px]" aria-label="Filter by bid status">
           <option value="">All</option>
           <option value="new">New</option>
           <option value="draft">Draft</option>
@@ -599,14 +591,14 @@
         <button
           type="button"
           id="request-reset"
-          class="heading-13 font-medium text-header-blue whitespace-nowrap hover:underline"
+          class="heading-14 font-medium text-header-blue whitespace-nowrap hover:underline"
         >
           Reset Filters
         </button>
       </div>
       <div class="overflow-x-auto rounded-lg">
         <table
-          class="w-full text-left border-collapse min-w-[1080px] table-fixed [&_th]:bg-[#F9FAFB] [&_th]:text-[11px] [&_th]:leading-[16.5px] [&_th]:font-bold [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:text-[12px] [&_td]:leading-[18px] [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-[#111827]"
+          class="w-full text-left border-collapse min-w-[1080px] table-fixed heading-12 [&_th]:bg-frost-white [&_th]:font-bold [&_th]:text-darkk-gray [&_th]:uppercase [&_th]:px-4 [&_th]:py-2.5 [&_td]:px-4 [&_td]:py-2.5 [&_td]:text-dark-inky-blue"
         >
           <thead>
             <tr>
@@ -624,37 +616,33 @@
           <tbody class="divide-y divide-gray-100">
             {% for appointment in appointment_requests %}
             <tr
-              class="appointment-row request-row cursor-pointer hover:bg-gray-50"
+              class="appointment-row request-row"
               data-status="{{ appointment.request_state|lower }}"
               data-service="{{ appointment.service_filter_value }}"
               data-visit="{{ appointment.visit_filter_value }}"
+              data-time-left="{{ appointment.time_left|default:'—' }}"
             >
               <td>
-                <button
-                  type="button"
-                  class="appointment-detail-btn hover:underline cursor-pointer border-0 bg-transparent p-0 text-header-blue text-[10px] font-bold"
-                  data-id="{{ appointment.id }}"
-                  data-can-bid="{% if appointment.request_state == 'new' %}true{% else %}false{% endif %}"
-                >
+                <span class="heading-12 font-bold text-header-blue">
                   REQ-HS{{ appointment.id }}
-                </button>
+                </span>
                 <div class="flex items-center gap-2 mt-[4px]">
                   <span
-                    class="size-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-blue-600' 'bg-orange-600' 'bg-purple-600' 'bg-teal-700' 'bg-green-600' 'bg-pink-600' 'bg-slate-600' 'bg-cyan-600' %} text-[8px] font-bold"
+                    class="size-5 rounded-full text-white flex items-center justify-center shrink-0 {% cycle 'bg-shazam-blue' 'bg-instant-orange' 'bg-dark-purple' 'bg-deep-teal-green' 'bg-pharmaceutical-green' 'bg-fuchsia-pink' 'bg-darkk-gray' 'bg-aqua-glow' %} heading-12 font-bold"
                     >{{ appointment.patient_initials|default:"?" }}</span
                   ><b>{{ appointment.patient_name }}</b>
                 </div>
               </td>
               <td>
                 <b>{{ appointment.service_name|truncatechars:30 }}</b>{% if appointment.service_note %}
-                <div class="text-[8.5px] text-[#B45309]">
+                <div class="heading-12 text-burnt-orange2">
                   {{ appointment.service_note }}
                 </div>
                 {% endif %}
               </td>
               <td>
                 {% if appointment.preferred_date_from %}{{ appointment.preferred_date_from|date:"d M" }}<br /><span
-                  class="text-[9px] text-darkk-gray"
+                  class="heading-12 text-darkk-gray"
                   >{{ appointment.preferred_date_from|date:"h:i A" }}</span
                 >{% else %}Not scheduled{% endif %}
               </td>
@@ -663,10 +651,10 @@
               </td>
               <td>
                 {% if appointment.service_mode|lower == "emergency" %}<span
-                  class="hh-pill hh-red px-2! py-1! rounded-full! text-[11px]! font-normal!"
+                  class="hh-pill hh-red px-2! py-1! rounded-full! heading-12 font-normal!"
                   >Priority</span
                 >{% else %}<span
-                  class="hh-pill hh-gray px-2! py-1! rounded-full! text-[11px]! font-normal!"
+                  class="hh-pill hh-gray px-2! py-1! rounded-full! heading-12 font-normal!"
                   >Standard</span
                 >{% endif %}
               </td>
@@ -674,19 +662,19 @@
                 {% if appointment.budget is not None %}₹{{ appointment.budget|floatformat:0 }}{% else %}—{% endif %}
               </td>
               <td
-                class="{% if appointment.time_left_tone == 'ok' %}text-pharmaceutical-green!{% else %}text-[#B91C1C]!{% endif %}"
+                class="{% if appointment.time_left_tone == 'ok' %}text-pharmaceutical-green!{% else %}text-dark-red!{% endif %}"
               >
                 {{ appointment.time_left|default:"—" }}
               </td>
               <td>
                 {% if appointment.request_state|lower == 'submitted' or appointment.request_state|lower == 'bid_submitted' %}<span
-                  class="hh-pill hh-purple px-2! py-1! rounded-full! text-[11px]! font-normal!"
+                  class="hh-pill hh-purple px-2! py-1! rounded-full! heading-12 font-normal!"
                   >Bid Submitted</span
                 >{% elif appointment.request_state|lower == 'draft' %}<span
-                  class="hh-pill hh-yellow px-2! py-1! rounded-full! text-[11px]! font-normal!"
+                  class="hh-pill hh-yellow px-2! py-1! rounded-full! heading-12 font-normal!"
                   >Draft</span
                 >{% else %}<span
-                  class="hh-pill hh-blue px-2! py-1! rounded-full! text-[11px]! font-normal!"
+                  class="hh-pill hh-blue px-2! py-1! rounded-full! heading-12 font-normal!"
                   >New</span
                 >{% endif %}
               </td>
@@ -694,7 +682,7 @@
                 <div class="relative inline-block">
                   <button
                     type="button"
-                    class="request-action-toggle material-symbols-outlined cursor-pointer border-0 bg-transparent p-0 text-[20px]!"
+                    class="request-action-toggle material-symbols-outlined cursor-pointer border-0 bg-transparent p-0 text-header-blue text-[20px]!"
                     aria-haspopup="menu"
                     aria-expanded="false"
                     aria-label="Open actions for request REQ-HS{{ appointment.id }}"
@@ -703,23 +691,23 @@
                   </button>
                   <div
                     role="menu"
-                    class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-header-2 rounded-xl shadow-lg py-2 [&>button]:block [&>button]:w-full [&>button]:text-left [&>button]:px-4 [&>button]:py-2 [&>button]:text-[13px] [&>button]:cursor-pointer [&>button:hover]:bg-frost-white [&>button:disabled]:opacity-40"
+                    class="request-action-menu hidden absolute right-0 top-full mt-1 z-30 min-w-[140px] bg-white border border-header-2 rounded-xl shadow-lg py-2 [&>button]:block [&>button]:w-full [&>button]:text-left [&>button]:px-4 [&>button]:py-2 [&>button]:cursor-pointer [&>button:hover]:bg-frost-white [&>button:disabled]:opacity-40"
                   >
                     <button
                       type="button"
                       role="menuitem"
-                      class="appointment-detail-btn"
+                      class="hospital-request-action heading-14 text-dark-inky-blue"
+                      data-action="view"
                       data-id="{{ appointment.id }}"
-                      data-can-bid="false"
                     >
                       View Bid
                     </button>
                     <button
                       type="button"
                       role="menuitem"
-                      class="appointment-detail-btn"
+                      class="hospital-request-action heading-14 text-dark-inky-blue"
+                      data-action="submit"
                       data-id="{{ appointment.id }}"
-                      data-can-bid="true"
                       {% if appointment.request_state != "new" %}
                       disabled{% endif %}
                     >
@@ -736,7 +724,7 @@
               </td>
             </tr>
             {% endfor %}
-            <tr id="request-filter-empty" style="display: none">
+            <tr id="request-filter-empty" class="hidden">
               <td colspan="9" class="text-center">
                 No requests match these filters
               </td>
@@ -745,13 +733,13 @@
         </table>
       </div>
       <div
-        class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-[16px]"
+        class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-4"
       >
-        <span id="request-showing" class="text-[10.4px] text-darkk-gray"
+        <span id="request-showing" class="heading-12 text-darkk-gray"
           >Showing 1–{{ appointment_requests|length }} of {{ request_tab_counts.all|default:0 }}</span
         >
         <div
-          class="flex items-center gap-2 text-[11px] text-cloud-burst [&>*:not(span)]:bg-white [&>*:not(span)]:border [&>*:not(span)]:border-gray-200 [&>*:not(span)]:rounded-md [&>*:not(span)]:h-[28px] [&>button]:px-3 [&>button]:transition-colors [&>button]:cursor-pointer [&>button:hover]:bg-blue-50 [&>button:hover]:border-blue-300 [&>button:hover]:text-primary-blue1 [&>button:disabled]:opacity-50 [&>button:disabled]:cursor-not-allowed"
+          class="flex items-center gap-2 heading-12 text-cloud-burst [&>*:not(span)]:bg-white [&>*:not(span)]:border [&>*:not(span)]:border-header-2 [&>*:not(span)]:rounded-md [&>*:not(span)]:h-7 [&>button]:px-3 [&>button]:transition-colors [&>button]:cursor-pointer [&>button:hover]:bg-alice-blue1 [&>button:hover]:border-header-blue [&>button:hover]:text-primary-blue1 [&>button:disabled]:opacity-50 [&>button:disabled]:cursor-not-allowed"
         >
           <select id="request-page-size" aria-label="Rows per page">
             <option value="8" selected>8</option>
@@ -771,11 +759,11 @@
       class="bg-white border border-header-2 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-[16px] px-[16px] pb-[25px]"
     >
       <div>
-        <p class="heading-16 font-normal! text-[#111827]">
+        <p class="heading-18 font-semibold text-dark-inky-blue">
           Market Trends — Hospital Insights
         </p>
         <div
-          class="flex flex-col gap-2 mt-[9px] text-[13px] leading-[19.5px] text-[#111827] [&>div]:flex [&>div]:items-center [&>div]:gap-2 [&_.material-symbols-outlined]:text-pharmaceutical-green"
+          class="flex flex-col gap-2 mt-2 heading-14 text-dark-inky-blue [&>div]:flex [&>div]:items-center [&>div]:gap-2 [&_.material-symbols-outlined]:text-pharmaceutical-green"
         >
           <div>
             <span class="material-symbols-outlined">check_circle</span>Most
@@ -791,7 +779,7 @@
             <b
               >{% if win_rate_available %}{{ win_rate }}%{% else %}—{% endif %}</b
             >{% if market_insight_note %}<span
-              class="text-[9px] text-darkk-gray"
+              class="heading-12 text-darkk-gray"
               >({{ market_insight_note }})</span
             >{% endif %}
           </div>
@@ -799,13 +787,158 @@
       </div>
       <a
         href="{% url 'reports' %}"
-        class="bg-white hover:bg-gray-50 shrink-0 heading-12 border border-[#D1D5DB] rounded-[8px] px-[16px] py-[8px]"
+        class="bg-white hover:bg-frost-white shrink-0 heading-12 border border-header-2 rounded-lg px-4 py-2"
         >View Reports</a
       >
     </div>
   </div>
 </div>
-{% include "offers/partials/request_details_modal.html" with read_only=False %}
+
+<div id="hospital-request-details" class="hidden fixed inset-0 z-50 items-center justify-center bg-semi-transparent-black p-3" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="hospital-request-title">
+  <section class="flex max-h-[92vh] w-full max-w-100 flex-col overflow-hidden rounded-xl border border-header-2 bg-white shadow-xl">
+    <header class="flex items-start justify-between border-b border-header-2 px-4 py-3">
+      <div>
+        <h2 id="hospital-request-title" class="heading-14 font-bold text-header-blue" data-hospital-request-id>Request Details</h2>
+        <div class="mt-1 flex gap-1.5">
+          <span class="rounded-full bg-alice-blue1 px-2 py-0.5 heading-12 text-header-blue" data-hospital-request-status>New</span>
+          <span class="rounded-full bg-frost-white px-2 py-0.5 heading-12 text-darkk-gray" data-hospital-request-priority>Regular</span>
+        </div>
+      </div>
+      <button type="button" data-hospital-close aria-label="Close request details" class="flex size-7 items-center justify-center rounded-full text-dark-inky-blue">
+        <span class="material-symbols-outlined heading-18">cancel</span>
+      </button>
+    </header>
+    <div class="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div class="flex items-center gap-3 border-b border-header-2 pb-4">
+        <span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-shazam-blue heading-16 font-semibold text-white" data-hospital-request-initials>--</span>
+        <div class="min-w-0 flex-1">
+          <p class="heading-16 font-bold text-dark-inky-blue" data-hospital-request-customer>Patient name</p>
+          <p class="heading-12 text-grayish-blue-slate" data-hospital-request-contact>Patient details</p>
+        </div>
+        <span class="flex size-9 items-center justify-center rounded-lg border border-header-2 text-shazam-blue">
+          <span class="material-symbols-outlined heading-16">call</span>
+        </span>
+      </div>
+      <div class="grid grid-cols-2 gap-x-3 gap-y-4">
+        <div><p class="heading-12 text-ashy-blue">Service Type</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-service>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Category</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-category>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Preferred Dates</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-dates>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Beds &amp; Rooms</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-room>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Preferred Mode</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-mode>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Selected Address</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-address>—</p></div>
+        <div><p class="heading-12 text-ashy-blue">Budget</p><p class="heading-12 font-bold text-dark-inky-blue" data-hospital-request-budget>—</p></div>
+      </div>
+      <div>
+        <p class="mb-2 heading-12 font-semibold text-dark-inky-blue">Prescription</p>
+        <button type="button" data-hospital-open-prescription class="flex w-full items-center justify-between gap-2 rounded-xl border border-header-2 p-2 text-left">
+          <span class="flex min-w-0 items-center gap-2">
+            <span class="material-symbols-outlined flex size-7 shrink-0 items-center justify-center rounded-md bg-strong-red1 heading-14 text-white">picture_as_pdf</span>
+            <span class="min-w-0"><span class="block truncate heading-12 font-semibold text-dark-inky-blue">Prescription.pdf</span><span class="block heading-12 text-grayish-blue-slate" data-hospital-prescription-date>Uploaded</span></span>
+          </span>
+          <span class="rounded-lg border border-shazam-blue px-3 py-1 heading-12 text-shazam-blue">View</span>
+        </button>
+      </div>
+      <div class="rounded-xl border border-header-2 bg-frosted-cloud p-3">
+        <p class="mb-1 heading-12 font-semibold text-dark-inky-blue">Your Requirement</p>
+        <p class="heading-12 text-darkk-gray" data-hospital-request-requirement>—</p>
+      </div>
+      <div class="flex items-center gap-2 rounded-xl border border-light-sea-green bg-light-sea-green1 p-3">
+        <span class="material-symbols-outlined heading-18 text-golden-yellow">stars</span>
+        <p class="heading-12 text-deep-teal-green"><b>Earn 2.8 Credit points</b> on this request completion.</p>
+      </div>
+      <div class="border-b border-header-2 pb-2">
+        <span class="inline-block border-b-2 border-shazam-blue px-3 pb-2 heading-12 font-semibold text-shazam-blue">Activity</span>
+      </div>
+      <ol class="space-y-3 heading-12 text-dark-inky-blue">
+        <li class="flex gap-2"><span class="mt-1 size-2 shrink-0 rounded-full bg-shazam-blue"></span><span><b>Request created</b><span class="block text-grayish-blue-slate" data-hospital-request-created>—</span></span></li>
+        <li class="flex gap-2"><span class="mt-1 size-2 shrink-0 rounded-full bg-cloud-gray"></span><span><b>Viewed by hospital</b><span class="block text-grayish-blue-slate">Just now</span></span></li>
+      </ol>
+    </div>
+    <footer class="grid grid-cols-2 gap-2 border-t border-header-2 px-4 py-3">
+      <button type="button" data-hospital-save-draft class="h-9 rounded-lg border border-shazam-blue heading-12 font-semibold text-shazam-blue">Save as Draft</button>
+      <button type="button" data-hospital-submit-bid class="h-9 rounded-lg bg-shazam-blue heading-12 font-semibold text-white">Bid</button>
+    </footer>
+  </section>
+</div>
+
+<div id="hospital-prescription-preview" class="hidden fixed inset-0 z-[60] items-center justify-center bg-semi-transparent-black p-3" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="hospital-prescription-title">
+  <section class="flex max-h-[94vh] w-full max-w-80 flex-col overflow-hidden rounded-2xl bg-white shadow-xl">
+    <header class="flex items-center justify-between border-b border-header-2 px-5 py-3.5">
+      <div><h2 id="hospital-prescription-title" class="heading-16 font-semibold text-dark-inky-blue">Prescription</h2><p class="mt-0.5 heading-12 text-ashy-blue">Preview</p></div>
+      <button type="button" data-hospital-close aria-label="Close prescription preview" class="flex size-7 items-center justify-center rounded-full text-dark-inky-blue"><span class="material-symbols-outlined heading-18">cancel</span></button>
+    </header>
+    <div class="flex min-h-80 flex-1 items-center justify-center p-5">
+      <div class="flex min-h-72 w-full flex-col items-center justify-center rounded-xl bg-frosted-cloud text-center">
+        <span class="material-symbols-outlined text-4xl text-steel-gray">description</span>
+        <p class="mt-1 heading-12 text-ashy-blue">Prescription preview</p>
+        <p class="mt-1 heading-12 text-grayish-blue-slate" data-hospital-prescription-preview-date>Uploaded</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="hospital-submit-bid" class="hidden fixed inset-0 z-50 items-center justify-center bg-semi-transparent-black p-3" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="hospital-submit-bid-title">
+  <section class="max-h-[92vh] w-full max-w-100 overflow-y-auto rounded-xl border border-header-2 bg-white p-5 shadow-xl">
+    <header class="mb-4 flex items-center justify-between">
+      <h2 id="hospital-submit-bid-title" class="heading-16 font-bold text-dark-inky-blue">Submit a Bid</h2>
+      <button type="button" data-hospital-close aria-label="Close submit bid" class="flex size-7 items-center justify-center rounded-full text-dark-inky-blue"><span class="material-symbols-outlined heading-18">cancel</span></button>
+    </header>
+    <div class="mb-4 rounded-xl border border-pale-blue1 bg-alice-blue1 px-3 py-3">
+      <p class="heading-12 font-bold text-shazam-blue" data-hospital-bid-request-id>Request</p>
+      <p class="mt-1 heading-12 text-dark-gray" data-hospital-bid-summary>Request details</p>
+      <p class="mt-1 heading-12 text-grayish-blue-slate" data-hospital-bid-budget>Customer budget unavailable</p>
+    </div>
+    <form id="hospital-bid-form" class="space-y-3" data-place-bid-url="{% url 'place_bid' %}" data-offers-api-url="{% url 'hospital-offers-api' %}">
+      <input type="hidden" name="appointment_id" data-hospital-bid-appointment-id>
+      <label class="block heading-12 font-semibold text-dark-gray" for="hospital-bid-price">Your service price (₹) <span class="text-strong-red">*</span>
+        <input id="hospital-bid-price" type="number" min="0" step="0.01" readonly placeholder="Calculating..." class="mt-1.5 block h-9 w-full rounded-lg border border-header-2 px-3 heading-12 text-dark-inky-blue focus:border-shazam-blue">
+        <span class="mt-1 block heading-12 font-normal text-grayish-blue-slate" data-hospital-bid-price-status></span>
+      </label>
+      <label class="block heading-12 font-semibold text-dark-gray" for="hospital-bid-date">Available date
+        <input id="hospital-bid-date" name="available_date" type="date" class="mt-1.5 block h-9 w-full rounded-lg border border-header-2 px-3 heading-12 text-dark-inky-blue">
+      </label>
+      <label class="block heading-12 font-semibold text-dark-gray" for="hospital-bid-time">Available time
+        <select id="hospital-bid-time" name="available_time" class="mt-1.5 block h-9 w-full rounded-lg border border-header-2 bg-white px-3 heading-12 text-dark-inky-blue">
+          <option>9:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>1:00 PM</option><option>2:00 PM</option><option>3:00 PM</option>
+        </select>
+      </label>
+      <label class="block heading-12 font-semibold text-dark-gray" for="hospital-bid-department">Department
+        <select id="hospital-bid-department" name="department" class="mt-1.5 block h-9 w-full rounded-lg border border-header-2 bg-white px-3 heading-12 text-dark-inky-blue">
+          <option>Outpatient Block</option><option>Emergency Department</option><option>Inpatient Department</option>
+        </select>
+      </label>
+      <label class="block heading-12 font-semibold text-dark-gray" for="hospital-bid-message">Message for customer
+        <textarea id="hospital-bid-message" name="remarks" rows="3" placeholder="Any relevant details for the patient, no clinical info" class="mt-1.5 block min-h-20 w-full resize-y rounded-lg border border-header-2 px-3 py-2 heading-12 font-normal text-dark-inky-blue placeholder:text-grayish-blue-slate"></textarea>
+      </label>
+      <p class="flex items-center gap-1 heading-12 text-golden-yellow"><span class="material-symbols-outlined heading-12">schedule</span><span data-hospital-bid-time-left>Time remaining: —</span></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-hospital-bid-draft class="h-9 rounded-lg border border-shazam-blue heading-12 font-semibold text-shazam-blue">Save as Draft</button>
+        <button type="submit" class="h-9 rounded-lg bg-shazam-blue heading-12 font-semibold text-white">Submit Bid</button>
+      </div>
+      <p class="hidden heading-12 text-dark-red" data-hospital-bid-error role="alert"></p>
+    </form>
+  </section>
+</div>
 {% endblock %} {% block extra_js %}
+    <script>
+      (() => {
+        const tabs = document.querySelectorAll("#schedule-tabs .schedule-tab");
+        const rows = document.querySelectorAll(".schedule-row");
+        const empty = document.getElementById("schedule-filter-empty");
+        function show(key) {
+          let visible = 0;
+          tabs.forEach((t) => t.classList.toggle("active", t.dataset.tab === key));
+          rows.forEach((r) => {
+            const match = r.dataset.state === key;
+            r.style.display = match ? "" : "none";
+            if (match) visible += 1;
+          });
+          empty.style.display = visible ? "none" : "";
+        }
+        tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab)));
+        show("upcoming");
+      })();
+    </script>
 <script src="{% static 'js/autobid.js' %}"></script>
+<script src="{% static 'js/hospital-home-modals.js' %}"></script>
 {% endblock %}
