@@ -1055,6 +1055,26 @@ document.addEventListener("DOMContentLoaded", () => {
       applyFilters();
     }));
 
+  $("#offer-filter-reset").addEventListener("click", () => {
+    // Reset all filter fields.
+    $("#offer-mode-filter").value = "";
+    $("#offer-urgency").value = "";
+    $("#offer-date-from").value = "";
+    $("#offer-date-to").value = "";
+    $("#offer-price-min").value = "";
+    $("#offer-price-max").value = "";
+    $("#ob-search").value = "";
+
+    // Reset pagination.
+    if (pageState[state.activeTab]) {
+      pageState[state.activeTab].page = 1;
+    }
+
+    // Refresh the current tab with all records.
+    applyFilters();
+  });
+
+
   $$("[data-page-size]").forEach((select) => {
     select.addEventListener("change", () => {
       const tab = select.dataset.pageSize;
