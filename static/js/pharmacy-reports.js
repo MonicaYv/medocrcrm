@@ -1,13 +1,16 @@
 $(document).ready(function () {
   const root = document.getElementById("pharmacy-report-root");
   const reportUrl = root ? root.dataset.reportUrl : "/reports/pharmacy-report-data/";
-  const initialEl = document.getElementById("pharmacy-report-data");
-  const initialData = initialEl ? JSON.parse(initialEl.textContent || "{}") : {};
   const chartColors = ["#3b82f6", "#f97316", "#22c55e", "#ef4444", "#eab308", "#8b5cf6"];
   const charts = {};
   const orderCharts = {};
   const bidsCharts = {};
   let heatmapSeries = null;
+  let liveResponse = null;
+  let selectedTrend = new URLSearchParams(window.location.search).get("trend") || "monthly";
+  let pharmacyProducts = [];
+  let medicinesPage = 1;
+  const medicinePageSize = 10;
 
   function emptySeries(label) {
     return { labels: [label], values: [0] };
@@ -134,338 +137,218 @@ $(document).ready(function () {
     charts[id] = new Chart(canvas.getContext("2d"), config);
   }
 
-  function renderCharts(data) {
-    const topProducts = data.topProducts || {};
-    const winLoss = data.winLoss || {};
-    const productLabels = topProducts.labels && topProducts.labels.length ? topProducts.labels : emptySeries("No sales yet").labels;
-    const productUnits = topProducts.units && topProducts.units.length ? topProducts.units : emptySeries("No sales yet").values;
-
-    upsertChart("barChartPharmacy", {
-      type: "bar",
-      data: {
-        labels: productLabels,
-        datasets: [{ label: "Units sold", data: productUnits, backgroundColor: chartColors }],
-      },
-      options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } },
-    });
-
-    upsertChart("pieChart", {
-      type: "doughnut",
-      data: {
-        labels: ["UPI", "Card", "Net Banking"],
-        datasets: [{
-          data: [52, 34, 14],
-          backgroundColor: ["#1683ff", "#635bff", "#2bc35a"],
-          borderWidth: 0,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: "76%",
-        plugins: { legend: { display: false } },
-      },
-      plugins: [{
-        id: "paymentTotalCenter",
-        afterDraw(chart) {
-          const { ctx, chartArea } = chart;
-          if (!chartArea) return;
-          const centerX = (chartArea.left + chartArea.right) / 2;
-          const centerY = (chartArea.top + chartArea.bottom) / 2;
-          ctx.save();
-          ctx.textAlign = "center";
-          ctx.fillStyle = "#182230";
-          ctx.font = "600 11px Nunito";
-          ctx.fillText("₹4,52,500", centerX, centerY - 1);
-          ctx.fillStyle = "#98a1b1";
-          ctx.font = "9px Nunito";
-          ctx.fillText("Total", centerX, centerY + 13);
-          ctx.restore();
-        },
-      }],
-    });
-
+  function renderLiveCharts(data) {
+    const trend = data.revenueTrend || { labels: [], current: [], previous: [] };
     upsertChart("lineChart", {
       type: "line",
-      data: {
-        labels: ["01 Jul", "05 Jul", "11 Jul", "14 Jul", "18 Jul", "19 Jul", "22 Jul"],
-        datasets: [{
-          label: "Revenue",
-          data: [310000, 330000, 360000, 380000, 400000, 420000, 450000],
-          borderColor: "#1683ff",
-          backgroundColor: "rgba(22, 131, 255, .09)",
-          pointBackgroundColor: "#1683ff",
-          pointBorderColor: "#1683ff",
-          pointRadius: 2.5,
-          pointHoverRadius: 4,
-          borderWidth: 2,
-          tension: 0.25,
-          fill: true,
-        }, {
-          label: "Previous Period (Last 7 days)",
-          data: [250000, 260000, 300000, 300000, 320000, 330000, 340000],
-          borderColor: "#635bff",
-          backgroundColor: "#635bff",
-          pointRadius: 1.5,
-          pointHoverRadius: 3,
-          borderWidth: 1.5,
-          borderDash: [4, 4],
-          tension: 0.15,
-          fill: false,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ₹${(context.parsed.y / 100000).toFixed(1)}L` } },
-        },
-        scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 8 } } },
-          y: {
-            min: 0,
-            max: 500000,
-            grid: { color: "#e9eef4" },
-            border: { display: false },
-            ticks: { stepSize: 100000, color: "#8391a5", font: { size: 8 }, callback: (value) => value ? `₹${value / 100000}L` : "₹0" },
-          },
-        },
-      },
-      plugins: [{
-        id: "revenuePointLabels",
-        afterDatasetsDraw(chart) {
-          const dataset = chart.data.datasets[0];
-          const meta = chart.getDatasetMeta(0);
-          const { ctx } = chart;
-          ctx.save();
-          ctx.fillStyle = "#344054";
-          ctx.font = "600 8px Nunito";
-          ctx.textAlign = "center";
-          meta.data.forEach((point, index) => {
-            ctx.fillText(`₹${(dataset.data[index] / 100000).toFixed(1)}L`, point.x, point.y - 8);
-          });
-          ctx.restore();
-        },
-      }],
+      data: { labels: trend.labels || [], datasets: [
+        { label: "Revenue", data: trend.current || [], borderColor: "#1683ff", backgroundColor: "rgba(22,131,255,.09)", pointRadius: 2, borderWidth: 2, tension: .2, fill: true },
+        { label: "Previous period", data: trend.previous || [], borderColor: "#635bff", pointRadius: 1.5, borderWidth: 1.5, borderDash: [4, 4], tension: .15, fill: false },
+      ] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: (item) => `${item.dataset.label}: ?${Number(item.parsed.y || 0).toLocaleString("en-IN")}` } } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: (value) => `?${Number(value).toLocaleString("en-IN")}` } } } },
     });
 
-    upsertChart("bidWinLossChart", {
-      type: "bar",
-      data: {
-        labels: winLoss.labels || [],
-        datasets: [
-          { label: "Bids won", data: winLoss.won || [], backgroundColor: "#10b981" },
-          { label: "Bids lost", data: winLoss.lost || [], backgroundColor: "#ef4444" },
-        ],
-      },
-      options: { responsive: true, plugins: { legend: { position: "top" } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } },
+    const paymentRows = data.paymentMethods || [];
+    const paymentAmounts = paymentRows.map((row) => Number(row.amount || 0));
+    const paymentTotal = paymentAmounts.reduce((sum, value) => sum + value, 0);
+    upsertChart("pieChart", {
+      type: "doughnut",
+      data: { labels: paymentRows.length ? paymentRows.map((row) => row.name) : ["No payment data"], datasets: [{ data: paymentAmounts.length ? paymentAmounts : [1], backgroundColor: paymentAmounts.length ? chartColors : ["#e7edf4"], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "76%", plugins: { legend: { display: false }, tooltip: { enabled: Boolean(paymentRows.length) } } },
+      plugins: [{ id: "paymentTotalCenter", afterDraw(chart) {
+        const { ctx, chartArea } = chart; if (!chartArea) return;
+        const x = (chartArea.left + chartArea.right) / 2; const y = (chartArea.top + chartArea.bottom) / 2;
+        ctx.save(); ctx.textAlign = "center"; ctx.fillStyle = "#182230"; ctx.font = "600 11px Nunito";
+        ctx.fillText(`₹${Math.round(paymentTotal).toLocaleString("en-IN")}`, x, y - 1); ctx.fillStyle = "#98a1b1"; ctx.font = "9px Nunito"; ctx.fillText(paymentRows.length ? "Total" : "No data", x, y + 13); ctx.restore();
+      } }],
     });
-
+    const $paymentLegend = $("#paymentMethodLegend").empty();
+    $("#paymentMethodLegend").parent().children(".flex.items-center.justify-between").remove();
+    if (!paymentRows.length) $paymentLegend.append($('<p class="text-[12px] text-grayish-blue-slate">').text("No payment method data for this period."));
+    paymentRows.forEach((row, index) => {
+      const $line = $('<div class="flex items-center justify-between gap-6"><span class="flex items-center gap-2"><i class="inline-block h-2.5 w-2.5 rounded-full"></i></span><strong class="font-semibold tabular-nums"></strong></div>');
+      $line.find("i").css("background", chartColors[index % chartColors.length]);
+      $line.find("span").append(document.createTextNode(row.name));
+      $line.find("strong").text(`${row.percent}%`);
+      $paymentLegend.append($line);
+    });
+    if (charts.lineChart) charts.lineChart.setDatasetVisibility(1, $("#comparePreviousPeriod").is(":checked"));
     renderHeatmap(data.heatmap || []);
-    renderRatings(data.ratings || []);
+    renderLiveOrderAndBidCharts(data);
+    [charts.lineChart, charts.bidConversionViewChart, charts.bidTurnaroundViewChart].filter(Boolean).forEach((chart) => {
+      if (chart.data.datasets.length > 1) chart.setDatasetVisibility(1, $("#comparePreviousPeriod").is(":checked"));
+    });
   }
 
-  function orderCenterLabelPlugin(value, subtitle = "Total") {
-    return {
-      id: `center-label-${value}`,
-      afterDraw(chart) {
-        const { ctx, chartArea } = chart;
-        if (!chartArea) return;
-        const centerX = (chartArea.left + chartArea.right) / 2;
-        const centerY = (chartArea.top + chartArea.bottom) / 2;
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#182230";
-        ctx.font = "600 12px Nunito";
-        ctx.fillText(value, centerX, centerY - 1);
-        ctx.fillStyle = "#98a1b1";
-        ctx.font = "9px Nunito";
-        ctx.fillText(subtitle, centerX, centerY + 13);
-        ctx.restore();
-      },
+  function renderCharts(data) {
+    renderLiveCharts(data);
+  }
+
+  function renderLiveOrderAndBidCharts(data) {
+    const orderData = data.orders || {};
+    const bidData = data.bids || {};
+    const doughnut = (id, rows, field) => upsertChart(id, {
+      type: "doughnut",
+      data: { labels: rows.length ? rows.map((row) => row.name) : ["No data"], datasets: [{ data: rows.length ? rows.map((row) => Number(row[field] || 0)) : [1], backgroundColor: rows.length ? chartColors : ["#e7edf4"], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, cutout: "70%", plugins: { legend: { display: false }, tooltip: { enabled: Boolean(rows.length) } } },
+    });
+    const line = (id, series, names) => upsertChart(id, {
+      type: "line",
+      data: { labels: series.labels || [], datasets: names.map((name, index) => ({ label: name, data: series[index ? "completed" : "total"] || series[index ? "previous" : "current"] || [], borderColor: index ? "#10b981" : "#1683ff", backgroundColor: "transparent", pointRadius: 2, borderWidth: 2, tension: .15 })) },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    const orderTrend = orderData.trend || { labels: [], total: [], completed: [] };
+    const $bidStatusCard = $("#bidStatusViewChart").closest(".report-card");
+    const $bidStatusHost = $bidStatusCard.find("div").filter((index, element) => element.classList.contains("max-w-[320px]")).first().attr("id", "bidStatusLegend");
+    const $bidCategoryHost = $("#bidsViewContent h2").filter((index, element) => element.textContent.trim() === "Bids by Medicine Category").next().attr("id", "bidCategoryLegend");
+    const $bidTotal = $("#bidStatusViewChart").parent().find("b").first().attr("id", "bidStatusTotal");
+    line("orderTrendChart", orderTrend, ["Total orders", "Completed orders"]);
+    const bidTrend = bidData.trend || { labels: [], current: [], previous: [] };
+    upsertChart("bidTrendViewChart", { type: "bar", data: { labels: bidTrend.labels || [], datasets: [{ label: "Bids", data: bidTrend.current || [], backgroundColor: "#1683ff", borderRadius: 4 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const conversion = bidData.conversion || { labels: [], current: [], previous: [] };
+    upsertChart("bidConversionViewChart", { type: "line", data: { labels: conversion.labels || [], datasets: [{ label: "Current period", data: conversion.current || [], borderColor: "#1683ff", pointRadius: 2 }, { label: "Previous period", data: conversion.previous || [], borderColor: "#10b981", pointRadius: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, max: 100, ticks: { callback: (value) => `${value}%` } } } } });
+    const turnaround = bidData.turnaround || {};
+    upsertChart("bidTurnaroundViewChart", { type: "bar", data: { labels: ["Average response time"], datasets: [{ label: "Current period (hours)", data: turnaround.current_average_hours == null ? [] : [turnaround.current_average_hours], backgroundColor: "#1683ff" }, { label: "Previous period (hours)", data: turnaround.previous_average_hours == null ? [] : [turnaround.previous_average_hours], backgroundColor: "#94a3b8" }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { enabled: turnaround.current_average_hours != null || turnaround.previous_average_hours != null } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, title: { display: true, text: "Hours" } } } } });
+    doughnut("orderCategoryChart", orderData.categories || [], "count");
+    doughnut("orderStatusChart", orderData.statuses || [], "count");
+    doughnut("bidStatusViewChart", bidData.statuses || [], "count");
+    doughnut("bidOffersViewChart", [{ name: "Accepted", count: Number(bidData.won || 0) }, { name: "Lost", count: Number(bidData.lost || 0) }, { name: "Pending", count: Number(bidData.pending || 0) }], "count");
+
+    const renderLegend = (selector, rows, field, totalLabel) => {
+      const $host = $(selector).empty();
+      if (!rows.length) { $host.append($('<p class="text-[12px] text-grayish-blue-slate">').text("No data for this period.")); if (totalLabel) $(totalLabel).text("0"); return; }
+      const total = rows.reduce((sum, row) => sum + Number(row[field] || 0), 0);
+      rows.forEach((row, index) => {
+        const value = Number(row[field] || 0);
+        const pct = total ? Math.round(value * 100 / total) : 0;
+        const $line = $('<div class="flex items-center gap-2 text-[12px]"><span class="w-36 shrink-0"><i class="mr-1.5 inline-block h-2 w-2 rounded-full"></i></span><span class="h-2 flex-1 min-w-0 rounded bg-[#eef2f7]"><i class="block h-full rounded bg-shazam-blue"></i></span><b class="w-12 shrink-0 text-right"></b></div>');
+        $line.find("i").first().css("background", chartColors[index % chartColors.length]);
+        $line.find("span").first().append(document.createTextNode(row.name));
+        $line.find("i").last().css("width", `${pct}%`);
+        $line.find("b").text(`${pct}%`);
+        $host.append($line);
+      });
+      if (totalLabel) $(totalLabel).text(total.toLocaleString("en-IN"));
     };
+    renderLegend("#orderCategoryLegend", orderData.categories || [], "count", "#orderCategoryTotal");
+    renderLegend("#orderChannelLegend", orderData.channels || [], "count");
+    renderLegend("#orderStatusLegend", orderData.statuses || [], "count", "#orderStatusTotal");
+    renderLegend("#bidCategoryLegend", bidData.categories || [], "count");
+    renderLegend("#bidStatusLegend", bidData.statuses || [], "count", "#bidStatusTotal");
+    const answeredBids = Number(bidData.won || 0) + Number(bidData.lost || 0);
+    const winRate = answeredBids ? `${Math.round(Number(bidData.won || 0) * 100 / answeredBids)}%` : "0%";
+    const $performance = $("#bidOffersViewChart").closest(".report-card").find("strong");
+    $performance.eq(0).text(answeredBids.toLocaleString("en-IN"));
+    $performance.eq(1).text(Number(bidData.won || 0).toLocaleString("en-IN"));
+    $performance.eq(2).text(Number(bidData.lost || 0).toLocaleString("en-IN"));
+    $performance.eq(3).text(winRate);
+    const statusCounts = bidData.statuses || [];
+    const statusValue = (pattern) => statusCounts.filter((row) => String(row.name || "").toLowerCase().includes(pattern)).reduce((sum, row) => sum + Number(row.count || 0), 0);
+    const bidMetricValues = [statusCounts.reduce((sum, row) => sum + Number(row.count || 0), 0), statusValue("accept"), statusValue("pending"), statusValue("reject")];
+    const bidChanges = [Number((liveResponse?.stats || {}).bid_change || 0), Number((liveResponse?.stats || {}).won_change || 0), Number((liveResponse?.stats || {}).pending_bid_change || 0), Number((liveResponse?.stats || {}).rejected_bid_change || 0)];
+    $("#bidsViewContent .metric-card").each(function (index) {
+      const value = bidMetricValues[index] || 0;
+      $(this).children("p").first().text(value.toLocaleString("en-IN"));
+      const percent = bidChanges[index] || 0;
+      const direction = percent > 0 ? "↗" : percent < 0 ? "↘" : "→";
+      $(this).children("p").last().text(`${direction} ${Math.abs(percent)}% vs previous period`).toggleClass("text-[#22b45d]", percent >= 0).toggleClass("text-[#ef4444]", percent < 0);
+    });
+    if ($bidTotal.length) $bidTotal.text(statusCounts.reduce((sum, row) => sum + Number(row.count || 0), 0).toLocaleString("en-IN"));
   }
 
-  function renderOrderCharts(bidsOnly = false) {
-    if (!bidsOnly && !orderCharts.trend) {
-      orderCharts.trend = new Chart(document.getElementById("orderTrendChart").getContext("2d"), {
-        type: "line",
-        data: {
-          labels: ["Jul 1", "Jul 5", "Jul 8", "Jul 11", "Jul 15", "Jul 18", "Jul 22"],
-          datasets: [
-            { label: "Total Orders", data: [700, 850, 1020, 840, 1110, 980, 1248], borderColor: "#1683ff", backgroundColor: "transparent", pointBackgroundColor: "#1683ff", pointRadius: 2, borderWidth: 2, tension: 0.15 },
-            { label: "Successful Orders", data: [520, 610, 770, 590, 850, 790, 1020], borderColor: "#10b981", backgroundColor: "transparent", pointBackgroundColor: "#10b981", pointRadius: 2, borderWidth: 2, tension: 0.15 },
-          ],
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 8 } } },
-            y: { min: 0, max: 1500, grid: { color: "#e9eef4" }, border: { display: false }, ticks: { stepSize: 500, color: "#8391a5", font: { size: 8 }, callback: (value) => value === 0 ? "0" : `${value / 1000}K` } },
-          },
-        },
+  function medicineRow(row, index) {
+    const $row = $('<tr class="border-b border-kyc-medium-gray"></tr>');
+    const quantity = `${Number(row.units || 0).toLocaleString("en-IN")} units`;
+    [index + 1, row.name || "Unknown medicine", quantity, Number(row.completed_orders || 0).toLocaleString("en-IN"), `₹${Number(row.revenue_value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, Number(row.stock || 0).toLocaleString("en-IN")].forEach((value, cellIndex) => {
+      const $cell = $("<td>").addClass("px-2 py-2").text(value);
+      if (cellIndex === 0) $cell.addClass("text-center text-[#697386]");
+      $row.append($cell);
+    });
+    $row.append($('<td class="px-2 py-2 text-center"><span role="button" tabindex="0" aria-label="View medicine details" class="medicine-view-action material-symbols-outlined text-shazam-blue text-[16px] cursor-pointer">visibility</span></td>'));
+    $row.data("product", row);
+    return $row;
+  }
+
+  function renderPharmacyProducts(rows) {
+    pharmacyProducts = rows || [];
+    const $top = $("#topMedicinesTable tbody").empty();
+    if (!pharmacyProducts.length) {
+      $top.append('<tr><td colspan="6" class="px-4 py-5 text-center text-grayish-blue-slate">No medicines found for this period.</td></tr>');
+    } else {
+      pharmacyProducts.slice(0, 10).forEach((row, index) => {
+        const $row = medicineRow(row, index);
+        $row.children().first().remove();
+        $top.append($row);
       });
     }
+    if (!$("#allMedicinesModal").hasClass("hidden")) renderAllMedicinesPage();
+  }
 
-    function renderBidsCharts() {
-      if (!bidsCharts.trend) {
-        bidsCharts.trend = new Chart(document.getElementById("bidTrendViewChart").getContext("2d"), {
-          type: "bar",
-          data: {
-            labels: ["01 Jul", "04 Jul", "09 Jul", "14 Jul", "18 Jul", "22 Jul"],
-            datasets: [{ data: [62, 78, 84, 98, 108, 121], backgroundColor: "#3b82f6", borderRadius: 4, maxBarThickness: 22 }],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 10 } } },
-              y: { beginAtZero: true, max: 150, grid: { color: "#e9eef4" }, border: { display: false }, ticks: { stepSize: 50, color: "#8391a5", font: { size: 10 } } },
-            },
-          },
-        });
-      }
-
-      const doughnutOptions = { responsive: true, maintainAspectRatio: false, cutout: "70%", plugins: { legend: { display: false } } };
-      if (!bidsCharts.status) {
-        bidsCharts.status = new Chart(document.getElementById("bidStatusViewChart").getContext("2d"), {
-          type: "doughnut",
-          data: {
-            labels: ["Accepted", "Rejected", "Expired", "Withdrawn"],
-            datasets: [{ data: [66.7, 33.3, 11.1, 5.6], backgroundColor: ["#1683ff", "#ef4444", "#f59e0b", "#10b981"], borderWidth: 0 }],
-          },
-          options: doughnutOptions,
-        });
-      }
-      if (!bidsCharts.offers) {
-        bidsCharts.offers = new Chart(document.getElementById("bidOffersViewChart").getContext("2d"), {
-          type: "bar",
-          data: {
-            labels: ["Prescription", "OTC", "Surgical", "Wellness", "Devices"],
-            datasets: [
-              { label: "Won", data: [72, 48, 39, 24, 51], backgroundColor: "#10b981", borderRadius: 2, barThickness: 7 },
-              { label: "Lost", data: [42, 30, 35, 18, 12], backgroundColor: "#f43f5e", borderRadius: 2, barThickness: 7 },
-            ],
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 8 } } },
-              y: { beginAtZero: true, max: 100, grid: { color: "#e9eef4" }, border: { display: false }, ticks: { stepSize: 50, color: "#8391a5", font: { size: 8 } } },
-            },
-          },
-        });
-      }
-
-      const lineOptions = {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 9 } } },
-          y: { min: 0, max: 50, grid: { color: "#e9eef4" }, border: { display: false }, ticks: { stepSize: 10, color: "#8391a5", font: { size: 9 }, callback: (value) => `${value}%` } },
-        },
-      };
-      if (!bidsCharts.conversion) {
-        bidsCharts.conversion = new Chart(document.getElementById("bidConversionViewChart").getContext("2d"), {
-          type: "line",
-          data: {
-            labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-            datasets: [
-              { label: "Current Period", data: [29, 32, 36, 38], borderColor: "#1683ff", pointRadius: 2, borderWidth: 2, tension: 0.15 },
-              { label: "Previous Period", data: [24, 27, 30, 33], borderColor: "#10b981", pointRadius: 2, borderWidth: 1.5, tension: 0.15 },
-            ],
-          },
-          options: lineOptions,
-        });
-      }
-      if (!bidsCharts.turnaround) {
-        bidsCharts.turnaround = new Chart(document.getElementById("bidTurnaroundViewChart").getContext("2d"), {
-          type: "line",
-          data: {
-            labels: ["Week 1", "Week 2", "Week 3", "Week 4"],
-            datasets: [
-              { label: "Current Period", data: [20, 24, 27, 30], borderColor: "#1683ff", pointRadius: 2, borderWidth: 2, tension: 0.15 },
-              { label: "Previous Period", data: [13, 16, 18, 21], borderColor: "#94a3b8", pointRadius: 2, borderWidth: 1.5, borderDash: [3, 3], tension: 0.15 },
-            ],
-          },
-          options: {
-            ...lineOptions,
-            scales: {
-              ...lineOptions.scales,
-              y: { min: 0, max: 50, grid: { color: "#e9eef4" }, border: { display: false }, ticks: { stepSize: 10, color: "#8391a5", font: { size: 9 } } },
-            },
-          },
-        });
-      }
+  function renderAllMedicinesPage() {
+    const pages = Math.max(1, Math.ceil(pharmacyProducts.length / medicinePageSize));
+    medicinesPage = Math.min(Math.max(medicinesPage, 1), pages);
+    const start = (medicinesPage - 1) * medicinePageSize;
+    const rows = pharmacyProducts.slice(start, start + medicinePageSize);
+    const $body = $("#allMedicinesTableBody").empty();
+    rows.forEach((row, index) => $body.append(medicineRow(row, start + index)));
+    if (!rows.length) $body.append('<tr><td colspan="7" class="px-4 py-5 text-center text-grayish-blue-slate">No medicines found for this period.</td></tr>');
+    const end = Math.min(start + rows.length, pharmacyProducts.length);
+    $("#allMedicinesPaginationLabel").text(`Showing ${pharmacyProducts.length ? start + 1 : 0} - ${end} of ${pharmacyProducts.length} medicines`);
+    const $pager = $("#allMedicinesPaginationLabel").next();
+    $pager.html("");
+    const $previous = $('<button type="button" class="h-7 w-7 rounded border border-kyc-medium-gray text-dark-black" aria-label="Previous page">‹</button>');
+    $previous.prop("disabled", medicinesPage <= 1).on("click", () => { medicinesPage -= 1; renderAllMedicinesPage(); });
+    $pager.append($previous);
+    for (let page = 1; page <= pages; page += 1) {
+      $pager.append($(`<button type="button" class="h-7 w-7 rounded border ${page === medicinesPage ? "bg-shazam-blue text-white" : "border-kyc-medium-gray text-dark-black"}">${page}</button>`).on("click", () => { medicinesPage = page; renderAllMedicinesPage(); }));
     }
+    const $next = $('<button type="button" class="h-7 w-7 rounded border border-kyc-medium-gray text-dark-black" aria-label="Next page">›</button>');
+    $next.prop("disabled", medicinesPage >= pages).on("click", () => { medicinesPage += 1; renderAllMedicinesPage(); });
+    $pager.append($next, $('<button type="button" class="closeAllMedicines ml-2 h-7 rounded-md border border-shazam-blue px-3 text-shazam-blue">Close</button>').on("click", () => hideReportModal($allMedicinesModal)));
+  }
 
-    if (bidsOnly) {
-      renderBidsCharts();
+  function renderRecentPharmacyOrders(rows) {
+    const $body = $("#recentOrdersTableBody").empty();
+    if (!rows.length) {
+      $body.append('<tr><td colspan="6" class="px-3 py-5 text-center text-grayish-blue-slate">No orders found for this period.</td></tr>');
       return;
     }
+    rows.forEach((order) => {
+      const date = order.created_at ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(order.created_at)) : "—";
+      const $row = $("<tr class='border-b border-kyc-medium-gray'></tr>");
+      [order.reference, order.customer, order.products, `₹${Number(order.amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`, order.status, date].forEach((value) => $row.append($("<td class='px-3 py-2'>").text(value || "—")));
+      $row.children().last().data("timestamp", order.created_at);
+      $row.children().last().attr("data-timestamp", order.created_at || "");
+      $body.append($row);
+    });
+  }
 
-    const doughnutOptions = {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: "70%",
-      plugins: { legend: { display: false } },
-    };
-    if (!orderCharts.category) {
-      orderCharts.category = new Chart(document.getElementById("orderCategoryChart").getContext("2d"), {
-        type: "doughnut",
-        data: {
-          labels: ["OTC Medicines", "Health Supplements", "Personal Care", "Wellness Products"],
-          datasets: [{ data: [38.4, 32.1, 18.7, 10.8], backgroundColor: ["#1683ff", "#10b981", "#f59e0b", "#a855f7"], borderWidth: 0 }],
-        },
-        options: doughnutOptions,
-     
-      });
+  function renderPharmacyActivity(rows) {
+    const $host = $("#pharmacyReportActivity").empty();
+    if (!rows.length) {
+      $host.append('<p class="text-darkk-gray">No recent order activity for this period.</p>');
+      return;
     }
-    if (!orderCharts.status) {
-      orderCharts.status = new Chart(document.getElementById("orderStatusChart").getContext("2d"), {
-        type: "doughnut",
-        data: {
-          labels: ["Delivered", "Processing", "Shipped", "Returned"],
-          datasets: [{ data: [88.3, 6.2, 3.8, 1.7], backgroundColor: ["#2868ed", "#10b981", "#f59e0b", "#a855f7"], borderWidth: 0 }],
-        },
-        options: doughnutOptions,
-     
-      });
-    }
+    rows.slice(0, 6).forEach((activity) => {
+      const time = activity.date ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(activity.date)) : "—";
+      const $item = $('<div class="flex justify-between gap-3"><span class="text-darkk-gray"><span class="material-symbols-outlined text-[12px] text-shazam-blue align-middle mr-2">receipt_long</span></span><span class="text-grayish-blue-slate whitespace-nowrap"></span></div>');
+      $item.children().eq(0).append(document.createTextNode(`${activity.label || "Order activity"}${activity.amount == null ? "" : ` · ₹${Number(activity.amount).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`}`));
+      $item.children().eq(1).text(time);
+      $host.append($item);
+    });
+  }
+
+  function renderOrderCharts() {
+    if (liveResponse) renderLiveOrderAndBidCharts(liveResponse.charts || {});
   }
 
   $(document).on("click", ".order-trend-period", function () {
     const period = $(this).data("period");
-    const periodSeries = {
-      daily: {
-        labels: ["9 AM", "11 AM", "1 PM", "3 PM", "5 PM", "7 PM", "9 PM"],
-        orders: [120, 185, 240, 190, 215, 170, 128],
-        completed: [98, 152, 202, 158, 177, 139, 105],
-      },
-      weekly: {
-        labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-        orders: [720, 810, 950, 880, 1080, 1180, 1248],
-        completed: [590, 670, 790, 730, 900, 980, 1020],
-      },
-      monthly: {
-        labels: ["Jul 1", "Jul 5", "Jul 8", "Jul 11", "Jul 15", "Jul 18", "Jul 22"],
-        orders: [700, 850, 1020, 840, 1110, 980, 1248],
-        completed: [520, 610, 770, 590, 850, 790, 1020],
-      },
-    };
     $(".order-trend-period").removeClass("bg-[#2563eb] text-white").addClass("text-[#64748b]");
     $(this).addClass("bg-[#2563eb] text-white").removeClass("text-[#64748b]");
-    if (!orderCharts.trend) renderOrderCharts();
-    const series = periodSeries[period] || periodSeries.monthly;
-    orderCharts.trend.data.labels = series.labels;
-    orderCharts.trend.data.datasets[0].data = series.orders;
-    orderCharts.trend.data.datasets[1].data = series.completed;
-    orderCharts.trend.update();
+    selectedTrend = period;
+    loadReport({ trend: period });
   });
 
   function renderHeatmap(rows) {
@@ -500,18 +383,67 @@ $(document).ready(function () {
   }
 
   function applyReportResponse(response) {
+    liveResponse = response;
     const stats = response.stats || {};
-    const chartsData = response.charts || initialData;
+    const chartsData = response.charts || {};
 
     setText("#reportRangeLabel", response.range_label);
     $(".report-range-text").text(response.range_label || "");
     $("#reportRangeShort").text(formatRangeForDisplay(response.range_label));
-    setText("#totalRevenueStat", stats.total_revenue && stats.total_revenue !== "0" ? stats.total_revenue : "13,800");
-    setText("#bidWonStat", stats.won_bids && stats.won_bids !== "0" ? stats.won_bids : "48");
-    setText("#totalOrdersStat", stats.total_orders && stats.total_orders !== "0" ? stats.total_orders : "320");
-    setText("#avgBidStat", stats.avg_bid && stats.avg_bid !== "0" ? stats.avg_bid : "500");
-    setText("#bidAccepted", stats.won_bids && stats.won_bids !== "0" ? stats.won_bids : "48");
-    setText("#bidRejected", stats.lost_bids && stats.lost_bids !== "0" ? stats.lost_bids : "24");
+    const number = (value) => Number(value || 0).toLocaleString("en-IN");
+    const money = (value) => `₹${Number(value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+    $("[data-pharmacy-stat]").each(function () {
+      const key = $(this).data("pharmacy-stat");
+      const value = stats[key];
+      $(this).text(["total_revenue", "average_revenue", "cancelled_revenue"].includes(key) ? money(value) : key === "revenue_growth" ? `${Number(value || 0).toLocaleString("en-IN")}%` : number(value));
+      const changeKey = { total_orders: "orders_change", completed_orders: "completed_change", pending_orders: "pending_change", cancelled_orders: "cancelled_change", total_revenue: "revenue_growth", average_revenue: "average_revenue_change", cancelled_revenue: "cancelled_revenue_change" }[key];
+      if (changeKey) {
+        const percent = Number(stats[changeKey] || 0);
+        const direction = percent > 0 ? "↗" : percent < 0 ? "↘" : "→";
+        const $comparison = $(this).closest(".metric-card").children("p").last();
+        $comparison.text(`${direction} ${Math.abs(percent)}% vs previous period`).toggleClass("text-[#22b45d]", percent >= 0).toggleClass("text-[#ef4444]", percent < 0);
+      }
+    });
+    const updateMetric = (container, label, value, comparison) => {
+      const $card = $(container).find(".metric-card").filter((index, element) => $(element).find("p").first().text().trim() === label).first();
+      if (!$card.length) return;
+      $card.children("p").first().text(value);
+      if (comparison) $card.children("p").last().text(comparison);
+    };
+    const changeText = (value) => `${Number(value || 0) > 0 ? "↗" : Number(value || 0) < 0 ? "↘" : "→"} ${Math.abs(Number(value || 0))}% vs previous period`;
+    updateMetric("#revenueViewContent", "Total Revenue", money(stats.total_revenue), changeText(stats.revenue_growth));
+    updateMetric("#revenueViewContent", "Avg Revenue per Order", money(stats.average_revenue), changeText(stats.average_revenue_change));
+    updateMetric("#revenueViewContent", "Revenue Growth", `${Number(stats.revenue_growth || 0).toLocaleString("en-IN")}%`, "Compared with the previous period");
+    updateMetric("#revenueViewContent", "Cancelled Revenue", money(stats.cancelled_revenue), changeText(stats.cancelled_revenue_change));
+    $("[data-pharmacy-change]").each(function () {
+      const key = $(this).data("pharmacy-change");
+      const value = Number(stats[key] || 0);
+      const arrow = value > 0 ? "↗" : value < 0 ? "↘" : "→";
+      $(this).contents().first()[0].textContent = `${arrow} ${Math.abs(value)}% `;
+      $(this).toggleClass("text-[#22b45d]", value >= 0).toggleClass("text-[#ef4444]", value < 0);
+    });
+    $("#reportPharmacyIdentity").text([chartsData.profile?.name, chartsData.profile?.location].filter(Boolean).join(" · "));
+    const pharmacyName = chartsData.profile?.name || "Current pharmacy";
+    const $branchMenu = $("#selectedBranch").closest(".relative").find(".report-select-menu");
+    $branchMenu.empty()
+      .append($("<button type='button' class='report-select-option block w-full rounded px-3 py-2 text-left text-[14px] hover:bg-kyc-medium-gray' data-target='selectedBranch'>").text("All branches"))
+      .append($("<button type='button' class='report-select-option block w-full rounded px-3 py-2 text-left text-[14px] hover:bg-kyc-medium-gray' data-target='selectedBranch'>").text(pharmacyName));
+    $("#reportUpdatedAt").text(`Updated ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date())}`);
+    $("#lowStockCount").text(`${Number(chartsData.stockSummary?.low || 0).toLocaleString("en-IN")} products`);
+    $("#outOfStockCount").text(Number(chartsData.stockSummary?.out || 0).toLocaleString("en-IN"));
+    $("#expiringStockCount").text(chartsData.stockSummary?.expiring == null ? "Not tracked" : chartsData.stockSummary.expiring);
+    const $attention = $(".inventory-attention");
+    $attention.find("span").filter((index, element) => element.childNodes.length && element.textContent.includes("Low/Critical")).find("strong").text(`${Number(chartsData.stockSummary?.low || 0).toLocaleString("en-IN")} products`);
+    $attention.find("span").filter((index, element) => element.childNodes.length && element.textContent.includes("Out of Stock")).find("strong").text(Number(chartsData.stockSummary?.out || 0).toLocaleString("en-IN"));
+    $attention.find("span").filter((index, element) => element.childNodes.length && element.textContent.includes("Expiring")).find("strong").text(chartsData.stockSummary?.expiring == null ? "Not tracked" : chartsData.stockSummary.expiring);
+    $("#reportExportNotice").text("Export reflects the selected report range and current pharmacy data.");
+    $("#reportExportModal input#exportDateRange").val(response.range_label || "");
+    const previousPeriodLabel = $("#revenueViewContent .report-card.chart-card").first().find("span").filter((index, element) => element.textContent.includes("Previous Period")).first();
+    previousPeriodLabel.text("Previous period");
+    $("#bidStatusTotal").text(number((chartsData.bids?.statuses || []).reduce((sum, row) => sum + Number(row.count || 0), 0)));
+    renderPharmacyProducts(response.top_products || []);
+    renderRecentPharmacyOrders(chartsData.recentOrders || []);
+    renderPharmacyActivity(chartsData.recentActivity || []);
 
     renderTopProducts(response.top_products || []);
     renderStockAlerts(response.stock_alerts || []);
@@ -520,15 +452,45 @@ $(document).ready(function () {
   }
 
   function loadReport(extraParams = {}) {
-    const params = currentParams(extraParams);
-    return $.getJSON(`${reportUrl}?${params.toString()}`).done(applyReportResponse);
+    const params = currentParams({ trend: selectedTrend, ...extraParams });
+    return $.getJSON(`${reportUrl}?${params.toString()}`).done(applyReportResponse).fail((xhr) => {
+      if (window.toastr) toastr.error(xhr.responseJSON?.error || "Unable to load pharmacy report data.");
+      console.error("Pharmacy report request failed", xhr);
+    });
   }
 
+  $(document).on("click", "#reportRefresh", function (event) {
+    event.preventDefault();
+    const $button = $(this);
+    const $icon = $button.find(".material-symbols-outlined");
+    $button.prop("disabled", true);
+    $icon.addClass("animate-spin");
+    loadReport().always(() => {
+      $button.prop("disabled", false);
+      $icon.removeClass("animate-spin");
+    });
+  });
+
+  // Replace server-rendered preview values while the live endpoint loads.
+  renderPharmacyProducts([]);
+  renderRecentPharmacyOrders([]);
+  renderPharmacyActivity([]);
+  $("#revenueViewContent .metric-card, #bidsViewContent .metric-card, #orderViewContent .metric-card").each(function () {
+    $(this).children("p").first().text("Loading…");
+    $(this).children("p").last().text("Loading comparison…");
+  });
+  $("#paymentMethodLegend").empty();
+  $("#bidStatusViewChart").closest(".report-card").find("div").filter((index, element) => element.classList.contains("max-w-[320px]")).empty();
+  $("#bidsViewContent h2").filter((index, element) => element.textContent.trim() === "Bids by Medicine Category").next().empty();
+  $(".inventory-attention strong").text("Loading…");
   loadReport();
   $(document).on("change", "#comparePreviousPeriod", function () {
-    if (!charts.lineChart) return;
-    charts.lineChart.setDatasetVisibility(1, this.checked);
-    charts.lineChart.update();
+    [charts.lineChart, charts.bidConversionViewChart, charts.bidTurnaroundViewChart].filter(Boolean).forEach((chart) => {
+      if (chart.data.datasets.length > 1) {
+        chart.setDatasetVisibility(1, this.checked);
+        chart.update();
+      }
+    });
   });
   $(document).on("click", ".report-select-toggle", function (e) {
     e.preventDefault();
@@ -549,14 +511,23 @@ $(document).ready(function () {
       const isOrderView = selectedValue === "Order View";
       const isBidsView = selectedValue === "Bids View";
       $("#orderViewContent").toggleClass("hidden", !isOrderView);
+      $("#recentOrdersCard").toggleClass("hidden", !isOrderView);
       $("#bidsViewContent").toggleClass("hidden", !isBidsView);
       $("#revenueViewContent").toggleClass("hidden", isOrderView || isBidsView);
       if (isOrderView) {
         renderOrderCharts();
-        Object.values(orderCharts).forEach((chart) => chart.resize());
+        requestAnimationFrame(() => {
+          Object.values(charts).forEach((chart) => chart?.resize());
+          Object.values(orderCharts).forEach((chart) => chart?.resize());
+        });
       } else if (isBidsView) {
         renderOrderCharts(true);
-        Object.values(bidsCharts).forEach((chart) => chart.resize());
+        requestAnimationFrame(() => {
+          Object.values(charts).forEach((chart) => chart?.resize());
+          Object.values(bidsCharts).forEach((chart) => chart?.resize());
+        });
+      } else {
+        requestAnimationFrame(() => Object.values(charts).forEach((chart) => chart?.resize()));
       }
     }
   });
@@ -600,7 +571,8 @@ $(document).ready(function () {
   const reportDatePopover = $("#reportDatePopover");
   const reportStartDate = $("#reportStartDate");
   const reportEndDate = $("#reportEndDate");
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 
   reportStartDate.attr("max", todayIso);
   reportEndDate.attr("max", todayIso);
@@ -988,16 +960,12 @@ $(document).on(
     .attr({ role: "button", tabindex: "0", "aria-label": "View medicine details" });
 
   $("#openAllMedicines").on("click", function () {
-    const $rows = $("#allMedicinesTableBody").empty();
-    $("#topMedicinesTable tbody tr").each(function (index) {
-      const $row = $(this).clone();
-      $row.prepend($("<td>").addClass("px-2 py-2 text-center text-[#697386]").text(index + 1));
-      $row.children("td").removeClass("px-12 px-3 py-3").addClass("px-2 py-2");
-      $row.addClass("border-b border-[#edf0f4]");
-      $rows.append($row);
-    });
+    medicinesPage = 1;
+    renderAllMedicinesPage();
     showReportModal($allMedicinesModal);
   });
+  $("#medicinePreviousPage").on("click", function () { medicinesPage -= 1; renderAllMedicinesPage(); });
+  $("#medicineNextPage").on("click", function () { medicinesPage += 1; renderAllMedicinesPage(); });
 
   $(".closeAllMedicines").on("click", function () {
     hideReportModal($allMedicinesModal);
@@ -1019,69 +987,38 @@ $(document).on(
   });
 
   function openMedicineDetails($row, fromAllMedicines) {
-    const cells = $row.children("td");
-    const offset = fromAllMedicines ? 1 : 0;
-    const name = cells.eq(offset).text().trim();
-    const quantity = cells.eq(offset + 1).text().trim();
-    const completedOrders = cells.eq(offset + 2).text().trim();
-    const sales = cells.eq(offset + 3).text().trim();
-    const stock = cells.eq(offset + 4).text().trim();
-
+    const product = $row.data("product");
+    if (!product) return;
     medicineDetailsOpenedFromAll = fromAllMedicines;
-    $("#medicineDetailsName, #medicineSummaryName").text(name);
-    $("#medicineDetailsCategory").text("Medicine summary · " + name);
-    $("#medicineQtySold").text(quantity);
-    $("#medicineCompletedOrders").text(completedOrders);
-    $("#medicineNetSales").text(sales);
-    $("#medicineAvailableStock").text(stock);
-
-    const unitsSold = Number.parseInt(quantity, 10) || 0;
-    const trendValues = [
-      Math.round(unitsSold * 0.55),
-      Math.round(unitsSold * 0.72),
-      Math.round(unitsSold * 1.0),
-      Math.round(unitsSold * 0.70),
-      Math.round(unitsSold * 0.95),
-      Math.round(unitsSold * 0.83),
-      unitsSold,
-    ];
-    showReportModal($medicineDetailsModal);
-
-    if (medicineSalesChart) {
-      medicineSalesChart.data.datasets[0].data = trendValues;
-      medicineSalesChart.options.scales.y.max = Math.max(60, Math.ceil(unitsSold / 10) * 10);
-      medicineSalesChart.update();
-      return;
+    const name = product.name || "Unknown medicine";
+    $("#medicineDetailsName, #medicineDetailsSummary, #medicineDetailsTitle").text(name);
+    $("#medicineDetailsCategory").text(product.category || "Medicine summary");
+    $("#medicineDetailsSubtitle").text(product.category || "Medicine details");
+    $("#medicineQtySold").text(`${Number(product.units || 0).toLocaleString("en-IN")} units`);
+    $("#medicineCompletedOrders").text(Number(product.completed_orders || 0).toLocaleString("en-IN"));
+    $("#medicineNetSales").text(`₹${Number(product.revenue_value || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`);
+    $("#medicineAvailableStock").text(Number(product.stock || 0).toLocaleString("en-IN"));
+    const change = Number(product.unit_change || 0);
+    $("#medicineDetailsSummary").text(`${name}: ${Number(product.units || 0).toLocaleString("en-IN")} units sold and ${Number(product.orders || 0).toLocaleString("en-IN")} orders in the selected range.`);
+    $("#medicineDetailsChange").text(`${change > 0 ? "↗ Increased" : change < 0 ? "↘ Decreased" : "→ No change"} ${Math.abs(change)}% in units sold vs previous period`);
+    $("#medicineDetailsInsight").text(`${name} had ${Number(product.units || 0).toLocaleString("en-IN")} units sold across ${Number(product.orders || 0).toLocaleString("en-IN")} orders in this period.`);
+    const trend = product.trend || { labels: [], values: [] };
+    const chartData = { labels: trend.labels || [], datasets: [{ label: "Units sold", data: trend.values || [], borderColor: "#1683ff", backgroundColor: "rgba(22,131,255,.12)", pointRadius: 2, borderWidth: 2, tension: .2, fill: true }] };
+    if (medicineSalesChart) { medicineSalesChart.data = chartData; medicineSalesChart.update(); }
+    else medicineSalesChart = new Chart(document.getElementById("medicineSalesChart").getContext("2d"), { type: "line", data: chartData, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+    const $activityRows = $("#medicineDetailsModal table tbody").empty();
+    if (!product.activity?.length) {
+      $activityRows.append('<tr><td colspan="3" class="px-2 py-3 text-center text-grayish-blue-slate">No medicine orders found in this range.</td></tr>');
+    } else {
+      product.activity.forEach((activity) => {
+        const date = activity.date ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(new Date(activity.date)) : "—";
+        const $activityRow = $('<tr class="border-t border-kyc-medium-gray"></tr>');
+        [date, activity.status || "Order", `${activity.reference} · ${Number(activity.quantity || 0).toLocaleString("en-IN")} units`].forEach((value) => $activityRow.append($("<td class='px-2 py-2'>").text(value)));
+        $activityRows.append($activityRow);
+      });
     }
-
-    medicineSalesChart = new Chart(document.getElementById("medicineSalesChart").getContext("2d"), {
-      type: "line",
-      data: {
-        labels: ["Jul 16", "Jul 17", "Jul 18", "Jul 19", "Jul 20", "Jul 21", "Jul 22"],
-        datasets: [{
-          label: "Qty Sold",
-          data: trendValues,
-          borderColor: "#1683ff",
-          backgroundColor: "rgba(22, 131, 255, .12)",
-          pointBackgroundColor: "#1683ff",
-          pointRadius: 2,
-          borderWidth: 2,
-          tension: 0.2,
-          fill: true,
-        }],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { grid: { display: false }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 9 } } },
-          y: { beginAtZero: true, max: Math.max(60, Math.ceil(unitsSold / 10) * 10), grid: { color: "#e9eef4" }, border: { display: false }, ticks: { color: "#8391a5", font: { size: 9 } } },
-        },
-      },
-    });
+    showReportModal($medicineDetailsModal);
   }
-
   $(document).on("click", ".medicine-view-action", function () {
     openMedicineDetails($(this).closest("tr"), $(this).closest("#allMedicinesTableBody").length > 0);
   });
@@ -1135,7 +1072,15 @@ $(document).on(
   });
 
   $("#generateReportExport").on("click", async function () {
-    const target = document.getElementById("pharmacy-report-root");
+    const rootTarget = document.getElementById("pharmacy-report-root");
+    const scope = $("#reportExportScopeLabel").text().trim();
+    const activeView = $("#selectedReportView").text().trim() === "Order View"
+      ? document.getElementById("orderViewContent")
+      : $("#selectedReportView").text().trim() === "Bids View"
+        ? document.getElementById("bidsViewContent")
+        : document.getElementById("revenueViewContent");
+    let target = scope === "Full Report" ? rootTarget : activeView;
+    let exportWrapper = null;
     const button = this;
     if (!target) {
       if (window.toastr) toastr.error("The report could not be found.");
@@ -1150,16 +1095,51 @@ $(document).on(
     const { jsPDF } = window.jspdf;
     const includeCharts = $("#exportIncludeCharts").is(":checked");
     const includeComparison = $("#exportIncludeComparison").is(":checked");
-    const chartsToHide = includeCharts ? [] : Array.from(target.querySelectorAll("#lineChart, #pieChart"));
-    const previousComparisonVisible = charts.lineChart
-      ? charts.lineChart.isDatasetVisible(1)
-      : false;
+    const maskContacts = $("#exportMaskContacts").is(":checked");
+    const chartsToHide = includeCharts ? [] : Array.from(target.querySelectorAll("canvas"));
+    const comparisonCharts = [charts.lineChart, charts.bidConversionViewChart, charts.bidTurnaroundViewChart].filter(Boolean);
+    const previousComparisons = comparisonCharts.map((chart) => chart.isDatasetVisible(1));
+    let maskedContactCells = maskContacts ? Array.from(target.querySelectorAll("#recentOrdersTableBody")).flatMap((body) => Array.from(body.querySelectorAll("tr")).map((row) => row.children[1]).filter(Boolean)) : [];
+    const useAsiaTimezone = $("#exportAsiaTimezone").is(":checked");
+    let orderDateCells = Array.from(target.querySelectorAll("#recentOrdersTableBody tr")).map((row) => row.lastElementChild).filter(Boolean);
+    let originalOrderDates = orderDateCells.map((cell) => cell.textContent);
+    if (scope === "Selected Sections") {
+      exportWrapper = document.createElement("div");
+      exportWrapper.style.cssText = `position:fixed;left:-100000px;top:0;width:${activeView.getBoundingClientRect().width}px;background:#f7f9fb;padding:12px;`;
+      Array.from(activeView.querySelectorAll(".report-card")).forEach((section) => {
+        const clone = section.cloneNode(true);
+        const sourceCanvases = section.querySelectorAll("canvas");
+        const clonedCanvases = clone.querySelectorAll("canvas");
+        Array.from(clonedCanvases).forEach((canvas, index) => {
+          if (!includeCharts) {
+            canvas.remove();
+            return;
+          }
+          const image = document.createElement("img");
+          image.src = sourceCanvases[index]?.toDataURL("image/png") || "";
+          image.width = canvas.clientWidth;
+          image.height = canvas.clientHeight;
+          canvas.replaceWith(image);
+        });
+        exportWrapper.appendChild(clone);
+      });
+      document.body.appendChild(exportWrapper);
+      target = exportWrapper;
+      maskedContactCells = maskContacts ? Array.from(target.querySelectorAll("#recentOrdersTableBody")).flatMap((body) => Array.from(body.querySelectorAll("tr")).map((row) => row.children[1]).filter(Boolean)) : [];
+      orderDateCells = Array.from(target.querySelectorAll("#recentOrdersTableBody tr")).map((row) => row.lastElementChild).filter(Boolean);
+      originalOrderDates = orderDateCells.map((cell) => cell.textContent);
+    }
     button.disabled = true;
     chartsToHide.forEach((canvas) => { canvas.style.visibility = "hidden"; });
-    if (!includeComparison && charts.lineChart) {
-      charts.lineChart.setDatasetVisibility(1, false);
-      charts.lineChart.update("none");
+    if (!includeComparison) {
+      comparisonCharts.forEach((chart) => { chart.setDatasetVisibility(1, false); chart.update("none"); });
     }
+    maskedContactCells.forEach((cell) => { cell.dataset.originalText = cell.textContent; cell.textContent = "Customer"; });
+    orderDateCells.forEach((cell) => {
+      const timestamp = cell.dataset.timestamp || $(cell).data("timestamp");
+      const parsed = timestamp ? new Date(timestamp) : null;
+      if (parsed && !Number.isNaN(parsed.getTime())) cell.textContent = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", ...(useAsiaTimezone ? { timeZone: "Asia/Kolkata" } : {}) }).format(parsed);
+    });
 
     try {
       const canvas = await html2canvas(target, {
@@ -1192,10 +1172,10 @@ $(document).on(
       console.error("Pharmacy report export failed", error);
     } finally {
       chartsToHide.forEach((canvas) => { canvas.style.visibility = ""; });
-      if (charts.lineChart) {
-        charts.lineChart.setDatasetVisibility(1, previousComparisonVisible);
-        charts.lineChart.update("none");
-      }
+      comparisonCharts.forEach((chart, index) => { chart.setDatasetVisibility(1, previousComparisons[index]); chart.update("none"); });
+      maskedContactCells.forEach((cell) => { cell.textContent = cell.dataset.originalText || cell.textContent; delete cell.dataset.originalText; });
+      orderDateCells.forEach((cell, index) => { cell.textContent = originalOrderDates[index]; });
+      if (exportWrapper) exportWrapper.remove();
       button.disabled = false;
     }
   });
@@ -1224,12 +1204,9 @@ $(function () {
   const page = $("#pharmacy-report-root");
   page.children().eq(0).text("Home  ›  Reports");
   page.find("h1").text("Reports");
-  page.children().eq(1).find("p").first().text("Track hospital performance, service demand, and capacity.");
+  page.children().eq(1).find("p").first().text("Track pharmacy revenue, orders, bids, and product performance.");
 
   $("#openReportExport").contents().filter((i, n) => n.nodeType === 3 && n.textContent.trim()).replaceWith(" Export Report ");
-  $('<button type="button" id="reportRefresh" aria-label="Refresh report"><span class="material-symbols-outlined">refresh</span></button>')
-    .insertAfter("#openReportExport").on("click", () => location.reload());
-
   const icons = $("#revenueViewContent .metric-card > div > span");
   ["currency_rupee", "currency_rupee", "schedule"].forEach((name, i) => icons.eq(i).text(name));
   icons.eq(1).removeClass("text-shazam-blue").addClass("text-[#22b45d]");
@@ -1239,29 +1216,6 @@ $(function () {
     n.textContent = n.textContent.replace(":", "");
   });
 
-  // Order view bar widths and channel axis
-  const channel = $("#orderViewContent h2:contains('Orders by Channel')").parent();
-  channel.find("i").each((i, el) => $(el).css("width", ["54.8%", "33.7%", "11.5%"][i]));
-  channel.append('<div class="channel-axis"><span>0</span><span>200</span><span>400</span><span>600</span><span>800</span></div>');
-  const category = $("#orderViewContent h2:contains('Orders by Category')").parent();
-  category.find("span.flex-1 > i").each((i, el) => $(el).css("width", ["44%", "38%", "30%", "19%"][i]));
-
-  function monthlyTrend() {
-    const canvas = document.getElementById("orderTrendChart");
-    const chart = canvas && Chart.getChart(canvas);
-    if (!chart) return;
-    chart.data.labels = ["Jul 1", "Jul 3", "Jul 5", "Jul 8", "Jul 10", "Jul 12", "Jul 15", "Jul 17", "Jul 19", "Jul 22"];
-    chart.data.datasets[0].data = [750, 900, 1020, 880, 1120, 980, 1060, 1000, 1040, 1220];
-    chart.data.datasets[1].data = [550, 650, 780, 620, 920, 780, 860, 820, 840, 1020];
-    chart.options.scales.x.ticks.callback = function (value, i) {
-      return this.chart.data.labels.length === 10 && i % 3 ? "" : this.getLabelForValue(value);
-    };
-    chart.update();
-  }
-  $(document).on("click", ".report-select-option", function () {
-    if ($(this).text().trim() === "Order View" && $(".order-trend-period[data-period='monthly']").hasClass("text-white")) monthlyTrend();
-  });
-  $(document).on("click", ".order-trend-period[data-period='monthly']", monthlyTrend);
 });
 // Load after pharmacy-reports.js
 if (window.Chart) {
@@ -1281,46 +1235,15 @@ if (window.Chart) {
 $(function () {
   $("#topMedicinesTable, #orderViewContent table").closest(".report-card").find("h2").addClass("figma-title");
 
-  const activity = [
-    ["ORD-3320 completed", "₹420", "22 Jul 12:40 PM"],
-    ["New 5-star review", "from Monica Singh", "22 Jul 12:00 PM"],
-    ["Low stock alert:", "Crocin 500mg, 12 strips remaining", "22 Jul 9:00 AM"],
-    ["3 transactions collected today", "₹1,340", "22 Jul 9:00 AM"],
-    ["2 batches expire within 30 days", "", "22 Jul 8:00 AM"],
-  ];
-  const $card = $("#revenueViewContent h2").filter((i, el) => el.textContent.trim() === "Recent Report Activity");
-  $card.addClass("figma-activity-title").next().attr("class", "figma-activity").html(
-    activity.map(([title, text, time], i) =>
-      `<div><span style="color:${i === 2 ? "#d97706" : "#08f"}">₹</span> <b${i === 2 ? ' style="color:#d97706"' : ""}>${title}</b> ${text} <time>— ${time}</time></div>`
-    ).join("")
-  );
+  $("#pharmacyReportActivity").addClass("figma-activity");
 
   const $modal = $("#medicineDetailsModal");
-  const $metrics = $("#medicineQtySold").parent().parent().addClass("md-metrics");
-  $metrics.prepend('<div class="md-strip"><div>STRIP OF 15<b></b>Fast Action Relief</div></div>');
   $("#medicineDetailsName").parent().parent().hide();
   $("#medicineSummaryName").closest("div").addClass("md-summary");
   $modal.find("p:contains('Key Insight')").parent().addClass("md-insight");
   $modal.find("h3:contains('Recent Activity')").parent().addClass("md-activity");
 
-  const categories = {
-    Crocin: "Pain Relief • Paracetamol", "Vitamin C": "Supplement • Ascorbic Acid",
-    Pantop: "Antacid • Pantoprazole", Amoxicillin: "Antibiotic • Amoxicillin",
-    Atorva: "Cholesterol • Atorvastatin", Paracetamol: "Pain Relief • Paracetamol",
-    Azithromycin: "Antibiotic • Azithromycin", Metformin: "Diabetes • Metformin",
-    Cetirizine: "Allergy • Cetirizine", Telmisartan: "Blood Pressure • Telmisartan",
-  };
 
-  // runs after the original click handler has filled the popup
-  $(document).on("click", ".medicine-view-action", function () {
-    const name = $("#medicineDetailsName").text();
-    const key = Object.keys(categories).find((k) => name.startsWith(k));
-    const [qty, unit = ""] = $("#medicineQtySold").text().split(" ");
-    $("#medicineDetailsTitle").text(name);
-    $("#medicineDetailsCategory").text(categories[key] || "Medicine");
-    $("#medicineQtySold").html(`${Number(qty)} <small>${unit === "strips" ? "strips" : ""}</small>`);
-    $metrics.find(".md-strip b").text(name.replace(/mg.*$/, ""));
-  });
 });
 
 // Pharmacy Reports: section fixes. Load LAST, after the other report scripts.

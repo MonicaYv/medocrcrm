@@ -8,6 +8,7 @@ from decimal import Decimal
 from collections import Counter, defaultdict
 
 from django.http import HttpResponse, JsonResponse
+from django.db import models
 from django.db.models import Sum, Avg, Count, Q
 from django.db.models.functions import TruncHour
 from datetime import datetime, timedelta
@@ -24,6 +25,7 @@ from django.db.models import (
     ExpressionWrapper,
     F,
     Min,
+    Prefetch,
     Q,
     Subquery,
     Sum,
@@ -155,307 +157,323 @@ def _percent(part, total):
 
 def _parse_report_range(request):
     today = timezone.localdate()
-    period = request.GET.get("period", "month")
+    period = (request.GET.get("period") or "month").strip().lower()
 
     if period == "today":
-        start_date = today
+        return today, today
     elif period == "week":
-        start_date = today - timedelta(days=6)
+        return today - timedelta(days=6), today
     elif period == "custom":
         start_str = request.GET.get("start", "").strip()
         end_str = request.GET.get("end", "").strip()
-        
-        # Try multiple parsing variations to catch different frontend inputs
-        parsed_start = None
-        parsed_end = None
-        
-        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y"):
-            try:
-                if not parsed_start and start_str:
-                    parsed_start = timezone.datetime.strptime(start_str, fmt).date()
-                if not parsed_end and end_str:
-                    parsed_end = timezone.datetime.strptime(end_str, fmt).date()
-            except ValueError:
-                continue
+        try:
+            parsed_start = date.fromisoformat(start_str)
+            parsed_end = date.fromisoformat(end_str)
+        except (TypeError, ValueError):
+            raise ValueError("Choose valid start and end dates.")
+        if parsed_start > parsed_end:
+            raise ValueError("Start date must be on or before end date.")
+        return parsed_start, parsed_end
+    elif period == "month":
+        return today - timedelta(days=29), today
 
-        # Fallback only if the parsed results are completely missing or invalid
-        if parsed_start and parsed_end:
-            start_date = parsed_start
-            today = parsed_end
-        else:
-            # Logger alert or fallback default
-            start_date = today - timedelta(days=29)
-    else:
-        start_date = today - timedelta(days=29)
-
-    return start_date, today
+    raise ValueError("Invalid report date filter.")
 
 
 def _pharmacy_reports_context(request, user):
-    pharmacy_profile = PharmacyProfile.objects.filter(user=user).first()
-    start_date, end_date = _parse_report_range(request)
+    pharmacy = PharmacyProfile.objects.select_related("city", "state", "user").filter(user=user).first()
+    try:
+        start_date, end_date = _parse_report_range(request)
+    except ValueError:
+        end_date = timezone.localdate()
+        start_date = end_date - timedelta(days=29)
+    period_days = max(1, (end_date - start_date).days + 1)
+    previous_end = start_date - timedelta(days=1)
+    previous_start = previous_end - timedelta(days=period_days - 1)
     search = request.GET.get("q", "").strip()
+    trend_period = (request.GET.get("trend") or "monthly").strip().lower()
+    if trend_period not in {"daily", "weekly", "monthly"}:
+        trend_period = "monthly"
 
-    # active_subscription = None
-    # if user and user.is_authenticated:
-    #     active_subscription = (
-    #         subscription_models.SubscriptionHistory.objects.select_related("plan")
-    #         .filter(user=user, status="active", expiry_date__gte=timezone.now())
-    #         .order_by("-activation_date")
-    #         .first()
-    #     )
-    active_subscription = None
-
-    if user:
-       active_subscription = (
-           subscription_models.SubscriptionHistory.objects.select_related("plan")
-           .filter(
-              user=user,
-              status="active",
-              expiry_date__gte=timezone.now()
-            )
-            .order_by("-activation_date")
-            .first()
-        )   
-
+    active_subscription = subscription_models.SubscriptionHistory.objects.select_related("plan").filter(
+        user=user, status="active", expiry_date__gte=timezone.now()
+    ).order_by("-activation_date").first()
     context = {
-        "pharmacy_profile": pharmacy_profile,
+        "pharmacy_profile": pharmacy,
         "report_range_label": f"{start_date:%b %d, %Y} - {end_date:%b %d, %Y}",
         "active_subscription": active_subscription,
+        "pharmacy_report_data": {},
     }
-    if not pharmacy_profile:
-        context["pharmacy_report_data"] = {}
+    if not pharmacy:
         return context
 
-    order_filter = Q(
-        assigned_pharmacy=pharmacy_profile,
-        created_at__date__gte=start_date,
-        created_at__date__lte=end_date,
-    )
+    date_filter = {"created_at__date__range": (start_date, end_date)}
+    previous_date_filter = {"created_at__date__range": (previous_start, previous_end)}
+    order_statuses = [choice[0] for choice in OrderStatusChoices.choices]
 
-    bids = PharmacyBidding.objects.filter(
-        pharmacy=pharmacy_profile,
-        created_at__date__gte=start_date,
-        created_at__date__lte=end_date,
-    )
-    accepted_bid_order_ids = set(
-        bids.filter(bid_status=PharmacyBidStatus.ACCEPTED).values_list("order_id", flat=True)
-    )
+    def order_rows_for(start, end):
+        return UserPurchase.objects.filter(
+            assigned_pharmacy=pharmacy, created_at__date__range=(start, end)
+        ).defer("prescriptions", "doctor_name", "patient_name").select_related(
+            "user__userprofile"
+        ).prefetch_related(
+            models.Prefetch("medicines", queryset=PurchaseMedicine.objects.defer("mongo_snapshot"))
+        ).order_by("-created_at", "-id")
 
-    matching_order_ids = (
-        UserPurchase.objects.filter(
-            Q(assigned_pharmacy=pharmacy_profile) | Q(bids__pharmacy=pharmacy_profile),
-            created_at__date__gte=start_date,
-            created_at__date__lte=end_date,
+    assigned_orders = order_rows_for(start_date, end_date)
+    previous_orders = order_rows_for(previous_start, previous_end)
+    reportable_orders = assigned_orders.exclude(order_status=OrderStatusChoices.CANCELLED)
+    previous_reportable_orders = previous_orders.exclude(order_status=OrderStatusChoices.CANCELLED)
+    bids = (
+        PharmacyBidding.objects.filter(pharmacy=pharmacy, **date_filter)
+        .select_related("order")
+        .defer("order__prescriptions", "order__doctor_name", "order__patient_name")
+        .prefetch_related(
+            models.Prefetch(
+                "order__medicines",
+                queryset=PurchaseMedicine.objects.defer("mongo_snapshot"),
+            )
         )
-        .values("id")
-        .distinct()
     )
-    orders = UserPurchase.objects.filter(id__in=matching_order_ids)
-    total_orders_count = orders.count()
-    total_orders_count = orders.count()
-    assigned_orders = UserPurchase.objects.filter(
-        assigned_pharmacy=pharmacy_profile,
-        created_at__date__gte=start_date,
-        created_at__date__lte=end_date,
-    )
-    reportable_orders = assigned_orders.exclude(
-        order_status=OrderStatusChoices.CANCELLED
-    )
-    amount_expr = Coalesce(
-        "final_amount",
-        "total_amount",
-        Value(Decimal("0")),
-        output_field=DecimalField(max_digits=12, decimal_places=2),
-    )
-    revenue = reportable_orders.aggregate(total=Sum(amount_expr))["total"] or Decimal("0")
-    won_order_statuses = [
-        OrderStatusChoices.CONFIRMED,
-        OrderStatusChoices.SHIPPED,
-        OrderStatusChoices.DELIVERED,
-    ]
-    won_order_ids = set(
-        orders.filter(order_status__in=won_order_statuses).values_list("id", flat=True)
-    )
-    won_bids = len(won_order_ids | accepted_bid_order_ids)
-    lost_bids = bids.filter(
-        bid_status__in=[PharmacyBidStatus.REJECTED, PharmacyBidStatus.CANCELLED]
-    ).count()
+    previous_bids = PharmacyBidding.objects.filter(pharmacy=pharmacy, **previous_date_filter)
+    amount_expr = Coalesce("final_amount", "total_amount", Value(Decimal("0")), output_field=DecimalField(max_digits=12, decimal_places=2))
+
+    def total_amount(queryset):
+        return queryset.aggregate(total=Sum(amount_expr))["total"] or Decimal("0")
+
+    revenue = total_amount(reportable_orders)
+    prior_revenue = total_amount(previous_reportable_orders)
+    cancelled_revenue = total_amount(assigned_orders.filter(order_status=OrderStatusChoices.CANCELLED))
+    previous_cancelled_revenue = total_amount(previous_orders.filter(order_status=OrderStatusChoices.CANCELLED))
+    completed_count = assigned_orders.filter(order_status=OrderStatusChoices.DELIVERED).count()
+    previous_completed_count = previous_orders.filter(order_status=OrderStatusChoices.DELIVERED).count()
+    pending_count = assigned_orders.filter(order_status__in=[OrderStatusChoices.PENDING, OrderStatusChoices.CONFIRMED]).count()
+    previous_pending_count = previous_orders.filter(order_status__in=[OrderStatusChoices.PENDING, OrderStatusChoices.CONFIRMED]).count()
+    cancelled_count = assigned_orders.filter(order_status=OrderStatusChoices.CANCELLED).count()
+    previous_cancelled_count = previous_orders.filter(order_status=OrderStatusChoices.CANCELLED).count()
+    avg_revenue = revenue / reportable_orders.count() if reportable_orders.exists() else Decimal("0")
+    previous_avg_revenue = prior_revenue / previous_reportable_orders.count() if previous_reportable_orders.exists() else Decimal("0")
+
+    won_bids = bids.filter(bid_status=PharmacyBidStatus.ACCEPTED).count()
+    lost_bids = bids.filter(bid_status__in=[PharmacyBidStatus.REJECTED, PharmacyBidStatus.CANCELLED]).count()
+    pending_bids = bids.filter(bid_status=PharmacyBidStatus.PENDING).count()
+    previous_pending_bids = previous_bids.filter(bid_status=PharmacyBidStatus.PENDING).count()
+    previous_won = previous_bids.filter(bid_status=PharmacyBidStatus.ACCEPTED).count()
+    previous_lost = previous_bids.filter(bid_status__in=[PharmacyBidStatus.REJECTED, PharmacyBidStatus.CANCELLED]).count()
     avg_bid = bids.aggregate(avg=Avg("total_amount"))["avg"] or Decimal("0")
+
+    def change(current, previous):
+        if previous:
+            return round((float(current) - float(previous)) * 100 / float(previous), 1)
+        return 100.0 if current else 0.0
 
     medicines = PurchaseMedicine.objects.filter(purchase__in=reportable_orders)
     if search:
-        medicines = medicines.filter(
-            Q(product_name__icontains=search)
-            | Q(medicine_id__icontains=search)
-            | Q(type__icontains=search)
-        )
-
-    line_total = ExpressionWrapper(
-        F("quantity") * F("price"),
-        output_field=DecimalField(max_digits=12, decimal_places=2),
-    )
-    top_products = list(
-        medicines.values("product_name")
-        .annotate(
-            units=Coalesce(Sum("quantity"), Value(0)),
-            orders=Count("purchase_id", distinct=True),
-            revenue=Coalesce(Sum(line_total), Value(Decimal("0"))),
-        )
-        .order_by("-units", "-revenue")[:5]
-    )
-    for item in top_products:
-        item["name"] = item.pop("product_name") or "Unknown medicine"
-        item["revenue_value"] = float(item["revenue"] or 0)
-        item["revenue"] = _money(item["revenue"])
-
-    product_labels = [item["name"] for item in top_products] or ["No sales yet"]
-    product_units = [item["units"] for item in top_products] or [0]
-    product_revenue = [item["revenue_value"] for item in top_products] or [0]
-    revenue_total = sum(product_revenue)
-    revenue_labels = [
-        f"{label} ({_percent(value, revenue_total)}%)"
-        for label, value in zip(product_labels, product_revenue)
-    ]
-
-    weekly_bids = {
-        row["created_day"]: row["avg_amount"]
-        for row in bids.annotate(created_day=TruncDate("created_at"))
-        .values("created_day")
-        .annotate(avg_amount=Avg("total_amount"))
-        .order_by("created_day")
-    }
-    bid_trend_labels = []
-    bid_trend_values = []
-    for offset in range(6, -1, -1):
-        day = end_date - timedelta(days=offset)
-        bid_trend_labels.append(day.strftime("%a"))
-        bid_trend_values.append(float(weekly_bids.get(day) or 0))
-
-    weekday_rows = bids.annotate(weekday=ExtractWeekDay("created_at")).values("weekday").annotate(
-        won=Count("id", filter=Q(bid_status=PharmacyBidStatus.ACCEPTED)),
-        lost=Count(
-            "id",
-            filter=Q(
-                bid_status__in=[
-                    PharmacyBidStatus.REJECTED,
-                    PharmacyBidStatus.CANCELLED,
-                ]
-            ),
-        ),
-    )
-    weekday_map = {row["weekday"]: row for row in weekday_rows}
-    day_order = [(2, "Mon"), (3, "Tue"), (4, "Wed"), (5, "Thu"), (6, "Fri"), (7, "Sat"), (1, "Sun")]
-    win_loss_chart = {
-        "labels": [label for _, label in day_order],
-        "won": [weekday_map.get(day, {}).get("won", 0) for day, _ in day_order],
-        "lost": [weekday_map.get(day, {}).get("lost", 0) for day, _ in day_order],
-    }
-
-    won_order_weekday_rows = (
-        orders.filter(order_status__in=won_order_statuses)
-        .exclude(id__in=accepted_bid_order_ids)
-        .annotate(weekday=ExtractWeekDay("updated_at"))
-        .values("weekday")
-        .annotate(total=Count("id", distinct=True))
-    )
-    for row in won_order_weekday_rows:
-        index = next((i for i, item in enumerate(day_order) if item[0] == row["weekday"]), None)
-        if index is not None:
-            win_loss_chart["won"][index] += row["total"]
-
-    win_loss_rows = []
-    for week_index in range(3):
-        week_end = end_date - timedelta(days=week_index * 7)
-        week_start = week_end - timedelta(days=6)
-        week_bids = bids.filter(created_at__date__gte=week_start, created_at__date__lte=week_end)
-        week_won_order_ids = set(
-            orders.filter(
-                order_status__in=won_order_statuses,
-                updated_at__date__gte=week_start,
-                updated_at__date__lte=week_end,
-            ).values_list("id", flat=True)
-        )
-        week_accepted_bid_order_ids = set(
-            week_bids.filter(bid_status=PharmacyBidStatus.ACCEPTED)
-            .values_list("order_id", flat=True)
-        )
-        week_won = len(week_won_order_ids | week_accepted_bid_order_ids)
-        week_lost = week_bids.filter(
-            bid_status__in=[PharmacyBidStatus.REJECTED, PharmacyBidStatus.CANCELLED]
-        ).count()
-        total = week_won + week_lost
-        win_loss_rows.append({
-            "label": f"{week_start:%b %d}-{week_end:%d}",
-            "won": week_won,
-            "lost": week_lost,
-            "won_percent": _percent(week_won, total),
-            "lost_percent": _percent(week_lost, total),
+        medicines = medicines.filter(Q(product_name__icontains=search) | Q(medicine_id__icontains=search) | Q(type__icontains=search))
+    line_total = ExpressionWrapper(F("quantity") * F("price"), output_field=DecimalField(max_digits=12, decimal_places=2))
+    raw_products = list(medicines.values("product_name", "medicine_id", "type").annotate(
+        units=Coalesce(Sum("quantity"), Value(0)),
+        orders=Count("purchase_id", distinct=True),
+        completed_orders=Count("purchase_id", distinct=True, filter=Q(purchase__order_status=OrderStatusChoices.DELIVERED)),
+        revenue=Coalesce(Sum(line_total), Value(Decimal("0"))),
+    ).order_by("-units", "-revenue"))
+    previous_product_rows = PurchaseMedicine.objects.filter(purchase__in=previous_reportable_orders).values("product_name", "medicine_id").annotate(units=Coalesce(Sum("quantity"), Value(0)))
+    previous_product_units = {(row["product_name"] or row["medicine_id"] or "Unknown medicine").casefold(): int(row["units"] or 0) for row in previous_product_rows}
+    product_trend_rows = medicines.values("product_name", "medicine_id", "purchase__created_at__date").annotate(units=Coalesce(Sum("quantity"), Value(0)))
+    product_trends = defaultdict(dict)
+    for row in product_trend_rows:
+        product_name = (row["product_name"] or row["medicine_id"] or "Unknown medicine").casefold()
+        product_trends[product_name][row["purchase__created_at__date"]] = int(row["units"] or 0)
+    product_activity = defaultdict(list)
+    for row in medicines.select_related("purchase").values(
+        "product_name", "medicine_id", "quantity", "purchase_id",
+        "purchase__created_at", "purchase__order_status",
+    ).order_by("-purchase__created_at"):
+        product_name = (row["product_name"] or row["medicine_id"] or "Unknown medicine").casefold()
+        if len(product_activity[product_name]) >= 5:
+            continue
+        stamp = row["purchase__created_at"]
+        product_activity[product_name].append({
+            "reference": f"ORD-{row['purchase_id']}",
+            "date": timezone.localtime(stamp).isoformat() if timezone.is_aware(stamp) else stamp.isoformat(),
+            "status": dict(OrderStatusChoices.choices).get(row["purchase__order_status"], row["purchase__order_status"]),
+            "quantity": int(row["quantity"] or 0),
         })
-
-    stock_alerts = []
-    stock_rows = PharmacyMedicine.objects.filter(
-        pharmacy=pharmacy_profile,
-        is_active=True,
-    ).values("name", "quantity")
-    for item in stock_rows:
+    inventory_by_name = {}
+    stock_rows = PharmacyMedicine.objects.filter(pharmacy=pharmacy, is_active=True).values("name", "quantity")
+    for stock in stock_rows:
         try:
-            quantity = int(item["quantity"])
+            quantity_match = re.search(r"-?\d+", str(stock["quantity"] or ""))
+            inventory_by_name[str(stock["name"]).strip().casefold()] = int(quantity_match.group()) if quantity_match else 0
         except (TypeError, ValueError):
             continue
-        if quantity <= 20:
-            item["quantity"] = quantity
-            stock_alerts.append(item)
-    stock_alerts.sort(key=lambda item: (item["quantity"], item["name"].lower()))
-    stock_alerts = stock_alerts[:5]
+    top_products = []
+    for item in raw_products:
+        name = item.get("product_name") or item.get("medicine_id") or "Unknown medicine"
+        top_products.append({
+            "name": name, "units": int(item["units"] or 0), "orders": int(item["orders"] or 0),
+            "category": (item.get("type") or "Medicine").replace("_", " ").title(),
+            "completed_orders": int(item["completed_orders"] or 0),
+            "revenue_value": float(item["revenue"] or 0), "revenue": _money(item["revenue"]),
+            "stock": inventory_by_name.get(str(name).strip().casefold(), 0),
+            "activity": product_activity.get(str(name).casefold(), []),
+            "unit_change": change(item["units"], previous_product_units.get(str(name).strip().casefold(), 0)),
+            "trend": {"labels": [(start_date + timedelta(days=index)).strftime("%d %b") for index in range(period_days)], "values": [product_trends.get(str(name).strip().casefold(), {}).get(start_date + timedelta(days=index), 0) for index in range(period_days)]},
+        })
 
-    heatmap_rows = (
-        reportable_orders.exclude(address__state__isnull=True)
-        .values("address__state__name")
-        .annotate(value=Count("id"))
-    )
+    def bucket_data(start, end, rows, value_getter, trend):
+        if trend == "monthly":
+            count = (end.year - start.year) * 12 + end.month - start.month + 1
+            labels = []
+            for index in range(count):
+                month = start.month - 1 + index
+                year = start.year + month // 12
+                month = month % 12 + 1
+                labels.append(date(year, month, 1).strftime("%b %Y"))
+            get_index = lambda day: (day.year - start.year) * 12 + day.month - start.month
+        elif trend == "weekly":
+            count = ( (end - start).days // 7) + 1
+            labels = [f"Week {index + 1}" for index in range(count)]
+            get_index = lambda day: (day - start).days // 7
+        else:
+            count = (end - start).days + 1
+            labels = [(start + timedelta(days=index)).strftime("%d %b") for index in range(count)]
+            get_index = lambda day: (day - start).days
+        values = [0] * count
+        for row in rows:
+            stamp = row.created_at
+            day = timezone.localtime(stamp).date() if timezone.is_aware(stamp) else stamp.date()
+            index = get_index(day)
+            if 0 <= index < count:
+                values[index] += value_getter(row)
+        return labels, values
+
+    current_order_objects = list(assigned_orders)
+    prior_order_objects = list(previous_orders)
+    current_bid_objects = list(bids)
+    prior_bid_objects = list(previous_bids)
+    revenue_labels, revenue_series = bucket_data(start_date, end_date, current_order_objects, lambda row: float(row.final_amount or row.total_amount or 0) if row.order_status != OrderStatusChoices.CANCELLED else 0, trend_period)
+    _, previous_revenue_series = bucket_data(previous_start, previous_end, prior_order_objects, lambda row: float(row.final_amount or row.total_amount or 0) if row.order_status != OrderStatusChoices.CANCELLED else 0, trend_period)
+    order_labels, order_series = bucket_data(start_date, end_date, current_order_objects, lambda row: 1, trend_period)
+    _, completed_series = bucket_data(start_date, end_date, [row for row in current_order_objects if row.order_status == OrderStatusChoices.DELIVERED], lambda row: 1, trend_period)
+    bid_labels, bid_series = bucket_data(start_date, end_date, current_bid_objects, lambda row: 1, trend_period)
+    _, previous_bid_series = bucket_data(previous_start, previous_end, prior_bid_objects, lambda row: 1, trend_period)
+    _, bid_won_series = bucket_data(start_date, end_date, [row for row in current_bid_objects if row.bid_status == PharmacyBidStatus.ACCEPTED], lambda row: 1, trend_period)
+    _, bid_lost_series = bucket_data(start_date, end_date, [row for row in current_bid_objects if row.bid_status in {PharmacyBidStatus.REJECTED, PharmacyBidStatus.CANCELLED}], lambda row: 1, trend_period)
+    bid_conversion_series = [round(won * 100 / total, 1) if total else 0 for won, total in zip(bid_won_series, bid_series)]
+    previous_bid_conversion_series = [
+        round(won * 100 / total, 1) if total else 0
+        for won, total in zip(
+            bucket_data(previous_start, previous_end, [row for row in prior_bid_objects if row.bid_status == PharmacyBidStatus.ACCEPTED], lambda row: 1, trend_period)[1],
+            previous_bid_series,
+        )
+    ]
+    turnaround_hours = []
+    for bid in current_bid_objects:
+        if bid.bid_status != PharmacyBidStatus.ACCEPTED or not bid.created_at or not bid.updated_at:
+            continue
+        turnaround_hours.append(max(0, (bid.updated_at - bid.created_at).total_seconds() / 3600))
+    previous_turnaround_hours = []
+    for bid in prior_bid_objects:
+        if bid.bid_status != PharmacyBidStatus.ACCEPTED or not bid.created_at or not bid.updated_at:
+            continue
+        previous_turnaround_hours.append(max(0, (bid.updated_at - bid.created_at).total_seconds() / 3600))
+
+    payment_totals = defaultdict(lambda: {"amount": Decimal("0"), "orders": 0})
+    for order in reportable_orders:
+        if (order.payment_status or "").strip().casefold() not in {"paid", "success", "successful", "completed", "captured"}:
+            continue
+        method = (order.payment_method or "").strip()
+        if not method:
+            continue
+        label = " ".join(part.capitalize() for part in method.replace("_", " ").replace("-", " ").split())
+        payment_totals[label]["amount"] += order.final_amount or order.total_amount or Decimal("0")
+        payment_totals[label]["orders"] += 1
+    payment_total = sum((row["amount"] for row in payment_totals.values()), Decimal("0"))
+    payment_methods = [{"name": name, "amount": float(row["amount"]), "orders": row["orders"], "percent": _percent(row["amount"], payment_total)} for name, row in sorted(payment_totals.items())]
+
+    status_rows = [{"name": label, "count": assigned_orders.filter(order_status=value).count()} for value, label in OrderStatusChoices.choices]
+    category_totals = defaultdict(int)
+    for item in PurchaseMedicine.objects.filter(purchase__in=assigned_orders).values("type").annotate(count=Count("purchase_id", distinct=True)):
+        category_totals[(item["type"] or "Other").replace("_", " ").title()] += int(item["count"] or 0)
+    order_categories = [{"name": name, "count": count} for name, count in sorted(category_totals.items(), key=lambda item: (-item[1], item[0]))]
+    delivery_totals = defaultdict(int)
+    for item in assigned_orders.values("delivery_type").annotate(count=Count("id")):
+        delivery_totals[(item["delivery_type"] or "Not specified").replace("_", " ").title()] += item["count"]
+    order_channels = [{"name": name, "count": count} for name, count in sorted(delivery_totals.items())]
+
+    bid_status_rows = [{"name": label, "count": bids.filter(bid_status=value).count()} for value, label in PharmacyBidStatus.choices]
+    bid_categories = defaultdict(set)
+    for bid in current_bid_objects:
+        for medicine in bid.order.medicines.all():
+            bid_categories[(medicine.type or "Other").replace("_", " ").title()].add(bid.id)
+    bid_category_rows = [{"name": name, "count": len(bid_ids)} for name, bid_ids in sorted(bid_categories.items(), key=lambda item: (-len(item[1]), item[0]))]
+
+    recent_orders = []
+    for order in current_order_objects[:10]:
+        profile = getattr(order.user, "userprofile", None) if order.user_id else None
+        customer = " ".join(filter(None, [getattr(profile, "first_name", ""), getattr(profile, "last_name", "")])) or (order.user.email if order.user_id else "Customer")
+        products = list(order.medicines.all())
+        recent_orders.append({
+            "id": order.id, "reference": f"ORD-{order.id}", "customer": customer,
+            "products": ", ".join(item.product_name or item.medicine_id for item in products) or "No product details",
+            "amount": float(order.final_amount or order.total_amount or 0), "status": order.get_order_status_display(),
+            "created_at": timezone.localtime(order.created_at).isoformat() if timezone.is_aware(order.created_at) else order.created_at.isoformat(),
+        })
+
+    stock_alerts = [{"name": name, "quantity": quantity} for name, quantity in inventory_by_name.items() if quantity <= 20]
+    stock_alerts.sort(key=lambda item: (item["quantity"], item["name"]))
     heatmap_data = []
-    for row in heatmap_rows:
-        state_name = row["address__state__name"] or ""
-        state_id = STATE_HEATMAP_IDS.get(state_name.strip().lower())
+    for row in reportable_orders.exclude(address__state__isnull=True).values("address__state__name").annotate(value=Count("id")):
+        state_id = STATE_HEATMAP_IDS.get((row["address__state__name"] or "").strip().lower())
         if state_id:
             heatmap_data.append({"id": state_id, "value": row["value"]})
 
+    revenue_growth = change(revenue, prior_revenue)
+    win_loss_chart = {"labels": bid_labels, "won": bid_won_series, "lost": bid_lost_series}
     report_data = {
-        "topProducts": {
-            "labels": product_labels,
-            "units": product_units,
-            "revenue": product_revenue,
-            "revenueLabels": revenue_labels,
-        },
-        "bidTrend": {
-            "labels": bid_trend_labels,
-            "values": bid_trend_values,
-        },
+        "topProducts": {"labels": [item["name"] for item in top_products[:5]] or ["No sales yet"], "units": [item["units"] for item in top_products[:5]] or [0], "revenue": [item["revenue_value"] for item in top_products[:5]] or [0]},
+        "revenueTrend": {"labels": revenue_labels, "current": revenue_series, "previous": previous_revenue_series},
+        "paymentMethods": payment_methods,
+        "orders": {"trend": {"labels": order_labels, "total": order_series, "completed": completed_series}, "categories": order_categories, "channels": order_channels, "statuses": status_rows},
+        "bids": {"trend": {"labels": bid_labels, "current": bid_series, "previous": previous_bid_series}, "conversion": {"labels": bid_labels, "current": bid_conversion_series, "previous": previous_bid_conversion_series}, "turnaround": {"current_average_hours": round(sum(turnaround_hours) / len(turnaround_hours), 1) if turnaround_hours else None, "previous_average_hours": round(sum(previous_turnaround_hours) / len(previous_turnaround_hours), 1) if previous_turnaround_hours else None}, "statuses": bid_status_rows, "categories": bid_category_rows, "won": won_bids, "lost": lost_bids, "pending": pending_bids},
         "winLoss": win_loss_chart,
         "heatmap": heatmap_data,
-        "ratings": [
-            {"stars": 5, "percent": 0},
-            {"stars": 4, "percent": 0},
-            {"stars": 3, "percent": 0},
-            {"stars": 2, "percent": 0},
-            {"stars": 1, "percent": 0},
-        ],
+        "ratings": [],
+        "trendPeriod": trend_period,
+        "profile": {"name": pharmacy.company_name or "Pharmacy", "location": ", ".join(filter(None, [getattr(pharmacy.city, "name", ""), getattr(pharmacy.state, "name", "")]))},
+        "recentOrders": recent_orders,
+        "stockSummary": {"low": sum(1 for item in stock_alerts if item["quantity"] > 0), "out": sum(1 for item in stock_alerts if item["quantity"] == 0), "expiring": None},
+        "recentActivity": [{"label": f"Order {item['reference']} · {item['status']}", "date": item["created_at"], "amount": item["amount"]} for item in recent_orders[:5]],
     }
-
+    stats = {
+        "total_revenue": float(revenue), "previous_revenue": float(prior_revenue),
+        "average_revenue": float(avg_revenue), "revenue_growth": revenue_growth,
+        "cancelled_revenue": float(cancelled_revenue), "total_orders": assigned_orders.count(),
+        "completed_orders": completed_count, "pending_orders": pending_count, "cancelled_orders": cancelled_count,
+        "orders_change": change(assigned_orders.count(), previous_orders.count()),
+        "completed_change": change(completed_count, previous_completed_count),
+        "pending_change": change(pending_count, previous_pending_count),
+        "cancelled_change": change(cancelled_count, previous_cancelled_count),
+        "cancelled_revenue_change": change(cancelled_revenue, previous_cancelled_revenue),
+        "total_bids": bids.count(), "won_bids": won_bids, "lost_bids": lost_bids,
+        "pending_bids": pending_bids, "avg_bid": float(avg_bid),
+        "accepted_bids": bids.filter(bid_status=PharmacyBidStatus.ACCEPTED).count(),
+        "rejected_bids": bids.filter(bid_status=PharmacyBidStatus.REJECTED).count(),
+        "bid_status_counts": {value: bids.filter(bid_status=value).count() for value, _ in PharmacyBidStatus.choices},
+        "bid_change": change(bids.count(), previous_bids.count()),
+        "pending_bid_change": change(pending_bids, previous_pending_bids),
+        "rejected_bid_change": change(bids.filter(bid_status=PharmacyBidStatus.REJECTED).count(), previous_bids.filter(bid_status=PharmacyBidStatus.REJECTED).count()),
+        "average_revenue_change": change(avg_revenue, previous_avg_revenue),
+        "won_change": change(won_bids, previous_won), "lost_change": change(lost_bids, previous_lost),
+    }
     context.update({
         "report_search": search,
-        "total_revenue": _money(revenue),
-        "total_orders": _number(total_orders_count),
-        "total_bids": _number(bids.count()),
-        "won_bids": _number(won_bids),
-        "lost_bids": _number(lost_bids),
-        "avg_bid": _money(avg_bid),
-        "rating_percent": "0%",
-        "top_products": top_products,
-        "stock_alerts": stock_alerts,
-        "win_loss_rows": win_loss_rows,
-        "pharmacy_report_data": report_data,
+        "total_revenue": _money(revenue), "total_orders": _number(assigned_orders.count()),
+        "total_bids": _number(bids.count()), "won_bids": _number(won_bids),
+        "lost_bids": _number(lost_bids), "avg_bid": _money(avg_bid),
+        "top_products": top_products, "stock_alerts": stock_alerts,
+        "pharmacy_report_data": report_data, "pharmacy_report_stats": stats,
     })
     return context
 
@@ -466,18 +484,18 @@ def pharmacy_report_data(request):
     if user.user_type != "pharmacy":
         return JsonResponse({"error": "Invalid user type"}, status=403)
 
+    try:
+        _parse_report_range(request)
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=400)
+
     context = _pharmacy_reports_context(request, user)
     report_data = context.get("pharmacy_report_data", {})
 
     return JsonResponse({
         "range_label": context.get("report_range_label", ""),
         "stats": {
-            "total_revenue": context.get("total_revenue", "0"),
-            "won_bids": context.get("won_bids", "0"),
-            "lost_bids": context.get("lost_bids", "0"),
-            "total_bids": context.get("total_bids", "0"),
-            "total_orders": context.get("total_orders", "0"),
-            "avg_bid": context.get("avg_bid", "0"),
+            **context.get("pharmacy_report_stats", {}),
         },
         "charts": report_data,
         "top_products": context.get("top_products", []),
