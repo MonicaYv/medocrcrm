@@ -905,7 +905,8 @@
   };
 
   loadInitialData();
-  setTab('new');
+  const requestedTab = new URLSearchParams(window.location.search).get('tab');
+  setTab(requestedTab === 'auto' ? 'auto' : 'new');
   refreshData();
   window.setInterval(() => {
     if (!document.hidden) refreshData();

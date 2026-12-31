@@ -1430,6 +1430,10 @@ function showAutoBidToast(enabled) {
     }
   });
 
-  setTab("new-requests");
+  const requestedTab = new URLSearchParams(window.location.search).get("tab");
+  const initialTab = requestedTab === "auto-bid" && tabs.some((tab) => tab.dataset.tab === requestedTab)
+    ? requestedTab
+    : "new-requests";
+  setTab(initialTab);
   loadOffers();
 });
