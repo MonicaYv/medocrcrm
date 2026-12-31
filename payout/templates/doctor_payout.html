@@ -35,7 +35,9 @@
           <span>Earnings</span>
       </h1>
       <p class="heading-14 text-ashy-blue font-medium">Track service earnings, settlement status, and hospital payouts.</p>
-      <p class="heading-14 text-ashy-blue font-medium mt-1">Lifecare Multispeciality Hospital</p>
+      {% if clinic_name %}
+      <p class="heading-14 text-ashy-blue font-medium mt-1">{{ clinic_name }}</p>
+      {% endif %}
     </div>
     <div class="flex items-center gap-2.5">
       <!-- Period -->

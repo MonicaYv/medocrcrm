@@ -604,43 +604,24 @@ Completion Center{% endblock %} {% block header %}
           </div>
 
           <!-- Country -->
-          <div class="relative">
-            <label for="hos_country" class="block text-sm font-medium text-blue-charcoal mb-2">
+          <div>
+            <label for="hos_country_display" class="block text-sm font-medium text-blue-charcoal mb-2">
               Country <span class="text-red-500" aria-hidden="true">*</span>
             </label>
-            <select
+            <input
+              type="text"
+              id="hos_country_display"
+              value="{{ hospital_profile.country|default:'India' }}"
+              readonly
+              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal bg-slate-50 cursor-not-allowed text-sm"
+            />
+            <input
+              type="hidden"
               id="hos_country"
               name="hos_country"
-              class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm appearance-none bg-white pr-10"
-            >
-              {% for country in countries %}
-              <option
-                value="{{ country.id }}"
-                {%
-                if
-                hospital_profile
-                and
-                hospital_profile.country == country.name
-                %}
-                selected
-                {%
-                endif
-                %}
-              >
-                {{ country.name }}
-              </option>
-              {% endfor %}
-            </select>
-            <span
-              class="material-symbols-outlined absolute right-3 top-[2.75rem] pointer-events-none text-slate-400"
-              >expand_more</span
-            >
+              value="{% for country in countries %}{% if country.name == 'India' %}{{ country.id }}{% endif %}{% empty %}1{% endfor %}"
+            />
           </div>
-
-          <!-- <div>
-                        <input type="text" id="hos_country" name="hos_country" value="India" 
-                               class="w-full h-12 rounded-md border border-dark-gray px-4 focus:outline-none transition-all text-blue-charcoal placeholder:text-kyc-light-gray text-sm" placeholder="Country">
-                    </div> -->
 
           <!-- State -->
           <div class="relative">

@@ -42,7 +42,7 @@ from .models import (
     MedicineType,
     PharmacyMedicine,
 )
-from registration.models import LabProfile, HospitalProfile, UserProfile
+from registration.models import DoctorProfile, LabProfile, HospitalProfile, UserProfile
 from settings.models import SellerSubscription
 from core.settings import MONGO_COLLECTIONS
 from django.conf import settings
@@ -244,15 +244,78 @@ def services(request):
         return render(request, 'lab/services.html', context)
     
     elif user.user_type == 'doctor':
-        context["doctor_data"] = {
-            "categories": list(ServiceCategory.objects.order_by("name").values("id", "name")),
-            "services": list(
-                ServiceDescription.objects.select_related("category")
-                .order_by("name")
-                .values("id", "name", "category_id")
-            ),
-            "visit_types": list(VisitType.objects.order_by("name").values("id", "name")),
-        }
+        doctor_profile = DoctorProfile.objects.filter(user=user).select_related("city", "state").first()
+        extra_doc = {}
+        if doctor_profile:
+            try:
+                extra_doc = settings.MONGO_DB["doctor_profile_settings"].find_one({"doctor_id": int(doctor_profile.pk)}) or {}
+            except Exception:
+                extra_doc = {}
+
+        practice_locations = extra_doc.get("practice_locations") if isinstance(extra_doc.get("practice_locations"), list) else []
+        primary_loc = next(
+            (loc for loc in practice_locations if isinstance(loc, dict) and str(loc.get("badge") or "").strip().casefold() == "primary"),
+            next((loc for loc in practice_locations if isinstance(loc, dict)), None),
+        )
+
+        doctor_banner_name = (
+            (doctor_profile.full_name if doctor_profile and doctor_profile.full_name else "")
+            or context.get("user_display_name")
+            or getattr(user, "email", "")
+            or "Doctor"
+        )
+        doctor_banner_clinic_name = ""
+        if primary_loc and str(primary_loc.get("name") or "").strip():
+            doctor_banner_clinic_name = str(primary_loc.get("name")).strip()
+        elif doctor_profile and str(doctor_profile.clinic_name or "").strip():
+            doctor_banner_clinic_name = str(doctor_profile.clinic_name).strip()
+
+        base_addr = ""
+        if primary_loc:
+            base_addr = str(primary_loc.get("address") or primary_loc.get("fullAddress") or "").strip()
+        if not base_addr:
+            base_addr = str(extra_doc.get("address_area") or (doctor_profile.full_address if doctor_profile else "") or "").strip()
+
+        city_name = doctor_profile.city.name.strip() if doctor_profile and doctor_profile.city and doctor_profile.city.name else ""
+        state_name = doctor_profile.state.name.strip() if doctor_profile and doctor_profile.state and doctor_profile.state.name else ""
+        pin_val = str((primary_loc.get("pin") if primary_loc else "") or (doctor_profile.pincode if doctor_profile else "") or "").strip()
+
+        addr_parts = []
+        for part in (base_addr, city_name, state_name):
+            if part and part.casefold() not in ", ".join(addr_parts).casefold():
+                addr_parts.append(part)
+        doctor_banner_address = ", ".join(addr_parts)
+        if pin_val and pin_val not in doctor_banner_address:
+            doctor_banner_address = f"{doctor_banner_address} - {pin_val}" if doctor_banner_address else pin_val
+
+        doctor_banner_image_url = None
+        if doctor_profile:
+            media_root = os.path.abspath(settings.MEDIA_ROOT)
+            for raw_img_path in (doctor_profile.clinic_photo_path, doctor_profile.profile_photo_path):
+                clean_rel = str(raw_img_path or "").replace("\\", "/").strip().lstrip("/")
+                if not clean_rel:
+                    continue
+                abs_img = os.path.abspath(os.path.join(media_root, clean_rel.replace("/", os.sep)))
+                if os.path.commonpath([media_root, abs_img]) == media_root and os.path.isfile(abs_img):
+                    doctor_banner_image_url = reverse("doctor_settings_document", kwargs={"path": clean_rel})
+                    break
+
+        context.update({
+            "doctor_profile": doctor_profile,
+            "doctor_banner_name": doctor_banner_name,
+            "doctor_banner_clinic_name": doctor_banner_clinic_name,
+            "doctor_banner_address": doctor_banner_address,
+            "doctor_banner_image_url": doctor_banner_image_url,
+            "doctor_data": {
+                "categories": list(ServiceCategory.objects.order_by("name").values("id", "name")),
+                "services": list(
+                    ServiceDescription.objects.select_related("category")
+                    .order_by("name")
+                    .values("id", "name", "category_id")
+                ),
+                "visit_types": list(VisitType.objects.order_by("name").values("id", "name")),
+            },
+        })
         return render(request, 'doctor/services.html', context)
 
     elif user.user_type == 'hospital':

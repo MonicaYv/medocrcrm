@@ -3225,16 +3225,19 @@ def save_hospital_step_1(request):
 
     country = None
     country_obj = None
-    if country_id:
-        try:
-            country_obj = CountryOption.objects.get(id=country_id, is_active=True)
-            country = country_obj.name
-        except CountryOption.DoesNotExist:
-            return JsonResponse({
-                "success": False,
-                "message": "Selected country not found.",
-                "errors": {"hos_country": "Selected country not found."}
-            }, status=400)
+    raw_country = str(country_id or "").strip() or "India"
+    if raw_country.isdigit():
+        country_obj = CountryOption.objects.filter(id=int(raw_country), is_active=True).first()
+    else:
+        country_obj = CountryOption.objects.filter(name__iexact=raw_country, is_active=True).first()
+    if country_obj:
+        country = country_obj.name
+    else:
+        return JsonResponse({
+            "success": False,
+            "message": "Selected country not found.",
+            "errors": {"hos_country": "Selected country not found."}
+        }, status=400)
 
     state = None
 
