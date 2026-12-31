@@ -1315,6 +1315,51 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+
+function showAutoBidToast(enabled) {
+  let toast = document.getElementById("auto-bid-toast");
+
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "auto-bid-toast";
+
+    Object.assign(toast.style, {
+      position: "fixed",
+      top: "24px",
+      right: "24px",
+      zIndex: "99999",
+      padding: "14px 20px",
+      borderRadius: "10px",
+      background: "#ffffff",
+      color: "#1f2937",
+      border: "1px solid #d1d5db",
+      boxShadow: "0 4px 15px rgba(0,0,0,0.15)",
+      fontSize: "14px",
+      fontWeight: "500",
+      transition: "opacity 0.2s ease"
+    });
+
+    document.body.appendChild(toast);
+  }
+
+  toast.textContent = enabled
+    ? "Auto Bid enabled successfully."
+    : "Auto Bid disabled successfully.";
+
+  toast.style.borderLeft = enabled
+    ? "4px solid #16a34a"
+    : "4px solid #dc2626";
+
+  toast.style.opacity = "1";
+
+  clearTimeout(toast.hideTimer);
+
+  toast.hideTimer = setTimeout(() => {
+    toast.style.opacity = "0";
+    setTimeout(() => toast.remove(), 250);
+  }, 3000);
+}
+
   $("#autobid-toggle").addEventListener("change", async (event) => {
     const toggle = event.currentTarget;
     const requestedValue = toggle.checked;
@@ -1332,7 +1377,11 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error(payload.detail || payload.message || "Unable to update Auto Bid.");
       }
       toggle.checked = payload.autobid_enabled;
-      $("#autobid-label").textContent = `Auto Bid: ${payload.autobid_enabled ? "On" : "Off"}`;
+
+      $("#autobid-label").textContent =
+        `Auto Bid: ${payload.autobid_enabled ? "On" : "Off"}`;
+
+      showAutoBidToast(payload.autobid_enabled);
     } catch (error) {
       toggle.checked = !requestedValue;
       showError(error.message || "Unable to update Auto Bid.");
