@@ -3,367 +3,313 @@
 {% block title %}Pharmacy Seller - Orders{% endblock %}
 
 {% block content %}
-<div class="relative transition-all duration-300 main-content bg-slate-white h-full flex-1 flex flex-col gap-4 sm:gap-6 p-2 sm:p-4 lg:p-6 font-['Inter',sans-serif]">
+<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
 
-    <!-- TOP HEADER -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 sm:p-5 rounded-xl border border-gray-100 shadow-xs">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-light-dodger-blue flex items-center justify-center text-dodger-blue shrink-0">
-                <span class="material-symbols-outlined text-[28px] sm:text-[32px]">receipt_long</span>
-            </div>
-            <div>
-                <h1 class="text-[26px] sm:text-[32px] font-bold text-gray-900 tracking-tight flex items-center gap-2">
-                    Orders
-                </h1>
-                <p class="text-[16px] text-gray-500 font-normal">
-                    Manage confirmed medicine orders, prescriptions, packing and delivery
-                </p>
-                <p class="text-[14px] text-gray-400 mt-0.5">
-                    Tuesday, 22 July 2025
-                </p>
-            </div>
+    <!-- Breadcrumbs -->
+    <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
+        <span class="cursor-pointer">
+            Orders
+        </span>
+        <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
+        <span id="aptBreadcrumbTab" class="cursor-pointer">
+            All Orders
+        </span>
+    </div>
+
+    <!-- Header -->
+    <div class="min-w-0 flex items-center justify-between">
+        <div class="space-y-1">
+            <h1 class="flex items-center gap-2 heading-24 leading-tight font-bold text-dark-black">
+                <span class="material-symbols-outlined">deployed_code</span>
+                <span>Orders</span>
+            </h1>
+            <p class="heading-14 text-ashy-blue font-medium">Manage confirmed medicine orders, prescriptions, packing and delivery</p>
+            <p class="heading-14 text-ashy-blue font-medium mt-1">Tuesday, 22 July 2025</p>
         </div>
-
         <div class="flex flex-wrap items-center gap-3 self-end md:self-center">
             <!-- Location pill -->
-            <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600 font-medium">
-                <span class="material-symbols-outlined text-[16px] text-gray-500">location_on</span>
+            <div class="hidden sm:flex items-center gap-1.5 heading-12 text-darkk-gray font-normal">
+                <span class="material-symbols-outlined mini-icon">location_on</span>
                 <span>Andheri East, Mumbai</span>
             </div>
 
             <!-- Auto refresh toggle -->
-            <div class="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-gray-600">
-                <span class="text-sm">Auto Refresh</span>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" id="auto-refresh-toggle" class="sr-only peer" checked>
-                    <div class="w-8 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-dodger-blue"></div>
+            <div class="flex items-center gap-2.5 heading-12 text-darkk-gray">
+                <label for="auto-refresh-toggle" class="cursor-pointer select-none whitespace-nowrap">Auto Bid</label>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" id="auto-refresh-toggle" class="sr-only peer" checked aria-label="Auto Bid">
+                    <div class="relative w-11 h-6 shrink-0 rounded-full bg-popup-border3 transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-main-blue peer-focus-visible:outline-offset-2 peer-checked:bg-main-blue after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-popup-border2 after:bg-white after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-5 peer-checked:after:border-white"></div>
                 </label>
             </div>
 
-            <!-- Refresh button -->
-            <button type="button" id="btn-manual-refresh" class="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 transition cursor-pointer" title="Refresh">
-                <span class="material-symbols-outlined text-[18px]">refresh</span>
-            </button>
+            <div class="w-7.75 h-6.5 rounded-full bg-alice-blue heading-12 font-normal text-main-blue flex items-center justify-center">
+                Rx
+            </div>
 
             <!-- Export Button (Always visible on all tabs) -->
-            <button type="button" class="btn-open-export inline-flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-lg transition shadow-xs cursor-pointer">
-                <span class="material-symbols-outlined text-[16px]">file_download</span>
+            <button type="button" class="btn-open-export inline-flex items-center gap-1.5 px-3 py-2 heading-12 font-normal text-main-blue border border-main-blue rounded-[10px] transition cursor-pointer">
+                <span class="material-symbols-outlined balance-icon">file_download</span>
                 <span>Export</span>
             </button>
-            <!-- Three Dots Menu -->
-            <div class="relative" id="orders-more-wrapper">
-
-               <button type="button"
-                    id="orders-more-toggle"
-                    class="w-9 h-9 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 flex items-center justify-center text-gray-600 cursor-pointer"
-                    aria-label="More order actions"
-                    aria-expanded="false">
-                    <span class="material-symbols-outlined">more_vert</span>
-                </button>
-
-                <div id="orders-more-menu"
-                    class="hidden absolute right-0 top-full mt-2 w-44 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50">
-
-                    <button type="button"
-                        data-orders-action="refresh"
-                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                      Refresh Orders
-                    </button>
-
-                    <button type="button"
-                        data-orders-action="print"
-                        class="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                      Print Orders
-                    </button>
-
-                </div>
-            </div>
         </div>
     </div>
 
     <!-- DATE RANGE SELECTION PILLS (Always visible on all tabs) -->
-    <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-xl border border-gray-100 shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" class="date-filter-pill px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-dodger-blue text-white border-transparent" data-range="today">
+            <button type="button" class="date-filter-pill px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer bg-main-blue text-white border-transparent" data-range="today">
                 Today
             </button>
-            <button type="button" class="date-filter-pill px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-gray-700 border border-gray-300 hover:bg-gray-50" data-range="yesterday">
+            <button type="button" class="date-filter-pill px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer text-darkk-gray border border-header-2 hover:bg-gray-50" data-range="yesterday">
                 Yesterday
             </button>
-            <button type="button" class="date-filter-pill px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-gray-700 border border-gray-300 hover:bg-gray-50" data-range="last7">
+            <button type="button" class="date-filter-pill px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer text-darkk-gray border border-header-2 hover:bg-gray-50" data-range="last7">
                 Last 7 Days
             </button>
             <!-- Custom Date pill (Opens custom date popup) -->
-            <button type="button" class="date-filter-pill inline-flex items-center gap-1 px-3.5 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-gray-700 border border-gray-300 hover:bg-gray-50" data-range="custom">
-                <span class="material-symbols-outlined text-[15px]">calendar_today</span>
+            <button type="button" class="date-filter-pill inline-flex items-center gap-1 px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer text-darkk-gray border border-header-2 hover:bg-gray-50" data-range="custom">
                 <span>Custom Date</span>
             </button>
         </div>
 
-        <div class="text-sm text-gray-500 font-medium" id="selected-date-display">
+        <div class="heading-14 text-darkk-gray font-medium" id="selected-date-display">
             Selected date : 22 Jul 2025
         </div>
     </div>
 
-    <!-- 5 SUMMARY METRIC CARDS -->
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-        <!-- Card 1: Total Orders -->
-        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-gray-500">Total Orders</span>
-                <span class="material-symbols-outlined text-gray-400 text-[18px]">list_alt</span>
-            </div>
-            <div class="mt-3">
-                <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight" id="metric-total-orders">12</p>
-                <p class="text-[14px] text-gray-400 mt-1">Selected date : 22 Jul 2025</p>
-            </div>
-        </div>
-
-        <!-- Card 2: To Prepare -->
-        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-gray-500">To Prepare</span>
-                <div class="w-6 h-6 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[14px]">inventory_2</span>
-                </div>
-            </div>
-            <div class="mt-3">
-                <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight" id="metric-to-prepare">5</p>
-                <p class="text-[14px] text-gray-500 mt-1 font-medium" id="metric-to-prepare-sub">3 Pending • 2 Packing</p>
-            </div>
-        </div>
-
-        <!-- Card 3: Ready for Handover -->
-        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-gray-500">Ready for Handover</span>
-                <div class="w-6 h-6 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[14px]">task_alt</span>
-                </div>
-            </div>
-            <div class="mt-3">
-                <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight" id="metric-ready-handover">2</p>
-                <p class="text-[14px] text-gray-500 mt-1 font-medium" id="metric-ready-handover-sub">1 Courier Pickup • 1 Store Pickup</p>
-            </div>
-        </div>
-
-        <!-- Card 4: Out for Delivery -->
-        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-col justify-between">
-            <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-gray-500">Out for Delivery</span>
-                <div class="w-6 h-6 rounded-full bg-purple-50 text-purple-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[14px]">local_shipping</span>
-                </div>
-            </div>
-            <div class="mt-3">
-                <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight" id="metric-ofd">2</p>
-                <p class="text-[14px] text-red-500 font-medium mt-1" id="metric-ofd-sub">1 delivery running late</p>
-            </div>
-        </div>
-
-        <!-- Card 5: Completed -->
-        <div class="bg-white p-4 rounded-xl border border-gray-100 shadow-xs flex flex-col justify-between col-span-2 sm:col-span-1">
-            <div class="flex items-center justify-between">
-                <span class="text-sm font-semibold text-gray-500">Completed</span>
-                <div class="w-6 h-6 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                    <span class="material-symbols-outlined text-[14px]">verified</span>
-                </div>
-            </div>
-            <div class="mt-3">
-                <p class="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight" id="metric-completed">2</p>
-                <p class="text-[14px] text-gray-500 mt-1 font-medium" id="metric-completed-sub">1 Delivered • 1 Collected</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- Small Note below cards -->
-    <div class="text-[14px] text-gray-400 pl-1 -mt-2">
-        1 cancelled order in this period.
-    </div>
-
     <!-- ATTENTION WARNING BANNER -->
-    <div id="attention-banner" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/90 border border-amber-200/90 rounded-xl px-4 py-3 text-amber-900 shadow-xs">
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold text-sm sm:text-base" id="attention-banner-text">3 orders need attention</span>
+    <div id="attention-banner" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-yellow-call border border-yellow-call-b2 rounded-[10px] px-4 py-4">
+        <div class="flex flex-wrap items-center gap-4">
+            <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined balance-icon text-yellow-call-b3">warning</span>
+                <span class="font-bold heading-14 text-blackk-darkk" id="attention-banner-text">3 orders need attention</span>
+            </div>
             
-            <span id="pill-rx-attention" class="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium bg-white border border-amber-300 text-amber-800">
+            <span id="pill-rx-attention" class="inline-flex items-center px-2 py-0.5 rounded-full heading-12 font-normal border border-yellow-call-b3 text-orange-call">
                 1 prescription to review
             </span>
-            <span id="pill-stock-attention" class="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium bg-white border border-amber-300 text-amber-800">
+            <span id="pill-stock-attention" class="inline-flex items-center px-2 py-0.5 rounded-full heading-12 font-normal border border-yellow-call-b3 text-orange-call">
                 1 stock shortage
             </span>
-            <span id="pill-delay-attention" class="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium bg-white border border-amber-300 text-amber-800">
+            <span id="pill-delay-attention" class="inline-flex items-center px-2 py-0.5 rounded-full heading-12 font-normal border border-yellow-call-b3 text-orange-call">
                 1 delayed delivery
             </span>
         </div>
-        <button type="button" id="btn-review-orders" class="inline-flex items-center gap-1 text-sm font-bold text-amber-900 hover:text-amber-950 hover:underline cursor-pointer shrink-0">
+        <button type="button" id="btn-review-orders" class="inline-flex items-center gap-1 heading-14 font-normal text-main-blue cursor-pointer shrink-0">
             <span>Review Orders</span>
-            <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
         </button>
     </div>
 
     <!-- TABS BAR & NEEDS ATTENTION TOGGLE -->
-    <div class="bg-white rounded-xl border border-gray-100 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-gray-100 px-4 gap-2">
-            <!-- Order Status Tabs -->
-            <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1">
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-dodger-blue text-dodger-blue font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="all">
-                    <span>All Orders</span>
-                    <span id="tab-count-all" class="px-1.5 py-0.5 rounded-full text-[13px] bg-blue-50 text-dodger-blue font-bold">12</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="pending">
-                    <span>Pending</span>
-                    <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">3</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="packing">
-                    <span>Packing</span>
-                    <span id="tab-count-packing" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="ready">
-                    <span>Ready</span>
-                    <span id="tab-count-ready" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="out_for_delivery">
-                    <span>Out for Delivery</span>
-                    <span id="tab-count-out-for-delivery" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="completed">
-                    <span>Completed</span>
-                    <span id="tab-count-completed" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
-                </button>
-                <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-gray-500 font-medium text-sm sm:text-base whitespace-nowrap hover:text-gray-700 cursor-pointer transition" data-tab="cancelled">
-                    <span>Cancelled</span>
-                    <span id="tab-count-cancelled" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">1</span>
-                </button>
-            </div>
-
-            <!-- Needs Attention Only Toggle -->
-            <div class="flex items-center gap-2.5 py-2 sm:py-0 self-end sm:self-center">
-                <span class="text-sm font-medium text-gray-700">Needs Attention Only</span>
-                <span id="attention-count-badge" class="px-1.5 py-0.5 rounded-full text-[13px] bg-amber-100 text-amber-800 font-bold">3</span>
-                <label class="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" id="needs-attention-toggle" class="sr-only peer">
-                    <div class="w-8 h-4 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
-                </label>
-            </div>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <!-- Order Status Tabs -->
+        <div class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-1 min-w-0 flex-1">
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-main-blue text-main-blue font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="all">
+                <span>All Orders</span>
+                <span id="tab-count-all" class="px-1.5 py-0.5 rounded-full text-[13px] bg-blue-50 text-main-blue font-bold">12</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="pending">
+                <span>Pending</span>
+                <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">3</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="packing">
+                <span>Packing</span>
+                <span id="tab-count-packing" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="ready">
+                <span>Ready</span>
+                <span id="tab-count-ready" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="out_for_delivery">
+                <span>Out for Delivery</span>
+                <span id="tab-count-out-for-delivery" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="completed">
+                <span>Completed</span>
+                <span id="tab-count-completed" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
+            </button>
+            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="cancelled">
+                <span>Cancelled</span>
+                <span id="tab-count-cancelled" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">1</span>
+            </button>
         </div>
 
-        <!-- SEARCH AND FILTERS BAR -->
-        <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <!-- Search bar -->
-            <div class="relative flex-1 min-w-[260px]">
-                <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2 text-gray-400 text-[18px]">search</span>
-                <input type="text" id="orders-search-input" placeholder="Search order ID, customer, area or medicine"
-                       class="w-full pl-9 pr-4 py-2 text-sm rounded-lg border border-gray-200 bg-white placeholder:text-gray-400 focus:outline-none focus:border-dodger-blue focus:ring-1 focus:ring-dodger-blue" />
-            </div>
+        <!-- Needs Attention Only Toggle -->
+        <div class="flex items-center gap-2.5 py-2 sm:py-0 self-end sm:self-center shrink-0">
+            <label for="needs-attention-toggle" class="heading-14 font-medium text-darkk-gray whitespace-nowrap cursor-pointer select-none">Needs Attention Only</label>
+            <span id="attention-count-badge" class="px-2 py-0.5 rounded-full heading-12 bg-yellow-call border border-yellow-call-b2 font-bold text-orange-call flex items-center justify-center shrink-0">3</span>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="needs-attention-toggle" class="sr-only peer" aria-label="Needs Attention Only">
+                <div class="relative w-11 h-6 shrink-0 rounded-full bg-popup-border3 transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-main-blue peer-focus-visible:outline-offset-2 peer-checked:bg-main-blue after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-popup-border2 after:bg-white after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-5 peer-checked:after:border-white"></div>
+            </label>
+        </div>
+    </div>
 
-            <!-- Filter Dropdowns -->
-            <div class="flex flex-wrap items-center gap-2">
-                <!-- Fulfilment Filter -->
-                <div class="relative">
-                    <select id="filter-fulfilment" class="appearance-none bg-white border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 focus:outline-none focus:border-dodger-blue cursor-pointer">
-                        <option value="all">Fulfilment: All</option>
-                        <option value="home">Home Delivery</option>
-                        <option value="store">Store Pickup</option>
-                    </select>
-                    <span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[16px]">expand_more</span>
-                </div>
+    <!-- SEARCH AND FILTERS BAR -->
+    <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-header-2 rounded-[14px]">
+        <!-- Search bar -->
+        <div class="relative min-w-87">
+            <span class="material-symbols-outlined absolute top-1/2 left-3 -translate-y-1/2">search</span>
+            <input type="text" id="orders-search-input" placeholder="Search order ID, customer, area or medicine"
+                    class="w-full pl-10 pr-4 py-3 heading-14 rounded-[10px] border border-header-2 bg-white placeholder:text-gray-400 focus:outline-none" />
+        </div>
 
-                <!-- Payment Filter -->
-                <div class="relative">
-                    <select id="filter-payment" class="appearance-none bg-white border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 focus:outline-none focus:border-dodger-blue cursor-pointer">
-                        <option value="all">Payment: All</option>
-                        <option value="paid">Paid</option>
-                        <option value="cod">COD</option>
-                        <option value="pickup">Pay at Pickup</option>
-                        <option value="refund">Refund Pending</option>
-                    </select>
-                    <span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[16px]">expand_more</span>
-                </div>
-
-                <!-- Prescription Filter -->
-                <div class="relative">
-                    <select id="filter-prescription" class="appearance-none bg-white border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 focus:outline-none focus:border-dodger-blue cursor-pointer">
-                        <option value="all">Prescription: All</option>
-                        <option value="verified">Verified</option>
-                        <option value="pending">Pending Review</option>
-                        <option value="clarification">Clarification Needed</option>
-                        <option value="not_required">Not Required</option>
-                    </select>
-                    <span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[16px]">expand_more</span>
-                </div>
-
-                <!-- Sort Filter -->
-                <div class="relative">
-                    <select id="filter-sort" class="appearance-none bg-white border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 focus:outline-none focus:border-dodger-blue cursor-pointer">
-                        <option value="newest">Newest First</option>
-                        <option value="oldest">Oldest First</option>
-                        <option value="amount_high">Amount: High to Low</option>
-                        <option value="amount_low">Amount: Low to High</option>
-                    </select>
-                    <span class="material-symbols-outlined pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 text-[16px]">expand_more</span>
-                </div>
-
-                <!-- Reset Filters -->
-                <button type="button" id="btn-reset-filters" class="px-3 py-2 text-sm text-gray-600 hover:text-gray-900 border border-gray-200 rounded-lg hover:bg-gray-50 transition cursor-pointer">
-                    Reset Filters
+        <!-- Filter Dropdowns -->
+        <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Fulfilment Filter -->
+            <div class="relative w-full sm:w-auto" data-order-select>
+                <select id="filter-fulfilment" tabindex="-1" aria-hidden="true" class="hidden">
+                    <option value="all">Fulfilment: All</option>
+                    <option value="home">Home Delivery</option>
+                    <option value="store">Store Pickup</option>
+                </select>
+                <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
+                        class="flex h-10 w-full sm:w-auto items-center justify-between gap-2.5 rounded-lg border border-header-2 bg-white px-3.5 heading-14 font-medium text-popup-label hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
+                    <span data-order-select-label class="truncate">Fulfilment: All</span>
+                    <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0 transition-transform duration-200" data-order-select-arrow>keyboard_arrow_down</span>
                 </button>
+                <div data-order-select-menu role="listbox"
+                     class="hidden absolute left-0 top-full z-30 mt-1.5 min-w-full w-48 max-h-60 overflow-y-auto scroll rounded-2xl border border-popup-border3 bg-white py-1.5 shadow-lg"></div>
             </div>
-        </div>
 
-        <!-- MAIN ORDERS DATA TABLE -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse min-w-[1000px]">
-                <thead>
-                    <tr class="border-y border-gray-200/80 bg-gray-50/70 text-[14px] font-semibold text-gray-500 uppercase tracking-wider">
-                        <th class="py-3 px-4">Order ID</th>
-                        <th class="py-3 px-4">Customer</th>
-                        <th class="py-3 px-4">Medicines</th>
-                        <th class="py-3 px-4">Fulfilment</th>
-                        <th class="py-3 px-4">Due/Slot</th>
-                        <th class="py-3 px-4">Amount</th>
-                        <th class="py-3 px-4">Payment</th>
-                        <th class="py-3 px-4">Status</th>
-                        <th class="py-3 px-4">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="orders-table-body" class="divide-y divide-gray-100 bg-white">
-                    <!-- Populated dynamically via orders_workflow.js -->
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Empty State -->
-        <div id="orders-empty-state" class="hidden py-12 text-center">
-            <span class="material-symbols-outlined text-[44px] text-gray-300">search_off</span>
-            <p class="text-[15px] font-semibold text-gray-700 mt-2">No matching orders found</p>
-            <p class="text-sm text-gray-400 mt-0.5">Try clearing filters or search query to view all orders.</p>
-        </div>
-
-        <!-- TABLE PAGINATION FOOTER -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 border-t border-gray-100 text-sm text-gray-500">
-            <div id="showing-orders-count">
-                Showing 1-12 of 12 orders
+            <!-- Payment Filter -->
+            <div class="relative w-full sm:w-auto" data-order-select>
+                <select id="filter-payment" tabindex="-1" aria-hidden="true" class="hidden">
+                    <option value="all">Payment: All</option>
+                    <option value="paid">Paid</option>
+                    <option value="cod">COD</option>
+                    <option value="pickup">Pay at Pickup</option>
+                    <option value="refund">Refund Pending</option>
+                </select>
+                <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
+                        class="flex h-10 w-full sm:w-auto items-center justify-between gap-2.5 rounded-lg border border-header-2 bg-white px-3.5 heading-14 font-medium text-popup-label hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
+                    <span data-order-select-label class="truncate">Payment: All</span>
+                    <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0 transition-transform duration-200" data-order-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-order-select-menu role="listbox"
+                     class="hidden absolute left-0 top-full z-30 mt-1.5 min-w-full w-48 max-h-60 overflow-y-auto scroll rounded-2xl border border-popup-border3 bg-white py-1.5 shadow-lg"></div>
             </div>
-            <div class="flex items-center gap-4 self-end sm:self-center">
-                <div class="flex items-center gap-1.5">
-                    <span>Rows per page:</span>
-                    <select class="border border-gray-200 rounded px-2 py-1 text-sm text-gray-700 focus:outline-none">
-                        <option>20</option>
-                        <option>50</option>
-                        <option>100</option>
-                    </select>
-                </div>
-                <div class="flex items-center gap-1">
-                    <button type="button" class="px-2.5 py-1 rounded border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50">
-                        &lt; Previous
-                    </button>
-                    <span class="px-2.5 py-1 rounded bg-dodger-blue text-white font-semibold">1</span>
-                    <button type="button" class="px-2.5 py-1 rounded border border-gray-200 text-gray-400 hover:text-gray-700 hover:bg-gray-50 cursor-pointer disabled:opacity-50">
-                        Next &gt;
-                    </button>
-                </div>
+
+            <!-- Prescription Filter -->
+            <div class="relative w-full sm:w-auto" data-order-select>
+                <select id="filter-prescription" tabindex="-1" aria-hidden="true" class="hidden">
+                    <option value="all">Prescription: All</option>
+                    <option value="verified">Verified</option>
+                    <option value="pending">Pending Review</option>
+                    <option value="clarification">Clarification Needed</option>
+                    <option value="not_required">Not Required</option>
+                </select>
+                <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
+                        class="flex h-10 w-full sm:w-auto items-center justify-between gap-2.5 rounded-lg border border-header-2 bg-white px-3.5 heading-14 font-medium text-popup-label hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
+                    <span data-order-select-label class="truncate">Prescription: All</span>
+                    <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0 transition-transform duration-200" data-order-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-order-select-menu role="listbox"
+                     class="hidden absolute left-0 top-full z-30 mt-1.5 min-w-full w-52 max-h-60 overflow-y-auto scroll rounded-2xl border border-popup-border3 bg-white py-1.5 shadow-lg"></div>
             </div>
+
+            <!-- Sort Filter -->
+            <div class="relative w-full sm:w-auto" data-order-select>
+                <select id="filter-sort" tabindex="-1" aria-hidden="true" class="hidden">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="amount_high">Amount: High to Low</option>
+                    <option value="amount_low">Amount: Low to High</option>
+                </select>
+                <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
+                        class="flex h-10 w-full sm:w-auto items-center justify-between gap-2.5 rounded-lg border border-header-2 bg-white px-3.5 heading-14 font-medium text-popup-label hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
+                    <span data-order-select-label class="truncate">Newest First</span>
+                    <span class="material-symbols-outlined !text-[18px] text-ashy-blue shrink-0 transition-transform duration-200" data-order-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-order-select-menu role="listbox"
+                     class="hidden absolute left-0 sm:right-0 sm:left-auto top-full z-30 mt-1.5 min-w-full w-52 max-h-60 overflow-y-auto scroll rounded-2xl border border-popup-border3 bg-white py-1.5 shadow-lg"></div>
+            </div>
+
+            <!-- Reset Filters -->
+            <button type="button" id="btn-reset-filters" class="h-10 w-full sm:w-auto px-4 heading-14 font-medium text-popup-label hover:text-dark-black bg-white border border-header-2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
+                Reset Filters
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN ORDERS DATA TABLE -->
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-250">
+            <thead>
+                <tr class="bg-transparent-blue heading-14 font-medium text-dark-gray1 uppercase tracking-wider">
+                    <th class="py-4 pl-6 pr-4">Order ID</th>
+                    <th class="py-4 px-4 text-center">Customer</th>
+                    <th class="py-4 px-4 text-center">Medicines</th>
+                    <th class="py-4 px-4 text-center">Fulfilment</th>
+                    <th class="py-4 px-4 text-center">Due/Slot</th>
+                    <th class="py-4 px-4 text-center">Amount</th>
+                    <th class="py-4 px-4 text-center">Payment</th>
+                    <th class="py-4 px-4 text-center">Status</th>
+                    <th class="py-4 px-4 text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="orders-table-body" class="divide-y divide-gray-100 bg-white">
+                <!-- Populated dynamically via orders_workflow.js -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Empty State -->
+    <div id="orders-empty-state" class="hidden py-12 text-center">
+        <span class="material-symbols-outlined text-[44px] text-gray-300">search_off</span>
+        <p class="text-[15px] font-semibold text-gray-700 mt-2">No matching orders found</p>
+        <p class="text-sm text-gray-400 mt-0.5">Try clearing filters or search query to view all orders.</p>
+    </div>
+
+    <!-- Floating Row Action Menu (rendered outside overflow-x-auto to avoid clipping) -->
+    <div id="orders-action-menu" class="hidden fixed z-50 w-44 rounded-2xl border border-popup-border3 bg-white py-1.5 shadow-lg">
+        <button type="button" class="w-full text-left px-4 py-2 heading-14 font-medium text-dark-black hover:bg-alice-blue hover:text-main-blue flex items-center gap-2.5 transition cursor-pointer action-open-details" data-id="">
+            <span class="material-symbols-outlined !text-[17px]">info</span>
+            <span>View Details</span>
+        </button>
+        <button type="button" class="w-full text-left px-4 py-2 heading-14 font-medium text-dark-black hover:bg-alice-blue hover:text-main-blue flex items-center gap-2.5 transition cursor-pointer action-quick-print" data-id="">
+            <span class="material-symbols-outlined !text-[17px]">print</span>
+            <span>Print Slip</span>
+        </button>
+        <button type="button" class="w-full text-left px-4 py-2 heading-14 font-medium text-dark-black hover:bg-alice-blue hover:text-main-blue flex items-center gap-2.5 transition cursor-pointer action-contact-customer" data-id="">
+            <span class="material-symbols-outlined !text-[17px]">call</span>
+            <span>Call Customer</span>
+        </button>
+    </div>
+
+    <!-- TABLE PAGINATION FOOTER -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 border-t border-white2">
+        <p id="showing-orders-count" class="heading-14 text-ashy-blue">
+            Showing 1–10 of 12 orders
+        </p>
+        <div class="flex items-center gap-2.5 flex-wrap self-end sm:self-center">
+            <!-- Rows Per Page Custom Dropdown -->
+            <div class="relative inline-block" data-order-select>
+                <select id="orders-rows-per-page" tabindex="-1" aria-hidden="true" class="hidden">
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+                <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
+                        class="flex h-9 items-center justify-between gap-2 rounded-lg border border-header-2 bg-white px-3 heading-14 font-medium text-dark-black hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
+                    <span data-order-select-label class="truncate">10</span>
+                    <span class="material-symbols-outlined !text-[18px] text-dark-black shrink-0 transition-transform duration-200" data-order-select-arrow>keyboard_arrow_down</span>
+                </button>
+                <div data-order-select-menu role="listbox"
+                     class="hidden absolute right-0 bottom-full z-30 mb-1.5 w-24 max-h-48 overflow-y-auto scroll rounded-xl border border-popup-border3 bg-white py-1 shadow-lg"></div>
+            </div>
+
+            <button type="button" id="orders-prev-page"
+                    class="h-9 px-3.5 rounded-lg border border-header-2 bg-white heading-14 font-medium text-dark-black hover:bg-slim-white3 disabled:text-ashy-blue disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+                Previous
+            </button>
+            <span id="orders-page-indicator" class="heading-14 font-medium text-dark-black px-1">1/1</span>
+            <button type="button" id="orders-next-page"
+                    class="h-9 px-3.5 rounded-lg border border-header-2 bg-white heading-14 font-medium text-dark-black hover:bg-slim-white3 disabled:text-ashy-blue disabled:opacity-60 disabled:cursor-not-allowed transition cursor-pointer">
+                Next
+            </button>
         </div>
     </div>
 </div>
@@ -374,46 +320,37 @@
 
 <!-- 1. CUSTOM DATE POPUP -->
 <div id="modal-custom-date" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
-    <div class="bg-white rounded-xl w-full max-w-[340px] p-5 shadow-xl relative border border-gray-100">
-        <!-- Title -->
-        <h3 class="text-[15px] font-bold text-gray-900 mb-3.5">Custom</h3>
-
+    <div class="bg-white rounded-2xl w-full max-w-87.5 p-5 relative border border-popup-border3 shadow-blue-box">
         <!-- From and To Side by Side -->
         <div class="grid grid-cols-2 gap-3">
             <div>
-                <label class="block text-[14px] font-medium text-gray-500 mb-1">From</label>
+                <label class="block heading-14 font-semibold text-popup-label mb-1.5">From</label>
                 <div class="relative">
                     <input type="date" id="custom-from-date"
-                           class="w-full pl-2.5 pr-8 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
-                    <button type="button" data-open-date-picker="custom-from-date" aria-label="Choose start date" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer">
-                        <span class="material-symbols-outlined text-[16px]">calendar_today</span>
-                    </button>
+                           class="w-full pl-2.5 pr-1 py-2.5 heading-14 font-normal text-black-3 border border-popup-border3 rounded-xl focus:outline-none bg-white" />
                 </div>
             </div>
             <div>
-                <label class="block text-[14px] font-medium text-gray-500 mb-1">To</label>
+                <label class="block heading-14 font-semibold text-popup-label mb-1.5">To</label>
                 <div class="relative">
                     <input type="date" id="custom-to-date"
-                           class="w-full pl-2.5 pr-8 py-1.5 text-sm text-gray-800 border border-gray-300 rounded-md focus:outline-none focus:border-teal-600 bg-white" />
-                    <button type="button" data-open-date-picker="custom-to-date" aria-label="Choose end date" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 cursor-pointer">
-                        <span class="material-symbols-outlined text-[16px]">calendar_today</span>
-                    </button>
+                           class="w-full pl-2.5 pr-1 py-2.5 heading-14 font-normal text-black-3 border border-popup-border3 rounded-xl focus:outline-none bg-white" />
                 </div>
             </div>
         </div>
 
         <!-- Optional related-record filter -->
-        <label for="custom-include-related-records" class="flex items-start gap-2 mt-3 text-[13px] text-gray-500 leading-tight cursor-pointer select-none">
-            <input type="checkbox" id="custom-include-related-records" class="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-blue-600" />
+        <label for="custom-include-related-records" class="flex items-center gap-2 mt-3 heading-12 font-normal text-ashy-blue leading-tight cursor-pointer select-none">
+            <span class="material-symbols-outlined balance-icon">info</span>
             <span>Filters lab test records, patient admissions, and orders.</span>
         </label>
 
         <!-- Action Buttons -->
-        <div class="flex items-center justify-end gap-2 mt-4 pt-2">
-            <button type="button" data-close-modal="modal-custom-date" class="px-4 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition cursor-pointer">
+        <div class="flex items-center justify-center gap-2 mt-4 pt-2">
+            <button type="button" data-close-modal="modal-custom-date" class="w-full px-4 py-2.5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-gray-50 transition cursor-pointer">
                 Cancel
             </button>
-            <button type="button" id="btn-apply-custom-date" class="px-5 py-1.5 text-sm font-medium text-white bg-dodger-blue rounded-md transition shadow-xs cursor-pointer">
+            <button type="button" id="btn-apply-custom-date" class="w-full px-5 py-2.5 heading-14 font-semibold text-white bg-main-blue rounded-lg transition shadow-blue-box cursor-pointer">
                 Apply
             </button>
         </div>
@@ -422,93 +359,105 @@
 
 <!-- 2. EXPORT POPUP -->
 <div id="modal-export" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
-    <div class="bg-white rounded-xl w-full max-w-[360px] p-5 shadow-xl relative border border-gray-100">
+    <div class="bg-white rounded-2xl w-full max-w-97.5 max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
         <!-- Header with round close icon -->
-        <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-            <h3 class="text-[15px] font-bold text-gray-900">Export Orders</h3>
-            <button type="button" data-close-modal="modal-export" class="w-6 h-6 rounded-full border border-gray-200 hover:border-gray-300 flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer">
-                <span class="material-symbols-outlined text-[14px]">close</span>
+        <div class="flex items-center justify-between px-5 py-4 border-b border-white2 shrink-0">
+            <h3 class="heading-18 font-bold text-dark-black">Export Orders</h3>
+            <button type="button" data-close-modal="modal-export" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-4 pt-3 text-sm">
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-5 py-4 space-y-4 text-sm">
             <!-- EXPORT FORMAT -->
             <div>
-                <p class="text-[13px] font-bold tracking-wider text-gray-400 uppercase mb-1.5">Export Format</p>
-                <div class="flex items-center justify-between p-2.5 border border-gray-200 rounded-lg bg-white">
-                    <label class="flex items-center gap-2.5 cursor-pointer flex-1">
-                        <input type="radio" name="export_format" value="csv" checked class="h-3.5 w-3.5 text-[#3aafa9] focus:ring-[#3aafa9]">
-                        <div>
-                            <p class="text-sm font-bold text-gray-900">Format CSV</p>
-                            <p class="text-[13px] text-gray-400">Standard spreadsheet format</p>
+                <p class="heading-12 font-bold tracking-wider text-grayish-blue-slate uppercase mb-2">Export Format</p>
+                <label class="has-checked:border-[1.5px] has-checked:border-main-blue border border-popup-border3 rounded-xl p-3 flex items-center justify-between gap-3 cursor-pointer bg-white transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <input type="radio" name="export_format" value="csv" checked class="peer sr-only">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-popup-border2 bg-white peer-checked:border-[1.5px] peer-checked:border-main-blue [&>i]:scale-0 peer-checked:[&>i]:scale-100">
+                            <i class="h-2.5 w-2.5 rounded-full bg-main-blue transition-transform"></i>
+                        </span>
+                        <div class="min-w-0">
+                            <p class="heading-14 font-bold text-dark-black">Format CSV</p>
+                            <p class="heading-12 text-ashy-blue mt-0.5">Standard spreadsheet format</p>
                         </div>
-                    </label>
-                    <span class="inline-flex items-center gap-1 border border-gray-200 px-1.5 py-0.5 rounded text-[13px] font-medium text-gray-600 bg-gray-50">
-                        <span class="material-symbols-outlined text-[12px] text-gray-400">description</span>
+                    </div>
+                    <span class="inline-flex shrink-0 items-center gap-1 border border-popup-border3 px-2.5 py-1 rounded-md heading-12 font-semibold text-popup-label bg-slim-gray4">
+                        <span class="material-symbols-outlined text-[14px]! text-ashy-blue">description</span>
                         <span>.CSV</span>
                     </span>
-                </div>
+                </label>
             </div>
 
             <!-- ORDER SCOPE -->
             <div>
-                <div class="flex items-center justify-between mb-1.5">
-                    <p class="text-[13px] font-bold tracking-wider text-gray-400 uppercase">Order Scope</p>
-                    <span class="text-[12px] text-gray-500 font-medium border border-gray-200 bg-gray-50 px-1.5 py-0.2 rounded-full">Filter applied</span>
+                <div class="flex items-center justify-between mb-2">
+                    <p class="heading-12 font-bold tracking-wider text-grayish-blue-slate uppercase">Order Scope</p>
+                    <span class="heading-12 text-main-blue font-semibold border border-main-blue bg-white px-2.5 py-0.5 rounded-full">Filter applied</span>
                 </div>
-                <div class="space-y-2">
-                    <label class="flex items-center justify-between p-2.5 border border-gray-200 rounded-lg hover:border-gray-300 cursor-pointer bg-white">
-                        <div class="flex items-center gap-2.5">
-                            <input type="radio" name="export_scope" value="filtered" checked class="h-3.5 w-3.5 text-[#3aafa9] focus:ring-[#3aafa9]">
-                            <div>
-                                <p class="text-sm font-bold text-gray-900">Current filtered results</p>
-                                <p class="text-[13px] text-gray-400">Active criteria & dates</p>
+                <div class="space-y-2.5">
+                    <label class="group has-checked:border-[1.5px] has-checked:border-main-blue border border-popup-border3 rounded-xl p-3 flex items-center justify-between gap-3 cursor-pointer bg-white transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <input type="radio" name="export_scope" value="filtered" checked class="peer sr-only">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-popup-border2 bg-white peer-checked:border-[1.5px] peer-checked:border-main-blue [&>i]:scale-0 peer-checked:[&>i]:scale-100">
+                                <i class="h-2.5 w-2.5 rounded-full bg-main-blue transition-transform"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p class="heading-14 font-bold text-dark-black">Current filtered results</p>
+                                <p class="heading-12 text-ashy-blue mt-0.5">Active criteria &amp; dates</p>
                             </div>
                         </div>
-                        <span id="export-filtered-count-badge" class="border border-gray-200 rounded-full px-2 py-0.5 text-[13px] text-gray-600 font-medium bg-gray-50">3 orders</span>
+                        <span id="export-filtered-count-badge" class="shrink-0 rounded-full px-3 py-0.5 heading-12 font-semibold border border-popup-border3 text-ashy-blue bg-slim-gray4 group-has-[:checked]:border-main-blue group-has-[:checked]:text-main-blue group-has-[:checked]:bg-white transition-colors">3 orders</span>
                     </label>
 
-                    <label class="flex items-center justify-between p-2.5 border border-gray-200 rounded-lg hover:border-gray-300 cursor-pointer bg-white">
-                        <div class="flex items-center gap-2.5">
-                            <input type="radio" name="export_scope" value="all" class="h-3.5 w-3.5 text-[#3aafa9] focus:ring-[#3aafa9]">
-                            <div>
-                                <p class="text-sm font-medium text-gray-800">All 12 orders</p>
-                                <p class="text-[13px] text-gray-400">Full hospital database scope</p>
+                    <label class="group has-checked:border-[1.5px] has-checked:border-main-blue border border-popup-border3 rounded-xl p-3 flex items-center justify-between gap-3 cursor-pointer bg-white transition-colors">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <input type="radio" name="export_scope" value="all" class="peer sr-only">
+                            <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-popup-border2 bg-white peer-checked:border-[1.5px] peer-checked:border-main-blue [&>i]:scale-0 peer-checked:[&>i]:scale-100">
+                                <i class="h-2.5 w-2.5 rounded-full bg-main-blue transition-transform"></i>
+                            </span>
+                            <div class="min-w-0">
+                                <p id="export-all-orders-title" class="heading-14 font-bold text-dark-black">All 12 orders</p>
+                                <p class="heading-12 text-ashy-blue mt-0.5">Full hospital database scope</p>
                             </div>
                         </div>
-                        <span class="border border-gray-200 rounded-full px-2 py-0.5 text-[13px] text-gray-500 font-medium bg-gray-50">12 total</span>
+                        <span id="export-all-count-badge" class="shrink-0 rounded-full px-3 py-0.5 heading-12 font-semibold border border-popup-border3 text-ashy-blue bg-slim-gray4 group-has-checked:border-main-blue group-has-checked:text-main-blue group-has-checked:bg-white transition-colors">12 total</span>
                     </label>
                 </div>
             </div>
 
             <!-- CONTENT DETAILS -->
             <div>
-                <p class="text-[13px] font-bold tracking-wider text-gray-400 uppercase mb-1.5">Content Details</p>
-                <label class="flex items-start gap-2.5 p-2.5 border border-gray-200 rounded-lg cursor-pointer bg-white">
-                    <input type="checkbox" id="export-include-items" checked class="mt-0.5 h-3.5 w-3.5 text-[#3aafa9] rounded border-gray-300 focus:ring-[#3aafa9]">
-                    <div>
-                        <p class="text-sm font-bold text-gray-900">Include item details</p>
-                        <p class="text-[13px] text-gray-400 leading-tight mt-0.5">Includes itemized medicines, dosage, unit pricing and batch numbers</p>
+                <p class="heading-12 font-bold tracking-wider text-grayish-blue-slate uppercase mb-2">Content Details</p>
+                <label class="has-checked:border-main-blue has-checked:bg-alice-blue border border-popup-border3 rounded-xl p-3.5 flex items-start gap-3 cursor-pointer bg-white transition-colors">
+                    <input type="checkbox" id="export-include-items" checked class="peer sr-only">
+                    <span class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined text-[15px]! leading-none font-bold">check</span>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="heading-14 font-bold text-dark-black">Include item details</p>
+                        <p class="heading-12 text-ashy-blue leading-relaxed mt-0.5">Includes itemized medicines, dosage, unit pricing and batch numbers.</p>
                     </div>
                 </label>
             </div>
 
             <!-- SUMMARY PILL -->
-            <div class="flex items-center justify-between border border-gray-200 rounded-lg p-2 bg-gray-50 text-[13px] text-gray-600">
-                <span id="export-summary-count" class="font-semibold text-gray-800 flex items-center gap-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-                    3 orders selected
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="inline-flex items-center gap-2 border border-main-blue rounded-full px-3 py-1 bg-white">
+                    <span class="w-2 h-2 rounded-full bg-main-blue shrink-0"></span>
+                    <span id="export-summary-count" class="heading-12 font-bold text-main-blue">3 orders selected</span>
                 </span>
-                <span class="text-gray-400">Est. size ~14 KB</span>
+                <span class="heading-12 text-grayish-blue-slate font-medium">Est. size: ~14 KB</span>
             </div>
         </div>
 
         <!-- ACTIONS -->
-        <div class="flex items-center justify-end gap-2 pt-4 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-export" class="px-4 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <div class="flex items-center gap-3 px-5 pb-5 pt-2 shrink-0">
+            <button type="button" data-close-modal="modal-export" class="flex-1 h-10 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Cancel
             </button>
-            <button type="button" id="btn-confirm-export" class="px-5 py-1.5 text-sm font-medium text-white bg-dodger-blue rounded-md transition shadow-xs cursor-pointer">
+            <button type="button" id="btn-confirm-export" class="flex-1 h-10 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Export
             </button>
         </div>
@@ -517,93 +466,113 @@
 
 <!-- 3. ORDER DETAILS MODAL (WITH 4 TABS: OVERVIEW, PRESCRIPTION, PAYMENT, ACTIVITY) -->
 <div id="modal-order-details" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[620px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative border border-gray-100">
+    <div class="bg-white rounded-2xl w-full max-w-[660px] max-h-[92vh] flex flex-col shadow-blue-box overflow-hidden relative border border-popup-border">
         <!-- Header -->
-        <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
-            <div>
-                <div class="flex items-center gap-2">
-                    <h2 class="text-[15px] font-bold text-gray-900" id="modal-order-title">Order Details</h2>
-                    <span id="modal-order-status-badge" class="px-2 py-0.5 rounded-full text-[13px] font-semibold">Status</span>
+        <div class="px-6 pt-5 pb-3 flex items-start justify-between gap-3 bg-white shrink-0">
+            <div class="min-w-0">
+                <h2 class="heading-18 font-bold text-dark-black leading-tight" id="modal-order-title">Order Details</h2>
+                <div class="flex flex-wrap items-center gap-2 mt-1">
+                    <p class="heading-12 font-semibold text-main-blue" id="modal-order-subtitle">ORD-3302 Created 22 Jul 2025</p>
+                    <span id="modal-order-status-badge" class="px-2.5 py-0.5 rounded-full heading-12 font-semibold bg-light-border-orange text-dark-orange">Pending</span>
                 </div>
-                <p class="text-[14px] text-gray-400 mt-0.5" id="modal-order-subtitle">ORD-3302 (Created 22 Jul 2025 • 12:45 PM)</p>
             </div>
-            <div class="flex items-center gap-2">
-                <button type="button" class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-600 cursor-pointer action-quick-print" title="Share / Print">
-                    <span class="material-symbols-outlined text-[16px]">share</span>
-                </button>
-                <button type="button" data-close-modal="modal-order-details" class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-400 hover:text-gray-700 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
-            </div>
+            <button type="button" data-close-modal="modal-order-details" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
+            </button>
         </div>
 
         <!-- 4 Sub-Tabs -->
-        <div class="flex border-b border-gray-100 px-5 bg-white shrink-0">
-            <button type="button" id="tab-btn-overview" class="py-2.5 px-3 border-b-2 border-dodger-blue font-semibold text-dodger-blue text-sm cursor-pointer">
+        <div class="flex items-center gap-5 border-b border-white2 px-6 bg-white shrink-0 overflow-x-auto no-scrollbar">
+            <button type="button" id="tab-btn-overview" class="py-2.5 px-1 border-b-2 border-main-blue font-semibold text-main-blue heading-14 whitespace-nowrap cursor-pointer">
                 Overview
             </button>
-            <button type="button" id="tab-btn-prescription" class="py-2.5 px-3 border-b-2 border-transparent font-medium text-gray-500 hover:text-gray-700 text-sm cursor-pointer">
+            <button type="button" id="tab-btn-prescription" class="py-2.5 px-1 border-b-2 border-transparent font-medium text-ashy-blue hover:text-dark-black heading-14 whitespace-nowrap cursor-pointer">
                 Prescription
             </button>
-            <button type="button" id="tab-btn-payment" class="py-2.5 px-3 border-b-2 border-transparent font-medium text-gray-500 hover:text-gray-700 text-sm cursor-pointer">
+            <button type="button" id="tab-btn-payment" class="py-2.5 px-1 border-b-2 border-transparent font-medium text-ashy-blue hover:text-dark-black heading-14 whitespace-nowrap cursor-pointer">
                 Payment
             </button>
-            <button type="button" id="tab-btn-activity" class="py-2.5 px-3 border-b-2 border-transparent font-medium text-gray-500 hover:text-gray-700 text-sm cursor-pointer">
+            <button type="button" id="tab-btn-activity" class="py-2.5 px-1 border-b-2 border-transparent font-medium text-ashy-blue hover:text-dark-black heading-14 whitespace-nowrap cursor-pointer">
                 Activity
             </button>
         </div>
 
         <!-- Sub-Tabs Body -->
-        <div class="p-5 overflow-y-auto flex-1 space-y-4 text-sm">
+        <div class="px-6 py-5 overflow-y-auto scroll flex-1 min-h-0 space-y-5 text-sm">
             <!-- TAB 1: OVERVIEW -->
-            <div id="tab-content-overview" class="space-y-4">
-                <!-- Customer Details Grid -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-gray-100">
-                    <div class="flex items-center gap-3">
-                        <div id="details-customer-avatar" class="w-10 h-10 rounded-full bg-dodger-blue text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div id="tab-content-overview" class="space-y-5">
+                <!-- Customer Summary Card -->
+                <div class="rounded-2xl border border-popup-border3 bg-slim-white3 p-4 space-y-3">
+                    <div class="flex items-center gap-3.5">
+                        <div id="details-customer-avatar" class="w-12 h-12 rounded-full bg-main-blue text-white flex items-center justify-center font-bold heading-16 shrink-0">
                             MP
                         </div>
-                        <div>
-                            <h4 class="font-bold text-sm text-gray-900" id="details-customer-name">Meera Pillai</h4>
-                            <p class="text-[14px] text-gray-500" id="details-customer-meta">28 • Female</p>
-                            <p class="text-[14px] text-gray-500" id="details-customer-phone">+91 98765 43210</p>
+                        <div class="min-w-0">
+                            <h4 class="font-bold heading-14 text-dark-black" id="details-customer-name">Meera Pillai</h4>
+                            <p class="heading-12 font-medium text-ashy-blue">Customer</p>
+                            <p class="heading-12 font-medium text-ashy-blue">Phone: <span id="details-customer-phone">+91 98765 43210</span></p>
                         </div>
                     </div>
-                    <div class="text-left sm:text-right space-y-0.5">
-                        <span id="details-fulfilment-badge" class="px-2 py-0.5 text-[13px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <div>
+                        <span id="details-fulfilment-badge" class="inline-flex items-center px-3 py-1 rounded-full heading-12 font-semibold bg-mint-cream text-dark-green">
                             Home Delivery
                         </span>
-                        <p class="text-[14px] text-gray-500 mt-1" id="details-customer-address">Building, Sambare, Vikhroli E 23 604</p>
-                        <p class="text-[13px] text-gray-400" id="details-order-slot">22 Jul 2025 • 01:45 PM</p>
                     </div>
                 </div>
 
-                <!-- Order Items Table -->
-                <div>
-                    <table class="w-full text-left text-sm">
-                        <thead>
-                            <tr class="text-[14px] font-semibold text-gray-400 border-b border-gray-100 pb-2">
-                                <th class="pb-2 font-medium">Product</th>
-                                <th class="pb-2 font-medium">Quantity</th>
-                                <th class="pb-2 font-medium">Unit Price</th>
-                                <th class="pb-2 font-medium text-right">Total</th>
-                            </tr>
-                        </thead>
-                        <tbody id="details-items-tbody" class="divide-y divide-gray-50">
-                            <!-- Populated dynamically -->
-                        </tbody>
-                    </table>
+                <!-- Order Metadata Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <p class="heading-12 font-medium text-ashy-blue">Customer ID</p>
+                        <p class="heading-14 font-semibold text-dark-black mt-0.5" id="details-customer-id">ORD-3302</p>
+                    </div>
+                    <div>
+                        <p class="heading-12 font-medium text-ashy-blue">Age / Gender</p>
+                        <p class="heading-14 font-semibold text-dark-black mt-0.5" id="details-customer-meta">28 / Female</p>
+                    </div>
+                    <div>
+                        <p class="heading-12 font-medium text-ashy-blue">Address</p>
+                        <p class="heading-14 font-semibold text-dark-black mt-0.5" id="details-customer-address">Building, Sambare, Vikhroli E 23 604</p>
+                    </div>
+                    <div>
+                        <p class="heading-12 font-medium text-ashy-blue">Date / Time</p>
+                        <p class="heading-14 font-semibold text-dark-black mt-0.5" id="details-order-slot">22 Jul 2025 • 01:45 PM</p>
+                    </div>
                 </div>
 
-                <!-- Sub-action pills -->
-                <div class="pt-2 flex flex-wrap items-center gap-2" id="details-contextual-actions">
+                <!-- Order Items Card -->
+                <div class="rounded-2xl border border-popup-border3 bg-white overflow-hidden">
+                    <div class="flex items-center justify-between px-4 py-3.5 bg-white">
+                        <span class="heading-14 font-bold text-dark-black">Order Items</span>
+                        <span class="heading-14 font-bold text-dark-black" id="details-items-total">₹260</span>
+                    </div>
+                    <div class="overflow-x-auto px-3 pb-2">
+                        <table class="w-full min-w-[440px] border-collapse text-left">
+                            <thead>
+                                <tr class="bg-slim-gray4 border-y border-white2 heading-12 font-semibold text-dark-black">
+                                    <th class="py-2.5 px-3">Product</th>
+                                    <th class="py-2.5 px-3 text-center">Quantity</th>
+                                    <th class="py-2.5 px-3 text-center">Unit Price</th>
+                                    <th class="py-2.5 px-3 text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="details-items-tbody" class="divide-y divide-white2">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Contextual Status Pills & Action -->
+                <div class="flex flex-wrap items-center gap-2.5" id="details-contextual-actions">
                     <!-- Populated dynamically -->
                 </div>
 
-                <!-- Bottom Total -->
-                <div class="flex justify-between items-center pt-3 border-t border-gray-100 text-sm">
-                    <span class="text-gray-500">Invoice total:</span>
-                    <span class="text-[15px] font-bold text-gray-900" id="details-items-total">₹260</span>
+                <!-- Internal Notes -->
+                <div class="space-y-1.5">
+                    <label for="details-internal-notes" class="block heading-14 font-bold text-dark-black">Internal notes*</label>
+                    <textarea id="details-internal-notes" rows="3" placeholder="Add internal pharmacy notes..."
+                              class="w-full rounded-xl border border-popup-border2 bg-white px-3.5 py-2.5 heading-14 text-dark-black placeholder:text-grayish-blue-slate focus:outline-none focus:border-main-blue transition resize-none"></textarea>
                 </div>
             </div>
 
@@ -615,26 +584,30 @@
             </div>
 
             <!-- TAB 3: PAYMENT -->
-            <div id="tab-content-payment" class="hidden space-y-3">
-                <div class="space-y-2 py-2">
-                    <div class="flex justify-between text-sm text-gray-600">
+            <div id="tab-content-payment" class="hidden space-y-4">
+                <div class="rounded-2xl border border-popup-border3 bg-white p-4 space-y-2.5">
+                    <div class="flex justify-between heading-14 text-ashy-blue">
                         <span>Items subtotal</span>
-                        <span class="font-medium text-gray-900" id="details-pay-subtotal">₹240</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-subtotal">₹240</span>
                     </div>
-                    <div class="flex justify-between text-sm text-gray-600">
+                    <div class="flex justify-between heading-14 text-ashy-blue">
                         <span>Delivery</span>
-                        <span class="font-medium text-gray-900" id="details-pay-delivery">₹20</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-delivery">₹20</span>
                     </div>
-                    <div class="flex justify-between text-[15px] font-bold text-gray-900 pt-1 border-t border-gray-100">
+                    <div class="flex justify-between heading-14 text-ashy-blue">
+                        <span>Tax (GST)</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-tax">₹0</span>
+                    </div>
+                    <div class="flex justify-between heading-14 font-bold text-dark-black pt-2.5 border-t border-white2">
                         <span>Order total</span>
-                        <span class="text-gray-900" id="details-pay-total">₹260</span>
+                        <span id="details-pay-total">₹260</span>
                     </div>
                 </div>
 
-                <div class="p-3 bg-blue-50/60 border border-blue-100 rounded-lg text-sm text-gray-700 space-y-1">
-                    <p><span class="text-gray-500">Payment status:</span> <strong id="details-pay-status" class="text-emerald-700">Paid</strong></p>
-                    <p><span class="text-gray-500">Method:</span> <strong id="details-pay-method">UPI</strong></p>
-                    <p><span class="text-gray-500">Transaction ID:</span> <span class="font-mono" id="details-pay-txnid">UPI-ref-91823791</span></p>
+                <div class="p-4 bg-alice-blue border border-popup-border3 rounded-2xl heading-14 text-popup-label space-y-1.5">
+                    <p><span class="text-ashy-blue">Payment status:</span> <strong id="details-pay-status" class="text-dark-green">Paid</strong></p>
+                    <p><span class="text-ashy-blue">Method:</span> <strong id="details-pay-method" class="text-dark-black">UPI</strong></p>
+                    <p><span class="text-ashy-blue">Transaction ID:</span> <span class="font-mono text-dark-black" id="details-pay-txnid">UPI-ref-91823791</span></p>
                 </div>
             </div>
 
@@ -647,153 +620,214 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2 bg-white shrink-0">
-            <button type="button" data-close-modal="modal-order-details" class="px-4 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <div class="px-6 py-4 border-t border-white2 flex flex-wrap items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" data-close-modal="modal-order-details" class="h-10 min-w-32 px-6 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Close
             </button>
+            <div id="details-footer-actions" class="flex flex-wrap items-center gap-2">
+                <!-- Populated dynamically -->
+            </div>
         </div>
     </div>
 </div>
 
 <!-- 4. REVIEW PRESCRIPTION POPUP -->
 <div id="modal-review-prescription" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[680px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative border border-gray-100">
+    <div class="bg-white rounded-2xl w-full max-w-[700px] max-h-[92vh] flex flex-col shadow-blue-box overflow-hidden relative border border-popup-border">
         <!-- Header -->
-        <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between shrink-0">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Review Prescription</h3>
-                <p class="text-[14px] text-gray-400" id="rx-popup-subtitle">ORD-3302 • Gaurav Sharma</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <span id="rx-popup-status" class="px-2 py-0.5 rounded text-[13px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                    Clarification Needed
+        <div class="px-6 py-4 border-b border-white2 flex items-start justify-between gap-3 bg-white shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">clinical_notes</span>
                 </span>
-                <button type="button" data-close-modal="modal-review-prescription" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                    <span class="material-symbols-outlined text-[18px]">close</span>
-                </button>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Review Prescription</h3>
+                    <div class="flex flex-wrap items-center gap-2 mt-1">
+                        <p class="heading-12 font-semibold text-main-blue truncate" id="rx-popup-subtitle">ORD-3302 • Gaurav Sharma</p>
+                        <span id="rx-popup-status" class="px-2.5 py-0.5 rounded-full heading-12 font-semibold bg-light-border-orange text-dark-orange">
+                            Clarification Needed
+                        </span>
+                    </div>
+                </div>
             </div>
+            <button type="button" data-close-modal="modal-review-prescription" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
+            </button>
         </div>
 
         <!-- 2 Columns Content -->
-        <div class="p-5 overflow-y-auto flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="px-6 py-5 overflow-y-auto scroll flex-1 min-h-0 grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
             <!-- Left: Document Preview -->
-            <div class="border border-gray-200 rounded-lg p-3.5 bg-gray-50/50 flex flex-col justify-between">
+            <div class="border border-popup-border3 rounded-2xl p-4 bg-slim-white3 flex flex-col justify-between">
                 <div class="space-y-3">
-                    <div class="border-b border-gray-200 pb-2">
-                        <div class="flex items-center justify-between">
-                            <h4 class="font-bold text-sm text-gray-900" id="rx-popup-doctor">Dr. A. K. Gupta - MBBS, MD</h4>
-                            <span class="text-[13px] font-bold text-dodger-blue bg-blue-50 px-1.5 py-0.2 rounded">Rx</span>
+                    <div class="border-b border-white2 pb-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-bold heading-14 text-dark-black" id="rx-popup-doctor">Dr. A. K. Gupta - MBBS, MD</h4>
+                            <span class="heading-12 font-bold text-main-blue bg-alice-blue border border-popup-border3 px-2 py-0.5 rounded-md">Rx</span>
                         </div>
-                        <p class="text-[13px] text-gray-500" id="rx-popup-hospital">Apollo Clinics, Borivali West</p>
-                        <p class="text-[12px] text-gray-400" id="rx-popup-reg">MCI-49201</p>
+                        <p class="heading-12 text-ashy-blue mt-0.5" id="rx-popup-hospital">Apollo Clinics, Borivali West</p>
+                        <p class="heading-12 text-grayish-blue-slate" id="rx-popup-reg">MCI-49201</p>
                     </div>
 
-                    <div class="text-[14px] space-y-1">
-                        <p><span class="text-gray-500">Patient:</span> <strong id="rx-popup-patient">Gaurav Sharma</strong></p>
-                        <p><span class="text-gray-500">Date:</span> <span id="rx-popup-date">22 Jul 2025</span></p>
+                    <div class="heading-14 space-y-1">
+                        <p><span class="text-ashy-blue">Patient:</span> <strong class="text-dark-black" id="rx-popup-patient">Gaurav Sharma</strong></p>
+                        <p><span class="text-ashy-blue">Date:</span> <span class="font-medium text-dark-black" id="rx-popup-date">22 Jul 2025</span></p>
                     </div>
 
-                    <div id="rx-popup-items" class="bg-white border border-gray-200 rounded p-2 text-[13px] font-mono space-y-1 text-gray-800">
+                    <div id="rx-popup-items" class="bg-white border border-popup-border3 rounded-xl p-3 heading-12 font-mono space-y-1.5 text-dark-black">
                         <p>1. Tab Metformin 500mg - 1 tab BD (30 days)</p>
                         <p>2. Cap Pantop 40mg - 1 cap OD before meals</p>
                     </div>
                 </div>
 
-                <div class="border-t border-gray-200 pt-2 mt-3 flex items-center justify-between text-[13px] text-gray-500">
-                    <span class="flex items-center gap-1 text-emerald-700">
-                        <span class="material-symbols-outlined text-[14px]">verified</span>
+                <div class="border-t border-white2 pt-3 mt-4 flex items-center justify-between heading-12 text-ashy-blue">
+                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-mint-cream text-dark-green font-semibold">
+                        <span class="material-symbols-outlined !text-[14px]">verified</span>
                         <span>Digitally Signed</span>
                     </span>
-                    <div class="flex items-center gap-1 text-gray-500">
-                        <button type="button" class="p-0.5 hover:bg-gray-200 rounded cursor-pointer"><span class="material-symbols-outlined text-[14px]">zoom_in</span></button>
-                        <button type="button" class="p-0.5 hover:bg-gray-200 rounded cursor-pointer"><span class="material-symbols-outlined text-[14px]">zoom_out</span></button>
+                    <div class="flex items-center gap-1 text-ashy-blue">
+                        <button type="button" class="w-7 h-7 flex items-center justify-center hover:bg-slim-gray4 rounded-lg cursor-pointer transition"><span class="material-symbols-outlined !text-[16px]">zoom_in</span></button>
+                        <button type="button" class="w-7 h-7 flex items-center justify-center hover:bg-slim-gray4 rounded-lg cursor-pointer transition"><span class="material-symbols-outlined !text-[16px]">zoom_out</span></button>
                     </div>
                 </div>
             </div>
 
             <!-- Right: Checklist -->
-            <div class="flex flex-col justify-between space-y-3">
-                <div class="space-y-2">
-                    <p class="font-bold text-sm text-gray-800">Review checklist</p>
-                    <label class="flex items-center gap-2 p-1.5 bg-gray-50 rounded border border-gray-200 cursor-pointer">
-                        <input type="checkbox" id="rx-check-1" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                        <span class="text-[14px] text-gray-700">Doctor details valid</span>
+            <div class="flex flex-col justify-between space-y-4">
+                <div class="space-y-3">
+                    <p class="font-bold heading-14 text-dark-black">Review checklist</p>
+                    <label class="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-popup-border3 hover:bg-slim-white3 transition cursor-pointer select-none">
+                        <input type="checkbox" id="rx-check-1" checked class="peer sr-only">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                            <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                        </span>
+                        <span class="heading-14 font-medium text-popup-label">Doctor details valid</span>
                     </label>
-                    <label class="flex items-center gap-2 p-1.5 bg-gray-50 rounded border border-gray-200 cursor-pointer">
-                        <input type="checkbox" id="rx-check-2" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                        <span class="text-[14px] text-gray-700">Patient name matches order</span>
+                    <label class="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-popup-border3 hover:bg-slim-white3 transition cursor-pointer select-none">
+                        <input type="checkbox" id="rx-check-2" checked class="peer sr-only">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                            <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                        </span>
+                        <span class="heading-14 font-medium text-popup-label">Patient name matches order</span>
                     </label>
-                    <label class="flex items-center gap-2 p-1.5 bg-gray-50 rounded border border-gray-200 cursor-pointer">
-                        <input type="checkbox" id="rx-check-3" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                        <span class="text-[14px] text-gray-700">Prescription within validity period</span>
+                    <label class="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-popup-border3 hover:bg-slim-white3 transition cursor-pointer select-none">
+                        <input type="checkbox" id="rx-check-3" checked class="peer sr-only">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                            <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                        </span>
+                        <span class="heading-14 font-medium text-popup-label">Prescription within validity period</span>
                     </label>
-                    <label class="flex items-center gap-2 p-1.5 bg-gray-50 rounded border border-gray-200 cursor-pointer">
-                        <input type="checkbox" id="rx-check-4" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                        <span class="text-[14px] text-gray-700">Dosage instructions clear</span>
+                    <label class="flex items-center gap-3 p-2.5 bg-white rounded-xl border border-popup-border3 hover:bg-slim-white3 transition cursor-pointer select-none">
+                        <input type="checkbox" id="rx-check-4" checked class="peer sr-only">
+                        <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                            <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                        </span>
+                        <span class="heading-14 font-medium text-popup-label">Dosage instructions clear</span>
                     </label>
 
-                    <div class="pt-1">
-                        <label class="block text-[13px] font-semibold text-gray-500 mb-0.5">Prescription notes</label>
+                    <div class="pt-1 space-y-1.5">
+                        <label for="rx-notes-input" class="block heading-14 font-bold text-dark-black">Prescription notes</label>
                         <textarea id="rx-notes-input" rows="2" placeholder="Add prescription notes / queries..."
-                                  class="w-full p-2 text-sm border border-gray-200 rounded-md focus:outline-none focus:border-dodger-blue"></textarea>
+                                  class="w-full rounded-xl border border-popup-border2 bg-white px-3.5 py-2.5 heading-14 text-dark-black placeholder:text-grayish-blue-slate focus:outline-none focus:border-main-blue transition resize-none"></textarea>
                     </div>
                 </div>
-
-                <div class="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
-                    <button type="button" id="btn-reject-rx" class="px-3 py-1.5 text-sm font-medium text-rose-600 bg-white border border-rose-200 rounded-md hover:bg-rose-50 cursor-pointer">
-                        Reject Rx
-                    </button>
-                    <button type="button" data-close-modal="modal-review-prescription" class="px-3 py-1.5 text-sm font-medium text-gray-600 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
-                        Ask Clarification
-                    </button>
-                    <button type="button" id="btn-approve-rx" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
-                        Accept Prescription
-                    </button>
-                </div>
             </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex flex-wrap items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" id="btn-reject-rx" class="h-10 px-5 heading-14 font-semibold text-dark-red bg-light-red/40 border border-soft-coral rounded-lg hover:bg-light-red transition cursor-pointer">
+                Reject Rx
+            </button>
+            <button type="button" data-close-modal="modal-review-prescription" class="h-10 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
+                Ask Clarification
+            </button>
+            <button type="button" id="btn-approve-rx" class="h-10 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
+                Accept Prescription
+            </button>
         </div>
     </div>
 </div>
 
 <!-- 5. PREPARE ORDER (PACKING) POPUP -->
 <div id="modal-prepare-order" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[460px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Prepare Order</h3>
-                <p class="text-[13px] text-gray-400" id="prepare-popup-subtitle">ORD-3305 • Amit Kumar</p>
+    <div class="bg-white rounded-2xl w-full max-w-[600px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">description</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Prepare Order</h3>
+                    <p class="heading-12 font-semibold text-grayish-blue-slate uppercase tracking-wide mt-0.5 truncate" id="prepare-popup-subtitle">ORD-3305 · ANIL KUMAR</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-prepare-order" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-prepare-order" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-3 pt-3 text-sm">
-            <table class="w-full text-left text-sm border border-gray-200 rounded-lg overflow-hidden">
-                <thead>
-                    <tr class="bg-gray-50 text-[13px] font-semibold text-gray-500 uppercase border-b border-gray-200">
-                        <th class="py-2 px-2.5">Product</th>
-                        <th class="py-2 px-2.5">Ordered</th>
-                        <th class="py-2 px-2.5">Stock Shelf</th>
-                        <th class="py-2 px-2.5 text-center">Packed</th>
-                    </tr>
-                </thead>
-                <tbody id="prepare-items-tbody">
-                    <!-- Populated dynamically -->
-                </tbody>
-            </table>
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-5 text-sm">
+            <div class="overflow-x-auto rounded-2xl border border-popup-border3 bg-white">
+                <table class="w-full min-w-[500px] border-collapse text-left">
+                    <thead>
+                        <tr class="bg-slim-gray4 border-b border-white2 heading-12 font-semibold text-ashy-blue">
+                            <th class="py-3 px-4">Product</th>
+                            <th class="py-3 px-3">Required</th>
+                            <th class="py-3 px-3">Batch / Expiry</th>
+                            <th class="py-3 px-3">Available</th>
+                            <th class="py-3 px-3 text-center">Packed</th>
+                            <th class="py-3 px-4 text-center">State</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prepare-items-tbody" class="divide-y divide-white2">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
 
-            <div class="p-2.5 bg-blue-50/50 border border-blue-100 rounded text-[14px] text-gray-600">
-                <span class="font-semibold text-dodger-blue">Packaging:</span> Standard sealed pouch with invoice label attached.
+            <!-- Checklist -->
+            <div class="space-y-3">
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="prepare-check-items" class="peer sr-only">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined !text-[15px] leading-none font-bold">check</span>
+                    </span>
+                    <span class="heading-14 font-medium text-ashy-blue">Correct medicines and quantities</span>
+                </label>
+
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="prepare-check-sealed" class="peer sr-only">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined !text-[15px] leading-none font-bold">check</span>
+                    </span>
+                    <span class="heading-14 font-medium text-ashy-blue">Packaging sealed</span>
+                </label>
+
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="prepare-check-invoice" class="peer sr-only">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined !text-[15px] leading-none font-bold">check</span>
+                    </span>
+                    <span class="heading-14 font-medium text-ashy-blue">Invoice included</span>
+                </label>
+            </div>
+
+            <!-- Info Banner -->
+            <div class="rounded-xl border border-popup-border3 bg-alice-blue px-4 py-3 heading-12 font-medium text-main-blue">
+                Save Progress moves the order into Packing. Mark Ready requires every item and packaging check.
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-prepare-order" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
-                Cancel
+        <!-- Footer -->
+        <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-white2 shrink-0">
+            <button type="button" data-close-modal="modal-prepare-order" class="h-10 min-w-36 px-6 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
+                Close
             </button>
-            <button type="button" id="btn-complete-packing" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
-                Complete Packing & Mark Ready
+            <button type="button" id="btn-complete-packing" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
+                Mark ready
             </button>
         </div>
     </div>
@@ -801,58 +835,72 @@
 
 <!-- 7. DISPATCH ORDER POPUP -->
 <div id="modal-dispatch-order" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[420px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Dispatch Order</h3>
-                <p class="text-[13px] text-gray-400" id="dispatch-popup-subtitle">ORD-3306 - Home Delivery</p>
+    <div class="bg-white rounded-2xl w-full max-w-[480px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">local_shipping</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Dispatch Order</h3>
+                    <p class="heading-12 font-semibold text-main-blue mt-0.5 truncate" id="dispatch-popup-subtitle">ORD-3306 - Home Delivery</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-dispatch-order" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-dispatch-order" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-3 pt-3 text-sm">
-            <div class="p-2.5 bg-gray-50 border border-gray-200 rounded-lg space-y-1">
-                <p class="text-[14px] text-gray-500">Address: 12 Shanti Sadan, Nehru Road, Vile Parle East</p>
-                <div class="flex items-center justify-between pt-1">
-                    <span class="font-bold text-gray-900" id="dispatch-courier-name">Dunzo Express</span>
-                    <span class="px-2 py-0.5 rounded text-[13px] font-bold bg-blue-50 text-dodger-blue">Ready for Handover</span>
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-4 text-sm">
+            <div class="p-4 bg-slim-white3 border border-popup-border3 rounded-2xl space-y-2">
+                <p class="heading-12 font-medium text-ashy-blue">Address: <span class="text-dark-black font-semibold">12 Shanti Sadan, Nehru Road, Vile Parle East</span></p>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="font-bold heading-14 text-dark-black" id="dispatch-courier-name">Dunzo Express</span>
+                    <span class="px-2.5 py-0.5 rounded-full heading-12 font-semibold bg-alice-blue text-main-blue">Ready for Handover</span>
                 </div>
             </div>
 
-            <div class="space-y-1.5 pt-1 text-[14px]">
-                <div class="flex justify-between text-gray-600">
-                    <span>Staff Name:</span>
-                    <strong class="text-gray-800">Amit R.</strong>
+            <div class="p-4 bg-white border border-popup-border3 rounded-2xl space-y-2.5 heading-14">
+                <div class="flex justify-between gap-2 text-ashy-blue">
+                    <span>Rider Name:</span>
+                    <strong class="text-dark-black" id="dispatch-rider-name">Amit R.</strong>
                 </div>
-                <div class="flex justify-between text-gray-600">
+                <div class="flex justify-between gap-2 text-ashy-blue">
                     <span>Courier Agent Phone:</span>
-                    <strong class="text-gray-800" id="dispatch-rider-phone">+91 98200 12345</strong>
+                    <strong class="text-dark-black" id="dispatch-rider-phone">+91 98200 12345</strong>
                 </div>
-                <div class="flex justify-between text-gray-600">
+                <div class="flex justify-between gap-2 text-ashy-blue">
                     <span>Tracking ID:</span>
-                    <strong class="text-gray-800 font-mono" id="dispatch-tracking-id">DNZ-492019</strong>
+                    <strong class="text-dark-black font-mono" id="dispatch-tracking-id">DNZ-492019</strong>
                 </div>
             </div>
 
-            <div class="space-y-1.5 pt-1">
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="dispatch-check-1" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                    <span class="text-[14px] text-gray-700">Package handed to delivery person</span>
+            <div class="space-y-3 pt-1">
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="dispatch-check-1" checked class="peer sr-only">
+                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                    </span>
+                    <span class="heading-14 font-medium text-popup-label">Package handed to delivery person</span>
                 </label>
-                <label class="flex items-center gap-2 cursor-pointer">
-                    <input type="checkbox" id="dispatch-check-2" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                    <span class="text-[14px] text-gray-700">Package status verified</span>
+                <label class="flex items-center gap-3 cursor-pointer select-none">
+                    <input type="checkbox" id="dispatch-check-2" checked class="peer sr-only">
+                    <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                        <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                    </span>
+                    <span class="heading-14 font-medium text-popup-label">Package status verified</span>
                 </label>
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-dispatch-order" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" data-close-modal="modal-dispatch-order" class="h-10 min-w-28 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Cancel
             </button>
-            <button type="button" id="btn-confirm-dispatch" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
+            <button type="button" id="btn-confirm-dispatch" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Confirm Dispatch
             </button>
         </div>
@@ -861,55 +909,67 @@
 
 <!-- 8. CONFIRM STORE PICKUP POPUP -->
 <div id="modal-confirm-pickup" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[440px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Confirm Store Pickup</h3>
-                <p class="text-[13px] text-gray-400" id="pickup-popup-subtitle">ORD-3307 - Store Pickup</p>
+    <div class="bg-white rounded-2xl w-full max-w-[480px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">storefront</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Confirm Store Pickup</h3>
+                    <p class="heading-12 font-semibold text-main-blue mt-0.5 truncate" id="pickup-popup-subtitle">ORD-3307 - Store Pickup</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-confirm-pickup" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-confirm-pickup" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-3 pt-3 text-sm">
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-4 text-sm">
             <!-- Top details -->
-            <div class="grid grid-cols-2 gap-2 p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-[14px]">
-                <div>
-                    <p class="text-gray-500">Status: <strong class="text-cyan-700 font-semibold">Ready for Pickup</strong></p>
-                    <p class="text-gray-500 mt-0.5">Time of Pickup: <strong class="text-gray-800" id="pickup-popup-slot">Today 1:15 PM</strong></p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slim-white3 border border-popup-border3 rounded-2xl heading-14">
+                <div class="space-y-1">
+                    <p class="text-ashy-blue">Status: <strong class="text-main-blue font-semibold">Ready for Pickup</strong></p>
+                    <p class="text-ashy-blue">Customer: <strong class="text-dark-black font-semibold" id="pickup-popup-customer">Store Customer</strong></p>
+                    <p class="text-ashy-blue">Time of Pickup: <strong class="text-dark-black" id="pickup-popup-slot">Today 1:15 PM</strong></p>
                 </div>
-                <div class="text-right">
-                    <p class="text-gray-500">Amount: <strong class="text-gray-900 font-bold" id="pickup-popup-amount">₹200</strong></p>
-                    <p class="text-gray-500 mt-0.5 font-mono">code: <strong class="text-dodger-blue font-bold">8419</strong></p>
+                <div class="sm:text-right space-y-1">
+                    <p class="text-ashy-blue">Amount: <strong class="text-dark-black font-bold" id="pickup-popup-amount">₹200</strong></p>
+                    <p class="text-ashy-blue font-mono">Code: <strong class="text-main-blue font-bold">8419</strong></p>
                 </div>
             </div>
 
             <!-- QR and Code Input -->
-            <div class="flex items-center gap-4 p-3 border border-gray-200 rounded-lg">
-                <div class="w-20 h-20 bg-white border border-gray-200 rounded p-1 flex items-center justify-center shrink-0">
+            <div class="flex items-center gap-4 p-4 bg-white border border-popup-border3 rounded-2xl">
+                <div class="w-20 h-20 bg-white border border-popup-border3 rounded-xl p-1.5 flex items-center justify-center shrink-0">
                     <img src="{% static 'images/sample-qr.png' %}" alt="Pickup QR" class="w-full h-full object-contain" />
                 </div>
                 <div class="space-y-1.5 flex-1">
-                    <label class="block text-[14px] font-semibold text-gray-700">Enter Pickup OTP</label>
+                    <label for="pickup-otp-input" class="block heading-14 font-bold text-dark-black">Enter Pickup OTP</label>
                     <input type="text" id="pickup-otp-input" value="8419" maxlength="4"
-                           class="w-full px-2 py-1.5 text-center tracking-widest font-mono text-[15px] font-bold border border-gray-300 rounded bg-white focus:outline-none focus:border-dodger-blue" />
-                    <p class="text-[13px] text-gray-400">Customer verification</p>
+                           class="w-full px-3 py-2 text-center tracking-widest font-mono heading-16 font-bold text-dark-black border border-popup-border2 rounded-xl bg-white focus:outline-none focus:border-main-blue transition" />
+                    <p class="heading-12 text-ashy-blue">Customer verification</p>
                 </div>
             </div>
 
-            <label class="flex items-center gap-2 cursor-pointer pt-1">
-                <input type="checkbox" id="pickup-verify-check" checked class="h-3.5 w-3.5 text-dodger-blue rounded border-gray-300">
-                <span class="text-[14px] text-gray-700">Customer signature / ID verified</span>
+            <label class="flex items-center gap-3 cursor-pointer select-none pt-1">
+                <input type="checkbox" id="pickup-verify-check" checked class="peer sr-only">
+                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                    <span class="material-symbols-outlined !text-[14px] leading-none font-bold">check</span>
+                </span>
+                <span class="heading-14 font-medium text-popup-label">Customer signature / ID verified</span>
             </label>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-confirm-pickup" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex flex-wrap items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" data-close-modal="modal-confirm-pickup" class="h-10 min-w-28 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Cancel
             </button>
-            <button type="button" id="btn-handover-pickup" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
-                Confirm and Handover Order
+            <button type="button" id="btn-handover-pickup" class="h-10 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
+                Confirm & Handover
             </button>
         </div>
     </div>
@@ -917,88 +977,94 @@
 
 <!-- 9. TRACK DELIVERY POPUP -->
 <div id="modal-track-delivery" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[480px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Track Delivery</h3>
-                <p class="text-[13px] text-gray-400" id="track-popup-subtitle">ORD-3309 - Sneha Patil</p>
+    <div class="bg-white rounded-2xl w-full max-w-[520px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">my_location</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Track Delivery</h3>
+                    <p class="heading-12 font-semibold text-main-blue mt-0.5 truncate" id="track-popup-subtitle">ORD-3309 - Sneha Patil</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-track-delivery" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-track-delivery" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-3 pt-3 text-sm">
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-4 text-sm">
             <!-- Grid info -->
-            <div class="grid grid-cols-2 gap-2 text-[13px] text-gray-500">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 p-4 rounded-2xl border border-popup-border3 bg-slim-white3">
                 <div>
-                    <span>DELIVERY STATUS:</span>
-                    <strong class="block text-sm font-bold text-purple-700 mt-0.5">Out for Delivery</strong>
+                    <span class="heading-12 font-medium text-ashy-blue">Delivery Status</span>
+                    <strong class="block heading-14 font-bold text-dark-purple mt-0.5" id="track-status-pill">Out for Delivery</strong>
                 </div>
-                <div class="text-right">
-                    <span>ESTIMATED DELIVERY:</span>
-                    <strong class="block text-sm font-bold text-gray-800 mt-0.5">12:50 PM</strong>
+                <div class="sm:text-right">
+                    <span class="heading-12 font-medium text-ashy-blue">Estimated Delivery</span>
+                    <strong class="block heading-14 font-bold text-dark-black mt-0.5">12:50 PM</strong>
                 </div>
                 <div>
-                    <span>RIDER:</span>
-                    <strong class="block text-sm text-gray-800 mt-0.5" id="track-rider">Ramesh Patel</strong>
+                    <span class="heading-12 font-medium text-ashy-blue">Rider (<span id="track-partner">Shadowfax Express</span>)</span>
+                    <strong class="block heading-14 font-semibold text-dark-black mt-0.5" id="track-rider">Ramesh Patel</strong>
                 </div>
-                <div class="text-right">
-                    <span>DELIVERY ADDRESS:</span>
-                    <strong class="block text-[14px] text-gray-800 mt-0.5 truncate" id="track-destination">Pipeline Road, Kurla West</strong>
+                <div class="sm:text-right">
+                    <span class="heading-12 font-medium text-ashy-blue">Delivery Address</span>
+                    <strong class="block heading-14 font-semibold text-dark-black mt-0.5 truncate" id="track-destination">Pipeline Road, Kurla West</strong>
                 </div>
             </div>
 
             <!-- Route Map Graphic -->
-            <div class="relative w-full h-28 bg-blue-50/50 rounded-lg overflow-hidden border border-gray-200 flex items-center justify-center p-3">
-                <svg class="absolute inset-0 w-full h-full opacity-30" xmlns="http://www.w3.org/2000/svg">
-                    <line x1="40" y1="60" x2="420" y2="60" stroke="#9333ea" stroke-width="3" stroke-dasharray="6,4" />
-                </svg>
+            <div class="relative w-full h-28 bg-alice-blue rounded-2xl overflow-hidden border border-popup-border3 flex items-center justify-center p-4">
+                <div class="absolute inset-x-12 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-main-blue/40"></div>
 
-                <div class="relative z-10 flex items-center justify-between w-full px-5">
+                <div class="relative z-10 flex items-center justify-between w-full px-3">
                     <div class="flex flex-col items-center">
-                        <div class="w-6 h-6 rounded-full bg-dodger-blue text-white flex items-center justify-center">
-                            <span class="material-symbols-outlined text-[12px]">local_pharmacy</span>
+                        <div class="w-8 h-8 rounded-full bg-main-blue text-white flex items-center justify-center shadow-blue-box">
+                            <span class="material-symbols-outlined !text-[16px]">local_pharmacy</span>
                         </div>
-                        <span class="text-[12px] font-bold text-gray-600 mt-0.5">Store</span>
+                        <span class="heading-12 font-bold text-dark-black mt-1">Store</span>
                     </div>
 
-                    <div class="px-2.5 py-1 bg-white border border-purple-200 rounded-full shadow-sm text-[13px] font-bold text-purple-700 flex items-center gap-1">
-                        <span>🚚</span>
+                    <div class="px-3 py-1 bg-white border border-popup-border3 rounded-full shadow-blue-box heading-12 font-bold text-main-blue flex items-center gap-1.5">
+                        <span class="material-symbols-outlined !text-[15px]">local_shipping</span>
                         <span>In Transit • 15 min away</span>
                     </div>
 
                     <div class="flex flex-col items-center">
-                        <div class="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center">
-                            <span class="material-symbols-outlined text-[12px]">home</span>
+                        <div class="w-8 h-8 rounded-full bg-dark-red text-white flex items-center justify-center shadow-blue-box">
+                            <span class="material-symbols-outlined !text-[16px]">home</span>
                         </div>
-                        <span class="text-[12px] font-bold text-gray-600 mt-0.5">Customer</span>
+                        <span class="heading-12 font-bold text-dark-black mt-1">Customer</span>
                     </div>
                 </div>
             </div>
 
             <!-- Timeline -->
-            <div class="space-y-1.5 text-[14px] border-t border-gray-100 pt-2 text-gray-600">
-                <div class="flex items-center gap-1.5 text-emerald-700">
-                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
+            <div class="space-y-2.5 heading-14 border-t border-white2 pt-3 text-popup-label">
+                <div class="flex items-center gap-2 text-dark-green">
+                    <span class="material-symbols-outlined !text-[16px]">check_circle</span>
                     <span>Prescription status: Verified</span>
                 </div>
-                <div class="flex items-center gap-1.5 text-emerald-700">
-                    <span class="material-symbols-outlined text-[14px]">check_circle</span>
-                    <span>Sample order confirmed</span>
+                <div class="flex items-center gap-2 text-dark-green">
+                    <span class="material-symbols-outlined !text-[16px]">check_circle</span>
+                    <span>Order packed & confirmed</span>
                 </div>
-                <div class="flex items-center gap-1.5 text-purple-700 font-semibold">
-                    <span class="material-symbols-outlined text-[14px]">local_shipping</span>
+                <div class="flex items-center gap-2 text-dark-purple font-semibold">
+                    <span class="material-symbols-outlined !text-[16px]">local_shipping</span>
                     <span>Out for delivery</span>
                 </div>
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-gray-100">
-            <button type="button" id="btn-call-rider" class="px-3.5 py-1.5 text-sm font-medium text-purple-700 bg-purple-50 border border-purple-200 rounded-md hover:bg-purple-100 cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" id="btn-call-rider" class="h-10 px-5 heading-14 font-semibold text-main-blue bg-alice-blue border border-popup-border3 rounded-lg hover:bg-popup-blue/40 transition cursor-pointer">
                 Call Rider
             </button>
-            <button type="button" data-close-modal="modal-track-delivery" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
+            <button type="button" data-close-modal="modal-track-delivery" class="h-10 min-w-28 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Close
             </button>
         </div>
@@ -1007,76 +1073,85 @@
 
 <!-- 10. INVOICE PREVIEW POPUP -->
 <div id="modal-invoice-preview" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[560px] max-h-[90vh] flex flex-col shadow-2xl overflow-hidden relative border border-gray-100">
-        <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between shrink-0">
-            <h3 class="text-[15px] font-bold text-gray-900">Invoice Preview</h3>
-            <button type="button" data-close-modal="modal-invoice-preview" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+    <div class="bg-white rounded-2xl w-full max-w-[600px] max-h-[92vh] flex flex-col shadow-blue-box overflow-hidden relative border border-popup-border">
+        <!-- Header -->
+        <div class="px-6 py-4 border-b border-white2 flex items-center justify-between bg-white shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">receipt_long</span>
+                </span>
+                <h3 class="heading-18 font-bold text-dark-black leading-tight">Invoice Preview</h3>
+            </div>
+            <button type="button" data-close-modal="modal-invoice-preview" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="p-5 overflow-y-auto flex-1 space-y-3 text-sm">
-            <div class="flex justify-between items-start border-b border-gray-200 pb-3">
+        <!-- Body -->
+        <div class="px-6 py-5 overflow-y-auto scroll flex-1 min-h-0 space-y-4 text-sm">
+            <div class="flex justify-between items-start border-b border-white2 pb-4">
                 <div>
-                    <h2 class="text-[15px] font-bold text-gray-900">Medoc Pharmacy</h2>
-                    <p class="text-[13px] text-gray-500">GSTIN: 27AABCU9603R1ZM</p>
+                    <h2 class="heading-16 font-bold text-dark-black">Medoc Pharmacy</h2>
+                    <p class="heading-12 text-ashy-blue mt-0.5">GSTIN: 27AABCU9603R1ZM</p>
                 </div>
                 <div class="text-right">
-                    <p class="text-[13px] font-bold text-dodger-blue uppercase">Tax Invoice</p>
-                    <p class="font-bold text-gray-900" id="invoice-no">INV-2025-0722</p>
-                    <p class="text-[13px] text-gray-400" id="invoice-date">22 Jul 2025</p>
+                    <p class="heading-12 font-bold text-main-blue uppercase">Tax Invoice</p>
+                    <p class="heading-14 font-bold text-dark-black mt-0.5" id="invoice-no">INV-2025-0722</p>
+                    <p class="heading-12 text-grayish-blue-slate" id="invoice-date">22 Jul 2025</p>
                 </div>
             </div>
 
-            <div class="bg-gray-50 p-2.5 rounded text-[14px]">
-                <p class="text-[13px] font-semibold text-gray-400 uppercase">Bill To:</p>
-                <p class="font-bold text-gray-800" id="invoice-customer-name">Anjali Rao</p>
-                <p class="text-gray-500 text-[13px]" id="invoice-customer-address">Andheri East, Mumbai</p>
+            <div class="bg-slim-white3 border border-popup-border3 p-3.5 rounded-2xl heading-14">
+                <p class="heading-12 font-semibold text-ashy-blue uppercase">Bill To:</p>
+                <p class="font-bold text-dark-black mt-0.5" id="invoice-customer-name">Anjali Rao</p>
+                <p class="text-ashy-blue heading-12 mt-0.5" id="invoice-customer-address">Andheri East, Mumbai</p>
             </div>
 
-            <table class="w-full text-left border border-gray-200 rounded overflow-hidden text-sm">
-                <thead>
-                    <tr class="bg-gray-50 text-[13px] font-semibold text-gray-500 border-b border-gray-200">
-                        <th class="py-1.5 px-2">Item</th>
-                        <th class="py-1.5 px-2">HSN</th>
-                        <th class="py-1.5 px-2">Qty</th>
-                        <th class="py-1.5 px-2">Rate</th>
-                        <th class="py-1.5 px-2 text-right">Amount</th>
-                    </tr>
-                </thead>
-                <tbody id="invoice-items-tbody">
-                    <!-- Populated dynamically -->
-                </tbody>
-            </table>
+            <div class="overflow-x-auto rounded-2xl border border-popup-border3 bg-white">
+                <table class="w-full min-w-[440px] border-collapse text-left">
+                    <thead>
+                        <tr class="bg-slim-gray4 border-b border-white2 heading-12 font-semibold text-dark-black">
+                            <th class="py-3 px-3">Item</th>
+                            <th class="py-3 px-3">HSN</th>
+                            <th class="py-3 px-3">Qty</th>
+                            <th class="py-3 px-3">Rate</th>
+                            <th class="py-3 px-3 text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoice-items-tbody" class="divide-y divide-white2">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
 
             <div class="flex justify-end pt-1">
-                <div class="w-48 space-y-1 text-sm">
-                    <div class="flex justify-between text-gray-600">
+                <div class="w-56 space-y-1.5 heading-14 rounded-2xl border border-popup-border3 bg-slim-white3 p-3.5">
+                    <div class="flex justify-between text-ashy-blue">
                         <span>Subtotal:</span>
-                        <span id="invoice-subtotal">₹380.00</span>
+                        <span class="font-semibold text-dark-black" id="invoice-subtotal">₹380.00</span>
                     </div>
-                    <div class="flex justify-between text-gray-500 text-[13px]">
+                    <div class="flex justify-between text-ashy-blue heading-12">
                         <span>CGST (2.5%):</span>
                         <span id="invoice-cgst">₹9.50</span>
                     </div>
-                    <div class="flex justify-between text-gray-500 text-[13px]">
+                    <div class="flex justify-between text-ashy-blue heading-12">
                         <span>SGST (2.5%):</span>
                         <span id="invoice-sgst">₹9.50</span>
                     </div>
-                    <hr class="border-gray-200 my-0.5">
-                    <div class="flex justify-between font-bold text-sm text-gray-900">
+                    <div class="flex justify-between font-bold heading-14 text-dark-black pt-2 border-t border-white2">
                         <span>Grand Total:</span>
-                        <span class="text-dodger-blue" id="invoice-grand-total">₹380.00</span>
+                        <span class="text-main-blue" id="invoice-grand-total">₹380.00</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="px-5 py-3 border-t border-gray-100 flex items-center justify-end gap-2 bg-gray-50 shrink-0">
-            <button type="button" id="btn-print-invoice" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" id="btn-print-invoice" class="h-10 min-w-28 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Print
             </button>
-            <button type="button" id="btn-download-invoice-pdf" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
+            <button type="button" id="btn-download-invoice-pdf" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Download PDF
             </button>
         </div>
@@ -1085,36 +1160,46 @@
 
 <!-- 11. ORDER INVENTORY POPUP -->
 <div id="modal-order-inventory" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[480px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Order Inventory</h3>
-                <p class="text-[13px] text-gray-400" id="inventory-popup-subtitle">ORD-3310 - Crocin 650mg + Augmentin 625mg</p>
+    <div class="bg-white rounded-2xl w-full max-w-[560px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                    <span class="material-symbols-outlined !text-[20px]">inventory_2</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Order Inventory</h3>
+                    <p class="heading-12 font-semibold text-main-blue mt-0.5 truncate" id="inventory-popup-subtitle">ORD-3310 - Crocin 650mg + Augmentin 625mg</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-order-inventory" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-order-inventory" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-3 pt-3 text-sm">
-            <table class="w-full text-left text-sm border border-gray-200 rounded overflow-hidden">
-                <thead>
-                    <tr class="bg-gray-50 text-[13px] font-semibold text-gray-500 uppercase border-b border-gray-200">
-                        <th class="py-2 px-2.5">Medicine</th>
-                        <th class="py-2 px-2.5">Batch</th>
-                        <th class="py-2 px-2.5">Expiry</th>
-                        <th class="py-2 px-2.5">Deducted</th>
-                        <th class="py-2 px-2.5">Stock Left</th>
-                    </tr>
-                </thead>
-                <tbody id="inventory-items-tbody">
-                    <!-- Populated dynamically -->
-                </tbody>
-            </table>
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-4 text-sm">
+            <div class="overflow-x-auto rounded-2xl border border-popup-border3 bg-white">
+                <table class="w-full min-w-[460px] border-collapse text-left">
+                    <thead>
+                        <tr class="bg-slim-gray4 border-b border-white2 heading-12 font-semibold text-dark-black">
+                            <th class="py-3 px-3">Medicine</th>
+                            <th class="py-3 px-3">Batch</th>
+                            <th class="py-3 px-3">Expiry</th>
+                            <th class="py-3 px-3">Deducted</th>
+                            <th class="py-3 px-3">Stock Left</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventory-items-tbody" class="divide-y divide-white2">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
         </div>
 
-        <div class="flex items-center justify-end pt-3 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-order-inventory" class="px-4 py-1.5 text-sm font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-md cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex items-center justify-end bg-white shrink-0">
+            <button type="button" data-close-modal="modal-order-inventory" class="h-10 min-w-32 px-6 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Close
             </button>
         </div>
@@ -1123,35 +1208,44 @@
 
 <!-- 12. CANCELLATION DETAILS POPUP -->
 <div id="modal-cancellation-details" class="orders-modal-overlay hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-3 sm:p-4">
-    <div class="bg-white rounded-xl w-full max-w-[420px] p-5 shadow-xl relative border border-gray-100">
-        <div class="flex items-center justify-between pb-2.5 border-b border-gray-100">
-            <div>
-                <h3 class="text-[15px] font-bold text-gray-900">Cancellation Details</h3>
-                <p class="text-[13px] text-gray-400" id="cancel-popup-subtitle">ORD-3312 - Meera Pillai</p>
+    <div class="bg-white rounded-2xl w-full max-w-[480px] max-h-[92vh] flex flex-col shadow-blue-box relative border border-popup-border overflow-hidden">
+        <!-- Header -->
+        <div class="flex items-start justify-between gap-3 px-6 py-4 border-b border-white2 shrink-0">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-soft-coral bg-light-red/50 text-dark-red">
+                    <span class="material-symbols-outlined !text-[20px]">cancel</span>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="heading-18 font-bold text-dark-black leading-tight">Cancellation Details</h3>
+                    <p class="heading-12 font-semibold text-main-blue mt-0.5 truncate" id="cancel-popup-subtitle">ORD-3312 - Meera Pillai</p>
+                </div>
             </div>
-            <button type="button" data-close-modal="modal-cancellation-details" class="text-gray-400 hover:text-gray-600 cursor-pointer">
-                <span class="material-symbols-outlined text-[18px]">close</span>
+            <button type="button" data-close-modal="modal-cancellation-details" class="w-6 h-6 rounded-full border border-dark-black flex items-center justify-center bg-white text-dark-black hover:bg-slim-gray4 cursor-pointer shrink-0">
+                <span class="material-symbols-outlined">close_small</span>
             </button>
         </div>
 
-        <div class="space-y-2.5 pt-3 text-sm">
-            <div class="p-3 bg-gray-50 border border-gray-200 rounded-lg text-gray-700">
-                <p id="cancel-popup-reason" class="text-sm leading-normal">
+        <!-- Body -->
+        <div class="flex-1 min-h-0 overflow-y-auto scroll px-6 py-5 space-y-4 text-sm">
+            <div class="p-4 bg-slim-white3 border border-popup-border3 rounded-2xl text-popup-label">
+                <p id="cancel-popup-reason" class="heading-14 leading-relaxed">
                     Order was cancelled because prescription required clarification and was not verified before cut-off time.
                 </p>
             </div>
 
-            <div class="text-[14px] text-gray-500 space-y-0.5">
-                <p>Cancelled At: <strong class="text-gray-800" id="cancel-popup-time">22 Jul 2025 • 10:20 AM</strong></p>
-                <p id="cancel-popup-refund" class="text-amber-800 font-medium">Refund Pending: ₹260.00 via UPI</p>
+            <div class="p-4 bg-white border border-popup-border3 rounded-2xl heading-14 text-ashy-blue space-y-2">
+                <p>Cancelled At: <strong class="text-dark-black" id="cancel-popup-time">22 Jul 2025 • 10:20 AM</strong></p>
+                <p>Cancelled By: <strong class="text-dark-black" id="cancel-popup-by">System / Customer</strong></p>
+                <p id="cancel-popup-refund" class="text-dark-orange font-semibold">Refund Pending: ₹260.00 via UPI</p>
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 mt-3 border-t border-gray-100">
-            <button type="button" data-close-modal="modal-cancellation-details" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 cursor-pointer">
+        <!-- Footer -->
+        <div class="px-6 py-4 border-t border-white2 flex items-center justify-end gap-3 bg-white shrink-0">
+            <button type="button" data-close-modal="modal-cancellation-details" class="h-10 min-w-28 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Close
             </button>
-            <button type="button" id="btn-process-refund" class="px-4 py-1.5 text-sm font-semibold text-white bg-dodger-blue hover:bg-blue-600 rounded-md cursor-pointer">
+            <button type="button" id="btn-process-refund" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Process Refund
             </button>
         </div>
