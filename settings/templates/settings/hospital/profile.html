@@ -42,7 +42,7 @@
         </span>
       </div>
     </div>
-    <span id="identity-verification-badge" class="{% if is_verified %}bg-veri text-shazam-blue{% else %}bg-slate-100 text-slate-500{% endif %} w-13 h-6 rounded-md text-[10px] font-bold flex items-center justify-center whitespace-nowrap">
+    <span id="identity-verification-badge" class="{% if is_verified %}bg-veri text-shazam-blue{% else %}bg-slate-100 text-slate-500{% endif %} min-w-fit px-3 h-8 rounded-md text[10px] font-bold flex items-center justify-center whitespace-nowrap">
       {{ verification_status_display|default:verification_status|default:"Pending" }}
     </span>
   </div>
