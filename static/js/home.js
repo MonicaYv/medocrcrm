@@ -2934,25 +2934,21 @@ $(document).on("click", ".appointment-detail-btn", function () {
 
       const $sharedDetails = $("#request-details");
 
-      if (!$sharedDetails.length) {
-        toastr.error("Appointment details modal not found");
-        return;
-      }
-
-      const bidButton = $sharedDetails[0].querySelector(".place-bid-btn");
-
-      if (bidButton) {
-        bidButton.setAttribute("data-id", appointmentId);
-      }
-
-      const draftButton = $sharedDetails[0].querySelector(
-        '[data-action="save-request-draft"]'
-      );
-
-      if (draftButton) {
-        draftButton.setAttribute("data-id", appointmentId);
-      }
       if ($sharedDetails.length) {
+        const bidButton = $sharedDetails[0].querySelector(".place-bid-btn");
+
+        if (bidButton) {
+          bidButton.setAttribute("data-id", appointmentId);
+        }
+
+        const draftButton = $sharedDetails[0].querySelector(
+          '[data-action="save-request-draft"]'
+        );
+
+        if (draftButton) {
+          draftButton.setAttribute("data-id", appointmentId);
+        }
+
         const requestRow = $detailButton.closest(".request-row");
         const requestState = String(requestRow.data("status") || "").toLowerCase();
         const statusLabels = {
@@ -3069,6 +3065,12 @@ $(document).on("click", ".appointment-detail-btn", function () {
         .removeClass("hidden")
         .addClass("flex")
         .css("display", "flex");
+        return;
+      }
+
+      const $appointmentModal = $(".appointmentRequestDetail");
+      if (!$appointmentModal.length) {
+        toastr.error("Appointment details modal not found");
         return;
       }
 

@@ -3,18 +3,12 @@
 {% block title %}Doctor Reports{% endblock %}
 
 {% block content %}
-<link href="{% static 'css/doctor-reports.css' %}?v=2" rel="stylesheet">
-<link href="{% static 'css/doctor-reports-figma.css' %}?v=6" rel="stylesheet">
-<link href="{% static 'css/export-report.css' %}?v=3" rel="stylesheet">
-
 <main id="doctorReportsDashboard" class="doctor-reports-dashboard doctor-report-page" data-report-url="{% url 'doctor_report_data' %}" data-export-url="{% url 'doctor_report_export' %}" data-home-url="{% url 'dashboard' %}">
 <p class="doctor-reports-breadcrumb"><a href="{% url 'dashboard' %}">Home</a> &rsaquo; Reports</p>
 <header class="doctor-reports-header">
   <div>
     <h1 class="doctor-reports-title"><span class="material-symbols-outlined" style="color:#0088FF;font-size:22px;vertical-align:-3px">bar_chart</span> Reports</h1>
     <p class="doctor-reports-subtitle">Consultation revenue, appointment activity, and bid analytics</p>
-    <p id="doctorReportDoctor" class="doctor-reports-profile"></p>
-    <p id="doctorReportLocation" class="doctor-reports-profile-location"></p>
   </div>
   <div class="doctor-reports-header-controls">
     <div class="doctor-reports-dropdown">
@@ -217,6 +211,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/export-report.js' %}?v=2"></script>
 <script src="{% static 'js/doctor-reports.js' %}?v=20261228-dynamic"></script>
 {% endblock %}

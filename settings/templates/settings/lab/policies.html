@@ -1,11 +1,11 @@
 {% extends 'dashboard/layout.html' %}
 {% load static %}
 
-{% block title %}Policies - Doctor Settings{% endblock %}
+{% block title %}Policies - Lab Settings{% endblock %}
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
-     data-settings-api="{% url 'doctor_settings_api' %}">
+     data-settings-api="{% url 'lab_settings_api' %}">
   <!-- Breadcrumbs -->
   <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
     <span class="cursor-pointer">
@@ -23,11 +23,11 @@
           <span class="material-symbols-outlined">settings</span>
           <span>Settings</span>
       </h1>
-      <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your lab profile, operations, and account preferences.</p>
   </div>
 
   <!-- Tabs: Terms of Usage | Privacy Policy | Disclaimer -->
-  <div class="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar" role="tablist" aria-label="Hospital policies">
+  <div class="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar" role="tablist" aria-label="Lab policies">
     <button
       type="button"
       role="tab"
@@ -67,9 +67,7 @@
         <h2 data-policy-title class="heading-16 font-bold text-dark-black">Terms of Usage</h2>
         <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
-        Accepted
-      </span>
+      <span data-policy-badge class="hidden inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0"></span>
     </div>
 
     <div data-policy-sections class="flex flex-col gap-3.5">
@@ -86,9 +84,7 @@
         <h2 data-policy-title class="heading-16 font-bold text-dark-black">Privacy Policy</h2>
         <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0">
-        Protected
-      </span>
+      <span data-policy-badge class="hidden inline-flex items-center justify-center px-3 py-1 rounded-full bg-light-blue-2 text-primary-blue heading-12 font-semibold self-start sm:self-center shrink-0"></span>
     </div>
 
     <div data-policy-sections class="flex flex-col gap-3.5">
@@ -105,9 +101,7 @@
         <h2 data-policy-title class="heading-16 font-bold text-dark-black">Disclaimer</h2>
         <p data-policy-meta class="heading-12 font-normal text-ashy-blue mt-1.5">Loading...</p>
       </div>
-      <span data-policy-badge class="inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold self-start sm:self-center shrink-0">
-        Notice
-      </span>
+      <span data-policy-badge class="hidden inline-flex items-center justify-center px-3 py-1 rounded-full bg-white2 text-east-bay heading-12 font-semibold self-start sm:self-center shrink-0"></span>
     </div>
 
     <div data-policy-sections class="flex flex-col gap-3.5">

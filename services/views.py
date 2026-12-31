@@ -3,16 +3,17 @@ import io
 import json
 import os
 import logging
+import math
 import csv
 import io
 import re
-from datetime import datetime
+from datetime import datetime, time, timedelta
 from django.http import HttpResponse
 from decimal import Decimal, InvalidOperation
 from pymongo.errors import PyMongoError
 from django.db import transaction
 from django.urls import reverse
-from django.db.models import Max, Q
+from django.db.models import Max, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
@@ -24,6 +25,7 @@ from decimal import Decimal, InvalidOperation
 from .models import (
     LabAutoBidSettings,
     LabBidding,
+    LabBidStatus,
     LabRatePackage, 
     LabTestCategory, 
     LabTestDetails,
@@ -47,6 +49,7 @@ from django.conf import settings
 from dashboard.notifications import create_notification
 from appointments.models import (
     LabAppointments,
+    AppointmentStatus,
     HospitalCategory,
     HospitalServiceDescription,
     HospitalBedRoom,
@@ -54,6 +57,7 @@ from appointments.models import (
     HospitalAppointmentStatus,
 )
 from .models import HospitalServiceRateCard, HospitalRoomRateCard
+from staff.models import LabCollectionAssignment, LabTechnician
 
 
 logger = logging.getLogger(__name__)
@@ -196,10 +200,31 @@ def services(request):
 
         context.update({
             "lab_profile": lab_profile,
+            "lab_dashboard_image_url": build_media_url(
+                lab_profile.lab_photo_path,
+                "lab_docs/lab_photo"
+            ),
             "lab_categories": LabTestCategory.objects.all(),
             "lab_categories_json": list(
                 LabTestCategory.objects.values("id", "name")
             ),
+            "lab_services_data": {
+                "categories": list(
+                    LabTestCategory.objects.order_by("name").values("id", "name")
+                ),
+                "packages": list(
+                    LabTestPackageMaster.objects.order_by("name").values(
+                        "id", "name", "category_id"
+                    )
+                ),
+                "mode_types": list(
+                    LabModeType.objects.order_by("name").values("id", "name")
+                ),
+                "regions": list(
+                    LabRegion.objects.order_by("name").values("id", "name")
+                ),
+                "days": list(LabDays.objects.order_by("id").values("id", "name")),
+            },
             "lab_packages": LabTestPackageMaster.objects.select_related("category"),
             "lab_modes": LabModeType.objects.all(),
             "lab_regions": LabRegion.objects.all(),
@@ -213,6 +238,7 @@ def services(request):
             "subscription": sub,
             "button_text": "Get Started Now",
             "subscription_url": "/settings/?tab=subscription",
+
         })
 
         return render(request, 'lab/services.html', context)
@@ -2851,6 +2877,312 @@ def delete_hospital_room(request, rate_id):
 
 
 
+def _normalized_lab_rate_label(value):
+    value = str(value or "").strip().lower()
+    value = value.replace("_", " ").replace("-", " ")
+    value = re.sub(r"[^a-z0-9]+", " ", value)
+    return " ".join(value.split())
+
+
+def get_lab_rate_packages(lab):
+    return list(
+        LabRatePackage.objects.filter(lab=lab)
+        .filter(Q(is_active=True) | Q(is_active__isnull=True))
+        .select_related("category", "package")
+        .only(
+            "id",
+            "lab_id",
+            "category_id",
+            "package_id",
+            "price",
+            "is_active",
+            "category__name",
+            "package__name",
+        )
+    )
+
+
+def resolve_lab_bid_price(lab, appointment, rate_packages=None):
+    if rate_packages is None:
+        rate_packages = get_lab_rate_packages(lab)
+
+    package_name = (
+        appointment.test_package.packages if appointment.test_package else ""
+    )
+    package_label = _normalized_lab_rate_label(package_name)
+    description_label = _normalized_lab_rate_label(
+        appointment.test_description.description
+        if appointment.test_description else ""
+    )
+    category_label = _normalized_lab_rate_label(
+        appointment.test_type.name if appointment.test_type else ""
+    )
+
+    def package_matches(rate):
+        rate_label = _normalized_lab_rate_label(
+            rate.package.name if rate.package else ""
+        )
+        return (
+            bool(rate_label and package_label and rate_label == package_label)
+            or bool(rate_label and description_label and rate_label == description_label)
+            or (
+                rate_label and package_label
+                and (package_label in rate_label or rate_label in package_label)
+            )
+            or (
+                rate_label and description_label
+                and (
+                    description_label in rate_label
+                    or rate_label in description_label
+                )
+            )
+        )
+
+    def category_matches(rate):
+        return (
+            bool(
+                category_label
+                and _normalized_lab_rate_label(
+                    rate.category.name if rate.category else ""
+                ) == category_label
+            )
+            or (
+                appointment.test_type_id is not None
+                and rate.category_id == appointment.test_type_id
+            )
+        )
+
+    def has_valid_price(rate):
+        return rate.price is not None and Decimal(rate.price) > 0
+
+    package_rates = [rate for rate in rate_packages if package_matches(rate)]
+    if package_rates:
+        category_package_rates = [
+            rate for rate in package_rates
+            if category_matches(rate) and has_valid_price(rate)
+        ]
+        candidates = category_package_rates or [
+            rate for rate in package_rates if has_valid_price(rate)
+        ]
+    else:
+        legacy_id_rates = [
+            rate for rate in rate_packages
+            if (
+                appointment.test_package_id is not None
+                and rate.package_id == appointment.test_package_id
+                and has_valid_price(rate)
+            )
+        ]
+        category_rates = [
+            rate for rate in rate_packages
+            if category_matches(rate) and has_valid_price(rate)
+        ]
+        candidates = legacy_id_rates or category_rates
+
+    valid_rates = [rate for rate in candidates if has_valid_price(rate)]
+    if valid_rates:
+        return min(valid_rates, key=lambda rate: rate.price).price, "rate_card"
+
+    budget = appointment.budget
+    if budget is not None and Decimal(budget).is_finite() and Decimal(budget) > 0:
+        return Decimal(budget), "request_budget"
+    return None, "unavailable"
+
+
+def _lab_auto_bid_skip_reason(settings_obj, lab, appointment, amount, source, now):
+    preferred_mode = str(appointment.preferred_mode or "").strip().lower()
+    if "home" in preferred_mode or "collection" in preferred_mode:
+        if not settings_obj.home_collection:
+            return "Home collection is disabled in Auto Bid rules."
+    elif "visit" in preferred_mode or "lab" in preferred_mode:
+        if not settings_obj.lab_visit:
+            return "Lab visits are disabled in Auto Bid rules."
+    else:
+        return "The request does not specify a supported collection mode."
+
+    address = appointment.address
+    if (
+        lab.latitude is None or lab.longitude is None
+        or address is None or address.latitude is None or address.longitude is None
+    ):
+        return "Location coordinates are missing, so service radius cannot be verified."
+    latitude_delta = math.radians(address.latitude - lab.latitude)
+    longitude_delta = math.radians(address.longitude - lab.longitude)
+    lab_latitude = math.radians(lab.latitude)
+    customer_latitude = math.radians(address.latitude)
+    haversine = (
+        math.sin(latitude_delta / 2) ** 2
+        + math.cos(lab_latitude)
+        * math.cos(customer_latitude)
+        * math.sin(longitude_delta / 2) ** 2
+    )
+    distance_km = 6371 * 2 * math.asin(min(1, math.sqrt(haversine)))
+    if distance_km > settings_obj.service_radius:
+        return "The request is outside the configured service radius."
+
+    if amount is None or amount < settings_obj.min_budget or amount > settings_obj.max_budget:
+        return "The calculated bid amount is outside the configured budget range."
+    if settings_obj.require_full_test_kit and source != "rate_card":
+        return "No matching active test package is configured in the lab rate card."
+
+    appointment_time = appointment.preferred_date_time
+    if not appointment_time:
+        return "The request does not have a preferred appointment time."
+    if timezone.is_naive(appointment_time):
+        appointment_time = timezone.make_aware(
+            appointment_time, timezone.get_current_timezone()
+        )
+    appointment_time = timezone.localtime(appointment_time)
+    now_local = timezone.localtime(now)
+    if settings_obj.exclude_expired_tests and appointment_time <= now_local:
+        return "The requested appointment time has already passed."
+    if appointment_time > now_local + timedelta(hours=settings_obj.test_validity_hours):
+        return "The requested appointment is outside the configured test-validity window."
+
+    if settings_obj.business_hours_enabled:
+        current_time = now_local.time().replace(second=0, microsecond=0)
+        if not settings_obj.business_hours_start <= current_time < settings_obj.business_hours_end:
+            return "Auto Bid is outside the configured business hours."
+    return None
+
+
+def process_lab_auto_bid_for_appointment(appointment_id):
+    settings_rows = LabAutoBidSettings.objects.filter(is_enabled=True).select_related(
+        "lab", "lab__user"
+    )
+    for settings_row in settings_rows:
+        try:
+            with transaction.atomic():
+                appointment = LabAppointments.objects.select_for_update().select_related(
+                    "address", "test_type", "test_description", "test_package"
+                ).filter(id=appointment_id, status=AppointmentStatus.PENDING).first()
+                if appointment is None:
+                    return
+
+                settings_obj = LabAutoBidSettings.objects.select_for_update().filter(
+                    pk=settings_row.pk, is_enabled=True
+                ).select_related("lab", "lab__user").first()
+                if settings_obj is None:
+                    continue
+                lab = settings_obj.lab
+                if LabBidding.objects.filter(
+                    appointment=appointment,
+                    lab=lab,
+                ).exists():
+                    continue
+
+                price, pricing_source = resolve_lab_bid_price(lab, appointment)
+                now = timezone.now()
+                _expire_lab_auto_bids(lab)
+                skip_reason = _lab_auto_bid_skip_reason(
+                    settings_obj, lab, appointment, price, pricing_source, now
+                )
+                if not skip_reason:
+                    active_bids = LabBidding.objects.filter(
+                        lab=lab,
+                        is_active=True,
+                        bid_status__in=[
+                            LabBidStatus.PENDING,
+                            LabBidStatus.ACCEPTED,
+                        ],
+                    )
+                    pending_count = active_bids.filter(
+                        bid_status=LabBidStatus.PENDING
+                    ).count()
+                    today_count = LabBidding.objects.filter(
+                        lab=lab,
+                        is_auto_bid=True,
+                        created_at__date=timezone.localdate(now),
+                    ).count()
+                    exposure = active_bids.aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+                    gst = Decimal("0.00")
+                    total = price + gst
+                    if pending_count >= settings_obj.max_overlapping_bids:
+                        skip_reason = "The maximum number of overlapping bids has been reached."
+                    elif today_count >= settings_obj.max_bids_per_day:
+                        skip_reason = "The daily Auto Bid limit has been reached."
+                    elif exposure + total > settings_obj.max_total_exposure:
+                        skip_reason = "The maximum total bid exposure would be exceeded."
+
+                if skip_reason:
+                    if settings_obj.notify_auto_bid_paused and any(
+                        phrase in skip_reason.lower()
+                        for phrase in ("maximum", "daily", "exposure")
+                    ):
+                        create_notification(
+                            lab.user,
+                            "Auto Bid paused",
+                            skip_reason,
+                            "lab_auto_bid_paused",
+                            appointment.id,
+                            preference_field="offer_notifications",
+                        )
+                    elif settings_obj.notify_request_skipped:
+                        create_notification(
+                            lab.user,
+                            "Auto Bid request skipped",
+                            skip_reason,
+                            "lab_auto_bid_skipped",
+                            appointment.id,
+                            preference_field="offer_notifications",
+                        )
+                    continue
+
+                preferred_time = appointment.preferred_date_time
+                if timezone.is_naive(preferred_time):
+                    preferred_time = timezone.make_aware(
+                        preferred_time, timezone.get_current_timezone()
+                    )
+                preferred_time = timezone.localtime(preferred_time)
+                delivery_time = (
+                    settings_obj.delivery_estimate_minutes
+                    if settings_obj.delivery_estimate_enabled else 60
+                )
+                bid = LabBidding.objects.create(
+                    appointment=appointment,
+                    lab=lab,
+                    bid_amount=price,
+                    bid_gst=gst,
+                    total_amount=total,
+                    delivery_time=delivery_time,
+                    appointment_slot=preferred_time.time(),
+                    remarks="Auto Bid · {}".format(pricing_source.replace("_", " ")),
+                    bid_status=LabBidStatus.PENDING,
+                    is_active=True,
+                    is_auto_bid=True,
+                    expires_at=now + timedelta(minutes=settings_obj.bid_validity_minutes),
+                )
+                if settings_obj.notify_bid_submitted:
+                    create_notification(
+                        lab.user,
+                        "Auto Bid submitted",
+                        "An eligible lab request received an automatic bid.",
+                        "lab_auto_bid_submitted",
+                        bid.id,
+                        preference_field="offer_notifications",
+                    )
+        except Exception:
+            logger.exception(
+                "Auto Bid processing failed for lab appointment %s and settings %s",
+                appointment_id,
+                settings_row.pk,
+            )
+
+
+def _expire_lab_auto_bids(lab):
+    LabBidding.objects.filter(
+        lab=lab,
+        is_auto_bid=True,
+        is_active=True,
+        bid_status=LabBidStatus.PENDING,
+        expires_at__lte=timezone.now(),
+    ).update(
+        bid_status=LabBidStatus.EXPIRED,
+        is_active=False,
+        updated_at=timezone.now(),
+    )
+
+
 @dashboard_login_required
 def get_lab_new_requests(request):
     lab = getattr(request.user_obj, "lab_profile", None)
@@ -2860,6 +3192,8 @@ def get_lab_new_requests(request):
             "success": False,
             "error": "Lab profile not found."
         }, status=404)
+
+    _expire_lab_auto_bids(lab)
 
     # Only pending appointments
     appointments = (
@@ -2874,7 +3208,16 @@ def get_lab_new_requests(request):
             "test_description",
             "test_package"
         )
-        .exclude(lab_bids__lab=lab)
+        .exclude(
+            id__in=LabBidding.objects.filter(
+                lab=lab,
+                is_active=True,
+                bid_status__in=[
+                    LabBidStatus.PENDING,
+                    LabBidStatus.ACCEPTED,
+                ],
+            ).values("appointment_id")
+        )
         .distinct()
         .order_by("-created_at")
     )
@@ -2947,11 +3290,15 @@ def get_lab_new_requests(request):
     end = start + page_size
 
     appointment_list = appointments[start:end]
+    rate_packages = get_lab_rate_packages(lab)
 
     data = []
 
     for appointment in appointment_list:
         address = appointment.address
+        suggested_price, pricing_source = resolve_lab_bid_price(
+            lab, appointment, rate_packages
+        )
 
         full_name = " ".join(filter(None, [
             address.first_name if address else "",
@@ -2997,6 +3344,10 @@ def get_lab_new_requests(request):
                 str(appointment.budget)
                 if appointment.budget is not None else None
             ),
+            "suggested_bid_amount": (
+                str(suggested_price) if suggested_price is not None else None
+            ),
+            "pricing_source": pricing_source,
 
             "status": appointment.status,
 
@@ -3034,30 +3385,75 @@ def submit_lab_bid(request, appointment_id):
 
     try:
         body = json.loads(request.body)
+        if not isinstance(body, dict):
+            return JsonResponse({
+                "success": False,
+                "error": "Provide valid bid details."
+            }, status=400)
 
-        appointment = LabAppointments.objects.get(
+        appointment = LabAppointments.objects.select_related(
+            "test_type", "test_description", "test_package"
+        ).get(
             id=appointment_id,
             status="Pending"
         )
 
         if LabBidding.objects.filter(
             appointment=appointment,
-            lab=lab
+            lab=lab,
+            is_active=True,
+            bid_status__in=[
+                LabBidStatus.PENDING,
+                LabBidStatus.ACCEPTED,
+            ],
         ).exists():
             return JsonResponse({
                 "success": False,
-                "error": "You have already submitted a bid for this request."
+                "error": "You already have an active bid for this request."
             }, status=400)
 
-        bid_amount = Decimal(str(body.get("bid_amount")))
+        bid_amount, pricing_source = resolve_lab_bid_price(lab, appointment)
+        if bid_amount is None:
+            try:
+                bid_amount = Decimal(str(body.get("bid_amount")))
+            except (InvalidOperation, TypeError, ValueError):
+                bid_amount = None
+            pricing_source = "manual"
         bid_gst = Decimal(str(body.get("bid_gst", 0)))
-        delivery_time = body.get("delivery_time")
+        delivery_time = int(body.get("delivery_time"))
+        appointment_slot, slot_error = _parse_lab_bid_appointment_slot(
+            body.get("appointment_slot")
+        )
         remarks = body.get("remarks", "")
 
-        if bid_amount <= 0 or bid_gst < 0:
+        if slot_error:
+            return JsonResponse({
+                "success": False,
+                "error": slot_error
+            }, status=400)
+
+        if (
+            bid_amount is None
+            or not bid_amount.is_finite()
+            or not bid_gst.is_finite()
+            or bid_amount <= 0
+            or bid_gst < 0
+        ):
             return JsonResponse({
                 "success": False,
                 "error": "Please enter valid bid amount and GST."
+            }, status=400)
+
+        if not 1 <= delivery_time <= 10080:
+            return JsonResponse({
+                "success": False,
+                "error": "Result turnaround time must be between 1 minute and 7 days."
+            }, status=400)
+
+        if not isinstance(remarks, str) or len(remarks) > 255:
+            return JsonResponse({
+                "success": False,
+                "error": "Bid notes must be 255 characters or fewer."
             }, status=400)
 
         total_amount = bid_amount + bid_gst
@@ -3069,6 +3465,7 @@ def submit_lab_bid(request, appointment_id):
             bid_gst=bid_gst,
             total_amount=total_amount,
             delivery_time=delivery_time,
+            appointment_slot=appointment_slot,
             remarks=remarks,
             bid_status="pending"
         )
@@ -3082,7 +3479,12 @@ def submit_lab_bid(request, appointment_id):
                 "bid_amount": str(bid.bid_amount),
                 "bid_gst": str(bid.bid_gst),
                 "total_amount": str(bid.total_amount),
+                "pricing_source": pricing_source,
                 "delivery_time": bid.delivery_time,
+                "appointment_slot": (
+                    bid.appointment_slot.strftime("%H:%M")
+                    if bid.appointment_slot else None
+                ),
                 "remarks": bid.remarks,
                 "bid_status": bid.bid_status
             }
@@ -3107,6 +3509,20 @@ def submit_lab_bid(request, appointment_id):
         }, status=500)
 
 
+def _parse_lab_bid_appointment_slot(value):
+    if value in (None, ""):
+        return None, None
+    if not isinstance(value, str):
+        return None, "Select a valid appointment slot."
+
+    for date_format in ("%H:%M", "%I:%M %p"):
+        try:
+            return datetime.strptime(value.strip(), date_format).time(), None
+        except ValueError:
+            continue
+    return None, "Select a valid appointment slot."
+
+
 
 
 
@@ -3119,6 +3535,8 @@ def get_lab_my_bids(request):
             "success": False,
             "error": "Lab profile not found."
         }, status=404)
+
+    _expire_lab_auto_bids(lab)
 
     bids = (
         LabBidding.objects
@@ -3138,7 +3556,9 @@ def get_lab_my_bids(request):
     status_filter = request.GET.get("status", "").strip().lower()
 
     if status_filter:
-        valid_statuses = ["pending", "accepted", "rejected", "cancelled", "completed"]
+        valid_statuses = [
+            "pending", "accepted", "rejected", "expired", "cancelled", "completed"
+        ]
 
         if status_filter not in valid_statuses:
             return JsonResponse({
@@ -3178,6 +3598,19 @@ def get_lab_my_bids(request):
             "bid_amount": str(bid.bid_amount),
             "bid_gst": str(bid.bid_gst),
             "total_amount": str(bid.total_amount),
+            "budget": (
+                str(appointment.budget)
+                if appointment.budget is not None else None
+            ),
+            "preferred_mode": appointment.preferred_mode or "",
+            "preferred_date_time": (
+                appointment.preferred_date_time.isoformat()
+                if appointment.preferred_date_time else None
+            ),
+            "appointment_slot": (
+                bid.appointment_slot.strftime("%H:%M")
+                if bid.appointment_slot else None
+            ),
             "delivery_time": bid.delivery_time,
             "remarks": bid.remarks,
             "bid_status": bid.bid_status,
@@ -3211,6 +3644,11 @@ def update_lab_bid(request, bid_id):
 
     try:
         body = json.loads(request.body)
+        if not isinstance(body, dict):
+            return JsonResponse({
+                "success": False,
+                "error": "Provide valid bid details."
+            }, status=400)
 
         bid = LabBidding.objects.get(
             id=bid_id,
@@ -3225,7 +3663,12 @@ def update_lab_bid(request, bid_id):
         if "bid_gst" in body:
             bid.bid_gst = Decimal(str(body["bid_gst"]))
 
-        if bid.bid_amount <= 0 or bid.bid_gst < 0:
+        if (
+            not bid.bid_amount.is_finite()
+            or not bid.bid_gst.is_finite()
+            or bid.bid_amount <= 0
+            or bid.bid_gst < 0
+        ):
             return JsonResponse({
                 "success": False,
                 "error": "Please enter valid bid amount and GST."
@@ -3234,9 +3677,37 @@ def update_lab_bid(request, bid_id):
         bid.total_amount = bid.bid_amount + bid.bid_gst
 
         if "delivery_time" in body:
-            bid.delivery_time = body["delivery_time"]
+            try:
+                delivery_time = int(body["delivery_time"])
+            except (TypeError, ValueError):
+                return JsonResponse({
+                    "success": False,
+                    "error": "Enter a valid result turnaround time."
+                }, status=400)
+            if not 1 <= delivery_time <= 10080:
+                return JsonResponse({
+                    "success": False,
+                    "error": "Result turnaround time must be between 1 minute and 7 days."
+                }, status=400)
+            bid.delivery_time = delivery_time
+
+        if "appointment_slot" in body:
+            appointment_slot, slot_error = _parse_lab_bid_appointment_slot(
+                body["appointment_slot"]
+            )
+            if slot_error:
+                return JsonResponse({
+                    "success": False,
+                    "error": slot_error
+                }, status=400)
+            bid.appointment_slot = appointment_slot
 
         if "remarks" in body:
+            if not isinstance(body["remarks"], str) or len(body["remarks"]) > 255:
+                return JsonResponse({
+                    "success": False,
+                    "error": "Bid notes must be 255 characters or fewer."
+                }, status=400)
             bid.remarks = body["remarks"]
 
         bid.save()
@@ -3251,6 +3722,10 @@ def update_lab_bid(request, bid_id):
                 "bid_gst": str(bid.bid_gst),
                 "total_amount": str(bid.total_amount),
                 "delivery_time": bid.delivery_time,
+                "appointment_slot": (
+                    bid.appointment_slot.strftime("%H:%M")
+                    if bid.appointment_slot else None
+                ),
                 "remarks": bid.remarks,
                 "bid_status": bid.bid_status
             }
@@ -3335,6 +3810,9 @@ def get_lab_bid_details(request, bid_id):
             .select_related(
                 "appointment",
                 "appointment__address",
+                "appointment__address__city",
+                "appointment__address__state",
+                "appointment__user",
                 "appointment__test_type",
                 "appointment__test_description",
                 "appointment__test_package"
@@ -3347,11 +3825,19 @@ def get_lab_bid_details(request, bid_id):
 
         appointment = bid.appointment
         address = appointment.address
+        user_profile = UserProfile.objects.filter(user=appointment.user).only(
+            "age", "gender"
+        ).first()
 
         customer_name = " ".join(filter(None, [
             address.first_name if address else "",
             address.last_name if address else ""
         ]))
+
+        try:
+            assignment = appointment.collection_assignment
+        except LabCollectionAssignment.DoesNotExist:
+            assignment = None
 
         data = {
             "bid_id": bid.id,
@@ -3360,6 +3846,9 @@ def get_lab_bid_details(request, bid_id):
             "customer": {
                 "name": customer_name,
                 "phone": address.phone_number if address else "",
+                "email": appointment.user.email or "",
+                "age": user_profile.age if user_profile else None,
+                "gender": user_profile.gender if user_profile else "",
                 "address": address.address if address else "",
                 "city": address.city.name if address and address.city else "",
                 "state": address.state.name if address and address.state else "",
@@ -3384,11 +3873,25 @@ def get_lab_bid_details(request, bid_id):
                 "bid_gst": str(bid.bid_gst),
                 "total_amount": str(bid.total_amount),
                 "delivery_time": bid.delivery_time,
+                "appointment_slot": (
+                    bid.appointment_slot.strftime("%H:%M")
+                    if bid.appointment_slot else None
+                ),
                 "remarks": bid.remarks,
                 "bid_status": bid.bid_status
             },
+            "assignment": {
+                "collector_id": assignment.collector_id,
+                "collector_name": assignment.collector.full_name,
+                "collection_date": assignment.collection_date.isoformat(),
+                "pickup_time": assignment.pickup_time.strftime("%H:%M"),
+                "sample_tube": assignment.sample_tube,
+                "instructions": assignment.instructions,
+            } if assignment else None,
 
             "created_at": bid.created_at.isoformat(),
+            "appointment_created_at": appointment.created_at.isoformat(),
+            "accepted_at": bid.updated_at.isoformat(),
             "updated_at": bid.updated_at.isoformat()
         }
 
@@ -3402,6 +3905,123 @@ def get_lab_bid_details(request, bid_id):
             "success": False,
             "error": "Bid not found."
         }, status=404)
+
+
+def _parse_lab_assignment_fields(body):
+    if not isinstance(body, dict):
+        return None, "Provide valid assignment details."
+
+    try:
+        collector_id = int(body.get("collector_id"))
+        collection_date = datetime.strptime(
+            body.get("collection_date", ""), "%Y-%m-%d"
+        ).date()
+        pickup_time = datetime.strptime(
+            body.get("pickup_time", ""), "%H:%M"
+        ).time()
+    except (TypeError, ValueError):
+        return None, "Select an active collector, collection date, and pickup time."
+
+    now = timezone.localtime()
+    if collection_date < now.date() or (
+        collection_date == now.date()
+        and pickup_time <= now.time().replace(second=0, microsecond=0)
+    ):
+        return None, "Collection date and time must be in the future."
+
+    sample_tube = body.get("sample_tube", "")
+    instructions = body.get("instructions", "")
+    if not isinstance(sample_tube, str) or len(sample_tube) > 150:
+        return None, "Sample and tube type must be 150 characters or fewer."
+    if not isinstance(instructions, str) or len(instructions) > 1000:
+        return None, "Instructions must be 1000 characters or fewer."
+
+    return {
+        "collector_id": collector_id,
+        "collection_date": collection_date,
+        "pickup_time": pickup_time,
+        "sample_tube": sample_tube.strip(),
+        "instructions": instructions.strip(),
+    }, None
+
+
+@dashboard_login_required
+def save_lab_collector_assignment(request, bid_id):
+    if request.method != "POST":
+        return JsonResponse({
+            "success": False,
+            "error": "Only POST method is allowed."
+        }, status=405)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    try:
+        body = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({
+            "success": False,
+            "error": "Provide valid JSON assignment details."
+        }, status=400)
+
+    fields, error = _parse_lab_assignment_fields(body)
+    if error:
+        return JsonResponse({"success": False, "error": error}, status=400)
+
+    try:
+        bid = LabBidding.objects.select_related("appointment").get(
+            id=bid_id,
+            lab=lab,
+            bid_status="accepted",
+            is_active=True,
+        )
+    except LabBidding.DoesNotExist:
+        return JsonResponse({
+            "success": False,
+            "error": "Accepted bid not found."
+        }, status=404)
+
+    collector = LabTechnician.objects.filter(
+        id=fields["collector_id"],
+        lab=lab,
+        status__iexact="active",
+    ).first()
+    if not collector:
+        return JsonResponse({
+            "success": False,
+            "error": "Select an active collector from your lab team."
+        }, status=400)
+
+    with transaction.atomic():
+        assignment, _ = LabCollectionAssignment.objects.update_or_create(
+            appointment=bid.appointment,
+            defaults={
+                "collector": collector,
+                "collection_date": fields["collection_date"],
+                "pickup_time": fields["pickup_time"],
+                "sample_tube": fields["sample_tube"],
+                "instructions": fields["instructions"],
+                "assigned_by": request.user_obj,
+            },
+        )
+
+    return JsonResponse({
+        "success": True,
+        "message": "Collector assignment saved.",
+        "data": {
+            "collector_id": assignment.collector_id,
+            "collector_name": assignment.collector.full_name,
+            "collection_date": assignment.collection_date.isoformat(),
+            "pickup_time": assignment.pickup_time.strftime("%H:%M"),
+            "sample_tube": assignment.sample_tube,
+            "instructions": assignment.instructions,
+        },
+    })
+
 
 
 
@@ -3425,6 +4045,7 @@ def get_lab_accepted_orders(request):
         )
         .select_related(
             "appointment",
+            "appointment__collection_assignment__collector",
             "appointment__address",
             "appointment__test_type",
             "appointment__test_description",
@@ -3438,6 +4059,10 @@ def get_lab_accepted_orders(request):
     for bid in accepted_bids:
         appointment = bid.appointment
         address = appointment.address
+        try:
+            assignment = appointment.collection_assignment
+        except LabCollectionAssignment.DoesNotExist:
+            assignment = None
 
         patient_name = " ".join(filter(None, [
             address.first_name if address else "",
@@ -3475,8 +4100,22 @@ def get_lab_accepted_orders(request):
 
             "status": "Accepted",
 
+            "budget": (
+                str(appointment.budget)
+                if appointment.budget is not None else None
+            ),
             "bid_amount": str(bid.bid_amount),
             "total_amount": str(bid.total_amount),
+            "appointment_slot": (
+                bid.appointment_slot.strftime("%H:%M")
+                if bid.appointment_slot else None
+            ),
+            "assignment": {
+                "collector_id": assignment.collector_id,
+                "collector_name": assignment.collector.full_name,
+                "collection_date": assignment.collection_date.isoformat(),
+                "pickup_time": assignment.pickup_time.strftime("%H:%M"),
+            } if assignment else None,
 
             "created_at": bid.created_at.isoformat()
         })
@@ -3568,6 +4207,175 @@ def get_lab_completed_orders(request):
 
 
 
+_LAB_AUTO_BID_DEFAULTS = {
+    "is_enabled": False,
+    "home_collection": True,
+    "lab_visit": False,
+    "service_radius": 10,
+    "min_budget": Decimal("500"),
+    "max_budget": Decimal("3000"),
+    "require_full_test_kit": True,
+    "exclude_expired_tests": True,
+    "max_overlapping_bids": 5,
+    "test_validity_hours": 24,
+    "business_hours_enabled": True,
+    "business_hours_start": time(9, 0),
+    "business_hours_end": time(17, 0),
+    "bid_validity_minutes": 30,
+    "delivery_estimate_enabled": True,
+    "delivery_estimate_minutes": 60,
+    "max_bids_per_day": 15,
+    "max_total_exposure": Decimal("10000"),
+    "notify_bid_submitted": True,
+    "notify_bid_accepted": True,
+    "notify_request_skipped": True,
+    "notify_auto_bid_paused": True,
+}
+
+_LAB_AUTO_BID_BOOLEAN_FIELDS = {
+    "is_enabled",
+    "home_collection",
+    "lab_visit",
+    "require_full_test_kit",
+    "exclude_expired_tests",
+    "business_hours_enabled",
+    "delivery_estimate_enabled",
+    "notify_bid_submitted",
+    "notify_bid_accepted",
+    "notify_request_skipped",
+    "notify_auto_bid_paused",
+}
+
+_LAB_AUTO_BID_INTEGER_LIMITS = {
+    "service_radius": (10, 25),
+    "max_overlapping_bids": (1, 50),
+    "bid_validity_minutes": (1, 1440),
+    "delivery_estimate_minutes": (1, 10080),
+    "max_bids_per_day": (1, 50),
+}
+
+_LAB_AUTO_BID_INTEGER_CHOICES = {
+    "service_radius": {10, 15, 20, 25},
+}
+
+
+def _parse_lab_auto_bid_settings(data, current=None):
+    if not isinstance(data, dict):
+        return None, "Auto Bid settings must be a JSON object."
+    unknown_fields = set(data) - set(_LAB_AUTO_BID_DEFAULTS)
+    if unknown_fields:
+        return None, "Auto Bid settings contain an unknown option."
+
+    values = {
+        key: getattr(current, key, default)
+        for key, default in _LAB_AUTO_BID_DEFAULTS.items()
+    }
+
+    for key in _LAB_AUTO_BID_BOOLEAN_FIELDS:
+        if key in data:
+            if type(data[key]) is not bool:
+                return None, "Auto Bid checkbox values must be true or false."
+            values[key] = data[key]
+
+    for key, (minimum, maximum) in _LAB_AUTO_BID_INTEGER_LIMITS.items():
+        if key in data:
+            raw_value = data[key]
+            if isinstance(raw_value, bool):
+                return None, f"{key.replace('_', ' ').capitalize()} must be a whole number."
+            try:
+                parsed_value = int(raw_value)
+            except (TypeError, ValueError):
+                return None, f"{key.replace('_', ' ').capitalize()} must be a whole number."
+            if str(parsed_value) != str(raw_value).strip():
+                return None, f"{key.replace('_', ' ').capitalize()} must be a whole number."
+            if not minimum <= parsed_value <= maximum:
+                return None, f"{key.replace('_', ' ').capitalize()} must be between {minimum} and {maximum}."
+            if key in _LAB_AUTO_BID_INTEGER_CHOICES and parsed_value not in _LAB_AUTO_BID_INTEGER_CHOICES[key]:
+                return None, "Choose a service radius of 10, 15, 20, or 25 km."
+            values[key] = parsed_value
+
+    if "test_validity_hours" in data:
+        raw_value = data["test_validity_hours"]
+        if isinstance(raw_value, bool):
+            return None, "Test validity must be 12, 24, 48, or 168 hours."
+        try:
+            validity_hours = int(raw_value)
+        except (TypeError, ValueError):
+            return None, "Test validity must be 12, 24, 48, or 168 hours."
+        if str(validity_hours) != str(raw_value).strip() or validity_hours not in {12, 24, 48, 168}:
+            return None, "Test validity must be 12, 24, 48, or 168 hours."
+        values["test_validity_hours"] = validity_hours
+
+    decimal_limits = {
+        "min_budget": Decimal("99999999.99"),
+        "max_budget": Decimal("99999999.99"),
+        "max_total_exposure": Decimal("9999999999.99"),
+    }
+    for key, maximum in decimal_limits.items():
+        if key in data:
+            try:
+                parsed_value = Decimal(str(data[key]))
+            except (InvalidOperation, TypeError, ValueError):
+                return None, f"{key.replace('_', ' ').capitalize()} must be a valid amount."
+            if not parsed_value.is_finite() or parsed_value < 0 or parsed_value > maximum:
+                return None, f"{key.replace('_', ' ').capitalize()} is outside the allowed range."
+            values[key] = parsed_value
+
+    for key in ("business_hours_start", "business_hours_end"):
+        if key in data:
+            raw_value = data[key]
+            if isinstance(raw_value, time):
+                values[key] = raw_value
+                continue
+            if not isinstance(raw_value, str):
+                return None, "Choose valid business hours."
+            parsed_time = None
+            for time_format in ("%H:%M", "%I:%M %p"):
+                try:
+                    parsed_time = datetime.strptime(raw_value.strip(), time_format).time()
+                    break
+                except ValueError:
+                    continue
+            if parsed_time is None:
+                return None, "Choose valid business hours."
+            allowed_times = {
+                "business_hours_start": {time(8, 0), time(9, 0), time(10, 0)},
+                "business_hours_end": {time(9, 0), time(17, 0), time(18, 0), time(21, 0)},
+            }
+            if parsed_time not in allowed_times[key]:
+                return None, "Choose one of the available business-hour options."
+            values[key] = parsed_time
+
+    if values["min_budget"] > values["max_budget"]:
+        return None, "Minimum budget cannot exceed maximum budget."
+    if values["business_hours_enabled"] and values["business_hours_start"] >= values["business_hours_end"]:
+        return None, "Business hours must end after they start."
+    if values["is_enabled"] and not (values["home_collection"] or values["lab_visit"]):
+        return None, "Enable at least one collection mode before activating Auto Bid."
+
+    return values, None
+
+
+def _serialize_lab_auto_bid_settings(settings_obj):
+    data = {}
+    for key in _LAB_AUTO_BID_DEFAULTS:
+        value = getattr(settings_obj, key)
+        if isinstance(value, Decimal):
+            value = str(value)
+        elif isinstance(value, time):
+            value = value.strftime("%H:%M")
+        data[key] = value
+    return data
+
+
+def _lab_auto_bid_execution_status(lab, settings_obj):
+    if not settings_obj.is_enabled:
+        return "Auto Bid is off. Save settings with the toggle on to bid automatically."
+    if lab.latitude is None or lab.longitude is None:
+        return "Add your lab's map coordinates; requests are skipped when service radius cannot be verified."
+    return "Enabled for new requests that match these rules. Bid prices use the rate card, then the customer budget."
+
+
 @dashboard_login_required
 def get_lab_auto_bid_settings(request):
     if request.method != "GET":
@@ -3577,43 +4385,47 @@ def get_lab_auto_bid_settings(request):
         }, status=405)
 
     lab = getattr(request.user_obj, "lab_profile", None)
-
     if not lab:
         return JsonResponse({
             "success": False,
             "error": "Lab profile not found."
         }, status=404)
 
-    settings_obj, created = LabAutoBidSettings.objects.get_or_create(
-        lab=lab
-    )
-
+    settings_obj, _ = LabAutoBidSettings.objects.get_or_create(lab=lab)
+    _expire_lab_auto_bids(lab)
+    activity = [
+        {
+            "appointment_id": bid.appointment_id,
+            "test": " · ".join(
+                item for item in (
+                    bid.appointment.test_package.packages
+                    if bid.appointment.test_package else "",
+                    bid.appointment.test_description.description
+                    if bid.appointment.test_description else "",
+                    bid.appointment.test_type.name
+                    if bid.appointment.test_type else "",
+                ) if item
+            ) or "Lab test request",
+            "total_amount": str(bid.total_amount),
+            "status": bid.get_bid_status_display(),
+            "created_at": timezone.localtime(bid.created_at).strftime(
+                "%d %b %Y, %I:%M %p"
+            ),
+        }
+        for bid in LabBidding.objects.filter(
+            lab=lab,
+            is_auto_bid=True,
+        ).select_related(
+            "appointment__test_package",
+            "appointment__test_description",
+            "appointment__test_type",
+        ).order_by("-created_at", "-id")[:10]
+    ]
     return JsonResponse({
         "success": True,
-        "data": {
-            "is_enabled": settings_obj.is_enabled,
-            "home_collection": settings_obj.home_collection,
-            "lab_visit": settings_obj.lab_visit,
-            "service_radius": settings_obj.service_radius,
-            "min_budget": str(settings_obj.min_budget),
-            "max_budget": str(settings_obj.max_budget),
-            "require_full_test_kit": settings_obj.require_full_test_kit,
-            "exclude_expired_tests": settings_obj.exclude_expired_tests,
-            "max_overlapping_bids": settings_obj.max_overlapping_bids,
-            "test_validity_hours": settings_obj.test_validity_hours,
-            "business_hours_enabled": settings_obj.business_hours_enabled,
-            "business_hours_start": settings_obj.business_hours_start.strftime("%H:%M"),
-            "business_hours_end": settings_obj.business_hours_end.strftime("%H:%M"),
-            "bid_validity_minutes": settings_obj.bid_validity_minutes,
-            "delivery_estimate_enabled": settings_obj.delivery_estimate_enabled,
-            "delivery_estimate_minutes": settings_obj.delivery_estimate_minutes,
-            "max_bids_per_day": settings_obj.max_bids_per_day,
-            "max_total_exposure": str(settings_obj.max_total_exposure),
-            "notify_bid_submitted": settings_obj.notify_bid_submitted,
-            "notify_bid_accepted": settings_obj.notify_bid_accepted,
-            "notify_request_skipped": settings_obj.notify_request_skipped,
-            "notify_auto_bid_paused": settings_obj.notify_auto_bid_paused
-        }
+        "data": _serialize_lab_auto_bid_settings(settings_obj),
+        "activity": activity,
+        "execution_status": _lab_auto_bid_execution_status(lab, settings_obj),
     })
 
 
@@ -3627,72 +4439,38 @@ def save_lab_auto_bid_settings(request):
 
     try:
         data = json.loads(request.body)
-
-        lab = getattr(request.user_obj, "lab_profile", None)
-
-        if not lab:
-            return JsonResponse({
-                "success": False,
-                "error": "Lab profile not found."
-            }, status=404)
-
-        start_time = data.get("business_hours_start", "09:00")
-        end_time = data.get("business_hours_end", "17:00")
-
-        def parse_time(value):
-            for fmt in ("%H:%M", "%I:%M %p"):
-                try:
-                    return datetime.strptime(value, fmt).time()
-                except ValueError:
-                    continue
-            raise ValueError("Invalid business hours time format.")
-
-        defaults = {
-            "is_enabled": data.get("is_enabled", False),
-            "home_collection": data.get("home_collection", True),
-            "lab_visit": data.get("lab_visit", False),
-            "service_radius": int(data.get("service_radius", 10)),
-            "min_budget": Decimal(str(data.get("min_budget", 500))),
-            "max_budget": Decimal(str(data.get("max_budget", 3000))),
-            "require_full_test_kit": data.get("require_full_test_kit", True),
-            "exclude_expired_tests": data.get("exclude_expired_tests", True),
-            "max_overlapping_bids": int(data.get("max_overlapping_bids", 5)),
-            "test_validity_hours": int(data.get("test_validity_hours", 24)),
-            "business_hours_enabled": data.get("business_hours_enabled", True),
-            "business_hours_start": parse_time(start_time),
-            "business_hours_end": parse_time(end_time),
-            "bid_validity_minutes": int(data.get("bid_validity_minutes", 30)),
-            "delivery_estimate_enabled": data.get("delivery_estimate_enabled", True),
-            "delivery_estimate_minutes": int(data.get("delivery_estimate_minutes", 60)),
-            "max_bids_per_day": int(data.get("max_bids_per_day", 15)),
-            "max_total_exposure": Decimal(str(data.get("max_total_exposure", 10000))),
-            "notify_bid_submitted": data.get("notify_bid_submitted", True),
-            "notify_bid_accepted": data.get("notify_bid_accepted", True),
-            "notify_request_skipped": data.get("notify_request_skipped", True),
-            "notify_auto_bid_paused": data.get("notify_auto_bid_paused", True),
-        }
-
-        if defaults["min_budget"] > defaults["max_budget"]:
-            return JsonResponse({
-                "success": False,
-                "error": "Minimum budget cannot exceed maximum budget."
-            }, status=400)
-
-        settings_obj, created = LabAutoBidSettings.objects.update_or_create(
-            lab=lab,
-            defaults=defaults
-        )
-
-        return JsonResponse({
-            "success": True,
-            "message": "Auto Bid Settings saved successfully."
-        })
-
-    except (json.JSONDecodeError, ValueError, TypeError, InvalidOperation) as e:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         return JsonResponse({
             "success": False,
-            "error": str(e)
+            "error": "Auto Bid settings must be valid JSON."
         }, status=400)
+
+    lab = getattr(request.user_obj, "lab_profile", None)
+    if not lab:
+        return JsonResponse({
+            "success": False,
+            "error": "Lab profile not found."
+        }, status=404)
+
+    with transaction.atomic():
+        settings_obj, _ = LabAutoBidSettings.objects.select_for_update().get_or_create(lab=lab)
+        values, error = _parse_lab_auto_bid_settings(data, settings_obj)
+        if error:
+            return JsonResponse({
+                "success": False,
+                "error": error,
+            }, status=400)
+
+        for key, value in values.items():
+            setattr(settings_obj, key, value)
+        settings_obj.save()
+
+    return JsonResponse({
+        "success": True,
+        "message": "Auto Bid Settings saved successfully.",
+        "data": _serialize_lab_auto_bid_settings(settings_obj),
+        "execution_status": _lab_auto_bid_execution_status(lab, settings_obj),
+    })
 @dashboard_login_required
 @require_POST
 def save_lab_services(request):

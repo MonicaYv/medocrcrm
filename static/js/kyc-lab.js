@@ -22,16 +22,16 @@ $(document).ready(function () {
     console.log("=================================");
 
     // --------------------------------------------------------
-    // INITIAL STEPPER
+    // Resume the next step saved in the active login session.
+    currentStep = Math.min(3, Math.max(1, Number($("#kyc-stepper-root").attr("data-initial-step")) || 1));
     // --------------------------------------------------------
 
-    showStep(1);
-
-    updateStepTab(1, "active");
-    updateStepTab(2, "locked");
-    updateStepTab(3, "locked");
-
-    updateProgress(1);
+    showStep(currentStep);
+    for (let step = 1; step <= totalSteps; step += 1) {
+        updateStepTab(step, step < currentStep ? "completed" : step === currentStep ? "active" : "locked");
+    }
+    updateProgress(currentStep);
+    setNextButtonText();
 
     // --------------------------------------------------------
     // LOAD LAB DROPDOWNS

@@ -47,7 +47,7 @@
           data-check-url="{% url 'login_auth' %}"
           data-login-url="{% url 'verify_login_otp' %}">
 
-          {% csrf_token %}
+          
           <div class="mt-6">
             <div class="input-shell">
               <span class="cc-select" style="display: inline-flex; align-items: center; pointer-events: none; user-select: none;">+91</span>
@@ -55,7 +55,7 @@
               <input id="phoneInput" name="phone_number" class="phone-input" type="tel" maxlength="10" placeholder="Phone no." />
             </div>
           </div>
-
+          {% csrf_token %}
           <button type="button" id="continueBtn" class="btn-primary w-full mt-4" disabled>Continue</button>
         </form>
 

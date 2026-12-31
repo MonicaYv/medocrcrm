@@ -1,10 +1,12 @@
 import csv
+import hashlib
 import io
 import json
 import re
 from datetime import date, timedelta
 from decimal import Decimal
 
+from django.conf import settings as django_settings
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Count, Sum
@@ -95,15 +97,6 @@ def _hospital_for_request(request):
     except (AttributeError, ObjectDoesNotExist):
         return None
 
-def _lab_for_request(request):
-    user = getattr(request, "user_obj", None)
-
-    if not user or not user.is_active or user.user_type != "lab":
-        return None
-
-    return LabProfile.objects.filter(user=user).first()
-
-
 def _doctor_for_request(request):
     user = getattr(request, "user_obj", None)
     if not user or not user.is_active or user.user_type != "doctor":
@@ -141,6 +134,96 @@ def _lab_payout_methods_for(lab_id):
         _serialize_lab_payout_method(method)
         for method in LabPayoutMethod.objects.filter(lab_id=lab_id)
     ]
+
+
+DUPLICATE_LAB_ACCOUNT_MSG = "This bank account is already added to your payment methods."
+DUPLICATE_DOCTOR_ACCOUNT_MSG = "This bank account is already added to your account."
+
+
+def _hash_payout_account_number(entity_id, account_number, scope_prefix=""):
+    digits = re.sub(r"\D", "", str(account_number or ""))
+    if not digits:
+        return None
+    raw = f"{scope_prefix}{int(entity_id)}:{digits}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _get_payout_account_hashes(collection_name, id_field, entity_id):
+    try:
+        doc = django_settings.MONGO_DB[collection_name].find_one({id_field: int(entity_id)}) or {}
+        hashes = doc.get("payout_account_hashes")
+        return dict(hashes) if isinstance(hashes, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_payout_account_hash(collection_name, id_field, entity_id, method_id, account_hash):
+    if not account_hash:
+        return
+    try:
+        django_settings.MONGO_DB[collection_name].update_one(
+            {id_field: int(entity_id)},
+            {"$set": {f"payout_account_hashes.{int(method_id)}": account_hash}},
+            upsert=True,
+        )
+    except Exception:
+        pass
+
+
+def _delete_payout_account_hash(collection_name, id_field, entity_id, method_id):
+    try:
+        django_settings.MONGO_DB[collection_name].update_one(
+            {id_field: int(entity_id)},
+            {"$unset": {f"payout_account_hashes.{int(method_id)}": ""}},
+        )
+    except Exception:
+        pass
+
+
+def _has_duplicate_payout_account(
+    collection_name,
+    id_field,
+    entity_id,
+    existing_methods,
+    last4,
+    acct_hash=None,
+    exclude_id=None,
+):
+    hashes = _get_payout_account_hashes(collection_name, id_field, entity_id)
+    for existing in existing_methods:
+        if exclude_id is not None and existing.pk == exclude_id:
+            continue
+        existing_hash = hashes.get(str(existing.pk))
+        if acct_hash and existing_hash:
+            if acct_hash == existing_hash:
+                return True
+        elif existing.account_last4 == last4:
+            return True
+    return False
+
+
+def _hash_lab_account_number(lab_id, account_number):
+    return _hash_payout_account_number(lab_id, account_number)
+
+
+def _delete_lab_account_hash(lab_id, method_id):
+    _delete_payout_account_hash("lab_profile_settings", "lab_id", lab_id, method_id)
+
+
+def _save_lab_account_hash(lab_id, method_id, account_hash):
+    _save_payout_account_hash("lab_profile_settings", "lab_id", lab_id, method_id, account_hash)
+
+
+def _has_duplicate_lab_account(lab_id, existing_methods, last4, acct_hash=None, exclude_id=None):
+    return _has_duplicate_payout_account(
+        "lab_profile_settings",
+        "lab_id",
+        lab_id,
+        existing_methods,
+        last4,
+        acct_hash=acct_hash,
+        exclude_id=exclude_id,
+    )
 
 
 @dashboard_login_required
@@ -203,7 +286,9 @@ def lab_payout_methods(request):
 
             if action == "remove":
                 was_default = method.is_default
+                removed_pk = method.pk
                 method.delete()
+                _delete_lab_account_hash(lab.pk, removed_pk)
 
                 if was_default:
                     replacement = LabPayoutMethod.objects.filter(
@@ -237,6 +322,13 @@ def lab_payout_methods(request):
     ifsc = str(method_data.get("ifsc", "")).strip().upper()
     account_type = str(method_data.get("type", "")).strip()
     last4 = str(method_data.get("last4", "")).strip()
+    raw_account_number = str(method_data.get("accountNumber") or "").strip()
+    acct_digits = re.sub(r"\D", "", raw_account_number)
+    if raw_account_number:
+        if not re.fullmatch(r"\d{9,18}", acct_digits):
+            return JsonResponse({"error": "Enter a valid account number (9–18 digits)."}, status=400)
+        last4 = acct_digits[-4:]
+    acct_hash = _hash_lab_account_number(lab.pk, acct_digits) if acct_digits else None
 
     if not holder or len(holder) > 180:
         return JsonResponse({"error": "Enter a valid account holder name."}, status=400)
@@ -251,14 +343,18 @@ def lab_payout_methods(request):
         return JsonResponse({"error": "Choose a valid account type."}, status=400)
 
     with transaction.atomic():
+        existing_methods = list(
+            LabPayoutMethod.objects.select_for_update().filter(lab_id=lab.pk)
+        )
 
         if action == "add":
             if not re.fullmatch(r"\d{4}", last4):
                 return JsonResponse({"error": "Enter last 4 account digits."}, status=400)
 
-            is_default = not LabPayoutMethod.objects.filter(
-                lab_id=lab.pk
-            ).exists()
+            if _has_duplicate_lab_account(lab.pk, existing_methods, last4, acct_hash=acct_hash):
+                return JsonResponse({"error": DUPLICATE_LAB_ACCOUNT_MSG}, status=400)
+
+            is_default = not existing_methods
 
             if method_data.get("isDefault") is True:
                 LabPayoutMethod.objects.filter(
@@ -266,7 +362,7 @@ def lab_payout_methods(request):
                 ).update(is_default=False)
                 is_default = True
 
-            LabPayoutMethod.objects.create(
+            created = LabPayoutMethod.objects.create(
                 lab_id=lab.pk,
                 bank_name=bank,
                 account_holder_name=holder,
@@ -276,14 +372,14 @@ def lab_payout_methods(request):
                 status="Pending verification",
                 is_default=is_default,
             )
+            _save_lab_account_hash(lab.pk, created.pk, acct_hash)
 
         else:
             try:
                 method_id = int(method_data.get("id"))
-                method = LabPayoutMethod.objects.select_for_update().get(
-                    pk=method_id,
-                    lab_id=lab.pk
-                )
+                method = next((m for m in existing_methods if m.pk == method_id), None)
+                if method is None:
+                    raise LabPayoutMethod.DoesNotExist()
             except (TypeError, ValueError, LabPayoutMethod.DoesNotExist):
                 return JsonResponse({"error": "Payout method not found."}, status=404)
 
@@ -292,6 +388,16 @@ def lab_payout_methods(request):
 
             if not re.fullmatch(r"\d{4}", last4):
                 return JsonResponse({"error": "Enter valid account digits."}, status=400)
+
+            if acct_hash or last4 != method.account_last4:
+                if _has_duplicate_lab_account(
+                    lab.pk,
+                    existing_methods,
+                    last4,
+                    acct_hash=acct_hash,
+                    exclude_id=method.pk,
+                ):
+                    return JsonResponse({"error": DUPLICATE_LAB_ACCOUNT_MSG}, status=400)
 
             changed = (
                 method.bank_name != bank
@@ -311,6 +417,8 @@ def lab_payout_methods(request):
                 method.status = "Pending verification"
 
             method.save()
+            if acct_hash:
+                _save_lab_account_hash(lab.pk, method.pk, acct_hash)
 
     response = JsonResponse({
         "methods": _lab_payout_methods_for(lab.pk)
@@ -1448,7 +1556,9 @@ def doctor_payout_methods(request):
                 return JsonResponse({"error": "Payout method not found."}, status=404)
             if action == "remove":
                 was_default = method.is_default
+                removed_pk = method.pk
                 method.delete()
+                _delete_payout_account_hash("doctor_profile_settings", "doctor_id", doctor.pk, removed_pk)
             else:
                 DoctorPayoutMethod.objects.filter(doctor_id=doctor.pk).update(
                     is_default=False
@@ -1482,6 +1592,13 @@ def doctor_payout_methods(request):
     ifsc = ifsc.strip().upper() if isinstance(ifsc, str) else ""
     account_type = account_type.strip() if isinstance(account_type, str) else ""
     last4 = str(last4).strip() if last4 is not None else ""
+    raw_account_number = str(method_data.get("accountNumber") or "").strip()
+    acct_digits = re.sub(r"\D", "", raw_account_number)
+    if raw_account_number:
+        if not re.fullmatch(r"\d{9,18}", acct_digits):
+            return JsonResponse({"error": "Enter a valid account number (9–18 digits)."}, status=400)
+        last4 = acct_digits[-4:]
+    acct_hash = _hash_payout_account_number(doctor.pk, acct_digits, scope_prefix="doctor:") if acct_digits else None
     if not holder or len(holder) > 180:
         return JsonResponse({"error": "Enter a valid account holder name."}, status=400)
     if not bank or len(bank) > 120:
@@ -1492,18 +1609,28 @@ def doctor_payout_methods(request):
         return JsonResponse({"error": "Choose a valid account type."}, status=400)
 
     with transaction.atomic():
+        existing_methods = list(
+            DoctorPayoutMethod.objects.select_for_update().filter(doctor_id=doctor.pk)
+        )
         if action == "add":
             if not re.fullmatch(r"\d{4}", last4):
                 return JsonResponse({"error": "Enter a valid account number."}, status=400)
-            is_default = not DoctorPayoutMethod.objects.filter(
-                doctor_id=doctor.pk
-            ).exists()
+            if _has_duplicate_payout_account(
+                "doctor_profile_settings",
+                "doctor_id",
+                doctor.pk,
+                existing_methods,
+                last4,
+                acct_hash=acct_hash,
+            ):
+                return JsonResponse({"error": DUPLICATE_DOCTOR_ACCOUNT_MSG}, status=400)
+            is_default = not existing_methods
             if method_data.get("isDefault") is True:
                 DoctorPayoutMethod.objects.filter(doctor_id=doctor.pk).update(
                     is_default=False
                 )
                 is_default = True
-            DoctorPayoutMethod.objects.create(
+            created = DoctorPayoutMethod.objects.create(
                 doctor_id=doctor.pk,
                 bank_name=bank,
                 account_holder_name=holder,
@@ -1513,20 +1640,35 @@ def doctor_payout_methods(request):
                 status="Pending verification",
                 is_default=is_default,
             )
+            _save_payout_account_hash(
+                "doctor_profile_settings",
+                "doctor_id",
+                doctor.pk,
+                created.pk,
+                acct_hash,
+            )
         else:
             try:
                 method_id = int(method_data.get("id"))
             except (TypeError, ValueError):
                 return JsonResponse({"error": "Select a valid payout method."}, status=400)
-            try:
-                method = DoctorPayoutMethod.objects.select_for_update().get(
-                    pk=method_id, doctor_id=doctor.pk
-                )
-            except DoctorPayoutMethod.DoesNotExist:
+            method = next((m for m in existing_methods if m.pk == method_id), None)
+            if method is None:
                 return JsonResponse({"error": "Payout method not found."}, status=404)
             last4 = last4 or method.account_last4
             if not re.fullmatch(r"\d{4}", last4):
                 return JsonResponse({"error": "Enter a valid account number."}, status=400)
+            if acct_hash or last4 != method.account_last4:
+                if _has_duplicate_payout_account(
+                    "doctor_profile_settings",
+                    "doctor_id",
+                    doctor.pk,
+                    existing_methods,
+                    last4,
+                    acct_hash=acct_hash,
+                    exclude_id=method.pk,
+                ):
+                    return JsonResponse({"error": DUPLICATE_DOCTOR_ACCOUNT_MSG}, status=400)
             changed = (
                 method.bank_name != bank
                 or method.account_holder_name != holder
@@ -1542,6 +1684,14 @@ def doctor_payout_methods(request):
             if changed:
                 method.status = "Pending verification"
             method.save()
+            if acct_hash:
+                _save_payout_account_hash(
+                    "doctor_profile_settings",
+                    "doctor_id",
+                    doctor.pk,
+                    method.pk,
+                    acct_hash,
+                )
 
     response = JsonResponse({"methods": _doctor_payout_methods_for(doctor.pk)})
     response["Cache-Control"] = "no-store"

@@ -1,7 +1,7 @@
 {% extends 'dashboard/layout.html' %}
 {% load static %}
 
-{% block title %}Subscription - Doctor Settings{% endblock %}
+{% block title %}Subscription - Lab Settings{% endblock %}
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4" id="subscription">
@@ -23,7 +23,7 @@
             <span class="material-symbols-outlined">settings</span>
             <span>Settings</span>
         </h1>
-        <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+        <p class="heading-14 text-ashy-blue font-medium">Manage your lab profile, operations, and account preferences.</p>
     </div>
 
     <!--Free Plan-->
@@ -58,7 +58,7 @@
                 <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
                         <p class="font-semibold heading-12 text-[#414754]">Total Validity</p>
-                        <p class="font-bold heading-18 text-dark-black">30 <span class="font-normal heading-12 text-[#414754]">days</span>
+                        <p class="font-bold heading-18 text-dark-black"><span class="subscription-validity-days">{{ subscription_validity_days|default:30 }}</span> <span class="font-normal heading-12 text-[#414754]">days</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 rounded-full flex items-center justify-center bg-{{secondary_bg}}">
@@ -134,7 +134,7 @@
                 <div class="flex items-center justify-between bg-white rounded-lg p-3">
                     <div class="flex flex-col gap-1">
                         <p class="font-semibold heading-12 text-[#414754]">Total Validity</p>
-                        <p class="font-bold heading-18 text-dark-black">30 <span class="font-normal heading-12 text-[#414754]">days</span>
+                        <p class="font-bold heading-18 text-dark-black"><span class="subscription-validity-days">{{ subscription_validity_days|default:30 }}</span> <span class="font-normal heading-12 text-[#414754]">days</span>
                         </p>
                     </div>
                     <div class="w-10 h-10 rounded-full flex items-center justify-center bg-{{secondary_bg}}">
@@ -293,7 +293,7 @@
 
     <!-- Purchase Detail Modal -->
     <div id="subHistoryDetailModal"
-        data-hospital-name="{{ clinic_name|default:full_name|default:'Clinic' }}"
+        data-hospital-name="{{ lab_name|default:full_name|default:'Lab' }}"
         class="fixed inset-0 bg-semi-transparent-black hidden items-center justify-center p-4 z-50">
         <div class="bg-white rounded-2xl w-full max-w-140 border border-kyc-medium-gray shadow-xl overflow-hidden">
             <!-- Modal Header -->

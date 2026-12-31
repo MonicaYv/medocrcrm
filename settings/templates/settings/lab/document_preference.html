@@ -1,13 +1,13 @@
 {% extends 'dashboard/layout.html' %}
 {% load static %}
 
-{% block title %}Document &amp; Preference - Doctor Settings{% endblock %}
+{% block title %}Document &amp; Preference - Lab Settings{% endblock %}
 
 {% block content %}
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
-     data-settings-api="{% url 'doctor_settings_api' %}"
-     data-settings-upload-api="{% url 'doctor_settings_upload_api' %}"
-     data-document-preview-template="/settings/api/doctor-settings/document/__PATH__">
+     data-settings-api="{% url 'lab_settings_api' %}"
+     data-settings-upload-api="{% url 'lab_settings_upload_api' %}"
+     data-document-preview-template="/settings/api/lab-settings/document/__PATH__">
   {% csrf_token %}
 
   <!-- Breadcrumbs -->
@@ -27,7 +27,7 @@
           <span class="material-symbols-outlined">settings</span>
           <span>Settings</span>
       </h1>
-      <p class="heading-14 text-ashy-blue font-medium">Manage your doctor profile, clinic operations, and account preferences.</p>
+      <p class="heading-14 text-ashy-blue font-medium">Manage your lab profile, operations, and account preferences.</p>
   </div>
 
 
@@ -51,8 +51,8 @@
           <button
             type="button"
             data-doc-view
-            data-doc-title="Medical License Document"
-            aria-label="View Medical License Document"
+            data-doc-title="Lab License Document"
+            aria-label="View Lab License Document"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">visibility</span>
@@ -60,7 +60,7 @@
           <button
             type="button"
             data-doc-upload
-            aria-label="Upload Medical License Document"
+            aria-label="Upload Lab License Document"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
@@ -68,7 +68,7 @@
           <button
             type="button"
             data-doc-delete
-            aria-label="Delete Medical License Document"
+            aria-label="Delete Lab License Document"
             class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">delete</span>
@@ -80,7 +80,7 @@
       <!-- Row 2: Identity Proof -->
       <div data-doc-row="admin_identity" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">
-          <p class="heading-20 font-semibold text-jet-black">Admin Identify Proof</p>
+          <p class="heading-20 font-semibold text-jet-black">Admin Identity Proof</p>
           <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
         </div>
         <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
@@ -219,8 +219,8 @@
           <button
             type="button"
             data-doc-view
-            data-doc-title="Clinic Image"
-            aria-label="View Clinic Image"
+            data-doc-title="Lab Image"
+            aria-label="View Lab Image"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">visibility</span>
@@ -228,7 +228,7 @@
           <button
             type="button"
             data-doc-upload
-            aria-label="Upload Clinic Image"
+            aria-label="Upload Lab Image"
             class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">upload</span>
@@ -236,7 +236,7 @@
           <button
             type="button"
             data-doc-delete
-            aria-label="Delete Clinic Image"
+            aria-label="Delete Lab Image"
             class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
           >
             <span class="material-symbols-outlined text-[19px]">delete</span>
@@ -274,7 +274,7 @@
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 text-slate-900 min-w-0">
           <span class="material-symbols-outlined text-[20px] text-slate-700 shrink-0">document_scanner</span>
-          <span id="dp-preview-title" class="text-[16px] sm:text-[18px] font-semibold text-slate-900 truncate">Hospital Registration Certificate</span>
+          <span id="dp-preview-title" class="text-[16px] sm:text-[18px] font-semibold text-slate-900 truncate">Lab License Document</span>
         </div>
         <button
           type="button"
@@ -309,7 +309,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2 mt-2.5 flex-wrap">
-            <span class="text-[11px] text-slate-500">Image (JPG, PNG), Maximum file size: 1MB.</span>
+            <span class="text-[11px] text-slate-500">PDF, JPG, JPEG, or PNG, Maximum file size: 1MB.</span>
             <span id="dp-preview-scan-badge" class="inline-flex items-center gap-1.5 text-bright-green text-[12px] font-medium whitespace-nowrap">
               <span>Virus scan</span>
               <span class="material-symbols-outlined material-filled text-[18px] text-bright-green">check_box</span>

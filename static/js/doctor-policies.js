@@ -32,6 +32,7 @@
             var sectionsEl = panel.querySelector('[data-policy-sections]');
             if (!policy) {
                 if (metaEl) { metaEl.textContent = 'Unavailable'; }
+                if (badgeEl) { badgeEl.textContent = ''; badgeEl.classList.add('hidden'); }
                 if (sectionsEl) { renderMessageBox(sectionsEl, 'No policy content available.', false); }
                 return;
             }
@@ -42,7 +43,15 @@
                 if (policy.last_updated) { parts.push('Last updated ' + policy.last_updated); }
                 metaEl.textContent = parts.join(' \u2022 ');
             }
-            if (badgeEl && policy.badge) { badgeEl.textContent = policy.badge; }
+            if (badgeEl) {
+                if (policy.badge) {
+                    badgeEl.textContent = policy.badge;
+                    badgeEl.classList.remove('hidden');
+                } else {
+                    badgeEl.textContent = '';
+                    badgeEl.classList.add('hidden');
+                }
+            }
             if (sectionsEl) {
                 var sections = Array.isArray(policy.sections) ? policy.sections : [];
                 if (!sections.length) {
@@ -57,7 +66,7 @@
                     h3.className = 'heading-14 font-bold text-dark-black';
                     h3.textContent = sec.title || '';
                     var p = document.createElement('p');
-                    p.className = 'heading-13 text-ashy-blue font-normal max-w-2xl';
+                    p.className = 'heading-13 text-ashy-blue font-normal max-w-2xl whitespace-pre-line';
                     p.textContent = sec.text || '';
                     card.appendChild(h3);
                     card.appendChild(p);
@@ -88,8 +97,10 @@
             .catch(function (err) {
                 tabPanels.forEach(function (panel) {
                     var metaEl = panel.querySelector('[data-policy-meta]');
+                    var badgeEl = panel.querySelector('[data-policy-badge]');
                     var sectionsEl = panel.querySelector('[data-policy-sections]');
                     if (metaEl) { metaEl.textContent = 'Error loading policy'; }
+                    if (badgeEl) { badgeEl.textContent = ''; badgeEl.classList.add('hidden'); }
                     if (sectionsEl) {
                         renderMessageBox(sectionsEl, (err && err.message) || 'Unable to load policies right now.', true);
                     }

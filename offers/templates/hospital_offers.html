@@ -31,12 +31,6 @@
         <p class="heading-14 text-ashy-blue font-medium">
           Review service requests, submit bids, and manage your hospital offers.
         </p>
-        <p class="heading-14 text-ashy-blue font-medium" data-page-date>
-          Loading date...
-        </p>
-        <p class="heading-14 font-bold text-black" data-hospital-name>
-          Loading hospital...
-        </p>
       </div>
       <button type="button" id="ob-export"
         class="flex items-center justify-center gap-2 rounded-lg border border-shazam-blue shadow-blue-box py-2 heading-12 text-shazam-blue cursor-pointer whitespace-nowrap w-full max-w-72.25">
@@ -990,6 +984,34 @@
   </div>
 </div>
 
+<!-- View Bid / Booking Details -->
+<div id="view-bid-details" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-4">
+  <div class="max-h-195.25 w-full max-w-135 overflow-y-auto rounded-xl border border-kyc-medium-gray bg-white p-5 shadow-lg sm:p-5.5">
+    <header class="mb-5 flex items-center justify-between">
+      <h2 class="text-xl font-bold text-dark-black">View Bid</h2>
+      <button type="button" data-close aria-label="Close" class="flex h-7 w-7 items-center justify-center rounded-full text-dark-black cursor-pointer"><span class="material-symbols-outlined">cancel</span></button>
+    </header>
+    <div class="mb-4 rounded-xl border border-pale-blue1 bg-alice-blue1 px-3 py-3">
+      <p data-view-bid-request class="text-base font-bold text-shazam-blue">Request</p>
+      <p data-view-bid-customer class="mt-1 text-sm font-semibold text-dark-gray">Customer</p>
+      <p data-view-bid-status class="mt-1 text-xs font-medium text-grayish-blue-slate">Status</p>
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Service</p><p data-view-bid-service class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Category</p><p data-view-bid-category class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Requested date</p><p data-view-bid-date class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Requested time</p><p data-view-bid-time class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Visit type</p><p data-view-bid-mode class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Priority</p><p data-view-bid-priority class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Budget</p><p data-view-bid-budget class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+      <div class="rounded-lg border border-kyc-medium-gray p-3"><p class="text-xs text-grayish-blue-slate">Beds &amp; Rooms</p><p data-view-bid-room class="mt-1 text-sm font-semibold text-dark-black"></p></div>
+    </div>
+    <div class="mt-3 rounded-xl border border-gray-100 bg-gray-50 p-3"><p class="text-sm font-semibold text-dark-black">Address</p><p data-view-bid-address class="mt-1 text-sm text-gray-600"></p></div>
+    <div class="mt-3 rounded-xl border border-gray-100 bg-gray-50 p-3"><p class="text-sm font-semibold text-dark-black">Requirement</p><p data-view-bid-requirement class="mt-1 text-sm text-gray-600"></p></div>
+    <button type="button" data-close class="mt-4 h-9 w-full rounded-lg border border-gray-300 text-xs text-gray-600 cursor-pointer">Close</button>
+  </div>
+</div>
+
 {% include "offers/partials/request_details_modal.html" with read_only=False %}
 
 <div id="my-bid-awaiting-details" class="ob-modal hidden fixed inset-0 z-50 items-center justify-center bg-black/40 p-2 sm:p-4">
@@ -1167,5 +1189,5 @@
 
 {% endblock %} {% block extra_js %}
 <script src="{% static 'js/sidebar.js' %}"></script>
-<script src="{% static 'js/offers-bids.js' %}?v=20261224-review-now-expiry-message"></script>
+<script src="{% static 'js/offers-bids.js' %}"></script>
 {% endblock %}

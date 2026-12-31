@@ -8,9 +8,9 @@
   <!-- Profile Section (fixed) -->
   <div class="relative px-2 pt-6 pb-4 border-b border-header-border shrink-0">
     <div
-      class="menu-toggle absolute -right-3 top-12 h-7 w-7 bg-white border border-gray-200 shadow-sm flex items-center justify-center rounded-full cursor-pointer z-10"
+      class="menu-toggle absolute -right-3 top-1/2 -translate-y-1/2 h-8 w-8 bg-white border border-gray-200 shadow-sm flex items-center justify-center rounded-full cursor-pointer z-10"
     >
-      <span class="material-symbols-outlined text-gray-600 text-[18px] leading-none">
+      <span class="material-symbols-outlined text-gray-600 !text-[18px] leading-none">
         chevron_left
       </span>
     </div>
@@ -37,9 +37,12 @@
         </span>
       </div>
       <span
+        id="sidebar-seller-tier"
+        data-role="{{ user.user_type }}"
         class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-soft-pastel-mint text-pharmaceutical-green text-xs font-medium"
       >
-        <span>👑</span> {{ seller_tier|default:" Seller" }}
+        <span>👑</span>
+        <span id="sidebar-seller-tier-label">{{ seller_tier|default:" Seller" }}</span>
       </span>
       <p id="sidebar-display-name" class="text-base font-bold text-charcoal-black text-center">
         {{ user_display_name|default:user.email }}
@@ -59,18 +62,18 @@
               aria-expanded="{% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}true{% else %}false{% endif %}"
               aria-controls="submenu-{{ menu.id }}"
               data-submenu-toggle="submenu-{{ menu.id }}"
-              class="flex items-center justify-between gap-3 px-4 py-3 w-full text-left transition-colors cursor-pointer rounded-md
+              class="flex items-center gap-3 px-4 py-3 w-full text-left transition-colors cursor-pointer rounded-md
                 {% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}
                   bg-primary-blue text-white font-semibold active-menu border-r-2 border-sidebar-border-2
                 {% else %}
                   text-slate-700 hover:bg-gray-100
                 {% endif %}"
             >
-              <span class="flex items-center gap-3">
+              <span class="flex min-w-0 flex-1 items-center gap-3">
                 <span class="material-symbols-outlined">{{ menu.icon|default:'settings' }}</span>
                 <span>{{ menu.name }}</span>
               </span>
-              <span class="material-symbols-outlined text-[20px] leading-none submenu-chevron">
+              <span class="material-symbols-outlined ml-auto flex h-6 w-6 shrink-0 items-center justify-center text-[22px] leading-none submenu-chevron">
                 {% if request.path|slice:':9' == '/settings' or sidebar_active == menu.name|lower %}keyboard_arrow_up{% else %}keyboard_arrow_down{% endif %}
               </span>
             </button>

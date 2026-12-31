@@ -691,6 +691,8 @@
     customFromDate: todayIso,
     customToDate: todayIso,
     includeRelatedRecords: false,
+    currentPage: 1,
+    rowsPerPage: 10,
     activeOrder: null,
     orderDetailsActiveTab: 'overview'
   };
@@ -890,9 +892,27 @@
     if (!tableBody) return;
 
     const filtered = getFilteredOrders();
-    setTxt('showing-orders-count', `Showing 1-${filtered.length} of ${filtered.length} orders`);
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / state.rowsPerPage));
+    if (state.currentPage > totalPages) state.currentPage = totalPages;
+    if (state.currentPage < 1) state.currentPage = 1;
 
-    if (filtered.length === 0) {
+    const startIdx = (state.currentPage - 1) * state.rowsPerPage;
+    const endIdx = Math.min(startIdx + state.rowsPerPage, total);
+    const pageItems = filtered.slice(startIdx, endIdx);
+
+    setTxt(
+      'showing-orders-count',
+      total === 0 ? 'Showing 0 of 0 orders' : `Showing ${startIdx + 1}–${endIdx} of ${total} orders`
+    );
+    setTxt('orders-page-indicator', `${state.currentPage}/${totalPages}`);
+
+    const prevBtn = document.getElementById('orders-prev-page');
+    const nextBtn = document.getElementById('orders-next-page');
+    if (prevBtn) prevBtn.disabled = state.currentPage <= 1 || total === 0;
+    if (nextBtn) nextBtn.disabled = state.currentPage >= totalPages || total === 0;
+
+    if (total === 0) {
       tableBody.innerHTML = '';
       if (emptyState) emptyState.classList.remove('hidden');
       return;
@@ -900,7 +920,7 @@
 
     if (emptyState) emptyState.classList.add('hidden');
 
-    tableBody.innerHTML = filtered.map(order => {
+    tableBody.innerHTML = pageItems.map(order => {
       // Prescription sub-tag styling
       let rxTagHtml = '';
       if (order.prescriptionStatus === 'Clarification Needed') {
@@ -942,24 +962,24 @@
         if (order.fulfilment === 'Store Pickup') {
           actionBtnHtml = `<button type="button" class="action-confirm-pickup px-3 py-1.5 text-sm font-medium text-cyan-700 bg-white border border-cyan-300 rounded-md hover:bg-cyan-50 transition cursor-pointer" data-id="${order.id}">Confirm Pickup</button>`;
         } else {
-          actionBtnHtml = `<button type="button" class="action-dispatch-order px-3 py-1.5 text-sm font-medium text-dodger-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Dispatch Order</button>`;
+          actionBtnHtml = `<button type="button" class="action-dispatch-order px-3 py-1.5 text-sm font-medium text-main-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Dispatch Order</button>`;
         }
       } else if (order.status === 'Packing') {
-        actionBtnHtml = `<button type="button" class="action-mark-ready px-3 py-1.5 text-sm font-medium text-dodger-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Mark Ready</button>`;
+        actionBtnHtml = `<button type="button" class="action-mark-ready px-3 py-1.5 text-sm font-medium text-main-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Mark Ready</button>`;
       } else {
         // Pending actions
         if (order.attentionType === 'prescription') {
           actionBtnHtml = `<button type="button" class="action-review-rx px-3 py-1.5 text-sm font-medium text-amber-700 bg-amber-50 border border-amber-300 rounded-md hover:bg-amber-100 transition cursor-pointer" data-id="${order.id}">Review Prescription</button>`;
         } else {
-          actionBtnHtml = `<button type="button" class="action-start-packing px-3 py-1.5 text-sm font-medium text-dodger-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Start Packing</button>`;
+          actionBtnHtml = `<button type="button" class="action-start-packing px-3 py-1.5 text-sm font-medium text-main-blue bg-white border border-blue-300 rounded-md hover:bg-blue-50 transition cursor-pointer" data-id="${order.id}">Start Packing</button>`;
         }
       }
 
       return `
-        <tr class="hover:bg-slate-50/70 border-b border-gray-100 transition text-[15px]">
+        <tr class="hover:bg-slate-50/70 border-b border-white2 transition">
           <!-- ORDER ID -->
-          <td class="py-3.5 px-4 font-semibold text-dodger-blue">
-            <button type="button" class="hover:underline font-semibold text-dodger-blue cursor-pointer action-open-details" data-id="${order.id}">
+          <td class="py-3.5 pl-6 pr-4">
+            <button type="button" class="hover:underline font-bold text-main-blue cursor-pointer action-open-details heading-14" data-id="${order.id}">
               ${order.id}
             </button>
           </td>
@@ -971,8 +991,8 @@
                 ${order.customer.avatar}
               </div>
               <div class="min-w-0">
-                <p class="font-medium text-gray-900 leading-tight truncate">${order.customer.name}</p>
-                <p class="text-[14px] text-gray-500 leading-tight">${order.customer.area}</p>
+                <p class="text-blackk-darkk heading-14 font-bold leading-tight truncate">${order.customer.name}</p>
+                <p class="heading-12 text-darkk-gray font-normal leading-tight">${order.customer.area}</p>
               </div>
             </div>
           </td>
@@ -980,10 +1000,9 @@
           <!-- MEDICINES -->
           <td class="py-3.5 px-4">
             <div>
-              <p class="font-medium text-gray-800 leading-tight">${order.medicinesSummary}</p>
-              <div class="flex items-center gap-1.5">
-                <span class="text-[14px] text-gray-500">${order.medicinesCount} product${order.medicinesCount > 1 ? 's' : ''}</span>
-                <span class="text-gray-300">•</span>
+              <div class="flex flex-col items-center heading-12">
+                <p class="font-medium text-blackk-dark leading-tight whitespace-nowrap">${order.medicinesSummary}</p>
+                <span class="text-[14px] text-darkk-gray whitespace-nowrap">${order.medicinesCount} product${order.medicinesCount > 1 ? 's' : ''}</span>
                 ${rxTagHtml}
               </div>
             </div>
@@ -991,61 +1010,49 @@
 
           <!-- FULFILMENT -->
           <td class="py-3.5 px-4">
-            <span class="text-sm font-medium ${order.fulfilment === 'Home Delivery' ? 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded' : 'text-blue-700 bg-blue-50 px-2 py-0.5 rounded'}">
+            <span class="text-sm font-medium whitespace-nowrap ${order.fulfilment === 'Home Delivery' ? 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded' : 'text-blue-700 bg-blue-50 px-2 py-0.5 rounded'}">
               ${order.fulfilment}
             </span>
           </td>
 
           <!-- DUE/SLOT -->
           <td class="py-3.5 px-4">
-            <div>
-              <p class="text-sm text-gray-800">${order.dueSlot}</p>
+            <div class="flex flex-col items-center">
+              <p class="heading-14 font-normal text-blackk-dark whitespace-nowrap">${order.dueSlot}</p>
               ${order.dueSlotSub ? `<p class="text-[14px] ${order.dueSlotSubClass || 'text-gray-500'}">${order.dueSlotSub}</p>` : ''}
             </div>
           </td>
 
           <!-- AMOUNT -->
-          <td class="py-3.5 px-4 font-semibold text-gray-900">
+          <td class="py-3.5 px-4 font-semibold text-blackk-dark text-center">
             ₹${order.amount}
           </td>
 
           <!-- PAYMENT -->
           <td class="py-3.5 px-4">
-            <div>
-              <p class="text-sm font-medium text-gray-800">${order.paymentStatus}</p>
-              <p class="text-[14px] text-gray-500">${order.paymentMethod}</p>
+            <div class="flex flex-col items-center">
+              <p class="heading-14 font-medium text-gray-800 whitespace-nowrap">${order.paymentStatus}</p>
+              <p class="heading-12 text-darkk-gray whitespace-nowrap">${order.paymentMethod}</p>
             </div>
           </td>
 
           <!-- STATUS -->
           <td class="py-3.5 px-4">
+            <div class="flex items-center justify-center whitespace-nowrap">
             ${statusBadge}
+            </div>
           </td>
 
           <!-- ACTIONS -->
           <td class="py-3.5 px-4">
-            <div class="flex items-center gap-2">
-              <button type="button" class="w-8 h-8 rounded-full border border-gray-200 hover:border-gray-300 bg-white hover:bg-gray-100 flex items-center justify-center text-gray-600 transition cursor-pointer action-open-details" title="View Details" data-id="${order.id}">
+            <div class="flex items-center justify-center gap-2">
+              <button type="button" class="flex items-center justify-center text-darkk-gray transition cursor-pointer action-open-details" title="View Details" data-id="${order.id}">
                 <span class="material-symbols-outlined text-[17px]">visibility</span>
               </button>
               ${actionBtnHtml}
-              <div class="relative group">
-                <button type="button" class="w-7 h-7 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-500 cursor-pointer action-more-menu-btn" data-id="${order.id}">
-                  <span class="material-symbols-outlined text-[18px]">more_vert</span>
-                </button>
-             
-                <div class="hidden action-more-menu-dropdown absolute right-0 top-full mt-1 w-44 bg-white rounded-lg shadow-lg border border-gray-100 py-1.5 z-30 text-sm">
-                  <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-700 flex items-center gap-2 action-open-details" data-id="${order.id}">
-                    <span class="material-symbols-outlined text-[16px]">info</span> View Details
-                  </button>
-                  <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-700 flex items-center gap-2 action-quick-print" data-id="${order.id}">
-                    <span class="material-symbols-outlined text-[16px]">print</span> Print Slip
-                  </button>
-                  <button type="button" class="w-full text-left px-3 py-1.5 hover:bg-gray-50 text-gray-700 flex items-center gap-2 action-contact-customer" data-id="${order.id}">
-                    <span class="material-symbols-outlined text-[16px]">call</span> Call Customer
-                  </button>
-                </div>
-              </div>
+              <button type="button" class="w-7 h-7 rounded-full hover:bg-slim-gray4 flex items-center justify-center text-darkk-gray cursor-pointer action-more-menu-btn" data-id="${order.id}" aria-haspopup="menu" aria-expanded="false">
+                <span class="material-symbols-outlined text-[18px]">more_vert</span>
+              </button>
             </div>
           </td>
         </tr>
@@ -1058,106 +1065,130 @@
     state.activeOrder = order;
 
     // Header info
-    setTxt('modal-order-title', `Order Details - ${order.id}`);
-    setTxt('modal-order-subtitle', `${order.id} (Created 22 Jul 2025 • 12:45 PM)`);
+    setTxt('modal-order-title', 'Order Details');
+    setTxt('modal-order-subtitle', `${order.id} Created 22 Jul 2025`);
 
     // Status badge
     const badgeEl = document.getElementById('modal-order-status-badge');
     if (badgeEl) {
-      badgeEl.className=`px-2.5 py-0.5 rounded-full text-sm font-medium border ${order.statusBadgeClass}`;
+      badgeEl.className = `px-2.5 py-0.5 rounded-full heading-12 font-semibold border ${order.statusBadgeClass}`;
       badgeEl.textContent = order.status;
     }
 
     // Tab 1: Overview
     const avatarEl = document.getElementById('details-customer-avatar');
     if (avatarEl) {
-      avatarEl.className=`w-12 h-12 rounded-full ${order.customer.avatarBg} ${order.customer.avatarColor} flex items-center justify-center font-bold text-base shrink-0`;
+      avatarEl.className = `w-12 h-12 rounded-full ${order.customer.avatarBg} ${order.customer.avatarColor} flex items-center justify-center font-bold heading-16 shrink-0`;
       avatarEl.textContent = order.customer.avatar;
     }
     setTxt('details-customer-name', order.customer.name);
-    setTxt('details-customer-meta', `${order.customer.age} • ${order.customer.gender}`);
+    setTxt('details-customer-id', order.customer.id || order.id);
+    setTxt('details-customer-meta', `${order.customer.age} / ${order.customer.gender}`);
     setTxt('details-customer-phone', order.customer.phone);
     setTxt('details-customer-address', order.customer.address);
     setTxt('details-order-slot', order.dueSlot);
-    setTxt('details-fulfilment-badge', order.fulfilment);
+    const fulfilmentEl = document.getElementById('details-fulfilment-badge');
+    if (fulfilmentEl) {
+      fulfilmentEl.textContent = order.fulfilment;
+      fulfilmentEl.className = order.fulfilment === 'Home Delivery'
+        ? 'inline-flex items-center px-3 py-1 rounded-full heading-12 font-semibold bg-mint-cream text-dark-green'
+        : 'inline-flex items-center px-3 py-1 rounded-full heading-12 font-semibold bg-alice-blue text-main-blue';
+    }
 
     // Items table in Overview
     const itemsTableBody = document.getElementById('details-items-tbody');
     if (itemsTableBody) {
       itemsTableBody.innerHTML = order.items.map(item => `
-        <tr class="border-b border-gray-100 text-sm">
-          <td class="py-2.5 px-3 font-medium text-gray-900">${item.name}</td>
-          <td class="py-2.5 px-3 text-gray-600">${item.qty}</td>
-          <td class="py-2.5 px-3 text-gray-600">₹${item.unitPrice}</td>
-          <td class="py-2.5 px-3 font-semibold text-gray-900 text-right">₹${item.total}</td>
+        <tr class="heading-14">
+          <td class="py-3 px-3 font-bold text-dark-black">${item.name}</td>
+          <td class="py-3 px-3 font-medium text-ashy-blue text-center">${item.qty}</td>
+          <td class="py-3 px-3 font-semibold text-dark-black text-center">₹${item.unitPrice}</td>
+          <td class="py-3 px-3 font-semibold text-dark-black text-right">₹${item.total}</td>
         </tr>
       `).join('');
     }
     setTxt('details-items-subtotal', `₹${order.paymentDetails?.subtotal || order.amount}`);
     setTxt('details-items-total', `₹${order.amount}`);
 
-    // Contextual button in Overview
+    const notesEl = document.getElementById('details-internal-notes');
+    if (notesEl) {
+      notesEl.value = order.internalNotes || '';
+    }
+
+    // Contextual status pills + View Inventory button in Overview
     const contextualBox = document.getElementById('details-contextual-actions');
     if (contextualBox) {
+      const rxLabel = order.prescriptionStatus || (order.attentionType === 'prescription' ? 'Awaiting Upload' : 'OTC Verified');
+      const rxPillClass = rxLabel === 'Verified' || rxLabel === 'OTC Verified'
+        ? 'bg-mint-cream text-dark-green'
+        : 'bg-light-red text-dark-red';
+      const stockLabel = order.attentionType === 'stock' ? 'Low stock alert' : 'Stock available';
+      const stockPillClass = order.attentionType === 'stock'
+        ? 'bg-light-border-orange text-dark-orange'
+        : 'bg-white2 text-dark-black';
+
+      contextualBox.innerHTML = `
+        <span class="px-3 py-1 rounded-full heading-12 font-semibold ${rxPillClass}">${rxLabel}</span>
+        <span class="px-3 py-1 rounded-full heading-12 font-semibold ${stockPillClass}">${stockLabel}</span>
+        <button type="button" class="px-4 py-1.5 rounded-lg border border-popup-border2 bg-white heading-12 font-semibold text-ashy-blue hover:bg-slim-gray4 transition cursor-pointer action-view-inventory" data-id="${order.id}">
+          View inventory
+        </button>
+      `;
+    }
+
+    // Contextual primary button in Footer
+    const footerActionsBox = document.getElementById('details-footer-actions');
+    if (footerActionsBox) {
       if (order.status === 'Cancelled') {
-        contextualBox.innerHTML = `
-          <button type="button" class="w-full sm:w-auto px-4 py-2 text-sm font-medium rounded-lg text-gray-700 bg-gray-100 hover:bg-gray-200 action-view-cancellation" data-id="${order.id}">
-            View Cancellation Details
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-view-cancellation" data-id="${order.id}">
+            View Cancellation
           </button>
         `;
       } else if (order.status === 'Completed' || order.status === 'Delivered' || order.status === 'Collected') {
-        contextualBox.innerHTML = `
-          <div class="flex items-center gap-2">
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-dodger-blue bg-blue-50 border border-blue-200 hover:bg-blue-100 action-view-invoice" data-id="${order.id}">
-              View Invoice
-            </button>
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-emerald-700 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 action-view-inventory" data-id="${order.id}">
-              View Inventory Deductions
-            </button>
-          </div>
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-view-invoice" data-id="${order.id}">
+            View Invoice
+          </button>
         `;
       } else if (order.status === 'Out for Delivery') {
-        contextualBox.innerHTML = `
-          <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-purple-700 bg-purple-50 border border-purple-200 hover:bg-purple-100 action-track-delivery" data-id="${order.id}">
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-track-delivery" data-id="${order.id}">
             Track Live Delivery
           </button>
         `;
       } else if (order.status === 'Ready') {
         if (order.fulfilment === 'Store Pickup') {
-          contextualBox.innerHTML = `
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-white bg-cyan-600 hover:bg-cyan-700 action-confirm-pickup" data-id="${order.id}">
+          footerActionsBox.innerHTML = `
+            <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-confirm-pickup" data-id="${order.id}">
               Confirm Store Pickup
             </button>
           `;
         } else {
-          contextualBox.innerHTML = `
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-white bg-dodger-blue hover:bg-blue-600 action-dispatch-order" data-id="${order.id}">
+          footerActionsBox.innerHTML = `
+            <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-dispatch-order" data-id="${order.id}">
               Dispatch Order
             </button>
           `;
         }
       } else if (order.status === 'Packing') {
-        contextualBox.innerHTML = `
-          <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-white bg-dodger-blue hover:bg-blue-600 action-mark-ready" data-id="${order.id}">
-            Prepare Order & Mark Ready
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-mark-ready" data-id="${order.id}">
+            Mark ready
+          </button>
+        `;
+      } else if (order.attentionType === 'prescription' || (order.prescriptionStatus && order.prescriptionStatus !== 'Verified' && order.prescriptionStatus !== 'Not Required')) {
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-review-rx" data-id="${order.id}">
+            Review Prescription
           </button>
         `;
       } else {
-        // Pending
-        let pendingBtns = '';
-        if (order.attentionType === 'prescription') {
-          pendingBtns += `
-            <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-300 action-review-rx mr-2" data-id="${order.id}">
-              Review Prescription
-            </button>
-          `;
-        }
-        pendingBtns += `
-          <button type="button" class="px-4 py-2 text-sm font-medium rounded-lg text-white bg-dodger-blue hover:bg-blue-600 action-start-packing" data-id="${order.id}">
+        footerActionsBox.innerHTML = `
+          <button type="button" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer action-start-packing" data-id="${order.id}">
             Start Packing
           </button>
         `;
-        contextualBox.innerHTML = pendingBtns;
       }
     }
 
@@ -1166,26 +1197,28 @@
     if (rxCard) {
       if (order.rxDetails) {
         rxCard.innerHTML = `
-          <div class="border border-gray-200 rounded-lg p-4 bg-gray-50/60">
+          <div class="border border-popup-border3 rounded-2xl p-4 bg-slim-white3">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-start gap-3">
-                <span class="material-symbols-outlined text-[32px] text-dodger-blue">description</span>
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-popup-border3 bg-alice-blue text-main-blue">
+                  <span class="material-symbols-outlined !text-[20px]">description</span>
+                </span>
                 <div>
-                  <p class="font-semibold text-[15px] text-gray-900">${order.rxDetails.fileName}</p>
-                  <p class="text-sm text-gray-500 mt-0.5">${order.rxDetails.doctor} • Reg: ${order.rxDetails.regNo}</p>
-                  <p class="text-sm text-gray-400 mt-0.5">Uploaded on ${order.rxDetails.date}</p>
+                  <p class="font-bold heading-14 text-dark-black">${order.rxDetails.fileName}</p>
+                  <p class="heading-12 text-ashy-blue mt-0.5">${order.rxDetails.doctor} • Reg: ${order.rxDetails.regNo}</p>
+                  <p class="heading-12 text-grayish-blue-slate mt-0.5">Uploaded on ${order.rxDetails.date}</p>
                 </div>
               </div>
-              <span class="px-2 py-0.5 rounded-full text-sm font-medium ${order.prescriptionBadgeClass}">
+              <span class="px-2.5 py-0.5 rounded-full heading-12 font-semibold ${order.prescriptionBadgeClass}">
                 ${order.prescriptionStatus}
               </span>
             </div>
-            ${order.rxDetails.notes ? `<p class="text-sm text-amber-700 bg-amber-50 p-2.5 rounded mt-3 border border-amber-100"><span class="font-semibold">Note:</span> ${order.rxDetails.notes}</p>` : ''}
-            <div class="flex items-center gap-2 mt-4">
-              <button type="button" class="px-3.5 py-1.5 text-sm font-medium text-white bg-dodger-blue rounded hover:bg-blue-600 action-review-rx" data-id="${order.id}">
+            ${order.rxDetails.notes ? `<p class="heading-12 text-dark-orange bg-light-border-orange p-3 rounded-xl mt-3 border border-border-orange"><span class="font-semibold">Note:</span> ${order.rxDetails.notes}</p>` : ''}
+            <div class="flex flex-wrap items-center gap-2.5 mt-4">
+              <button type="button" class="h-9 px-4 heading-12 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 shadow-blue-box cursor-pointer action-review-rx" data-id="${order.id}">
                 Review Prescription
               </button>
-              <button type="button" class="px-3.5 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 action-view-full-rx" data-id="${order.id}">
+              <button type="button" class="h-9 px-4 heading-12 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 cursor-pointer action-view-full-rx" data-id="${order.id}">
                 View Full Rx
               </button>
             </div>
@@ -1193,9 +1226,9 @@
         `;
       } else {
         rxCard.innerHTML = `
-          <div class="border border-dashed border-gray-200 rounded-lg p-6 text-center text-gray-400">
-            <span class="material-symbols-outlined text-[36px] text-gray-300">healing</span>
-            <p class="text-sm mt-1">Prescription is not required for over-the-counter items in this order.</p>
+          <div class="border border-dashed border-popup-border2 rounded-2xl p-6 text-center text-ashy-blue bg-slim-white3">
+            <span class="material-symbols-outlined text-[36px] text-grayish-blue-slate">healing</span>
+            <p class="heading-14 mt-1">Prescription is not required for over-the-counter items in this order.</p>
           </div>
         `;
       }
@@ -1215,22 +1248,22 @@
     if (activityList) {
       if (order.activity && order.activity.length > 0) {
         activityList.innerHTML = order.activity.map((act, idx) => {
-          let dotColor = 'bg-dodger-blue';
-          if (act.status === 'warning') dotColor = 'bg-amber-500';
-          if (act.status === 'cancelled') dotColor = 'bg-rose-500';
-          if (act.status === 'completed') dotColor = 'bg-emerald-500';
+          let dotColor = 'bg-main-blue';
+          if (act.status === 'warning') dotColor = 'bg-orange-dark';
+          if (act.status === 'cancelled') dotColor = 'bg-dark-red';
+          if (act.status === 'completed') dotColor = 'bg-dark-green';
 
           return `
             <div class="relative pl-6 pb-5 last:pb-0">
-              ${idx < order.activity.length - 1 ? '<div class="absolute left-2.5 top-3 -bottom-1 w-0.5 bg-gray-200"></div>' : ''}
+              ${idx < order.activity.length - 1 ? '<div class="absolute left-2.5 top-3 -bottom-1 w-0.5 bg-popup-border3"></div>' : ''}
               <div class="absolute left-1 top-1.5 w-3.5 h-3.5 rounded-full ${dotColor} ring-4 ring-white"></div>
-              <p class="text-sm font-semibold text-gray-900">${act.title}</p>
-              <p class="text-[14px] text-gray-500 mt-0.5">${act.time}</p>
+              <p class="heading-14 font-semibold text-dark-black">${act.title}</p>
+              <p class="heading-12 text-ashy-blue mt-0.5">${act.time}</p>
             </div>
           `;
         }).join('');
       } else {
-        activityList.innerHTML = `<p class="text-sm text-gray-400">No activity recorded yet.</p>`;
+        activityList.innerHTML = `<p class="heading-14 text-ashy-blue">No activity recorded yet.</p>`;
       }
     }
 
@@ -1247,9 +1280,9 @@
       const content = document.getElementById(`tab-content-${t}`);
       if (btn) {
         if (t === tabName) {
-          btn.className="py-3 px-4 border-b-2 border-dodger-blue font-semibold text-dodger-blue text-sm sm:text-base cursor-pointer";
+          btn.className = "py-2.5 px-1 border-b-2 border-main-blue font-semibold text-main-blue heading-14 whitespace-nowrap cursor-pointer";
         } else {
-          btn.className="py-3 px-4 border-b-2 border-transparent font-medium text-gray-500 hover:text-gray-700 text-sm sm:text-base cursor-pointer";
+          btn.className = "py-2.5 px-1 border-b-2 border-transparent font-medium text-ashy-blue hover:text-dark-black heading-14 whitespace-nowrap cursor-pointer";
         }
       }
       if (content) {
@@ -1275,10 +1308,10 @@
     const statusBadge = document.getElementById('rx-popup-status');
     if (statusBadge) {
       statusBadge.textContent = status;
-      statusBadge.className = `px-2 py-0.5 rounded text-[13px] font-semibold ${
+      statusBadge.className = `px-2.5 py-0.5 rounded-full heading-12 font-semibold ${
         status === 'Verified'
-          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-          : 'bg-amber-50 text-amber-700 border border-amber-200'
+          ? 'bg-mint-cream text-dark-green'
+          : 'bg-light-border-orange text-dark-orange'
       }`;
     }
 
@@ -1316,21 +1349,35 @@
     if (!order) return;
     state.activeOrder = order;
 
-    setTxt('prepare-popup-subtitle', `${order.id} - ${order.customer.name}`);
+    setTxt('prepare-popup-subtitle', `${order.id} · ${order.customer.name.toUpperCase()}`);
 
     const tbody = document.getElementById('prepare-items-tbody');
     if (tbody) {
       tbody.innerHTML = order.items.map((item, idx) => `
-        <tr class="border-b border-gray-100 text-sm">
-          <td class="py-2.5 px-3 font-medium text-gray-900">${item.name}</td>
-          <td class="py-2.5 px-3 text-gray-600">${item.qty}</td>
-          <td class="py-2.5 px-3 text-gray-600">${item.shelf || 'Shelf A-12'} • ${item.batch || 'Batch #B-902'}</td>
-          <td class="py-2.5 px-3 text-center">
-            <input type="checkbox" id="prepare-item-check-${idx}" checked class="h-4 w-4 rounded border-gray-300 text-dodger-blue focus:ring-dodger-blue cursor-pointer">
+        <tr class="text-sm">
+          <td class="py-4 px-4 heading-14 font-semibold text-dark-black max-w-[140px]">${item.name}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.qty || '2 pack(s)'}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.expiry || 'Dec 2027'}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-dark-black whitespace-nowrap">${item.available || '20 pack(s)'}</td>
+          <td class="py-4 px-3 text-center">
+            <input type="number" min="0" id="prepare-item-packed-${idx}" value="${item.packedQty ?? 120}" class="w-20 h-9 rounded-lg border border-popup-border2 bg-white px-2.5 text-center heading-14 font-medium text-dark-black focus:outline-none focus:border-main-blue">
+          </td>
+          <td class="py-4 px-4 text-center">
+            <label class="inline-flex items-center justify-center cursor-pointer">
+              <input type="checkbox" id="prepare-item-check-${idx}" class="peer sr-only">
+              <span class="flex h-6 w-6 items-center justify-center rounded-md border border-popup-border2 bg-white text-transparent transition-colors peer-checked:border-main-blue peer-checked:bg-main-blue peer-checked:text-white">
+                <span class="material-symbols-outlined !text-[15px] leading-none font-bold">check</span>
+              </span>
+            </label>
           </td>
         </tr>
       `).join('');
     }
+
+    ['prepare-check-items', 'prepare-check-sealed', 'prepare-check-invoice'].forEach(id => {
+      const cb = document.getElementById(id);
+      if (cb) cb.checked = false;
+    });
 
     openModal('modal-prepare-order');
   }
@@ -1429,12 +1476,12 @@
     const tbody = document.getElementById('invoice-items-tbody');
     if (tbody) {
       tbody.innerHTML = order.items.map(item => `
-        <tr class="border-b border-gray-100 text-sm">
-          <td class="py-2 px-3 font-medium text-gray-900">${item.name}</td>
-          <td class="py-2 px-3 text-gray-500">3004</td>
-          <td class="py-2 px-3 text-gray-700">${item.qty}</td>
-          <td class="py-2 px-3 text-gray-700">₹${item.unitPrice}</td>
-          <td class="py-2 px-3 text-right font-semibold text-gray-900">₹${item.total}</td>
+        <tr class="heading-14">
+          <td class="py-2.5 px-3 font-bold text-dark-black">${item.name}</td>
+          <td class="py-2.5 px-3 text-ashy-blue">3004</td>
+          <td class="py-2.5 px-3 text-popup-label">${item.qty}</td>
+          <td class="py-2.5 px-3 text-popup-label">₹${item.unitPrice}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-dark-black">₹${item.total}</td>
         </tr>
       `).join('');
     }
@@ -1458,12 +1505,12 @@
     const tbody = document.getElementById('inventory-items-tbody');
     if (tbody) {
       tbody.innerHTML = order.items.map(item => `
-        <tr class="border-b border-gray-100 text-sm">
-          <td class="py-2.5 px-3 font-medium text-gray-900">${item.name}</td>
-          <td class="py-2.5 px-3 text-gray-600">${item.batch || 'B-4921'}</td>
-          <td class="py-2.5 px-3 text-gray-600">${item.expiry || '12/2026'}</td>
-          <td class="py-2.5 px-3 text-gray-900 font-semibold">${item.qty}</td>
-          <td class="py-2.5 px-3 text-emerald-700 font-semibold">${item.stockLeft !== undefined ? item.stockLeft + ' in stock' : '45 in stock'}</td>
+        <tr class="heading-14">
+          <td class="py-3 px-3 font-bold text-dark-black">${item.name}</td>
+          <td class="py-3 px-3 text-ashy-blue">${item.batch || 'B-4921'}</td>
+          <td class="py-3 px-3 text-ashy-blue">${item.expiry || '12/2026'}</td>
+          <td class="py-3 px-3 text-dark-black font-semibold">${item.qty}</td>
+          <td class="py-3 px-3 text-dark-green font-semibold">${item.stockLeft !== undefined ? item.stockLeft + ' in stock' : '45 in stock'}</td>
         </tr>
       `).join('');
     }
@@ -1537,14 +1584,15 @@
       btn.addEventListener('click', function () {
         const tab = this.getAttribute('data-tab');
         state.currentTab = tab;
+        state.currentPage = 1;
 
         document.querySelectorAll('.order-tab-btn').forEach(b => {
-          b.classList.remove('border-dodger-blue', 'text-dodger-blue', 'font-semibold');
-          b.classList.add('border-transparent', 'text-gray-500', 'font-medium');
+          b.classList.remove('border-main-blue', 'text-main-blue', 'font-semibold');
+          b.classList.add('border-transparent', 'text-darkk-gray', 'font-semibold');
         });
 
-        this.classList.remove('border-transparent', 'text-gray-500', 'font-medium');
-        this.classList.add('border-dodger-blue', 'text-dodger-blue', 'font-semibold');
+        this.classList.remove('border-transparent', 'text-darkk-gray', 'font-semibold');
+        this.classList.add('border-main-blue', 'text-main-blue', 'font-semibold');
 
         renderOrdersTable();
       });
@@ -1555,6 +1603,7 @@
     if (attentionToggle) {
       attentionToggle.addEventListener('change', function () {
         state.needsAttentionOnly = this.checked;
+        state.currentPage = 1;
         renderOrdersTable();
       });
     }
@@ -1564,6 +1613,7 @@
     if (reviewOrdersLink) {
       reviewOrdersLink.addEventListener('click', function () {
         state.needsAttentionOnly = true;
+        state.currentPage = 1;
         if (attentionToggle) attentionToggle.checked = true;
         renderOrdersTable();
       });
@@ -1574,15 +1624,118 @@
     if (searchInput) {
       searchInput.addEventListener('input', function () {
         state.searchQuery = this.value.trim();
+        state.currentPage = 1;
         renderOrdersTable();
       });
     }
 
-    // Filter Dropdowns
+    // Filter Dropdowns (Custom Select Sync)
+    function syncOrderCustomSelect(selectEl) {
+      if (!selectEl) return;
+      const wrap = selectEl.closest('[data-order-select]');
+      if (!wrap) return;
+      const trigger = wrap.querySelector('[data-order-select-trigger]');
+      const labelEl = wrap.querySelector('[data-order-select-label]');
+      const menu = wrap.querySelector('[data-order-select-menu]');
+      if (!trigger || !labelEl || !menu) return;
+
+      const selectedOpt = selectEl.options[selectEl.selectedIndex] || selectEl.options[0];
+      labelEl.textContent = selectedOpt ? selectedOpt.textContent : '';
+
+      menu.innerHTML = '';
+      Array.from(selectEl.options).forEach(opt => {
+        const isSelected = opt.value === selectEl.value;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.setAttribute('role', 'option');
+        item.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+        item.dataset.value = opt.value;
+        item.className =
+          'w-full flex items-center justify-between gap-2 px-4 py-2 text-left heading-14 transition-colors cursor-pointer ' +
+          (isSelected
+            ? 'bg-alice-blue font-semibold text-main-blue'
+            : 'font-medium text-dark-black hover:bg-alice-blue');
+
+        const textSpan = document.createElement('span');
+        textSpan.className = 'truncate';
+        textSpan.textContent = opt.textContent;
+        item.appendChild(textSpan);
+
+        if (isSelected) {
+          const checkIcon = document.createElement('span');
+          checkIcon.className = 'material-symbols-outlined !text-[16px] shrink-0 text-main-blue';
+          checkIcon.textContent = 'check';
+          item.appendChild(checkIcon);
+        }
+
+        menu.appendChild(item);
+      });
+    }
+
+    function syncAllOrderCustomSelects() {
+      document.querySelectorAll('[data-order-select] select').forEach(syncOrderCustomSelect);
+    }
+
+    function closeAllOrderCustomSelects(exceptWrap) {
+      document.querySelectorAll('[data-order-select]').forEach(wrap => {
+        if (exceptWrap && wrap === exceptWrap) return;
+        const menu = wrap.querySelector('[data-order-select-menu]');
+        const trigger = wrap.querySelector('[data-order-select-trigger]');
+        const arrow = wrap.querySelector('[data-order-select-arrow]');
+        if (menu) menu.classList.add('hidden');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        if (arrow) arrow.classList.remove('rotate-180');
+      });
+    }
+
+    document.querySelectorAll('[data-order-select]').forEach(wrap => {
+      const selectEl = wrap.querySelector('select');
+      const trigger = wrap.querySelector('[data-order-select-trigger]');
+      const menu = wrap.querySelector('[data-order-select-menu]');
+      const arrow = wrap.querySelector('[data-order-select-arrow]');
+      if (!selectEl || !trigger || !menu) return;
+
+      syncOrderCustomSelect(selectEl);
+
+      selectEl.addEventListener('change', () => syncOrderCustomSelect(selectEl));
+
+      trigger.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        const willOpen = menu.classList.contains('hidden');
+        closeAllOrderCustomSelects(wrap);
+        menu.classList.toggle('hidden', !willOpen);
+        trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (arrow) arrow.classList.toggle('rotate-180', willOpen);
+      });
+
+      menu.addEventListener('click', e => {
+        const optBtn = e.target.closest('[role="option"]');
+        if (!optBtn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        selectEl.value = optBtn.dataset.value || '';
+        syncOrderCustomSelect(selectEl);
+        closeAllOrderCustomSelects();
+        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('[data-order-select]')) {
+        closeAllOrderCustomSelects();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeAllOrderCustomSelects();
+    });
+
     const filterFulfilment = document.getElementById('filter-fulfilment');
     if (filterFulfilment) {
       filterFulfilment.addEventListener('change', function () {
         state.fulfilmentFilter = this.value;
+        state.currentPage = 1;
         renderOrdersTable();
       });
     }
@@ -1591,6 +1744,7 @@
     if (filterPayment) {
       filterPayment.addEventListener('change', function () {
         state.paymentFilter = this.value;
+        state.currentPage = 1;
         renderOrdersTable();
       });
     }
@@ -1599,6 +1753,7 @@
     if (filterPrescription) {
       filterPrescription.addEventListener('change', function () {
         state.prescriptionFilter = this.value;
+        state.currentPage = 1;
         renderOrdersTable();
       });
     }
@@ -1607,7 +1762,39 @@
     if (filterSort) {
       filterSort.addEventListener('change', function () {
         state.sortOrder = this.value;
+        state.currentPage = 1;
         renderOrdersTable();
+      });
+    }
+
+    // Pagination Controls
+    const rowsPerPageSelect = document.getElementById('orders-rows-per-page');
+    if (rowsPerPageSelect) {
+      rowsPerPageSelect.addEventListener('change', function () {
+        state.rowsPerPage = parseInt(this.value, 10) || 10;
+        state.currentPage = 1;
+        renderOrdersTable();
+      });
+    }
+
+    const prevPageBtn = document.getElementById('orders-prev-page');
+    if (prevPageBtn) {
+      prevPageBtn.addEventListener('click', function () {
+        if (state.currentPage > 1) {
+          state.currentPage -= 1;
+          renderOrdersTable();
+        }
+      });
+    }
+
+    const nextPageBtn = document.getElementById('orders-next-page');
+    if (nextPageBtn) {
+      nextPageBtn.addEventListener('click', function () {
+        const totalPages = Math.max(1, Math.ceil(getFilteredOrders().length / state.rowsPerPage));
+        if (state.currentPage < totalPages) {
+          state.currentPage += 1;
+          renderOrdersTable();
+        }
       });
     }
 
@@ -1621,6 +1808,7 @@
         state.prescriptionFilter = 'all';
         state.sortOrder = 'newest';
         state.needsAttentionOnly = false;
+        state.currentPage = 1;
 
         if (searchInput) searchInput.value = '';
         if (filterFulfilment) filterFulfilment.value = 'all';
@@ -1629,6 +1817,7 @@
         if (filterSort) filterSort.value = 'newest';
         if (attentionToggle) attentionToggle.checked = false;
 
+        syncAllOrderCustomSelects();
         renderOrdersTable();
         notify('Filters reset to default.', 'info');
       });
@@ -1656,12 +1845,12 @@
 
         state.dateRange = range;
         document.querySelectorAll('.date-filter-pill').forEach(p => {
-          p.classList.remove('bg-dodger-blue', 'text-white', 'border-transparent', 'hover:bg-dodger-blue');
-          p.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+          p.classList.remove('bg-main-blue', 'text-white', 'border-transparent', 'hover:bg-main-blue');
+          p.classList.add('bg-white', 'text-darkk-gray', 'border-header-2');
           p.classList.add('hover:bg-gray-50');
         });
-        this.classList.remove('bg-white', 'text-gray-700', 'border-gray-300', 'hover:bg-gray-50');
-        this.classList.add('bg-dodger-blue', 'text-white', 'border-transparent');
+        this.classList.remove('bg-white', 'text-darkk-gray', 'border-header-2', 'hover:bg-gray-50');
+        this.classList.add('bg-main-blue', 'text-white', 'border-transparent');
 
         if (range === 'today') setTxt('selected-date-display', 'Selected date : 22 Jul 2025');
         else if (range === 'yesterday') setTxt('selected-date-display', 'Selected date : 21 Jul 2025');
@@ -1717,15 +1906,15 @@
         state.customToDate = toVal;
         state.includeRelatedRecords = Boolean(document.getElementById('custom-include-related-records')?.checked);
         document.querySelectorAll('.date-filter-pill').forEach(p => {
-          p.classList.remove('bg-dodger-blue', 'text-white', 'border-transparent', 'hover:bg-dodger-blue');
-          p.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+          p.classList.remove('bg-main-blue', 'text-white', 'border-transparent', 'hover:bg-main-blue');
+          p.classList.add('bg-white', 'text-darkk-gray', 'border-header-2');
           p.classList.add('hover:bg-gray-50');
         });
 
         const customPill = document.querySelector('.date-filter-pill[data-range="custom"]');
         if (customPill) {
-          customPill.classList.remove('bg-white', 'text-gray-700', 'border-gray-300', 'hover:bg-gray-50');
-          customPill.classList.add('bg-dodger-blue', 'text-white', 'border-transparent');
+          customPill.classList.remove('bg-white', 'text-darkk-gray', 'border-header-2', 'hover:bg-gray-50');
+          customPill.classList.add('bg-main-blue', 'text-white', 'border-transparent');
         }
 
         const formatDate = (isoDate) => {
@@ -1783,14 +1972,28 @@ if (moreToggle && moreMenu && moreWrapper) {
     });
 }
 
+    function updateExportSummaryCount() {
+      const filteredCount = getFilteredOrders().length;
+      const totalCount = ordersList.length;
+      const scopeRadio = document.querySelector('input[name="export_scope"]:checked');
+      const isFiltered = !scopeRadio || scopeRadio.value === 'filtered';
+      const selectedCount = isFiltered ? filteredCount : totalCount;
+      setTxt('export-filtered-count-badge', `${filteredCount} orders`);
+      setTxt('export-all-orders-title', `All ${totalCount} orders`);
+      setTxt('export-all-count-badge', `${totalCount} total`);
+      setTxt('export-summary-count', `${selectedCount} orders selected`);
+    }
+
     // Export button (opens Export modal)
     document.querySelectorAll('.btn-open-export').forEach(btn => {
       btn.addEventListener('click', function () {
-        const filteredCount = getFilteredOrders().length;
-        setTxt('export-filtered-count-badge', `${filteredCount} orders`);
-        setTxt('export-summary-count', `• ${filteredCount} orders selected`);
+        updateExportSummaryCount();
         openModal('modal-export');
       });
+    });
+
+    document.querySelectorAll('input[name="export_scope"]').forEach(radio => {
+      radio.addEventListener('change', updateExportSummaryCount);
     });
   
 
@@ -1808,33 +2011,84 @@ if (moreToggle && moreMenu && moreWrapper) {
       }
     });
 
+    const detailsNotesInput = document.getElementById('details-internal-notes');
+    if (detailsNotesInput) {
+      detailsNotesInput.addEventListener('input', () => {
+        if (state.activeOrder) {
+          state.activeOrder.internalNotes = detailsNotesInput.value;
+        }
+      });
+    }
+
+    const actionMenu = document.getElementById('orders-action-menu');
+    let activeMoreMenuTrigger = null;
+
+    function closeOrdersActionMenu() {
+      if (actionMenu) {
+        actionMenu.classList.add('hidden');
+      }
+      if (activeMoreMenuTrigger) {
+        activeMoreMenuTrigger.setAttribute('aria-expanded', 'false');
+        activeMoreMenuTrigger = null;
+      }
+    }
+
+    window.addEventListener('scroll', closeOrdersActionMenu, true);
+    window.addEventListener('resize', closeOrdersActionMenu);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeOrdersActionMenu();
+    });
+
     // Delegated actions on document for dynamically rendered rows
     document.addEventListener('click', function (e) {
       const target = e.target;
-          // Three-dot menu toggle
+      // Three-dot menu toggle (fixed-positioned so table overflow never clips it)
       const moreMenuBtn = target.closest('.action-more-menu-btn');
 
-      if (moreMenuBtn) {
+      if (moreMenuBtn && actionMenu) {
         e.stopPropagation();
 
-        const currentMenu = moreMenuBtn.parentElement.querySelector(
-          '.action-more-menu-dropdown'
-        );
+        const isSameTrigger = activeMoreMenuTrigger === moreMenuBtn && !actionMenu.classList.contains('hidden');
+        closeOrdersActionMenu();
+        if (isSameTrigger) return;
 
-        document.querySelectorAll('.action-more-menu-dropdown').forEach(menu => {
-          if (menu !== currentMenu) {
-            menu.classList.add('hidden');
-          }
+        const orderId = moreMenuBtn.getAttribute('data-id') || '';
+        actionMenu.querySelectorAll('[data-id]').forEach(btn => {
+          btn.setAttribute('data-id', orderId);
         });
 
-        currentMenu.classList.toggle('hidden');
+        actionMenu.style.top = '0px';
+        actionMenu.style.left = '0px';
+        actionMenu.classList.remove('hidden');
+
+        const originRect = actionMenu.getBoundingClientRect();
+        actionMenu.style.top = '100px';
+        actionMenu.style.left = '100px';
+        const probeRect = actionMenu.getBoundingClientRect();
+        const scaleX = (probeRect.left - originRect.left) / 100 || 1;
+        const scaleY = (probeRect.top - originRect.top) / 100 || 1;
+        const menuWidth = probeRect.width || 176;
+        const menuHeight = probeRect.height || 132;
+        const rect = moreMenuBtn.getBoundingClientRect();
+
+        let top = rect.bottom + 6;
+        if (top + menuHeight + 8 > window.innerHeight) {
+          top = Math.max(8, rect.top - menuHeight - 6);
+        }
+        const left = Math.max(
+          8,
+          Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth)
+        );
+
+        actionMenu.style.top = `${(top - originRect.top) / scaleY}px`;
+        actionMenu.style.left = `${(left - originRect.left) / scaleX}px`;
+        moreMenuBtn.setAttribute('aria-expanded', 'true');
+        activeMoreMenuTrigger = moreMenuBtn;
         return;
       }
 
-      // Close three-dot menus when clicking outside or on a menu item
-      document.querySelectorAll('.action-more-menu-dropdown').forEach(menu => {
-        menu.classList.add('hidden');
-      });
+      // Close three-dot menu when clicking outside or selecting a menu item
+      closeOrdersActionMenu();
 
       // Close modal by clicking X or [data-close-modal]
       const closeBtn = target.closest('[data-close-modal]');

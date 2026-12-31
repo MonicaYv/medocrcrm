@@ -7,6 +7,8 @@
 <div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4"
      data-settings-api="{% url 'doctor_settings_api' %}"
      data-settings-upload-api="{% url 'doctor_settings_upload_api' %}"
+     data-active-sessions-url="{% url 'active_sessions_api' %}"
+     data-revoke-active-session-url="{% url 'revoke_active_session_api' %}"
      data-document-preview-template="/settings/api/doctor-settings/document/__PATH__">
   {% csrf_token %}
 
@@ -65,7 +67,7 @@
               <div>
                   <div class="flex items-center gap-3 flex-wrap">
                       <button type="button" data-open-modal="modal-upload-logo" data-logo-target="profile" class="st-btn"><span class="material-symbols-outlined">upload</span><span>Upload Photo</span></button>
-                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden">Remove</button>
+                      <button type="button" id="btn-remove-logo" data-open-modal="modal-remove-logo" class="st-btn hidden" hidden style="display:none;">Remove</button>
                   </div>
                   <p class="st-note mt-1.5">PNG or JPG, up to 2 MB.</p>
               </div>
@@ -234,7 +236,7 @@
                   </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap"><span id="session-count">2</span> devices</span>
+                  <span class="text-xs sm:text-sm font-medium text-primary-blue whitespace-nowrap"><span id="session-count">0</span> devices</span>
                   <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
               </div>
           </button>
@@ -286,14 +288,15 @@
       </div>
       <div class="st-card space-y-6">
           <div class="flex items-center gap-4 p-4 sm:p-5 bg-blue-50/60 rounded-2xl border border-blue-100">
-              <div class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[36px]">domain</span>
+              <div id="preview-logo-avatar" class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0 overflow-hidden">
+                  <span class="material-symbols-outlined text-[36px]">person</span>
               </div>
               <div class="min-w-0">
                   <div class="flex items-center gap-3 flex-wrap">
-                      <h3 id="preview-name" class="text-[24px] font-bold">Hospital</h3>
+                      <h3 id="preview-name" class="text-[24px] font-bold">Doctor</h3>
                       <span id="preview-status" class="st-pill gray">Hours not configured</span>
                   </div>
+                  <p id="preview-qualification-spec" class="text-[14px] font-semibold text-primary-blue mt-0.5"></p>
                   <p id="preview-description" class="text-[17px] font-medium text-slate-600 mt-1"></p>
               </div>
           </div>
@@ -447,7 +450,8 @@
 </div>
 
 <!-- Active sessions -->
-<div id="modal-active-sessions" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+<div id="modal-active-sessions"
+    class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
         <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
             <h3 class="heading-20 font-bold text-dark-black">Active sessions</h3>
@@ -456,77 +460,17 @@
                 <span class="material-symbols-outlined text-[18px]">close</span>
             </button>
         </div>
-        <div class="px-6 py-4 divide-y divide-kyc-medium-gray">
-            <button type="button" data-open-modal="modal-current-session"
-                data-session-name="This Device"
-                data-session-meta="Mobile browser Mumbai"
-                data-session-last="14 Oct 2026 Mumbai"
-                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
-                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-sm sm:text-base font-bold text-dark-black">This Device</p>
-                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Mobile browser Mumbai Active Now</p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-xs sm:text-sm font-semibold text-primary-blue">Current</span>
-                    <span class="material-symbols-outlined text-[20px] text-ashy-blue">chevron_right</span>
-                </div>
-            </button>
-
-            <button type="button" data-open-modal="modal-current-session"
-                data-session-name="Office Desktop"
-                data-session-meta="Chrome Mumbai"
-                data-session-last="Yesterday Mumbai"
-                class="w-full flex items-center justify-between gap-3 py-3.5 hover:bg-slate-50/70 transition cursor-pointer text-left">
-                <div class="flex items-center gap-3.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-light-blue-2 flex items-center justify-center shrink-0 text-primary-blue">
-                        <span class="material-symbols-outlined text-[20px]">smartphone</span>
-                    </div>
-                    <div class="min-w-0">
-                        <p class="text-sm sm:text-base font-bold text-dark-black">Office Desktop</p>
-                        <p class="text-xs sm:text-sm text-ashy-blue mt-0.5">Chrome Mumbai Last active yesterday</p>
-                    </div>
-                </div>
-                <span class="material-symbols-outlined text-[20px] text-ashy-blue shrink-0">chevron_right</span>
-            </button>
-
-            <p class="pt-3 text-xs sm:text-sm text-ashy-blue">Illustrative devices for this preview.</p>
+        <div id="active-session-list" class="px-6 py-4 divide-y divide-kyc-medium-gray" aria-live="polite">
+            <p class="py-3 text-sm text-ashy-blue">Open this dialog to load active sessions.</p>
         </div>
-        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
+        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray flex gap-3">
+            <button type="button" data-refresh-sessions
+                class="flex-1 py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                Refresh
+            </button>
             <button type="button" data-close-modal="modal-active-sessions"
-                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
+                class="flex-1 py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
                 Close
-            </button>
-        </div>
-    </div>
-</div>
-
-<!-- Current session -->
-<div id="modal-current-session" class="settings-modal-overlay hidden fixed inset-0 z-[60] bg-black/60 items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-[560px] border border-kyc-medium-gray shadow-xl overflow-hidden">
-        <div class="flex items-center justify-between gap-3 px-6 pt-5 pb-4 border-b border-kyc-medium-gray">
-            <h3 id="session-detail-title" class="heading-20 font-bold text-dark-black">Current session</h3>
-            <button type="button" data-close-modal="modal-current-session" aria-label="Close"
-                class="w-7 h-7 rounded-full border border-dark-black inline-flex items-center justify-center text-dark-black hover:bg-slate-100 transition cursor-pointer shrink-0">
-                <span class="material-symbols-outlined text-[18px]">close</span>
-            </button>
-        </div>
-        <div class="px-6 py-5 space-y-4">
-            <p class="text-sm text-ashy-blue pb-3.5 border-b border-kyc-medium-gray">
-                Last active : <span id="session-detail-last">14 Oct 2026 Mumbai</span>
-            </p>
-            <div class="rounded-xl bg-light-blue-2 px-4 py-3 text-xs sm:text-sm text-primary-blue">
-                Real session revocation requires authenticated backend access. This demo does not change device access.
-            </div>
-        </div>
-        <div class="px-6 py-4 bg-slate-50 border-t border-kyc-medium-gray">
-            <button type="button" data-close-modal="modal-current-session" data-return-modal="modal-active-sessions"
-                class="w-full py-2.5 px-4 rounded-xl border border-kyc-medium-gray bg-white text-sm font-semibold text-ashy-blue hover:bg-slate-100 transition cursor-pointer">
-                Back
             </button>
         </div>
     </div>
@@ -570,5 +514,5 @@
 {% block extra_js %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261223-live-gps-map-zoom"></script>
+<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261230-active-sessions"></script>
 {% endblock %}

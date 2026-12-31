@@ -46,6 +46,16 @@ class HospitalAutoBidSettings(models.Model):
         db_table = "hospital_auto_bid_settings"
 
 
+class PharmacyAutoBidSettings(models.Model):
+    pharmacy_id = models.PositiveBigIntegerField(unique=True)
+    settings = models.JSONField(default=dict)
+    enabled_since = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "pharmacy_auto_bid_settings"
+
+
 class DoctorBidProposal(models.Model):
     bid = models.OneToOneField(
         "services.DoctorBidding",

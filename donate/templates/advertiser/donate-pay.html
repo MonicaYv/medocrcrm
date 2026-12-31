@@ -87,7 +87,7 @@
         <div class="pan-upload-wrapper mt-8 w-full">
           <div class="upload-section relative w-full">
             <label class="absolute left-3 -top-3 bg-white px-1 text-[12px] font-regular text-dark-gray z-10">
-              Enter PAN Number & Document
+              Enter PAN Number & Document <span class="text-red-600">*</span>
             </label>
             <div class="mt-4 flex w-full items-center gap-2">
               <input type="text" placeholder="ETSPA878H" id="pan_number" name="pan_number"
@@ -95,11 +95,11 @@
               <div class="absolute right-0 -top-5 cursor-pointer hidden remove-file-btn">
                 <span class="material-symbols-outlined text-dark-blue !text-base">close</span>
               </div>
-              <div class="pan-upload-trigger flex h-12 w-28 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-dark-gray">
+              <div class="pan-upload-trigger flex h-12 w-32 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-dark-gray" role="button" tabindex="0" aria-label="Upload PAN document">
                 <span class="material-symbols-outlined upload-icon !text-[18Ipx] text-dark-gray">upload</span>
-                <span class="upload-label text-bright-green text-xs text-nowrap max-w-15 overflow-x-auto no-scrollbar"></span>
+                <span class="upload-label text-center text-bright-green text-xs text-nowrap max-w-28 overflow-x-auto no-scrollbar">Upload PAN document</span>
               </div>
-              <input type="file" accept="image/*" class="pan-upload-input hidden" name="pan_document" id="pan_document" />
+              <input type="file" accept="image/*,.pdf,application/pdf" class="pan-upload-input hidden" name="pan_document" id="pan_document" />
             </div>
           </div>
 

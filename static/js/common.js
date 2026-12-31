@@ -327,6 +327,8 @@ $(document).ready(function () {
     function renderNotifications(items) {
       const container = document.getElementById("postDetailContent");
       if (!container) return;
+      const clearAllButton = document.getElementById("clear-all-notifications");
+      if (clearAllButton) clearAllButton.disabled = items.length === 0;
 
       container.replaceChildren();
       container.className = items.length
@@ -500,6 +502,28 @@ $(document).ready(function () {
     });
     $(".close-notifications").on("click", function () {
       $("#notificationDropdown").toggleClass("hidden");
+    });
+    $(document).on("click", "#clear-all-notifications", async function () {
+      const button = this;
+      if (button.disabled) return;
+      button.disabled = true;
+      try {
+        const formData = new FormData();
+        formData.append("clear_all", "1");
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        const response = await fetch(document.getElementById("notificationDropdown").dataset.notificationsUrl, {
+          method: "POST",
+          headers: meta ? { "X-CSRFToken": meta.content } : {},
+          credentials: "same-origin",
+          body: formData,
+        });
+        if (!response.ok) throw new Error(`Unable to clear notifications: ${response.status}`);
+        await loadNotifications();
+        await loadNotificationUnreadCount();
+      } catch (error) {
+        console.error("Unable to clear dashboard notifications.", error);
+        button.disabled = false;
+      }
     });
     $(document).on("click", function (e) {
       if (

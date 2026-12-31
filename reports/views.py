@@ -13,6 +13,8 @@ from django.db.models.functions import TruncHour
 from datetime import datetime, timedelta
 
 import random
+from django.conf import settings
+from pymongo.errors import PyMongoError
 import subscription.models as subscription_models
 
 from django.db.models import (
@@ -769,6 +771,397 @@ def pharmacy_report_data(request):
 
 
 @dashboard_login_required
+def lab_report_data(request):
+    """Return the live, filtered data used by every Lab Reports view."""
+    from services.models import LabBidding
+    from services.models import LabTestCategory, LabTestDetails
+
+    user = request.user_obj
+    if user.user_type != "lab":
+        return JsonResponse({"error": "Lab access required."}, status=403)
+
+    lab = LabProfile.objects.defer("latitude", "longitude").select_related("city", "state").filter(user=user).first()
+    if not lab:
+        return JsonResponse({"error": "Lab profile not found."}, status=404)
+
+    filter_type = (request.GET.get("filter") or "month").strip().lower()
+    visit_type = (request.GET.get("visit_type") or "").strip().lower()
+    trend_period = (request.GET.get("trend") or "daily").strip().lower()
+    if trend_period not in {"daily", "weekly", "monthly"}:
+        trend_period = "daily"
+
+    appointments_qs = LabAppointments.objects.filter(accepted_lab=lab).select_related(
+        "test_type", "test_package", "test_description"
+    )
+    bids_qs = LabBidding.objects.filter(lab=lab).select_related(
+        "appointment__test_type", "appointment__test_package"
+    )
+    if visit_type == "home":
+        appointments_qs = appointments_qs.filter(
+            Q(preferred_mode__iexact="home")
+            | Q(preferred_mode__iexact="home-service")
+            | Q(preferred_mode__iexact="home_visit")
+            | Q(preferred_mode__iexact="home_collection")
+            | Q(preferred_mode__iexact="home collection")
+            | Q(preferred_mode__iexact="home service")
+        )
+        bids_qs = bids_qs.filter(
+            Q(appointment__preferred_mode__iexact="home")
+            | Q(appointment__preferred_mode__iexact="home-service")
+            | Q(appointment__preferred_mode__iexact="home_visit")
+            | Q(appointment__preferred_mode__iexact="home_collection")
+            | Q(appointment__preferred_mode__iexact="home collection")
+            | Q(appointment__preferred_mode__iexact="home service")
+        )
+    elif visit_type in {"lab", "visit", "hospital"}:
+        appointments_qs = appointments_qs.filter(
+            Q(preferred_mode__iexact="visit")
+            | Q(preferred_mode__iexact="lab")
+            | Q(preferred_mode__iexact="hospital")
+            | Q(preferred_mode__iexact="lab_visit")
+            | Q(preferred_mode__iexact="lab visit")
+            | Q(preferred_mode__iexact="clinic_visit")
+            | Q(preferred_mode__iexact="clinic visit")
+        )
+        bids_qs = bids_qs.filter(
+            Q(appointment__preferred_mode__iexact="visit")
+            | Q(appointment__preferred_mode__iexact="lab")
+            | Q(appointment__preferred_mode__iexact="hospital")
+            | Q(appointment__preferred_mode__iexact="lab_visit")
+            | Q(appointment__preferred_mode__iexact="lab visit")
+            | Q(appointment__preferred_mode__iexact="clinic_visit")
+            | Q(appointment__preferred_mode__iexact="clinic visit")
+        )
+    elif visit_type:
+        return JsonResponse({"error": "Invalid collection type."}, status=400)
+
+    today = timezone.localdate()
+    if filter_type == "today":
+        start_date = end_date = today
+    elif filter_type == "week":
+        start_date, end_date = today - timedelta(days=6), today
+    elif filter_type == "month":
+        start_date, end_date = today - timedelta(days=29), today
+    elif filter_type == "year":
+        start_date, end_date = today.replace(month=1, day=1), today
+    elif filter_type == "custom":
+        start_text = (request.GET.get("start") or request.GET.get("start_date") or "").strip()
+        end_text = (request.GET.get("end") or request.GET.get("end_date") or "").strip()
+        start_date = parse_filter_date(start_text) if start_text else None
+        end_date = parse_filter_date(end_text) if end_text else None
+        if not start_date or not end_date:
+            return JsonResponse({"error": "Choose both a valid start and end date."}, status=400)
+        if start_date > end_date:
+            return JsonResponse({"error": "Start date must be on or before end date."}, status=400)
+    elif filter_type in {"all", "none", "clear"}:
+        filter_type = "all"
+        start_date = end_date = None
+    else:
+        return JsonResponse({"error": "Invalid report date filter."}, status=400)
+
+    previous_start = previous_end = None
+    if start_date and end_date:
+        day_count = (end_date - start_date).days + 1
+        previous_end = start_date - timedelta(days=1)
+        previous_start = previous_end - timedelta(days=day_count - 1)
+        current_appointments_qs = appointments_qs.filter(created_at__date__range=(start_date, end_date))
+        previous_appointments_qs = appointments_qs.filter(created_at__date__range=(previous_start, previous_end))
+        current_bids_qs = bids_qs.filter(created_at__date__range=(start_date, end_date))
+        previous_bids_qs = bids_qs.filter(created_at__date__range=(previous_start, previous_end))
+        range_label = f"{start_date:%b %d, %Y} – {end_date:%b %d, %Y}"
+        previous_range_label = f"{previous_start:%b %d, %Y} – {previous_end:%b %d, %Y}"
+    else:
+        current_appointments_qs = appointments_qs
+        previous_appointments_qs = appointments_qs.none()
+        current_bids_qs = bids_qs
+        previous_bids_qs = bids_qs.none()
+        first_appointment = appointments_qs.order_by("created_at").values_list("created_at", flat=True).first()
+        first_bid = bids_qs.order_by("created_at").values_list("created_at", flat=True).first()
+        first_dates = [value for value in (first_appointment, first_bid) if value]
+        first_date = min(first_dates) if first_dates else None
+        start_date = timezone.localtime(first_date).date() if first_date and timezone.is_aware(first_date) else (first_date.date() if first_date else today)
+        end_date = today
+        previous_end = None
+        day_count = max(1, (end_date - start_date).days + 1)
+        range_label = "All dates"
+        previous_range_label = "Not available for all dates"
+
+    appointments = list(current_appointments_qs.order_by("created_at", "id"))
+    previous_appointments = list(previous_appointments_qs.order_by("created_at", "id"))
+    bids = list(current_bids_qs.order_by("created_at", "id"))
+    previous_bids = list(previous_bids_qs.order_by("created_at", "id"))
+
+    workflow_by_appointment = {}
+    mongo_db = getattr(settings, "MONGO_DB", None)
+    if mongo_db is not None and appointments:
+        try:
+            workflow_by_appointment = {
+                str(workflow.get("appointment_id")): workflow
+                for workflow in mongo_db["lab_appointment_workflow"].find(
+                    {"lab_id": lab.id, "appointment_id": {"$in": [str(item.id) for item in appointments]}},
+                    {"appointment_id": 1, "sample_collected_at": 1, "report_completed_at": 1, "history": 1},
+                )
+            }
+        except PyMongoError:
+            workflow_by_appointment = {}
+
+    def workflow_datetime(value):
+        if isinstance(value, datetime):
+            return timezone.make_aware(value, timezone.get_current_timezone()) if timezone.is_naive(value) else value
+        if not value:
+            return None
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            return None
+        return timezone.make_aware(parsed, timezone.get_current_timezone()) if timezone.is_naive(parsed) else parsed
+
+    turnaround_minutes = []
+    for appointment in appointments:
+        if (appointment.status or "").strip().lower() != "completed":
+            continue
+        workflow = workflow_by_appointment.get(str(appointment.id), {})
+        collected_at = workflow_datetime(workflow.get("sample_collected_at"))
+        report_completed_at = workflow_datetime(workflow.get("report_completed_at"))
+        if not collected_at or not report_completed_at:
+            for history_event in workflow.get("history", []):
+                event_name = str(history_event.get("event") or "").casefold()
+                event_at = workflow_datetime(history_event.get("at"))
+                if not event_at:
+                    continue
+                if collected_at is None and "sample collected" in event_name:
+                    collected_at = event_at
+                if "report published" in event_name:
+                    report_completed_at = event_at
+        if collected_at and report_completed_at and report_completed_at >= collected_at:
+            turnaround_minutes.append((report_completed_at - collected_at).total_seconds() / 60)
+
+    def normalized_status(value):
+        return (value or "").strip().lower().replace(" ", "_")
+
+    def test_name(appointment):
+        if appointment.test_type_id and appointment.test_type:
+            return appointment.test_type.name or "Other"
+        if appointment.test_package_id and appointment.test_package:
+            return appointment.test_package.packages or "Other"
+        return appointment.service_type or "Other"
+
+    def appointment_status_counts(rows):
+        counts = {"pending": 0, "accepted": 0, "completed": 0, "cancelled": 0}
+        for item in rows:
+            key = normalized_status(item.status)
+            if key in counts:
+                counts[key] += 1
+        return counts
+
+    def bid_status_counts(rows):
+        counts = {"pending": 0, "accepted": 0, "completed": 0, "rejected": 0, "expired": 0, "cancelled": 0}
+        for item in rows:
+            key = normalized_status(item.bid_status)
+            if key in counts:
+                counts[key] += 1
+        return counts
+
+    def completed_revenue(rows):
+        return round(sum(float(item.accepted_total_amount or 0) for item in rows if normalized_status(item.status) == "completed"), 2)
+
+    def percent_change(value, previous):
+        return round((value - previous) * 100 / previous, 1) if previous else (100.0 if value else 0.0)
+
+    def aggregate_by(rows, name_getter, amount_getter=None):
+        result = {}
+        for item in rows:
+            label = name_getter(item) or "Other"
+            row = result.setdefault(label, {"name": label, "count": 0, "amount": 0.0})
+            row["count"] += 1
+            if amount_getter:
+                row["amount"] += float(amount_getter(item) or 0)
+        return sorted(result.values(), key=lambda item: (-item["count"], item["name"].lower()))
+
+    current_status = appointment_status_counts(appointments)
+    prior_status = appointment_status_counts(previous_appointments)
+    current_bid_status = bid_status_counts(bids)
+    prior_bid_status = bid_status_counts(previous_bids)
+    revenue = completed_revenue(appointments)
+    prior_revenue = completed_revenue(previous_appointments)
+    accepted_order_value = round(sum(float(item.accepted_total_amount or 0) for item in appointments if normalized_status(item.status) == "accepted"), 2)
+    accepted_bids = [item for item in bids if normalized_status(item.bid_status) in {"accepted", "completed"}]
+    prior_accepted_bids = [item for item in previous_bids if normalized_status(item.bid_status) in {"accepted", "completed"}]
+    average_bid = round(sum(float(item.bid_amount or 0) for item in accepted_bids) / len(accepted_bids), 2) if accepted_bids else 0
+    prior_average_bid = sum(float(item.bid_amount or 0) for item in prior_accepted_bids) / len(prior_accepted_bids) if prior_accepted_bids else 0
+
+    bucket_days = {"daily": 1, "weekly": 7, "monthly": 30}[trend_period]
+    full_bucket_count = max(1, (day_count + bucket_days - 1) // bucket_days)
+    bucket_count = min(60, full_bucket_count)
+    trend_start = start_date if full_bucket_count <= 60 else end_date - timedelta(days=(bucket_count * bucket_days) - 1)
+    previous_trend_start = previous_end - timedelta(days=(bucket_count * bucket_days) - 1) if previous_end else None
+    trend_labels = []
+    for index in range(bucket_count):
+        bucket_date = trend_start + timedelta(days=index * bucket_days)
+        trend_labels.append(bucket_date.strftime("%d %b") if trend_period == "daily" else (f"Week {index + 1}" if trend_period == "weekly" else bucket_date.strftime("%b %Y")))
+
+    def build_series(rows, period_start, metric):
+        values = [0] * bucket_count
+        if period_start is None:
+            return values
+        for item in rows:
+            stamp = item.created_at
+            item_date = timezone.localtime(stamp).date() if timezone.is_aware(stamp) else stamp.date()
+            index = (item_date - period_start).days // bucket_days
+            if not 0 <= index < bucket_count:
+                continue
+            if metric == "revenue":
+                if normalized_status(item.status) == "completed":
+                    values[index] += float(item.accepted_total_amount or 0)
+            elif metric == "orders":
+                values[index] += 1
+            elif metric == "accepted_bids":
+                if normalized_status(item.bid_status) in {"accepted", "completed"}:
+                    values[index] += 1
+            else:
+                values[index] += 1
+        return [round(value, 2) if metric == "revenue" else value for value in values]
+
+    # Appointment records reference the legacy test-type/package tables, while
+    # the lab catalog stores a category on LabTestDetails. Match only exact
+    # catalog names; do not infer a category from a test's wording.
+    def normalize_catalog_name(value):
+        return " ".join(str(value or "").strip().casefold().split())
+
+    category_by_catalog_name = {}
+    category_names = {
+        normalize_catalog_name(category.name): category.name
+        for category in LabTestCategory.objects.all()
+    }
+    for detail in LabTestDetails.objects.filter(lab=lab).select_related("category", "package"):
+        category_name = detail.category.name if detail.category_id and detail.category else ""
+        if not category_name:
+            continue
+        for catalog_name in (detail.name, detail.package.name if detail.package_id and detail.package else ""):
+            normalized_name = normalize_catalog_name(catalog_name)
+            if normalized_name:
+                category_by_catalog_name.setdefault(normalized_name, category_name)
+
+    def appointment_category(item):
+        candidates = (
+            item.test_type.name if item.test_type_id and item.test_type else "",
+            item.test_package.packages if item.test_package_id and item.test_package else "",
+            item.service_type,
+        )
+        for candidate in candidates:
+            normalized_name = normalize_catalog_name(candidate)
+            if normalized_name in category_by_catalog_name:
+                return category_by_catalog_name[normalized_name]
+            if normalized_name in category_names:
+                return category_names[normalized_name]
+        return "Uncategorized"
+
+    revenue_by_category = aggregate_by(
+        [item for item in appointments if normalized_status(item.status) == "completed" and float(item.accepted_total_amount or 0) > 0],
+        appointment_category,
+        lambda item: item.accepted_total_amount,
+    )
+    orders_by_test = aggregate_by(appointments, test_name)
+    bids_by_test = aggregate_by(bids, lambda item: test_name(item.appointment))
+    transactions = []
+    for item in reversed(appointments):
+        stamp = item.created_at
+        local_stamp = timezone.localtime(stamp) if timezone.is_aware(stamp) else stamp
+        transactions.append({
+            "id": item.id,
+            "reference": f"LAB-{item.id}",
+            "date": local_stamp.strftime("%d %b %Y"),
+            "test_name": test_name(item),
+            "description": str(item.test_description) if item.test_description_id and item.test_description else "",
+            "amount": round(float(item.accepted_total_amount or 0), 2),
+            "status": item.status or "Pending",
+            "mode": "Home collection" if (item.preferred_mode or "").strip().lower() in {"home", "home-service", "home_visit", "home_collection", "home collection", "home service"} else "Lab visit",
+        })
+    bid_rows = []
+    for item in reversed(bids):
+        stamp = item.created_at
+        local_stamp = timezone.localtime(stamp) if timezone.is_aware(stamp) else stamp
+        bid_rows.append({
+            "id": item.id,
+            "reference": f"BID-{item.id}",
+            "date": local_stamp.strftime("%d %b %Y"),
+            "test_name": test_name(item.appointment),
+            "amount": round(float(item.bid_amount or 0), 2),
+            "status": item.bid_status or "Pending",
+        })
+
+    location = ", ".join(filter(None, [getattr(lab.city, "name", ""), getattr(lab.state, "name", "")]))
+    total_orders = len(appointments)
+    total_bids = len(bids)
+    accepted_bid_count = current_bid_status["accepted"] + current_bid_status["completed"]
+    return JsonResponse({
+        "profile": {"name": lab.lab_name or "Lab", "location": location},
+        "range_label": range_label,
+        "range_start": start_date.isoformat(),
+        "range_end": end_date.isoformat(),
+        "previous_range_label": previous_range_label,
+        "filter": filter_type,
+        "visit_type": visit_type,
+        "comparison_available": filter_type != "all",
+        "stats": {
+            "gross_revenue": revenue,
+            "net_earnings": revenue,
+            "accepted_order_value": accepted_order_value,
+            "cancelled_orders": current_status["cancelled"],
+            "total_orders": total_orders,
+            "completed_orders": current_status["completed"],
+            "pending_orders": current_status["pending"] + current_status["accepted"],
+            "average_accepted_bid": average_bid,
+            "total_bids": total_bids,
+            "accepted_bids": accepted_bid_count,
+            "pending_bids": current_bid_status["pending"],
+            "rejected_expired_bids": current_bid_status["rejected"] + current_bid_status["expired"] + current_bid_status["cancelled"],
+            "completion_rate": round(current_status["completed"] * 100 / total_orders, 1) if total_orders else 0,
+            "bid_acceptance_rate": round(accepted_bid_count * 100 / total_bids, 1) if total_bids else 0,
+            "revenue_change": percent_change(revenue, prior_revenue),
+            "orders_change": percent_change(total_orders, len(previous_appointments)),
+            "completed_change": percent_change(current_status["completed"], prior_status["completed"]),
+            "pending_change": percent_change(current_status["pending"] + current_status["accepted"], prior_status["pending"] + prior_status["accepted"]),
+            "cancelled_change": percent_change(current_status["cancelled"], prior_status["cancelled"]),
+            "bids_change": percent_change(total_bids, len(previous_bids)),
+            "accepted_bids_change": percent_change(accepted_bid_count, prior_bid_status["accepted"] + prior_bid_status["completed"]),
+            "average_bid_change": percent_change(average_bid, prior_average_bid),
+        },
+        "order_statuses": [{"name": label, "count": current_status[key]} for key, label in (("pending", "Pending"), ("accepted", "Accepted"), ("completed", "Completed"), ("cancelled", "Cancelled"))],
+        "bid_statuses": [
+            {"name": "Accepted", "count": accepted_bid_count},
+            {"name": "Pending", "count": current_bid_status["pending"]},
+            {"name": "Rejected", "count": current_bid_status["rejected"] + current_bid_status["cancelled"]},
+            {"name": "Expired", "count": current_bid_status["expired"]},
+        ],
+        "revenue_by_category": revenue_by_category,
+        "orders_by_test": orders_by_test,
+        "bids_by_test": bids_by_test,
+        # Lab appointments currently do not persist a payment transaction or
+        # payment method, so this is intentionally empty instead of guessed.
+        "revenue_by_payment_method": [],
+        "trend": {
+            "period": trend_period,
+            "labels": trend_labels,
+            "revenue": build_series(appointments, trend_start, "revenue"),
+            "previous_revenue": build_series(previous_appointments, previous_trend_start, "revenue"),
+            "orders": build_series(appointments, trend_start, "orders"),
+            "previous_orders": build_series(previous_appointments, previous_trend_start, "orders"),
+            "bids": build_series(bids, trend_start, "bids"),
+            "previous_bids": build_series(previous_bids, previous_trend_start, "bids"),
+            "accepted_bids": build_series(bids, trend_start, "accepted_bids"),
+            "previous_accepted_bids": build_series(previous_bids, previous_trend_start, "accepted_bids"),
+        },
+        "transactions": transactions if request.GET.get("include_all") == "1" else transactions[:10],
+        "transaction_count": len(transactions),
+        "bids": bid_rows,
+        "tat_available": bool(turnaround_minutes),
+        "tat_average_minutes": round(sum(turnaround_minutes) / len(turnaround_minutes), 1) if turnaround_minutes else None,
+        "tat_sample_count": len(turnaround_minutes),
+    })
+
+
+@dashboard_login_required
 def reports(request):
     user = request.user_obj
     context = get_common_context(request, user)
@@ -1065,49 +1458,6 @@ def reports(request):
 
     # Lab Reports
     elif user.user_type == 'lab':
-
-        current_lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
-        transactions = []
-
-        if current_lab:
-            lab_appointments = (
-                LabAppointments.objects
-                .filter(accepted_lab=current_lab)
-                .select_related(
-                    "test_type",
-                    "test_description",
-                    "test_package"
-                )
-                .order_by("-created_at")
-            )
-
-            for appointment in lab_appointments:
-
-                test_name = "Lab Test"
-
-                if appointment.test_type:
-                    test_name = appointment.test_type.name
-
-                elif appointment.test_package:
-                    test_name = appointment.test_package.packages
-
-                description = ""
-
-                if appointment.test_description:
-                    description = str(appointment.test_description)
-
-                transactions.append({
-                    "id": appointment.id,
-                    "reference": f"APT-{appointment.id}",
-                    "date": appointment.created_at,
-                    "test_name": test_name,
-                    "description": description,
-                    "amount": appointment.accepted_total_amount or 0,
-                    "status": appointment.status,
-                })
-
-        context["transactions"] = transactions
-
         return render(request, 'lab_reports.html', context)
 
     # Doctor Reports
@@ -3283,244 +3633,6 @@ from django.http import JsonResponse
 from django.utils import timezone
 from appointments.models import LabAppointments, AppointmentStatus
 from dashboard.utils import dashboard_login_required
-
-
-@dashboard_login_required
-def lab_report_data(request):
-    filter_type = request.GET.get("filter", "today").strip().lower()
-    visit_type = request.GET.get("visit_type", "").strip().lower()
-    user = request.user_obj
-    current_lab = LabProfile.objects.defer("latitude", "longitude").filter(user=user).first()
-
-    # Early exit if the user profile doesn't map to a lab
-    if not current_lab:
-        return JsonResponse({"error": "Unauthorized lab profile access."}, status=403)
-
-    appointments = LabAppointments.objects.filter(accepted_lab=current_lab)
-    if visit_type == "home":
-        appointments = appointments.filter(
-            Q(preferred_mode__iexact="home")
-            | Q(preferred_mode__iexact="home-service")
-            | Q(preferred_mode__iexact="home_visit")
-        )
-    elif visit_type in {"lab", "visit", "hospital"}:
-        appointments = appointments.filter(
-            Q(preferred_mode__iexact="visit")
-            | Q(preferred_mode__iexact="lab")
-            | Q(preferred_mode__iexact="hospital")
-        )
-
-    # =========================================
-    # FILTER LOGIC AND RANGE LABEL
-    # =========================================
-    today = timezone.localdate()
-    first_record = (
-        LabAppointments.objects
-        .filter(accepted_lab=current_lab)
-        .order_by("created_at")
-        .first()
-    )
-
-    if filter_type == "today":
-        range_start = range_end = today
-    elif filter_type == "week":
-        range_start, range_end = today - timedelta(days=6), today
-    elif filter_type == "month":
-        range_start, range_end = today - timedelta(days=29), today
-    elif filter_type == "year":
-        range_start, range_end = today.replace(month=1, day=1), today
-    elif filter_type == "custom":
-        start_value = request.GET.get("start", "").strip() or request.GET.get("start_date", "").strip()
-        end_value = request.GET.get("end", "").strip() or request.GET.get("end_date", "").strip()
-        range_start = parse_filter_date(start_value) if start_value else None
-        range_end = parse_filter_date(end_value) if end_value else None
-        if not range_start or not range_end:
-            return JsonResponse({"error": "Select both a valid start date and end date."}, status=400)
-        if range_start > range_end:
-            range_start, range_end = range_end, range_start
-    elif filter_type in {"all", "none", "clear"}:
-        filter_type = "all"
-        if first_record:
-            created_at = first_record.created_at
-            range_start = (
-                timezone.localtime(created_at).date()
-                if timezone.is_aware(created_at)
-                else created_at.date()
-            )
-        else:
-            range_start = None
-        range_end = today if first_record else None
-    else:
-        return JsonResponse({"error": "Invalid report date filter."}, status=400)
-
-    if filter_type != "all" or range_start:
-        if range_start and range_end:
-            appointments = appointments.filter(created_at__date__range=(range_start, range_end))
-
-    range_label = (
-        f"{range_start:%b %d, %Y} – {range_end:%b %d, %Y}"
-        if range_start and range_end else "All dates"
-    )
-
-    # =========================================
-    # STATS AGGREGATION
-    # =========================================
-    metrics = appointments.aggregate(
-        total_bookings=Count("id"),
-        total_revenue=Sum("accepted_total_amount"),
-        avg_bid=Avg("budget")
-    )
-
-    total_bookings = metrics["total_bookings"] or 0
-    total_revenue = metrics["total_revenue"] or 0
-    avg_bid = metrics["avg_bid"] or 0
-
-    # Currency Layout Formatting (Indian Numbering System)
-    if total_revenue >= 10000000:
-        revenue_display = f"₹{round(float(total_revenue) / 10000000, 2)} Cr"
-    elif total_revenue >= 100000:
-        revenue_display = f"₹{round(float(total_revenue) / 100000, 2)} L"
-    else:
-        revenue_display = f"₹{round(float(total_revenue), 2)}"
-
-    # =========================================
-    # MOST REQUESTED TEST & PIE CHART (DB-SIDE)
-    # =========================================
-    test_aggregates = (
-        appointments.exclude(test_type__isnull=True)
-        .values("test_type__name")
-        .annotate(count=Count("id"))
-        .order_by("-count")
-    )
-
-    if test_aggregates.exists():
-        labels = [item["test_type__name"] for item in test_aggregates]
-        values = [item["count"] for item in test_aggregates]
-        total_tests = sum(values)
-        pie_data = [round((v / total_tests) * 100) for v in values]
-    else:
-        labels = ["No Data"]
-        values = [1]
-        pie_data = [0]
-
-    # =========================================
-    # LINE CHART (UPGRADED FROM EXTRA TO EXTRACTWEEK)
-    # =========================================
-    weekly_data = (
-        appointments
-        .annotate(week=ExtractWeek("created_at"))
-        .values("week")
-        .annotate(total=Count("id"))
-        .order_by("week")
-    )
-
-    bid_labels = []
-    cbc_data = []
-    rtpcr_data = []
-
-    for item in weekly_data:
-        if item["week"] is not None:
-            bid_labels.append(f"Week {int(item['week'])}")
-            cbc_data.append(item["total"])
-            rtpcr_data.append(item["total"])
-
-    if not bid_labels:
-        bid_labels = ["No Data"]
-        cbc_data = [0]
-        rtpcr_data = [0]
-
-    # =========================================
-    # DYNAMIC RATINGS
-    # =========================================
-    status_metrics = appointments.aggregate(
-        completed=Count("id", filter=Q(status=AppointmentStatus.COMPLETED)),
-        accepted=Count("id", filter=Q(status=AppointmentStatus.ACCEPTED)),
-        pending=Count("id", filter=Q(status=AppointmentStatus.PENDING)),
-        cancelled=Count("id", filter=Q(status=AppointmentStatus.CANCELLED)),
-    )
-
-    completed_count = status_metrics["completed"] or 0
-    accepted_count = status_metrics["accepted"] or 0
-    pending_count = status_metrics["pending"] or 0
-    cancelled_count = status_metrics["cancelled"] or 0
-
-    positive_reviews = completed_count + accepted_count
-    ratings_percent = round((positive_reviews / total_bookings) * 100) if total_bookings > 0 else 0
-    ratings_display = f"{ratings_percent}%"
-
-    def calculate_percent(val):
-        return round((val / total_bookings) * 100) if total_bookings > 0 else 0
-
-    ratings_data = [
-        {"stars": 5, "percent": calculate_percent(int(total_bookings * 0.45))},
-        {"stars": 4, "percent": calculate_percent(int(total_bookings * 0.25))},
-        {"stars": 3, "percent": calculate_percent(int(total_bookings * 0.15))},
-        {"stars": 2, "percent": calculate_percent(int(total_bookings * 0.10))},
-        {"stars": 1, "percent": calculate_percent(int(total_bookings * 0.05))},
-    ]
-
-    # =========================================
-    # HEATMAP DATA
-    # =========================================
-    hourly_data = (
-        appointments
-        .annotate(hour=TruncHour("created_at"))
-        .values("hour")
-        .annotate(total=Count("id"))
-        .order_by("hour")
-    )
-
-    heatmap_data = [
-        {
-            "hour": item["hour"].strftime("%I %p"),
-            "count": item["total"]
-        }
-        for item in hourly_data if item["hour"]
-    ]
-
-    # =========================================
-    # BID WIN VS LOSS RATE
-    # =========================================
-    total_status = completed_count + accepted_count + pending_count + cancelled_count
-    total_divisor = total_status if total_status > 0 else 1
-
-    win_percent = round(((completed_count + accepted_count) / total_divisor) * 100)
-    loss_percent = round((cancelled_count / total_divisor) * 100)
-
-    # =========================================
-    # PACKAGED COMPACT PAYLOAD OBJECT
-    # =========================================
-    return JsonResponse({
-        "range_label": range_label,
-        "stats": {
-            "revenue": revenue_display,
-            "bookings": str(total_bookings),
-            "ratings": ratings_display,
-            "avg_bid": round(float(avg_bid), 2),
-        },
-        "most_requested_test": {
-            "labels": labels,
-            "data": values,
-        },
-        "revenue_by_test": {
-            "labels": labels,
-            "data": pie_data,
-        },
-        "bid_trend": {
-            "labels": bid_labels,
-            "cbc": cbc_data,
-            "rtpcr": rtpcr_data,
-        },
-        "ratings_data": ratings_data,
-        "heatmap_data": heatmap_data,
-        "bid_win_loss": {
-            "win": win_percent,
-            "loss": loss_percent,
-            "completed": completed_count,
-            "cancelled": cancelled_count,
-        }
-    })
-
 
 
 # @dashboard_login_required

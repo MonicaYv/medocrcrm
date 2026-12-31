@@ -12,6 +12,25 @@ const doneBtnSpinner = document.getElementById("doneBtnSpinner");
 const loginProgress = document.getElementById("loginProgress");
 let isVerifyingOtp = false;
 
+function getCookie(name) {
+  const cookies = document.cookie ? document.cookie.split(";") : [];
+  for (const cookie of cookies) {
+    const trimmed = cookie.trim();
+    if (trimmed.startsWith(`${name}=`)) {
+      return decodeURIComponent(trimmed.slice(name.length + 1));
+    }
+  }
+  return "";
+}
+
+function getCsrfToken() {
+  return (
+    getCookie("csrftoken") ||
+    document.querySelector('#loginForm input[name="csrfmiddlewaretoken"]')?.value ||
+    ""
+  );
+}
+
 // enable Continue only with 10 digit number
 phoneInput.addEventListener("input", () => {
   phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 10);
@@ -57,36 +76,34 @@ function goToSignIn() {
 //login screen - continue btn
 
 async function handleContinue() {
+  if (continueBtn.disabled) return;
 
-    if (continueBtn.disabled) return;
+  const form = document.getElementById("loginForm");
+  const csrfToken = getCsrfToken();
+  const formData = new FormData(form);
+  formData.set("csrfmiddlewaretoken", csrfToken);
 
-    const form = document.getElementById("loginForm");
-    const formData = new FormData(form);
+  try {
+    const response = await fetch(form.dataset.checkUrl, {
+      method: "POST",
+      headers: {
+        "X-CSRFToken": csrfToken,
+      },
+      body: formData,
+    });
 
-    try {
-        const response = await fetch(form.dataset.checkUrl, {
-            method: "POST",
-            headers: {
-                "X-CSRFToken": document.querySelector(
-                    "[name=csrfmiddlewaretoken]"
-                ).value,
-            },
-            body: formData
-        });
+    const data = await response.json();
 
-        const data = await response.json();
-
-        if (!data.success) {
-            toastr.error(data.message);
-            return;
-        }
-
-        otpPhoneDisplay.textContent = maskNumber(phoneInput.value);
-        goToOtp();
-
-    } catch (error) {
-        toastr.error("Something went wrong.");
+    if (!data.success) {
+      toastr.error(data.message);
+      return;
     }
+
+    otpPhoneDisplay.textContent = maskNumber(phoneInput.value);
+    goToOtp();
+  } catch (error) {
+    toastr.error("Something went wrong.");
+  }
 }
 
 // Continue button click
@@ -185,7 +202,6 @@ otpBoxes.forEach((box, i) => {
 
 
 async function handleDone() {
-
     if (isVerifyingOtp) return;
 
     const otp = otpBoxes.map(box => box.value).join("");
@@ -203,9 +219,12 @@ async function handleDone() {
     }
 
     const form = document.getElementById("loginForm");
+    const csrfToken = getCsrfToken();
     const formData = new FormData(form);
 
+    formData.set("csrfmiddlewaretoken", csrfToken);
     formData.set("otp", otp);
+
     isVerifyingOtp = true;
     doneBtn.disabled = true;
     doneBtn.setAttribute("aria-busy", "true");
@@ -220,9 +239,7 @@ async function handleDone() {
         const response = await fetch(form.dataset.loginUrl, {
             method: "POST",
             headers: {
-                "X-CSRFToken": document.querySelector(
-                    "[name=csrfmiddlewaretoken]"
-                ).value,
+                "X-CSRFToken": csrfToken,
             },
             body: formData
         });

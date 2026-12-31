@@ -82,7 +82,7 @@ $(function () {
         <b style="font-weight:600">${esc(d.name)}</b>
         <span class="muted">${esc(d.phone || "No phone number")}</span>
         <span class="blue" style="font-weight:600;margin-top:16px">${esc(d.specialty)}</span>
-      </div>`).join("") || '<p class="muted">No doctors found.</p>');
+      </div>`).join("") || '<div class="dr-empty-state"><span class="material-symbols-outlined" aria-hidden="true">person_search</span><p>No doctors found.</p></div>');
 
     const btn = (label, p, active, off) =>
       `<button type="button" data-page="${p}" ${off ? "disabled" : ""} style="min-width:32px;height:32px;border-radius:8px;font-size:12px;${active ? "background:#007BFF;color:#fff" : off ? "opacity:.4" : ""}">${label}</button>`;

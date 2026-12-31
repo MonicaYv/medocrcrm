@@ -14,10 +14,15 @@ $(document).ready(function () {
     loadStatesAdmin(countryIdAdmin, "Maharashtra");
   }
 
-  // Initialize stepper styling on load
-  updateStepTab(1, "active");
-  updateStepTab(2, "locked");
-  updateStepTab(3, "locked");
+  // Resume the next step saved in the active login session.
+  currentStep = Math.min(3, Math.max(1, Number($("#kyc-stepper-root").attr("data-initial-step")) || 1));
+  $(".step-panel").addClass("hidden");
+  $(`#step-panel-${currentStep}`).removeClass("hidden");
+  for (let step = 1; step <= totalSteps; step += 1) {
+    updateStepTab(step, step < currentStep ? "completed" : step === currentStep ? "active" : "locked");
+  }
+  updateProgress(currentStep);
+  $("#pha-next-btn-text").text(currentStep === totalSteps ? "Submit Verification" : "Save & Continue");
 
   // Custom Country Code Dropdown toggle
   $("#pha-country-dropdown-btn").on("click", function (e) {

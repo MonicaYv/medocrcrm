@@ -2,6 +2,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.core.paginator import Paginator
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.db.models import Prefetch, Q
 from django.db.models import Value
@@ -52,8 +53,9 @@ from services.models import (
     DoctorVisitCharge,
     LabBidding,
     LabBidStatus,
-    LabRatePackage,
 )
+from services.views import resolve_lab_bid_price
+from staff.models import LabTechnician
 from .models import HealthIssue, SpecializationServiceMap, HealthIssueServiceMap
 from offers.models import DoctorBidProposal
 from dashboard.notifications import create_notification
@@ -632,6 +634,192 @@ def appointment_view(request):
     return render(request, template, context)
 
 
+def _lab_order_workflow_collection():
+    mongo_db = getattr(settings, "MONGO_DB", None)
+    return mongo_db["lab_appointment_workflow"] if mongo_db is not None else None
+
+
+@require_GET
+@dashboard_login_required
+def lab_appointments_data(request):
+    """Return real appointments assigned to the current lab and their workflow state."""
+    user = request.user_obj
+    if user.user_type != "lab":
+        return JsonResponse({"success": False, "message": "Lab access required."}, status=403)
+
+    lab = LabProfile.objects.filter(user=user).select_related("city", "state", "lab_timing").first()
+    if not lab:
+        return JsonResponse({"success": True, "orders": [], "lab": {"name": "", "location": ""}})
+
+    qs = LabAppointments.objects.filter(accepted_lab=lab).select_related(
+        "user__userprofile", "test_type", "test_package", "address__city", "address__state"
+    ).order_by("-preferred_date_time", "-created_at")
+    collection = _lab_order_workflow_collection()
+    workflow = {}
+    if collection is not None:
+        try:
+            workflow = {
+                str(item.get("appointment_id")): item
+                for item in collection.find({"lab_id": lab.id})
+            }
+        except PyMongoError:
+            logger.exception("Lab appointment workflow storage unavailable for lab %s", lab.id)
+
+    orders = []
+    for appointment in qs:
+        profile = getattr(appointment.user, "userprofile", None)
+        name = " ".join(filter(None, [getattr(profile, "first_name", ""), getattr(profile, "last_name", "")])).strip()
+        address = appointment.address
+        tests = [x for x in [getattr(appointment.test_package, "packages", None), getattr(appointment.test_type, "name", None), appointment.service_type] if x]
+        state = workflow.get(str(appointment.id), {})
+        status = (appointment.status or "").lower()
+        stage = state.get("stage") or ("completed" if status == "completed" else "cancelled" if status == "cancelled" else "scheduled")
+        scheduled_at = appointment.preferred_date_time or appointment.created_at
+        scheduled = timezone.localtime(scheduled_at) if scheduled_at else None
+        orders.append({
+            "id": f"LAB-{appointment.id}", "appointmentId": appointment.id,
+            "name": name or appointment.user.email, "age": getattr(profile, "age", None),
+            "phone": getattr(address, "phone_number", "") if address else "",
+            "address": ", ".join(filter(None, [
+                getattr(address, "address", "") if address else "",
+                getattr(getattr(address, "city", None), "name", "") if address else "",
+                getattr(getattr(address, "state", None), "name", "") if address else "",
+                getattr(address, "pincode", "") if address else "",
+            ])),
+            "tests": tests[0] if tests else "Test details unavailable", "testItems": [{"name": item} for item in tests],
+            "visit": "Home Collection" if (appointment.preferred_mode or "").strip().lower().replace("-", "_").replace(" ", "_") in {"home", "home_collection", "home_service"} else "Lab Visit",
+            "collector": state.get("collector", ""),
+            "date": state.get("date") or (scheduled.strftime("%Y-%m-%d") if scheduled else ""),
+            "time": state.get("time") or (scheduled.strftime("%I:%M %p").lstrip("0") if scheduled else "Time not set"),
+            "event": state.get("event") or appointment.get_status_display(), "stage": stage,
+            "stageDetail": state.get("stage_detail", ""), "action": {
+                "scheduled": "Record Collection", "sample-collected": "Record Receipt",
+                "processing": "Upload Report", "completed": "View Report", "cancelled": "View Details",
+            }.get(stage, "View Details"),
+            "sampleReference": state.get("sample_reference", ""), "collectionNote": state.get("collection_note", ""),
+            "receiptNote": state.get("receipt_note", ""), "processingNote": state.get("processing_note", ""),
+            "processingTeam": state.get("processing_team", ""), "reportDraft": state.get("report_draft"),
+            "history": state.get("history", []),
+            "assignmentNote": state.get("assignment_note", ""),
+            "collectionTimeLabel": state.get("collection_time_label", ""),
+            "identityVerified": state.get("identity_verified", False),
+            "labelsVerified": state.get("labels_verified", False),
+            "receiptStaff": state.get("receipt_staff", ""),
+            "receiptTimeLabel": state.get("receipt_time_label", ""),
+            "processingTimeLabel": state.get("processing_time_label", ""),
+            "rescheduleReason": state.get("reschedule_reason", ""),
+            "reportDraftSavedAtLabel": state.get("report_draft_saved_at", ""),
+            "reportFileUrl": default_storage.url(state["report_file"]) if state.get("report_file") else "",
+        })
+
+    collectors = list(
+        LabTechnician.objects.filter(lab=lab, status__iexact="active")
+        .order_by("full_name").values_list("full_name", flat=True)
+    )
+    processing_teams = list(
+        LabTechnician.objects.filter(lab=lab, status__iexact="active", specialization__isnull=False, specialization__is_active=True)
+        .order_by("specialization__name").values_list("specialization__name", flat=True).distinct()
+    )
+    if lab.owner_name:
+        collectors.insert(0, lab.owner_name)
+
+    return JsonResponse({"success": True, "orders": orders, "lab": {
+        "name": lab.lab_name or "", "location": ", ".join(filter(None, [getattr(lab.city, "name", ""), getattr(lab.state, "name", "")])),
+        "collectors": collectors,
+        "processingTeams": processing_teams,
+        "openTime": lab.lab_timing.open_time.strftime("%H:%M") if lab.lab_timing and lab.lab_timing.open_time else "",
+        "closeTime": lab.lab_timing.close_time.strftime("%H:%M") if lab.lab_timing and lab.lab_timing.close_time else "",
+    }})
+
+
+@require_POST
+@dashboard_login_required
+def update_lab_appointment_workflow(request):
+    """Persist collection and processing details without changing the relational schema."""
+    user = request.user_obj
+    if user.user_type != "lab":
+        return JsonResponse({"success": False, "message": "Lab access required."}, status=403)
+    try:
+        if request.content_type == "multipart/form-data":
+            payload = json.loads(request.POST.get("workflow", "{}"))
+            report_file = request.FILES.get("report_file")
+        else:
+            payload = json.loads(request.body or b"{}")
+            report_file = None
+        appointment_id = int(payload.get("appointment_id"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"success": False, "message": "Invalid appointment update."}, status=400)
+    lab = LabProfile.objects.filter(user=user).first()
+    if not lab or not LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).exists():
+        return JsonResponse({"success": False, "message": "Appointment not found."}, status=404)
+    allowed = {
+        "stage", "collector", "event", "stage_detail", "sample_reference",
+        "collection_note", "collection_time_label", "identity_verified", "labels_verified",
+        "receipt_note", "receipt_staff", "receipt_time_label", "processing_note",
+        "processing_team", "processing_time_label", "report_draft", "report_draft_saved_at",
+        "assignment_note", "reschedule_reason", "date", "time",
+    }
+    update = {key: value for key, value in payload.items() if key in allowed}
+    if update.get("stage") not in {None, "scheduled", "sample-collected", "processing", "completed", "cancelled"}:
+        return JsonResponse({"success": False, "message": "Invalid appointment stage."}, status=400)
+    rescheduled_at = None
+    if "date" in update or "time" in update:
+        appointment = LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).first()
+        if not appointment:
+            return JsonResponse({"success": False, "message": "Appointment not found."}, status=404)
+        existing_at = timezone.localtime(appointment.preferred_date_time or appointment.created_at)
+        date_value = update.get("date") or existing_at.strftime("%Y-%m-%d")
+        time_value = update.get("time") or existing_at.strftime("%I:%M %p")
+        try:
+            rescheduled_at = timezone.make_aware(
+                datetime.strptime(f"{date_value} {time_value}", "%Y-%m-%d %I:%M %p"),
+                timezone.get_current_timezone(),
+            )
+        except (TypeError, ValueError):
+            return JsonResponse({"success": False, "message": "Choose a valid appointment date and time."}, status=400)
+    collection = _lab_order_workflow_collection()
+    if collection is None:
+        return JsonResponse({"success": False, "message": "Appointment workflow storage is unavailable."}, status=503)
+    if report_file:
+        if not report_file.name.lower().endswith(".pdf") or report_file.size > 2 * 1024 * 1024:
+            return JsonResponse({"success": False, "message": "Upload a PDF no larger than 2 MB."}, status=400)
+        update["report_file"] = default_storage.save(
+            f"lab-reports/{lab.id}/{appointment_id}/{report_file.name}", report_file
+        )
+    try:
+        existing_workflow = collection.find_one(
+            {"lab_id": lab.id, "appointment_id": str(appointment_id)},
+            {"sample_collected_at": 1, "report_completed_at": 1},
+        ) or {}
+        if update.get("stage") == "sample-collected" and not existing_workflow.get("sample_collected_at"):
+            update["sample_collected_at"] = timezone.now().isoformat()
+        if update.get("stage") == "completed" and not existing_workflow.get("report_completed_at"):
+            update["report_completed_at"] = timezone.now().isoformat()
+        collection.update_one(
+            {"lab_id": lab.id, "appointment_id": str(appointment_id)},
+            {
+                "$set": update,
+                "$push": {
+                    "history": {
+                        "event": update.get("event", "Appointment updated"),
+                        "at": timezone.now().isoformat(),
+                    }
+                },
+            },
+            upsert=True,
+        )
+    except PyMongoError:
+        logger.exception("Lab appointment workflow save failed for lab %s", lab.id)
+        return JsonResponse({"success": False, "message": "Could not save appointment update."}, status=503)
+    if update.get("stage") == "completed":
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(status=AppointmentStatus.COMPLETED)
+    elif update.get("stage") == "cancelled":
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(status=AppointmentStatus.CANCELLED)
+    if rescheduled_at:
+        LabAppointments.objects.filter(id=appointment_id, accepted_lab=lab).update(preferred_date_time=rescheduled_at)
+    return JsonResponse({"success": True})
+
+
 # ======================================================
 # AJAX APPOINTMENTS ENDPOINT
 # ======================================================
@@ -1039,20 +1227,46 @@ def appointment_details(request, appointment_id):
         appointment = LabAppointments.objects.select_related(
             "user__userprofile",
             "address",
+            "address__city",
+            "address__state",
+            "test_type",
+            "test_description",
+            "test_package",
         ).filter(id=appointment_id).first()
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found"})
 
-        profile = appointment.user.userprofile
+        profile = getattr(appointment.user, "userprofile", None)
+        test_name = (
+            appointment.test_type.name
+            if appointment.test_type
+            else appointment.test_package.packages
+            if appointment.test_package
+            else "Diagnostic Test"
+        )
+        address = appointment.address
+        full_address = ", ".join(
+            str(value)
+            for value in [
+                address.address if address else "",
+                address.city.name if address and address.city else "",
+                address.state.name if address and address.state else "",
+                address.pincode if address else "",
+            ]
+            if value
+        )
         
         return JsonResponse({
             "success": True,
             "appointment": {
                 "id": appointment.id,
-                "patient_name": f"{profile.first_name} {profile.last_name or ''}",
-                "gender": profile.gender,
-                "age": profile.age,
+                "patient_name": (
+                    f"{profile.first_name} {profile.last_name or ''}".strip()
+                    if profile else ""
+                ),
+                "gender": profile.gender or "" if profile else "",
+                "age": profile.age or "" if profile else "",
                 "phone": " ".join(
                     part
                     for part in (
@@ -1061,14 +1275,28 @@ def appointment_details(request, appointment_id):
                     )
                     if part
                 ),
-                "address": appointment.address.address if appointment.address else "",
+                "address": full_address,
                 "appointment_date": (
                     appointment.preferred_date_time.strftime("%d/%m/%Y, %I:%M %p")
                     if appointment.preferred_date_time else ""
                 ),
-                "service_type": appointment.service_type,
+                "service_type": appointment.preferred_mode or appointment.service_type or "",
+                "preferred_mode": appointment.preferred_mode or "",
+                "visit_type": appointment.preferred_mode or appointment.service_type or "",
+                "medical_requirement": test_name,
+                "details": (
+                    appointment.test_description.description
+                    if appointment.test_description
+                    else test_name
+                ),
+                "budget": (
+                    str(appointment.budget)
+                    if appointment.budget is not None
+                    else ""
+                ),
+                "status": appointment.status,
+                "created_at": appointment.created_at.isoformat(),
                 "order_id": f"LAB-{appointment.id}",
-                "service_type": appointment.service_type or "",
             }
         })
 
@@ -1296,6 +1524,17 @@ def appointment_details(request, appointment_id):
 # UNIFIED BID / APPOINTMENT ACTIONS
 # ======================================================
 
+HOSPITAL_BID_RESPONSE_WINDOW = timedelta(minutes=15)
+
+
+def _hospital_bid_is_expired(appointment):
+    if (appointment.service_mode or "").strip().lower() != "emergency":
+        return False
+    created_at = appointment.created_at
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at, timezone.get_current_timezone())
+    return created_at + HOSPITAL_BID_RESPONSE_WINDOW <= timezone.now()
+
 @require_POST
 @dashboard_login_required
 def place_bid(request):
@@ -1311,7 +1550,7 @@ def place_bid(request):
             return JsonResponse({"success": False, "message": "Lab profile not found"})
 
         appointment = LabAppointments.objects.select_related(
-            "test_type", "test_package"
+            "test_type", "test_description", "test_package"
         ).filter(id=appointment_id, status="Pending").first()
 
         if not appointment:
@@ -1324,100 +1563,25 @@ def place_bid(request):
         ).exists():
             return JsonResponse({"success": False, "message": "You already accepted this appointment"})
 
-        # Lab appointments use the legacy ``labtest_packages`` table, while
-        # lab rate cards use ``lab_test_package_master``. The IDs therefore
-        # are not guaranteed to be the same; prefer the package name and use
-        # the ID as a backwards-compatible fallback for old shared data.
-        package_name = appointment.test_package.packages if appointment.test_package else ""
-        package_label = _normalized_label(package_name)
-        description_label = _normalized_label(
-            appointment.test_description.description
-            if appointment.test_description else ""
-        )
-        category_label = _normalized_label(
-            appointment.test_type.name if appointment.test_type else ""
-        )
-
-        # Some installations contain rate cards created before is_active was
-        # added. Treat NULL as active, but continue to exclude explicitly
-        # disabled cards.
-        package_rates = list(
-            LabRatePackage.objects.filter(
-                lab=lab,
-            ).filter(
-                Q(is_active=True) | Q(is_active__isnull=True)
-            ).select_related("category", "package")
-        )
-
-        def package_matches(rate):
-            rate_package_label = _normalized_label(rate.package.name)
-            return (
-                rate_package_label == package_label
-                or rate_package_label == description_label
-                or (
-                    package_label
-                    and (
-                        package_label in rate_package_label
-                        or rate_package_label in package_label
-                    )
-                )
-                or (
-                    description_label
-                    and (
-                        description_label in rate_package_label
-                        or rate_package_label in description_label
-                    )
-                )
-            )
-
-        def category_matches(rate):
-            return (
-                _normalized_label(rate.category.name) == category_label
-                or rate.category_id == appointment.test_type_id
-            )
-
-        # Prefer the exact package, then legacy shared IDs, then the package
-        # category. The category fallback supports appointments created from
-        # the older lab master tables whose package IDs cannot be translated.
-        package_matches_by_name = [rate for rate in package_rates if package_matches(rate)]
-        rate_package = None
-        if package_matches_by_name:
-            category_package_rates = [
-                rate for rate in package_matches_by_name if category_matches(rate)
-            ]
-            rate_package = min(
-                category_package_rates or package_matches_by_name,
-                key=lambda rate: rate.price,
-            )
-        else:
-            legacy_id_rates = [
-                rate for rate in package_rates
-                if rate.package_id == appointment.test_package_id
-            ]
-            category_rates = [rate for rate in package_rates if category_matches(rate)]
-            # The legacy package catalog contains more entries than the
-            # current rate-card catalog. If the requested legacy package has
-            # no one-to-one translation, use the lab's category rate and then
-            # its lowest configured package rate as a final fallback.
-            candidates = legacy_id_rates or category_rates or package_rates
-            if candidates:
-                rate_package = min(candidates, key=lambda rate: rate.price)
-
-        if not rate_package:
+        bid_amount, pricing_source = resolve_lab_bid_price(lab, appointment)
+        if bid_amount is None:
             return JsonResponse({
                 "success": False,
-                "message": "No matching rate package found for this appointment.",
+                "message": "No matching rate package or customer budget is available.",
                 "missing_ratecard": {
                     "package_id": appointment.test_package_id,
-                    "package_name": package_name or None,
+                    "package_name": (
+                        appointment.test_package.packages
+                        if appointment.test_package else None
+                    ),
                     "category_id": appointment.test_type_id,
                     "category_name": appointment.test_type.name if appointment.test_type else None,
                 },
-                "action": "Please add this package in your lab rate cards",
+                "action": "Add a matching package to the lab rate cards or set a customer budget.",
             })
 
-        bid_amount = float(rate_package.price)
-        bid_gst = bid_amount * 0.18
+        bid_amount = Decimal(bid_amount)
+        bid_gst = (bid_amount * Decimal("0.18")).quantize(Decimal("0.01"))
         total_amount = bid_amount + bid_gst
 
         with transaction.atomic():
@@ -1440,7 +1604,11 @@ def place_bid(request):
                 bid_gst=bid_gst,
                 total_amount=total_amount,
                 delivery_time=24,
-                remarks="Auto-generated based on lab rate card",
+                remarks=(
+                    "Auto-generated based on lab rate card"
+                    if pricing_source == "rate_card"
+                    else "Auto-generated using appointment budget"
+                ),
                 bid_status=LabBidStatus.PENDING,
                 is_active=True,
             )
@@ -1464,9 +1632,9 @@ def place_bid(request):
             "message": "Appointment moved to Pending history. Confirm it there to accept.",
             "bid": {
                 "bid_id": bid.id,
-                "bid_amount": bid_amount,
-                "bid_gst": bid_gst,
-                "total_amount": total_amount,
+                "bid_amount": float(bid_amount),
+                "bid_gst": float(bid_gst),
+                "total_amount": float(total_amount),
                 "delivery_time": 24,
             },
         })
@@ -1483,6 +1651,12 @@ def place_bid(request):
 
         if not appointment:
             return JsonResponse({"success": False, "message": "Appointment not found or already closed"})
+
+        if _hospital_bid_is_expired(appointment):
+            return JsonResponse({
+                "success": False,
+                "message": "This emergency request has expired and can no longer receive bids.",
+            }, status=409)
 
         if HospitalBidding.objects.filter(
             appointment=appointment,
