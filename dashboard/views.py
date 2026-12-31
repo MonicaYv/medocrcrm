@@ -2212,6 +2212,44 @@ def dashboard_home(request):
             ).first()
             if not doctor_profile:
                 return redirect("doctor_kyc")
+            
+            
+            # Get clinic address from primary practice location
+            clinic_address = (doctor_profile.full_address or "").strip()
+
+            try:
+                doctor_settings = settings.MONGO_DB["doctor_profile_settings"].find_one(
+                    {"doctor_id": int(doctor_profile.pk)},
+                    {"practice_locations": 1}
+                ) or {}
+
+                practice_locations = doctor_settings.get("practice_locations", [])
+
+                if isinstance(practice_locations, list) and practice_locations:
+                    primary_location = next(
+                        (
+                            loc for loc in practice_locations
+                            if isinstance(loc, dict)
+                            and str(loc.get("badge", "")).strip().lower() == "primary"
+                        ),
+                        practice_locations[0]
+                    )
+
+                    if isinstance(primary_location, dict):
+                        clinic_address = (
+                            str(primary_location.get("fullAddress") or "").strip()
+                            or str(primary_location.get("address") or "").strip()
+                            or clinic_address
+                        )
+
+                        pin = str(primary_location.get("pin") or "").strip()
+
+                        if pin and pin not in clinic_address:
+                            clinic_address = f"{clinic_address}, {pin}"
+
+            except Exception as exc:
+                print("CLINIC ADDRESS FETCH ERROR:", exc)
+
             print("CLINIC PHOTO =", doctor_profile.clinic_photo_path)
 
             today = timezone.localdate()
@@ -2339,17 +2377,17 @@ def dashboard_home(request):
             status="Accepted"
             ).count()
 
-        # Weekly date range
-            display_week_start = today - timedelta(days=today.weekday())
-            display_week_end = display_week_start + timedelta(days=6)
-
-            display_week_range = (
-            f"{display_week_start.strftime('%b %d')}-"
-            f"{display_week_end.strftime('%d')}"
-            )
+            # Weekly date range
             week_start = today - timedelta(days=today.weekday())
             week_end = week_start + timedelta(days=7)
 
+            display_week_start = week_start
+            display_week_end = week_end - timedelta(days=1)
+
+            display_week_range = (
+                f"{display_week_start.strftime('%b %d, %Y')} - "
+                f"{display_week_end.strftime('%b %d, %Y')}"
+            )
             weekly_appointments = DoctorAppointment.objects.filter(
             doctor=doctor_profile,
             created_at__date__gte=week_start,
@@ -2444,6 +2482,7 @@ def dashboard_home(request):
                 'pending_count': pending_count,
                 'pending_requests_count': pending_requests_count,
                 'user_display_name': doctor_profile.clinic_name,
+                'clinic_address': clinic_address,
                 'display_week_range': display_week_range,
                 'quotes_given': DoctorBidding.objects.filter(
                     doctor=doctor_profile

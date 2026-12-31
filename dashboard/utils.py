@@ -370,7 +370,11 @@ def get_common_context(request, user, include_points=True):
             and active_seller_sub.expiry_date
             and not active_seller_sub.is_expired
         )
-        seller_tier = "Premium Seller" if has_active_seller_sub else "Seller"
+        seller_tier = (
+            "Doctor" if user_type == "doctor"
+            else "Premium Seller" if has_active_seller_sub
+            else "Seller"
+        )
 
     if user_type == "hospital" and user_profile:
         preferences = HospitalSettings.objects.filter(
