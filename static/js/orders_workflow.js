@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Orders Module Workflow JavaScript
  * Handles all tabs, filters, search, metrics, popups, and order state transitions.
  */
@@ -6,675 +6,10 @@
 (function () {
   'use strict';
 
-  // Initial orders dataset matching all 12 orders from design screenshots
-  const INITIAL_ORDERS = [
-    {
-      id: "ORD-3312",
-      numericId: 3312,
-      customer: {
-        name: "Meera Pillai",
-        avatar: "MP",
-        avatarBg: "bg-[#1e4d92]",
-        avatarColor: "text-white",
-        area: "Powai",
-        age: 29,
-        gender: "Female",
-        phone: "+91 98201 44521",
-        address: "Building, Sambare, Vikhroli E 23 604"
-      },
-      medicinesSummary: "Prescribed Medicine",
-      medicinesCount: 1,
-      prescriptionStatus: "Clarification Needed",
-      prescriptionBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Cancelled 10:20 AM",
-      dueSlotSub: "",
-      amount: 260,
-      paymentStatus: "Refund Pending",
-      paymentMethod: "UPI",
-      status: "Cancelled",
-      statusBadgeClass: "bg-[#FFD7D7] text-[#FF383C] border-[#FFD7D7]",
-      tab: "cancelled",
-      needsAttention: true,
-      attentionType: "prescription",
-      attentionLabel: "1 prescription to review",
-      items: [
-        { name: "Prescribed Medicine (Special Dosage)", qty: "1 pack", unitPrice: 260, total: 260, batch: "BATCH-902", expiry: "10/2026" }
-      ],
-      rxDetails: {
-        fileName: "Prescription for Meera Pillai - MPT-1004.pdf",
-        doctor: "Dr. A. K. Gupta - MBBS, MD (General Medicine)",
-        regNo: "MCI-49201",
-        date: "22 Jul 2025",
-        status: "Clarification Needed",
-        notes: "Dosage frequency unclear for Tab 2. Requested clarification from prescribing doctor."
-      },
-      cancellationDetails: {
-        cancelledAt: "22 Jul 2025 • 10:20 AM",
-        cancelledBy: "System / Customer",
-        reason: "Order was cancelled because prescription required clarification and was not verified before cut-off time.",
-        refundStatus: "Refund Pending - ₹260.00 via UPI (Ref #REF-992101)"
-      },
-      paymentDetails: {
-        subtotal: 240,
-        delivery: 20,
-        tax: 0,
-        total: 260,
-        status: "Refund Pending",
-        method: "UPI",
-        transactionId: "UPI-REF-992101-CANCEL"
-      },
-      activity: [
-        { title: "Order Cancelled & Refund Initiated", time: "22 Jul 2025 • 10:20 AM", status: "cancelled" },
-        { title: "Prescription clarification requested", time: "22 Jul 2025 • 09:40 AM", status: "pending" },
-        { title: "Order placed by customer", time: "22 Jul 2025 • 09:15 AM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3311",
-      numericId: 3311,
-      customer: {
-        name: "Rahul Verma",
-        avatar: "RV",
-        avatarBg: "bg-blue-600",
-        avatarColor: "text-white",
-        area: "Powai",
-        age: 34,
-        gender: "Male",
-        phone: "+91 98192 77312",
-        address: "B-204, Raheja Nest, Chandivali, Powai"
-      },
-      medicinesSummary: "Multivitamin Complex + Zinc 50mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Not Required",
-      prescriptionBadgeClass: "bg-gray-100 text-gray-500",
-      fulfilment: "Home Delivery",
-      dueSlot: "Collected 11:15 AM",
-      dueSlotSub: "",
-      amount: 560,
-      paymentStatus: "Paid",
-      paymentMethod: "Card",
-      status: "Collected",
-      statusBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      tab: "completed",
-      needsAttention: false,
-      items: [
-        { name: "Multivitamin Complex", qty: "1 bottle (60 tabs)", unitPrice: 380, total: 380, batch: "MVC-8821", expiry: "04/2027", stockLeft: 64 },
-        { name: "Zinc 50mg Tablets", qty: "1 bottle (30 tabs)", unitPrice: 180, total: 180, batch: "ZN-5510", expiry: "11/2026", stockLeft: 82 }
-      ],
-      paymentDetails: {
-        subtotal: 560,
-        delivery: 0,
-        tax: 0,
-        total: 560,
-        status: "Paid",
-        method: "Credit Card (ending 4092)",
-        transactionId: "TXN-CC-8829104"
-      },
-      invoice: {
-        invoiceNo: "INV-2025-0722-3311",
-        date: "22 Jul 2025",
-        subtotal: 560,
-        cgst: 14.00,
-        sgst: 14.00,
-        total: 560.00
-      },
-      activity: [
-        { title: "Order collected by customer", time: "22 Jul 2025 • 11:15 AM", status: "completed" },
-        { title: "Order ready at pharmacy store", time: "22 Jul 2025 • 10:45 AM", status: "completed" },
-        { title: "Packing completed", time: "22 Jul 2025 • 10:30 AM", status: "completed" },
-        { title: "Order placed & paid", time: "22 Jul 2025 • 10:00 AM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3310",
-      numericId: 3310,
-      customer: {
-        name: "Anjali Rao",
-        avatar: "AR",
-        avatarBg: "bg-rose-500",
-        avatarColor: "text-white",
-        area: "Andheri East",
-        age: 42,
-        gender: "Female",
-        phone: "+91 98205 11984",
-        address: "Flat 402, Lotus Grandeur, Veera Desai Road, Andheri East"
-      },
-      medicinesSummary: "Crocin 650mg + Augmentin 625mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Delivered 11:40 AM",
-      dueSlotSub: "",
-      amount: 380,
-      paymentStatus: "Paid",
-      paymentMethod: "UPI",
-      status: "Delivered",
-      statusBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      tab: "completed",
-      needsAttention: false,
-      items: [
-        { name: "Crocin 650mg Tablet", qty: "1 strip (15 tabs)", unitPrice: 180, total: 180, batch: "B-4921", expiry: "12/2026", stockLeft: 120 },
-        { name: "Augmentin 625mg Duo", qty: "1 strip (6 tabs)", unitPrice: 200, total: 200, batch: "AUG-881", expiry: "08/2026", stockLeft: 45 }
-      ],
-      rxDetails: {
-        fileName: "Prescription for Anjali Rao - MPT-1003.pdf",
-        doctor: "Dr. Sunita Deshmukh - MD (Internal Medicine)",
-        regNo: "MCI-71822",
-        date: "21 Jul 2025",
-        status: "Verified",
-        notes: "Prescription verified on 22 Jul 2025 10:05 AM"
-      },
-      paymentDetails: {
-        subtotal: 380,
-        delivery: 0,
-        tax: 0,
-        total: 380,
-        status: "Paid",
-        method: "UPI (Google Pay)",
-        transactionId: "UPI-492019385012"
-      },
-      invoice: {
-        invoiceNo: "INV-2025-0722-3310",
-        date: "22 Jul 2025",
-        subtotal: 380,
-        cgst: 9.50,
-        sgst: 9.50,
-        total: 380.00
-      },
-      activity: [
-        { title: "Delivered to customer address", time: "22 Jul 2025 • 11:40 AM", status: "completed" },
-        { title: "Out for delivery with rider", time: "22 Jul 2025 • 11:15 AM", status: "completed" },
-        { title: "Order packed & marked ready", time: "22 Jul 2025 • 10:50 AM", status: "completed" },
-        { title: "Prescription verified", time: "22 Jul 2025 • 10:05 AM", status: "completed" },
-        { title: "Order received", time: "22 Jul 2025 • 09:55 AM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3309",
-      numericId: 3309,
-      customer: {
-        name: "Sneha Patil",
-        avatar: "SP",
-        avatarBg: "bg-emerald-600",
-        avatarColor: "text-white",
-        area: "Kurla",
-        age: 26,
-        gender: "Female",
-        phone: "+91 97692 88410",
-        address: "Room 12, Ganesh Chawl, Pipeline Road, Kurla West"
-      },
-      medicinesSummary: "Pantoprazole 40mg + Cremaffin 200ml",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Due 12:30 PM",
-      dueSlotSub: "20m late",
-      dueSlotSubClass: "text-red-500 font-semibold",
-      amount: 180,
-      paymentStatus: "COD",
-      paymentMethod: "COD",
-      status: "Out for Delivery",
-      statusBadgeClass: "bg-purple-100 text-purple-800 border-purple-200",
-      hasAlert: true,
-      tab: "out_for_delivery",
-      needsAttention: true,
-      attentionType: "delayed",
-      attentionLabel: "1 delayed delivery",
-      items: [
-        { name: "Pantoprazole 40mg", qty: "1 strip (10 tabs)", unitPrice: 85, total: 85, batch: "PAN-1092", expiry: "09/2026" },
-        { name: "Cremaffin Syrup 200ml", qty: "1 bottle", unitPrice: 95, total: 95, batch: "CRF-338", expiry: "03/2027" }
-      ],
-      deliveryDetails: {
-        partner: "Shadowfax Express",
-        rider: "Ramesh Patel",
-        phone: "+91 98201 99123",
-        status: "In Transit (Delayed due to traffic on LBS Marg)",
-        eta: "12:50 PM",
-        trackingId: "SHDW-9921820",
-        destination: "Pipeline Road, Kurla West"
-      },
-      paymentDetails: {
-        subtotal: 180,
-        delivery: 0,
-        tax: 0,
-        total: 180,
-        status: "Cash On Delivery (To collect ₹180)",
-        method: "COD",
-        transactionId: "Pending Collection"
-      },
-      activity: [
-        { title: "Rider reported traffic delay (20 mins)", time: "22 Jul 2025 • 12:25 PM", status: "warning" },
-        { title: "Dispatched & out for delivery", time: "22 Jul 2025 • 12:05 PM", status: "completed" },
-        { title: "Order packed & ready for handover", time: "22 Jul 2025 • 11:45 AM", status: "completed" },
-        { title: "Prescription verified", time: "22 Jul 2025 • 11:20 AM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3308",
-      numericId: 3308,
-      customer: {
-        name: "Kavitha Nair",
-        avatar: "KN",
-        avatarBg: "bg-amber-500",
-        avatarColor: "text-white",
-        area: "Chembur",
-        age: 38,
-        gender: "Female",
-        phone: "+91 98218 66201",
-        address: "103, Sai Krupa CHS, Tilak Nagar, Chembur"
-      },
-      medicinesSummary: "Cetirizine 10mg + Montair LC",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "ETA 1:20 PM",
-      dueSlotSub: "",
-      amount: 240,
-      paymentStatus: "Paid",
-      paymentMethod: "UPI",
-      status: "Out for Delivery",
-      statusBadgeClass: "bg-purple-100 text-purple-800 border-purple-200",
-      tab: "out_for_delivery",
-      needsAttention: false,
-      items: [
-        { name: "Cetirizine 10mg", qty: "1 strip (10 tabs)", unitPrice: 40, total: 40, batch: "CET-201", expiry: "01/2027" },
-        { name: "Montair LC Tablets", qty: "1 strip (10 tabs)", unitPrice: 200, total: 200, batch: "MLC-990", expiry: "05/2026" }
-      ],
-      deliveryDetails: {
-        partner: "Medoc Quick Courier",
-        rider: "Deepak Shinde",
-        phone: "+91 98199 44321",
-        status: "In Transit (On schedule)",
-        eta: "1:20 PM",
-        trackingId: "MDQ-102938",
-        destination: "Tilak Nagar, Chembur"
-      },
-      paymentDetails: {
-        subtotal: 240,
-        delivery: 0,
-        tax: 0,
-        total: 240,
-        status: "Paid",
-        method: "UPI (PhonePe)",
-        transactionId: "UPI-PHN-88271039"
-      },
-      activity: [
-        { title: "Rider picked up package", time: "22 Jul 2025 • 12:45 PM", status: "completed" },
-        { title: "Order packed & marked ready", time: "22 Jul 2025 • 12:30 PM", status: "completed" },
-        { title: "Prescription verified", time: "22 Jul 2025 • 12:10 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3307",
-      numericId: 3307,
-      customer: {
-        name: "Vijay Mehta",
-        avatar: "VM",
-        avatarBg: "bg-cyan-600",
-        avatarColor: "text-white",
-        area: "Santacruz",
-        age: 51,
-        gender: "Male",
-        phone: "+91 98202 33419",
-        address: "Store Pickup: Medoc Pharmacy - Andheri East Branch"
-      },
-      medicinesSummary: "Amlodipine 5mg + Losartan 50mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Store Pickup",
-      dueSlot: "Courier pickup 1:15 PM",
-      dueSlotSub: "",
-      amount: 200,
-      paymentStatus: "Pay at Pickup",
-      paymentMethod: "Pay at Pickup",
-      status: "Ready",
-      statusBadgeClass: "bg-cyan-100 text-cyan-800 border-cyan-200",
-      tab: "ready",
-      needsAttention: false,
-      pickupCode: "8419",
-      items: [
-        { name: "Amlodipine 5mg", qty: "1 strip (15 tabs)", unitPrice: 75, total: 75, batch: "AML-441", expiry: "12/2026" },
-        { name: "Losartan 50mg", qty: "1 strip (10 tabs)", unitPrice: 125, total: 125, batch: "LOS-802", expiry: "07/2026" }
-      ],
-      paymentDetails: {
-        subtotal: 200,
-        delivery: 0,
-        tax: 0,
-        total: 200,
-        status: "To collect at store counter",
-        method: "Cash / UPI at Store",
-        transactionId: "Pending Collection at Store"
-      },
-      activity: [
-        { title: "Order packed & kept at Store Pickup Counter #2", time: "22 Jul 2025 • 12:50 PM", status: "completed" },
-        { title: "Customer notified for pickup", time: "22 Jul 2025 • 12:51 PM", status: "completed" },
-        { title: "Order verified", time: "22 Jul 2025 • 12:35 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3306",
-      numericId: 3306,
-      customer: {
-        name: "Deepa Shah",
-        avatar: "DS",
-        avatarBg: "bg-pink-600",
-        avatarColor: "text-white",
-        area: "Vile Parle",
-        age: 31,
-        gender: "Female",
-        phone: "+91 98210 77654",
-        address: "Flat 12, Shanti Sadan, Nehru Road, Vile Parle East"
-      },
-      medicinesSummary: "Vitamin D3 60K IU + Calcium 500mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Not Required",
-      prescriptionBadgeClass: "bg-gray-100 text-gray-500",
-      fulfilment: "Home Delivery",
-      dueSlot: "Courier pickup 1:15 PM",
-      dueSlotSub: "",
-      amount: 220,
-      paymentStatus: "Paid",
-      paymentMethod: "Card",
-      status: "Ready",
-      statusBadgeClass: "bg-cyan-100 text-cyan-800 border-cyan-200",
-      tab: "ready",
-      needsAttention: false,
-      items: [
-        { name: "Vitamin D3 60K IU Capsules", qty: "1 strip (4 caps)", unitPrice: 110, total: 110, batch: "VD3-102", expiry: "10/2026" },
-        { name: "Shelcal Calcium 500mg", qty: "1 strip (15 tabs)", unitPrice: 110, total: 110, batch: "SHL-449", expiry: "02/2027" }
-      ],
-      dispatchDetails: {
-        assignedCourier: "Dunzo Express",
-        riderName: "Sunil Kumar",
-        riderPhone: "+91 98200 12345",
-        trackingId: "DNZ-492019"
-      },
-      paymentDetails: {
-        subtotal: 220,
-        delivery: 0,
-        tax: 0,
-        total: 220,
-        status: "Paid",
-        method: "Debit Card",
-        transactionId: "TXN-DC-7749102"
-      },
-      activity: [
-        { title: "Order packed in tamper-proof bag", time: "22 Jul 2025 • 01:00 PM", status: "completed" },
-        { title: "Courier partner Dunzo assigned", time: "22 Jul 2025 • 01:05 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3305",
-      numericId: 3305,
-      customer: {
-        name: "Amit Kumar",
-        avatar: "AK",
-        avatarBg: "bg-teal-600",
-        avatarColor: "text-white",
-        area: "Jogeshwari",
-        age: 29,
-        gender: "Male",
-        phone: "+91 98190 22319",
-        address: "Room 401, Sai Regency, Caves Road, Jogeshwari East"
-      },
-      medicinesSummary: "Paracetamol 500mg + Volini Gel 50g",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Today 2:15 PM",
-      dueSlotSub: "",
-      amount: 220,
-      paymentStatus: "Paid",
-      paymentMethod: "UPI",
-      status: "Packing",
-      statusBadgeClass: "bg-blue-100 text-blue-800 border-blue-200",
-      tab: "packing",
-      needsAttention: false,
-      items: [
-        { name: "Paracetamol 500mg Tablets", qty: "2 strips (20 tabs)", unitPrice: 35, total: 70, shelf: "Shelf A-12", batch: "P-902", expiry: "12/2026" },
-        { name: "Volini Pain Relief Gel 50g", qty: "1 tube", unitPrice: 150, total: 150, shelf: "Shelf B-04", batch: "V-114", expiry: "08/2026" }
-      ],
-      paymentDetails: {
-        subtotal: 220,
-        delivery: 0,
-        tax: 0,
-        total: 220,
-        status: "Paid",
-        method: "UPI (Paytm)",
-        transactionId: "UPI-PAYTM-9910248"
-      },
-      activity: [
-        { title: "Order moved to packing queue", time: "22 Jul 2025 • 01:10 PM", status: "completed" },
-        { title: "Prescription verified by pharmacist", time: "22 Jul 2025 • 01:05 PM", status: "completed" },
-        { title: "Order placed & confirmed", time: "22 Jul 2025 • 12:55 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3304",
-      numericId: 3304,
-      customer: {
-        name: "Rajan Mehta",
-        avatar: "RM",
-        avatarBg: "bg-indigo-600",
-        avatarColor: "text-white",
-        area: "Andheri West",
-        age: 47,
-        gender: "Male",
-        phone: "+91 98208 44102",
-        address: "Flat 503, Silver Arch, JP Road, Andheri West"
-      },
-      medicinesSummary: "Atorva 10mg + Ecosprin 75mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Verified",
-      prescriptionBadgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Today 1-2 PM",
-      dueSlotSub: "",
-      amount: 180,
-      paymentStatus: "Pay at Pickup",
-      paymentMethod: "Pay at Pickup",
-      status: "Packing",
-      statusBadgeClass: "bg-blue-100 text-blue-800 border-blue-200",
-      tab: "packing",
-      needsAttention: false,
-      items: [
-        { name: "Atorva 10mg Tablets", qty: "1 strip (15 tabs)", unitPrice: 125, total: 125, shelf: "Shelf C-08", batch: "ATV-771", expiry: "06/2026" },
-        { name: "Ecosprin 75mg Capsules", qty: "1 strip (14 caps)", unitPrice: 55, total: 55, shelf: "Shelf C-14", batch: "EC-209", expiry: "09/2026" }
-      ],
-      paymentDetails: {
-        subtotal: 180,
-        delivery: 0,
-        tax: 0,
-        total: 180,
-        status: "Pay at Pickup",
-        method: "Store counter collection",
-        transactionId: "Pending Collection"
-      },
-      activity: [
-        { title: "Packing started by staff", time: "22 Jul 2025 • 01:15 PM", status: "completed" },
-        { title: "Prescription verified", time: "22 Jul 2025 • 01:00 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3303",
-      numericId: 3303,
-      customer: {
-        name: "Priya Sharma",
-        avatar: "PS",
-        avatarBg: "bg-sky-600",
-        avatarColor: "text-white",
-        area: "Goregaon",
-        age: 33,
-        gender: "Female",
-        phone: "+91 98331 99014",
-        address: "B-12, Gokuldham, Film City Road, Goregaon East"
-      },
-      medicinesSummary: "Amoxicillin 500mg + Prescribed Item",
-      medicinesCount: 2,
-      prescriptionStatus: "Pending Review",
-      prescriptionBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Today 2:00 PM",
-      dueSlotSub: "",
-      amount: 420,
-      paymentStatus: "COD",
-      paymentMethod: "COD",
-      status: "Pending",
-      statusBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      hasAlert: true,
-      tab: "pending",
-      needsAttention: true,
-      attentionType: "prescription",
-      attentionLabel: "1 prescription to review",
-      items: [
-        { name: "Amoxicillin 500mg Capsules", qty: "2 strips (20 caps)", unitPrice: 140, total: 280, isShortage: true, stockAvailable: 0 },
-        { name: "Prescribed Item (Vitamin C 500mg)", qty: "1 strip (15 tabs)", unitPrice: 140, total: 140, isShortage: false, stockAvailable: 48 }
-      ],
-      rxDetails: {
-        fileName: "Prescription for Priya Sharma - MPT-1001.pdf",
-        doctor: "Dr. Sunita Deshmukh - MD (Internal Medicine)",
-        hospital: "Apollo Clinics, Goregaon East",
-        regNo: "MCI-71822",
-        date: "22 Jul 2025",
-        status: "Pending Review",
-        itemsList: [
-          "Cap Amoxicillin 500mg - 1 capsule three times daily after meals (5 days)",
-          "Tab Vitamin C 500mg - 1 tablet daily after meals (15 days)"
-        ]
-      },
-      paymentDetails: {
-        subtotal: 420,
-        delivery: 0,
-        tax: 0,
-        total: 420,
-        status: "Cash On Delivery (To collect ₹420)",
-        method: "COD",
-        transactionId: "Pending Collection"
-      },
-      activity: [
-        { title: "Stock shortage flagged by automated inventory check", time: "22 Jul 2025 • 01:20 PM", status: "warning" },
-        { title: "Prescription uploaded & waiting for review", time: "22 Jul 2025 • 01:15 PM", status: "pending" },
-        { title: "Order received", time: "22 Jul 2025 • 01:10 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3302",
-      numericId: 3302,
-      customer: {
-        name: "Gaurav Sharma",
-        avatar: "GS",
-        avatarBg: "bg-yellow-500",
-        avatarColor: "text-white",
-        area: "Borivali",
-        age: 28,
-        gender: "Male",
-        phone: "+91 98765 43210",
-        address: "Building, Sambare, Vikhroli E 23 604"
-      },
-      medicinesSummary: "Metformin 500mg + Pantop 40mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Pending Review",
-      prescriptionBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      fulfilment: "Home Delivery",
-      dueSlot: "Today 1:45 PM",
-      dueSlotSub: "",
-      amount: 260,
-      paymentStatus: "Paid",
-      paymentMethod: "UPI",
-      status: "Pending",
-      statusBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      hasAlert: true,
-      tab: "pending",
-      needsAttention: true,
-      attentionType: "prescription",
-      attentionLabel: "1 prescription to review",
-      items: [
-        { name: "Metformin 500mg", qty: "1 strip (10 tabs)", unitPrice: 140, total: 140, batch: "MTF-881", expiry: "11/2026" },
-        { name: "Pantop 40mg", qty: "1 strip (10 tabs)", unitPrice: 120, total: 120, batch: "PAN-402", expiry: "04/2027" }
-      ],
-      rxDetails: {
-        fileName: "Prescription for Gaurav Sharma - MPT-1002.pdf",
-        doctor: "Dr. A. K. Gupta - MBBS, MD",
-        hospital: "Apollo Clinics, Borivali West",
-        regNo: "MCI-49201 / Reg #2014-08-3921",
-        date: "22 Jul 2025",
-        status: "Pending Review",
-        itemsList: [
-          "Tab Metformin 500mg - 1 tablet twice daily after meals (30 days)",
-          "Cap Pantop 40mg - 1 capsule once daily before breakfast (15 days)"
-        ]
-      },
-      paymentDetails: {
-        subtotal: 260,
-        delivery: 0,
-        tax: 0,
-        total: 260,
-        status: "Paid",
-        method: "UPI (Google Pay)",
-        transactionId: "UPI-REF-91823791"
-      },
-      activity: [
-        { title: "Prescription uploaded & waiting for review", time: "22 Jul 2025 • 12:46 PM", status: "pending" },
-        { title: "Sample order confirmed", time: "22 Jul 2025 • 12:45 PM", status: "completed" },
-        { title: "Prescription draft uploaded", time: "22 Jul 2025 • 12:44 PM", status: "completed" }
-      ]
-    },
-    {
-      id: "ORD-3301",
-      numericId: 3301,
-      customer: {
-        name: "Monica Singh",
-        avatar: "MS",
-        avatarBg: "bg-emerald-500",
-        avatarColor: "text-white",
-        area: "Andheri East",
-        age: 27,
-        gender: "Female",
-        phone: "+91 98204 55192",
-        address: "Flat 201, Crystal Tower, Chakala, Andheri East"
-      },
-      medicinesSummary: "Crocin 500mg Tablet + Vitamin C 500mg",
-      medicinesCount: 2,
-      prescriptionStatus: "Not Required",
-      prescriptionBadgeClass: "bg-gray-100 text-gray-500",
-      fulfilment: "Home Delivery",
-      dueSlot: "Today 1:30 PM",
-      dueSlotSub: "",
-      amount: 450,
-      paymentStatus: "Paid",
-      paymentMethod: "UPI",
-      status: "Pending",
-      statusBadgeClass: "bg-amber-100 text-amber-800 border-amber-200",
-      tab: "pending",
-      needsAttention: false,
-      items: [
-        { name: "Crocin 500mg Tablet", qty: "2 strips (30 tabs)", unitPrice: 150, total: 300, batch: "CR-501", expiry: "12/2026" },
-        { name: "Vitamin C 500mg Chewable", qty: "1 bottle (60 tabs)", unitPrice: 150, total: 150, batch: "VTC-202", expiry: "09/2027" }
-      ],
-      paymentDetails: {
-        subtotal: 450,
-        delivery: 0,
-        tax: 0,
-        total: 450,
-        status: "Paid",
-        method: "UPI (BHIM UPI)",
-        transactionId: "UPI-BHIM-771928"
-      },
-      activity: [
-        { title: "Order received & ready to pack", time: "22 Jul 2025 • 01:10 PM", status: "completed" },
-        { title: "Payment verified", time: "22 Jul 2025 • 01:09 PM", status: "completed" }
-      ]
-    }
-  ];
+  // Live records are loaded from the pharmacy orders API.
 
   // Deep clone initial state
-  let ordersList = JSON.parse(JSON.stringify(INITIAL_ORDERS));
+  let ordersList = [];
   const localToday = new Date();
   const todayIso = `${localToday.getFullYear()}-${String(localToday.getMonth() + 1).padStart(2, '0')}-${String(localToday.getDate()).padStart(2, '0')}`;
 
@@ -690,12 +25,151 @@
     dateRange: 'today',
     customFromDate: todayIso,
     customToDate: todayIso,
-    includeRelatedRecords: false,
     currentPage: 1,
     rowsPerPage: 10,
     activeOrder: null,
     orderDetailsActiveTab: 'overview'
   };
+  let autoRefreshHandle = null;
+  let ordersLoadFailed = false;
+  let ordersLoadPromise = null;
+  let rxPreviousDateRange = null;
+
+  function mapOrder(raw) {
+    const avatarClasses = ['bg-blue-600', 'bg-emerald-600', 'bg-rose-500', 'bg-violet-600'];
+    const statusClass = raw.tab === 'cancelled' ? 'bg-rose-100 text-rose-700 border-rose-200'
+      : raw.tab === 'completed' ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+        : raw.tab === 'out_for_delivery' ? 'bg-purple-100 text-purple-700 border-purple-200'
+          : raw.tab === 'packing' ? 'bg-blue-100 text-blue-700 border-blue-200'
+            : 'bg-amber-100 text-amber-700 border-amber-200';
+    return {
+      ...raw,
+      statusBadgeClass: statusClass,
+      customer: { ...raw.customer, avatarBg: avatarClasses[raw.numericId % avatarClasses.length], avatarColor: 'text-white' },
+      items: Array.isArray(raw.items) ? raw.items : [],
+      dueSlotSub: '',
+      orderDate: raw.orderDate || ''
+    };
+  }
+
+  function dateForOrder(order) {
+    return parseOrderDate(order.orderDate || order.dueSlot || '');
+  }
+
+  function displayDate(isoDate) {
+    if (!isoDate) return '';
+    const [year, month, day] = isoDate.split('-').map(Number);
+    return new Intl.DateTimeFormat(undefined, { day: '2-digit', month: 'short', year: 'numeric' })
+      .format(new Date(year, month - 1, day));
+  }
+
+  function formatAmount(value) {
+    const amount = Number(value);
+    return Number.isFinite(amount)
+      ? new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)
+      : '0.00';
+  }
+
+  function updateDateLabels() {
+    const bounds = dateRangeBounds();
+    let label = 'All dates';
+    if (bounds && bounds[0] === bounds[1]) label = displayDate(bounds[0]);
+    else if (bounds) label = `${displayDate(bounds[0])} - ${displayDate(bounds[1])}`;
+    setTxt('selected-date-display', `Selected date : ${label}`);
+    setTxt('metric-total-date', `Selected date : ${label}`);
+  }
+
+  function dateRangeBounds() {
+    if (state.dateRange === 'all') return null;
+    if (state.dateRange === 'custom') return [state.customFromDate, state.customToDate];
+    const end = new Date(`${todayIso}T12:00:00`);
+    const start = new Date(end);
+    if (state.dateRange === 'yesterday') {
+      start.setDate(start.getDate() - 1);
+      end.setDate(end.getDate() - 1);
+    } else if (state.dateRange === 'last7') {
+      start.setDate(start.getDate() - 6);
+    }
+    const iso = value => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}-${String(value.getDate()).padStart(2, '0')}`;
+    return [iso(start), iso(end)];
+  }
+
+  function setActiveDatePill(range) {
+    document.querySelectorAll('.date-filter-pill').forEach(pill => {
+      const active = pill.dataset.range === range;
+      pill.classList.toggle('bg-main-blue', active);
+      pill.classList.toggle('text-white', active);
+      pill.classList.toggle('border-transparent', active);
+      pill.classList.toggle('bg-white', !active);
+      pill.classList.toggle('text-darkk-gray', !active);
+      pill.classList.toggle('border-header-2', !active);
+      pill.classList.toggle('hover:bg-gray-50', !active);
+    });
+  }
+
+  function loadOrders() {
+    const root = document.getElementById('orders-page');
+    if (!root) return;
+    if (ordersLoadPromise) return ordersLoadPromise;
+
+    const refreshButton = document.getElementById('btn-manual-refresh');
+    const refreshIcon = refreshButton?.querySelector('.material-symbols-outlined');
+    if (refreshButton) {
+      refreshButton.disabled = true;
+      refreshButton.setAttribute('aria-busy', 'true');
+    }
+    refreshIcon?.classList.add('animate-spin');
+
+    ordersLoadPromise = (async () => {
+      try {
+        const response = await fetch(root.dataset.ordersApi, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+        const data = await response.json();
+        ordersList = (Array.isArray(data.orders) ? data.orders : []).map(mapOrder);
+        ordersLoadFailed = false;
+        updateCounts();
+        renderOrdersTable();
+      } catch (error) {
+        console.error('Unable to load pharmacy orders', error);
+        ordersList = [];
+        ordersLoadFailed = true;
+        updateCounts();
+        renderOrdersTable();
+      } finally {
+        ordersLoadPromise = null;
+        if (refreshButton) {
+          refreshButton.disabled = false;
+          refreshButton.removeAttribute('aria-busy');
+        }
+        refreshIcon?.classList.remove('animate-spin');
+      }
+    })();
+    return ordersLoadPromise;
+  }
+
+  async function saveOrderStatus(order, action) {
+    const root = document.getElementById('orders-page');
+    if (!root || !order || !root.dataset.statusUrlTemplate) return false;
+    const url = root.dataset.statusUrlTemplate.replace('/0/confirm/', `/${order.numericId}/${action}/`);
+    const csrf = root.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': decodeURIComponent(csrf) }
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+      await loadOrders();
+      state.activeOrder = ordersList.find(item => item.numericId === order.numericId) || null;
+      return true;
+    } catch (error) {
+      console.error('Unable to update pharmacy order', error);
+      notify(error.message || 'Could not update this order. Refresh the page and try again.', 'error');
+      return false;
+    }
+  }
 
   // Toast notification helper
   function notify(message, type = 'info') {
@@ -738,14 +212,19 @@
 
   // Update counts on tabs and metric cards
   function updateCounts() {
-    const totalCount = ordersList.length;
-    const pendingCount = ordersList.filter(o => o.tab === 'pending').length;
-    const packingCount = ordersList.filter(o => o.tab === 'packing').length;
-    const readyCount = ordersList.filter(o => o.tab === 'ready').length;
-    const ofdCount = ordersList.filter(o => o.tab === 'out_for_delivery').length;
-    const completedCount = ordersList.filter(o => o.tab === 'completed').length;
-    const cancelledCount = ordersList.filter(o => o.tab === 'cancelled').length;
-    const attentionCount = ordersList.filter(o => o.needsAttention).length;
+    const bounds = dateRangeBounds();
+    const periodOrders = bounds ? ordersList.filter(order => {
+      const date = dateForOrder(order);
+      return date && date >= bounds[0] && date <= bounds[1];
+    }) : ordersList;
+    const totalCount = periodOrders.length;
+    const pendingCount = periodOrders.filter(o => o.tab === 'pending').length;
+    const packingCount = periodOrders.filter(o => o.tab === 'packing').length;
+    const readyCount = periodOrders.filter(o => o.tab === 'ready').length;
+    const ofdCount = periodOrders.filter(o => o.tab === 'out_for_delivery').length;
+    const completedCount = periodOrders.filter(o => o.tab === 'completed').length;
+    const cancelledCount = periodOrders.filter(o => o.tab === 'cancelled').length;
+    const attentionCount = periodOrders.filter(o => o.needsAttention).length;
 
     // Tabs counters
     setTxt('tab-count-all', totalCount);
@@ -760,18 +239,18 @@
     // Metric cards
     setTxt('metric-total-orders', totalCount);
     setTxt('metric-to-prepare', pendingCount + packingCount);
-    setTxt('metric-to-prepare-sub', `${pendingCount} Pending • ${packingCount} Packing`);
+    setTxt('metric-to-prepare-sub', `${pendingCount} Pending â€¢ ${packingCount} Packing`);
     setTxt('metric-ready-handover', readyCount);
-    const storePickupCount = ordersList.filter(o => o.tab === 'ready' && o.fulfilment === 'Store Pickup').length;
+    const storePickupCount = periodOrders.filter(o => o.tab === 'ready' && o.fulfilment === 'Store Pickup').length;
     const courierPickupCount = readyCount - storePickupCount;
-    setTxt('metric-ready-handover-sub', `${courierPickupCount} Courier Pickup • ${storePickupCount} Store Pickup`);
+    setTxt('metric-ready-handover-sub', `${courierPickupCount} Courier Pickup â€¢ ${storePickupCount} Store Pickup`);
     setTxt('metric-ofd', ofdCount);
-    const delayedCount = ordersList.filter(o => o.tab === 'out_for_delivery' && o.dueSlotSub.includes('late')).length;
+    const delayedCount = periodOrders.filter(o => o.tab === 'out_for_delivery' && (o.dueSlotSub || '').includes('late')).length;
     setTxt('metric-ofd-sub', delayedCount > 0 ? `${delayedCount} delivery running late` : 'All on schedule');
     setTxt('metric-completed', completedCount);
-    const deliveredCount = ordersList.filter(o => o.status === 'Delivered').length;
-    const collectedCount = ordersList.filter(o => o.status === 'Collected').length;
-    setTxt('metric-completed-sub', `${deliveredCount} Delivered • ${collectedCount} Collected`);
+    const deliveredCount = periodOrders.filter(o => o.status === 'Delivered').length;
+    const collectedCount = periodOrders.filter(o => o.status === 'Collected').length;
+    setTxt('metric-completed-sub', `${deliveredCount} Delivered â€¢ ${collectedCount} Collected`);
 
     // Attention banner
     const bannerEl = document.getElementById('attention-banner');
@@ -781,20 +260,34 @@
       } else {
         bannerEl.classList.remove('hidden');
         setTxt('attention-banner-text', `${attentionCount} orders need attention`);
-        const rxNeed = ordersList.filter(o => o.needsAttention && o.attentionType === 'prescription').length;
-        const stockNeed = ordersList.filter(o => o.needsAttention && o.attentionType === 'stock').length;
-        const delayNeed = ordersList.filter(o => o.needsAttention && o.attentionType === 'delayed').length;
+        const rxNeed = periodOrders.filter(o => o.needsAttention && o.attentionType === 'prescription').length;
+        const stockNeed = periodOrders.filter(o => o.needsAttention && o.attentionType === 'stock').length;
+        const delayNeed = periodOrders.filter(o => o.needsAttention && o.attentionType === 'delayed').length;
+        setTxt('pill-rx-attention', `${rxNeed} prescription${rxNeed === 1 ? '' : 's'} to review`);
+        setTxt('pill-stock-attention', `${stockNeed} stock shortage${stockNeed === 1 ? '' : 's'}`);
+        setTxt('pill-delay-attention', `${delayNeed} delayed deliver${delayNeed === 1 ? 'y' : 'ies'}`);
 
         toggleDisplay('pill-rx-attention', rxNeed > 0);
         toggleDisplay('pill-stock-attention', stockNeed > 0);
         toggleDisplay('pill-delay-attention', delayNeed > 0);
       }
     }
+    setTxt('orders-cancelled-note', `${cancelledCount} cancelled order${cancelledCount === 1 ? '' : 's'} in this period.`);
   }
 
   function setTxt(id, txt) {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    })[character]);
   }
 
   function toggleDisplay(id, show) {
@@ -827,10 +320,11 @@
 
   // Filter & sort logic
   function getFilteredOrders() {
+    const bounds = dateRangeBounds();
     return ordersList.filter(order => {
-      if (state.dateRange === 'custom') {
-        const orderDate = getOrderDate(order);
-        if (!orderDate || orderDate < state.customFromDate || orderDate > state.customToDate) return false;
+      if (bounds) {
+        const date = dateForOrder(order);
+        if (!date || date < bounds[0] || date > bounds[1]) return false;
       }
 
       // Tab filter
@@ -851,17 +345,22 @@
 
       // Payment filter
       if (state.paymentFilter !== 'all') {
-        if (state.paymentFilter === 'paid' && order.paymentStatus !== 'Paid') return false;
-        if (state.paymentFilter === 'cod' && order.paymentStatus !== 'COD') return false;
-        if (state.paymentFilter === 'pickup' && order.paymentStatus !== 'Pay at Pickup') return false;
-        if (state.paymentFilter === 'refund' && !order.paymentStatus.includes('Refund')) return false;
+        const method = String(order.paymentMethod || '').toLowerCase();
+        const status = String(order.paymentStatus || '').toLowerCase();
+        const isCod = method.includes('cod') || method.includes('cash on delivery') || status === 'cod';
+        const isPaid = ['paid', 'success', 'completed', 'complete', 'captured', 'settled'].includes(status);
+        const isPickup = method.includes('pickup') || status.includes('pay at pickup');
+        const isPending = status === 'pending' || status === 'unpaid' || status === 'recorded';
+        if (state.paymentFilter === 'paid' && !isPaid) return false;
+        if (state.paymentFilter === 'cod' && !isCod) return false;
+        if (state.paymentFilter === 'pickup' && !isPickup) return false;
+        if (state.paymentFilter === 'pending' && !isPending) return false;
       }
 
       // Prescription filter
       if (state.prescriptionFilter !== 'all') {
         if (state.prescriptionFilter === 'verified' && order.prescriptionStatus !== 'Verified') return false;
         if (state.prescriptionFilter === 'pending' && order.prescriptionStatus !== 'Pending Review') return false;
-        if (state.prescriptionFilter === 'clarification' && order.prescriptionStatus !== 'Clarification Needed') return false;
         if (state.prescriptionFilter === 'not_required' && order.prescriptionStatus !== 'Not Required') return false;
       }
 
@@ -871,14 +370,15 @@
         const matchesId = order.id.toLowerCase().includes(q);
         const matchesCustomer = order.customer.name.toLowerCase().includes(q);
         const matchesArea = order.customer.area.toLowerCase().includes(q);
-        const matchesMed = order.medicinesSummary.toLowerCase().includes(q);
-        if (!matchesId && !matchesCustomer && !matchesArea && !matchesMed) return false;
+        const matchesMed = (order.items || []).some(item => String(item.name || '').toLowerCase().includes(q));
+        const matchesSummary = order.medicinesSummary.toLowerCase().includes(q);
+        if (!matchesId && !matchesCustomer && !matchesArea && !matchesMed && !matchesSummary) return false;
       }
 
       return true;
     }).sort((a, b) => {
-      if (state.sortOrder === 'newest') return b.numericId - a.numericId;
-      if (state.sortOrder === 'oldest') return a.numericId - b.numericId;
+      if (state.sortOrder === 'newest') return Date.parse(b.orderDate || 0) - Date.parse(a.orderDate || 0);
+      if (state.sortOrder === 'oldest') return Date.parse(a.orderDate || 0) - Date.parse(b.orderDate || 0);
       if (state.sortOrder === 'amount_high') return b.amount - a.amount;
       if (state.sortOrder === 'amount_low') return a.amount - b.amount;
       return 0;
@@ -903,7 +403,7 @@
 
     setTxt(
       'showing-orders-count',
-      total === 0 ? 'Showing 0 of 0 orders' : `Showing ${startIdx + 1}–${endIdx} of ${total} orders`
+      total === 0 ? 'Showing 0 of 0 orders' : `Showing ${startIdx + 1}â€“${endIdx} of ${total} orders`
     );
     setTxt('orders-page-indicator', `${state.currentPage}/${totalPages}`);
 
@@ -914,7 +414,17 @@
 
     if (total === 0) {
       tableBody.innerHTML = '';
-      if (emptyState) emptyState.classList.remove('hidden');
+      if (emptyState) {
+        const [title, description] = emptyState.querySelectorAll('p');
+        if (ordersLoadFailed || ordersList.length === 0) {
+          if (title) title.textContent = 'No orders found';
+          if (description) description.textContent = 'Orders will appear here when available.';
+        } else {
+          if (title) title.textContent = 'No matching orders found';
+          if (description) description.textContent = 'Try clearing filters or search query to view all orders.';
+        }
+        emptyState.classList.remove('hidden');
+      }
       return;
     }
 
@@ -936,18 +446,18 @@
       // Status badge styling
       let statusBadge = '';
       if (order.status === 'Cancelled') {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-[#FFD7D7] text-[#FF383C] border border-[#FFD7D7]">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-[#FFD7D7] text-[#FF383C] border border-[#FFD7D7]">${escapeHtml(order.status)}</span>`;
       } else if (order.status === 'Collected' || order.status === 'Delivered') {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(order.status)}</span>`;
       } else if (order.status === 'Out for Delivery') {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-purple-50 text-purple-700 border border-purple-200">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-purple-50 text-purple-700 border border-purple-200">${escapeHtml(order.status)}</span>`;
       } else if (order.status === 'Ready') {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-cyan-50 text-cyan-700 border border-cyan-200">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-cyan-50 text-cyan-700 border border-cyan-200">${escapeHtml(order.status)}</span>`;
       } else if (order.status === 'Packing') {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-200">${escapeHtml(order.status)}</span>`;
       } else {
         // Pending
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-amber-50 text-amber-700 border border-amber-200">${order.status}</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-medium bg-amber-50 text-amber-700 border border-amber-200">${escapeHtml(order.status)}</span>`;
       }
 
       // Actions column button
@@ -980,7 +490,7 @@
           <!-- ORDER ID -->
           <td class="py-3.5 pl-6 pr-4">
             <button type="button" class="hover:underline font-bold text-main-blue cursor-pointer action-open-details heading-14" data-id="${order.id}">
-              ${order.id}
+              ${escapeHtml(order.id)}
             </button>
           </td>
 
@@ -988,11 +498,11 @@
           <td class="py-3.5 px-4">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-full ${order.customer.avatarBg} ${order.customer.avatarColor} flex items-center justify-center font-bold text-sm shrink-0">
-                ${order.customer.avatar}
+                ${escapeHtml(order.customer.avatar)}
               </div>
               <div class="min-w-0">
-                <p class="text-blackk-darkk heading-14 font-bold leading-tight truncate">${order.customer.name}</p>
-                <p class="heading-12 text-darkk-gray font-normal leading-tight">${order.customer.area}</p>
+                <p class="text-blackk-darkk heading-14 font-bold leading-tight truncate">${escapeHtml(order.customer.name)}</p>
+                <p class="heading-12 text-darkk-gray font-normal leading-tight">${escapeHtml(order.customer.area)}</p>
               </div>
             </div>
           </td>
@@ -1001,7 +511,7 @@
           <td class="py-3.5 px-4">
             <div>
               <div class="flex flex-col items-center heading-12">
-                <p class="font-medium text-blackk-dark leading-tight whitespace-nowrap">${order.medicinesSummary}</p>
+                <p class="font-medium text-blackk-dark leading-tight whitespace-nowrap">${escapeHtml(order.medicinesSummary)}</p>
                 <span class="text-[14px] text-darkk-gray whitespace-nowrap">${order.medicinesCount} product${order.medicinesCount > 1 ? 's' : ''}</span>
                 ${rxTagHtml}
               </div>
@@ -1011,28 +521,28 @@
           <!-- FULFILMENT -->
           <td class="py-3.5 px-4">
             <span class="text-sm font-medium whitespace-nowrap ${order.fulfilment === 'Home Delivery' ? 'text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded' : 'text-blue-700 bg-blue-50 px-2 py-0.5 rounded'}">
-              ${order.fulfilment}
+              ${escapeHtml(order.fulfilment)}
             </span>
           </td>
 
           <!-- DUE/SLOT -->
           <td class="py-3.5 px-4">
             <div class="flex flex-col items-center">
-              <p class="heading-14 font-normal text-blackk-dark whitespace-nowrap">${order.dueSlot}</p>
-              ${order.dueSlotSub ? `<p class="text-[14px] ${order.dueSlotSubClass || 'text-gray-500'}">${order.dueSlotSub}</p>` : ''}
+              <p class="heading-14 font-normal text-blackk-dark whitespace-nowrap">${escapeHtml(order.dueSlot)}</p>
+              ${order.dueSlotSub ? `<p class="text-[14px] ${order.dueSlotSubClass || 'text-gray-500'}">${escapeHtml(order.dueSlotSub)}</p>` : ''}
             </div>
           </td>
 
           <!-- AMOUNT -->
           <td class="py-3.5 px-4 font-semibold text-blackk-dark text-center">
-            ₹${order.amount}
+            ${formatAmount(order.amount)}
           </td>
 
           <!-- PAYMENT -->
           <td class="py-3.5 px-4">
             <div class="flex flex-col items-center">
-              <p class="heading-14 font-medium text-gray-800 whitespace-nowrap">${order.paymentStatus}</p>
-              <p class="heading-12 text-darkk-gray whitespace-nowrap">${order.paymentMethod}</p>
+              <p class="heading-14 font-medium text-gray-800 whitespace-nowrap">${escapeHtml(order.paymentStatus)}</p>
+              <p class="heading-12 text-darkk-gray whitespace-nowrap">${escapeHtml(order.paymentMethod)}</p>
             </div>
           </td>
 
@@ -1066,7 +576,7 @@
 
     // Header info
     setTxt('modal-order-title', 'Order Details');
-    setTxt('modal-order-subtitle', `${order.id} Created 22 Jul 2025`);
+    setTxt('modal-order-subtitle', `${order.id} Created ${displayDate(dateForOrder(order))}`);
 
     // Status badge
     const badgeEl = document.getElementById('modal-order-status-badge');
@@ -1100,15 +610,15 @@
     if (itemsTableBody) {
       itemsTableBody.innerHTML = order.items.map(item => `
         <tr class="heading-14">
-          <td class="py-3 px-3 font-bold text-dark-black">${item.name}</td>
+          <td class="py-3 px-3 font-bold text-dark-black">${escapeHtml(item.name)}</td>
           <td class="py-3 px-3 font-medium text-ashy-blue text-center">${item.qty}</td>
-          <td class="py-3 px-3 font-semibold text-dark-black text-center">₹${item.unitPrice}</td>
-          <td class="py-3 px-3 font-semibold text-dark-black text-right">₹${item.total}</td>
+          <td class="py-3 px-3 font-semibold text-dark-black text-center">${formatAmount(item.unitPrice)}</td>
+          <td class="py-3 px-3 font-semibold text-dark-black text-right">${formatAmount(item.total)}</td>
         </tr>
       `).join('');
     }
-    setTxt('details-items-subtotal', `₹${order.paymentDetails?.subtotal || order.amount}`);
-    setTxt('details-items-total', `₹${order.amount}`);
+    setTxt('details-items-subtotal', formatAmount(order.paymentDetails?.subtotal ?? order.amount));
+    setTxt('details-items-total', formatAmount(order.amount));
 
     const notesEl = document.getElementById('details-internal-notes');
     if (notesEl) {
@@ -1122,7 +632,7 @@
       const rxPillClass = rxLabel === 'Verified' || rxLabel === 'OTC Verified'
         ? 'bg-mint-cream text-dark-green'
         : 'bg-light-red text-dark-red';
-      const stockLabel = order.attentionType === 'stock' ? 'Low stock alert' : 'Stock available';
+      const stockLabel = order.attentionType === 'stock' ? 'Low stock alert' : 'Stock availability not linked';
       const stockPillClass = order.attentionType === 'stock'
         ? 'bg-light-border-orange text-dark-orange'
         : 'bg-white2 text-dark-black';
@@ -1204,16 +714,16 @@
                   <span class="material-symbols-outlined !text-[20px]">description</span>
                 </span>
                 <div>
-                  <p class="font-bold heading-14 text-dark-black">${order.rxDetails.fileName}</p>
-                  <p class="heading-12 text-ashy-blue mt-0.5">${order.rxDetails.doctor} • Reg: ${order.rxDetails.regNo}</p>
-                  <p class="heading-12 text-grayish-blue-slate mt-0.5">Uploaded on ${order.rxDetails.date}</p>
+                  <p class="font-bold heading-14 text-dark-black">${escapeHtml(order.rxDetails.fileName)}</p>
+                  <p class="heading-12 text-ashy-blue mt-0.5">${escapeHtml(order.rxDetails.doctor)} â€¢ Reg: ${escapeHtml(order.rxDetails.regNo)}</p>
+                  <p class="heading-12 text-grayish-blue-slate mt-0.5">Uploaded on ${escapeHtml(order.rxDetails.date)}</p>
                 </div>
               </div>
               <span class="px-2.5 py-0.5 rounded-full heading-12 font-semibold ${order.prescriptionBadgeClass}">
                 ${order.prescriptionStatus}
               </span>
             </div>
-            ${order.rxDetails.notes ? `<p class="heading-12 text-dark-orange bg-light-border-orange p-3 rounded-xl mt-3 border border-border-orange"><span class="font-semibold">Note:</span> ${order.rxDetails.notes}</p>` : ''}
+            ${order.rxDetails.notes ? `<p class="heading-12 text-dark-orange bg-light-border-orange p-3 rounded-xl mt-3 border border-border-orange"><span class="font-semibold">Note:</span> ${escapeHtml(order.rxDetails.notes)}</p>` : ''}
             <div class="flex flex-wrap items-center gap-2.5 mt-4">
               <button type="button" class="h-9 px-4 heading-12 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 shadow-blue-box cursor-pointer action-review-rx" data-id="${order.id}">
                 Review Prescription
@@ -1228,17 +738,17 @@
         rxCard.innerHTML = `
           <div class="border border-dashed border-popup-border2 rounded-2xl p-6 text-center text-ashy-blue bg-slim-white3">
             <span class="material-symbols-outlined text-[36px] text-grayish-blue-slate">healing</span>
-            <p class="heading-14 mt-1">Prescription is not required for over-the-counter items in this order.</p>
+            <p class="heading-14 mt-1">${order.prescriptionStatus === 'Not Required' ? 'Prescription is not required for these items.' : 'Prescription details are not available for this order.'}</p>
           </div>
         `;
       }
     }
 
     // Tab 3: Payment
-    setTxt('details-pay-subtotal', `₹${order.paymentDetails?.subtotal || order.amount}`);
-    setTxt('details-pay-delivery', order.paymentDetails?.delivery ? `₹${order.paymentDetails.delivery}` : 'Free');
-    setTxt('details-pay-tax', order.paymentDetails?.tax ? `₹${order.paymentDetails.tax}` : '₹0');
-    setTxt('details-pay-total', `₹${order.amount}`);
+    setTxt('details-pay-subtotal', formatAmount(order.paymentDetails?.subtotal ?? order.amount));
+    setTxt('details-pay-delivery', order.paymentDetails?.delivery ? formatAmount(order.paymentDetails.delivery) : 'Free');
+    setTxt('details-pay-tax', formatAmount(order.paymentDetails?.tax ?? 0));
+    setTxt('details-pay-total', formatAmount(order.amount));
     setTxt('details-pay-status', order.paymentDetails?.status || order.paymentStatus);
     setTxt('details-pay-method', order.paymentDetails?.method || order.paymentMethod);
     setTxt('details-pay-txnid', order.paymentDetails?.transactionId || 'N/A');
@@ -1257,8 +767,8 @@
             <div class="relative pl-6 pb-5 last:pb-0">
               ${idx < order.activity.length - 1 ? '<div class="absolute left-2.5 top-3 -bottom-1 w-0.5 bg-popup-border3"></div>' : ''}
               <div class="absolute left-1 top-1.5 w-3.5 h-3.5 rounded-full ${dotColor} ring-4 ring-white"></div>
-              <p class="heading-14 font-semibold text-dark-black">${act.title}</p>
-              <p class="heading-12 text-ashy-blue mt-0.5">${act.time}</p>
+              <p class="heading-14 font-semibold text-dark-black">${escapeHtml(act.title)}</p>
+              <p class="heading-12 text-ashy-blue mt-0.5">${escapeHtml(act.time)}</p>
             </div>
           `;
         }).join('');
@@ -1299,10 +809,10 @@
     state.activeOrder = order;
 
     setTxt('rx-popup-subtitle', `${order.id} - ${order.customer.name}`);
-    setTxt('rx-popup-doctor', order.rxDetails?.doctor || "Dr. A. K. Gupta - MBBS, MD");
-    setTxt('rx-popup-hospital', order.rxDetails?.hospital || "Apollo Clinics");
-    setTxt('rx-popup-reg', order.rxDetails?.regNo || "MCI-49201");
-    setTxt('rx-popup-date', order.rxDetails?.date || "22 Jul 2025");
+    setTxt('rx-popup-doctor', order.rxDetails?.doctor || "Doctor details not provided");
+    setTxt('rx-popup-hospital', order.rxDetails?.hospital || "Facility details not provided");
+    setTxt('rx-popup-reg', order.rxDetails?.regNo || "Registration details not provided");
+    setTxt('rx-popup-date', order.rxDetails?.date || displayDate(dateForOrder(order)));
     setTxt('rx-popup-patient', order.customer.name);
     const status = order.prescriptionStatus || order.rxDetails?.status || "Pending Review";
     const statusBadge = document.getElementById('rx-popup-status');
@@ -1349,18 +859,18 @@
     if (!order) return;
     state.activeOrder = order;
 
-    setTxt('prepare-popup-subtitle', `${order.id} · ${order.customer.name.toUpperCase()}`);
+    setTxt('prepare-popup-subtitle', `${order.id} Â· ${order.customer.name.toUpperCase()}`);
 
     const tbody = document.getElementById('prepare-items-tbody');
     if (tbody) {
       tbody.innerHTML = order.items.map((item, idx) => `
         <tr class="text-sm">
-          <td class="py-4 px-4 heading-14 font-semibold text-dark-black max-w-[140px]">${item.name}</td>
-          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.qty || '2 pack(s)'}</td>
-          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.expiry || 'Dec 2027'}</td>
-          <td class="py-4 px-3 heading-12 font-medium text-dark-black whitespace-nowrap">${item.available || '20 pack(s)'}</td>
+          <td class="py-4 px-4 heading-14 font-semibold text-dark-black max-w-[140px]">${escapeHtml(item.name)}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.qty}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-ashy-blue whitespace-nowrap">${item.batch || item.expiry ? [item.batch, item.expiry].filter(Boolean).join(' / ') : 'Not recorded'}</td>
+          <td class="py-4 px-3 heading-12 font-medium text-dark-black whitespace-nowrap">${item.available || 'Not linked'}</td>
           <td class="py-4 px-3 text-center">
-            <input type="number" min="0" id="prepare-item-packed-${idx}" value="${item.packedQty ?? 120}" class="w-20 h-9 rounded-lg border border-popup-border2 bg-white px-2.5 text-center heading-14 font-medium text-dark-black focus:outline-none focus:border-main-blue">
+            <input type="number" min="0" id="prepare-item-packed-${idx}" value="${item.qty}" class="w-20 h-9 rounded-lg border border-popup-border2 bg-white px-2.5 text-center heading-14 font-medium text-dark-black focus:outline-none focus:border-main-blue">
           </td>
           <td class="py-4 px-4 text-center">
             <label class="inline-flex items-center justify-center cursor-pointer">
@@ -1390,10 +900,10 @@
 
     setTxt('dispatch-popup-subtitle', `${order.id} - ${order.customer.name}`);
     const d = order.dispatchDetails || {
-      assignedCourier: "Dunzo Express",
-      riderName: "Sunil Kumar",
-      riderPhone: "+91 98200 12345",
-      trackingId: "DNZ-492019"
+      assignedCourier: "Not assigned",
+      riderName: "Not assigned",
+      riderPhone: "Not provided",
+      trackingId: "Not available"
     };
 
     setTxt('dispatch-courier-name', d.assignedCourier);
@@ -1417,11 +927,11 @@
 
     setTxt('pickup-popup-subtitle', `${order.id} - ${order.customer.name}`);
     setTxt('pickup-popup-customer', order.customer.name);
-    setTxt('pickup-popup-amount', `₹${order.amount}`);
+    setTxt('pickup-popup-amount', formatAmount(order.amount));
     setTxt('pickup-popup-slot', order.dueSlot);
 
     const otpInput = document.getElementById('pickup-otp-input');
-    if (otpInput) otpInput.value = order.pickupCode || '8419';
+    if (otpInput) otpInput.value = order.pickupCode || '';
 
     const verifyCheck = document.getElementById('pickup-verify-check');
     if (verifyCheck) verifyCheck.checked = true;
@@ -1437,11 +947,11 @@
 
     setTxt('track-popup-subtitle', `${order.id} - ${order.customer.name}`);
     const d = order.deliveryDetails || {
-      partner: "Shadowfax Express",
-      rider: "Ramesh Patel",
-      phone: "+91 98201 99123",
-      status: "In Transit",
-      eta: "1:20 PM",
+      partner: "Not assigned",
+      rider: "Not assigned",
+      phone: "Not provided",
+      status: order.status,
+      eta: "Not available",
       destination: order.customer.address
     };
 
@@ -1454,42 +964,48 @@
   }
 
   // Invoice Preview Popup
-  function openInvoicePopup(orderId) {
+  async function openInvoicePopup(orderId) {
     const order = ordersList.find(o => o.id === orderId) || state.activeOrder;
     if (!order) return;
     state.activeOrder = order;
+    const root = document.getElementById('orders-page');
+    const url = root?.dataset.invoiceUrlTemplate.replace('/0/', `/${order.numericId}/`);
+    let invoice;
+    try {
+      const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      if (!response.ok) throw new Error(`Request failed (${response.status})`);
+      invoice = await response.json();
+    } catch (error) {
+      console.error('Unable to load order invoice', error);
+      notify('Invoice details could not be loaded.', 'error');
+      return;
+    }
 
-    const inv = order.invoice || {
-      invoiceNo: `INV-2025-0722-${order.numericId}`,
-      date: "22 Jul 2025",
-      subtotal: order.amount,
-      cgst: (order.amount * 0.025).toFixed(2),
-      sgst: (order.amount * 0.025).toFixed(2),
-      total: order.amount.toFixed(2)
-    };
-
-    setTxt('invoice-no', inv.invoiceNo);
-    setTxt('invoice-date', inv.date);
-    setTxt('invoice-customer-name', order.customer.name);
-    setTxt('invoice-customer-address', order.customer.address);
+    const subtotal = Number(invoice.subtotal || 0);
+    const total = Number(invoice.total || 0);
+    const gst = Number(invoice.gst_amount || 0);
+    setTxt('invoice-no', invoice.invoice_no || `INV/ORD/${order.numericId}`);
+    setTxt('invoice-date', invoice.invoice_date || '');
+    setTxt('invoice-customer-name', invoice.client?.name || order.customer.name);
+    setTxt('invoice-customer-address', invoice.client?.address || order.customer.address);
 
     const tbody = document.getElementById('invoice-items-tbody');
     if (tbody) {
-      tbody.innerHTML = order.items.map(item => `
+      tbody.innerHTML = (invoice.items || []).map(item => `
         <tr class="heading-14">
-          <td class="py-2.5 px-3 font-bold text-dark-black">${item.name}</td>
-          <td class="py-2.5 px-3 text-ashy-blue">3004</td>
-          <td class="py-2.5 px-3 text-popup-label">${item.qty}</td>
-          <td class="py-2.5 px-3 text-popup-label">₹${item.unitPrice}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-dark-black">₹${item.total}</td>
+          <td class="py-2.5 px-3 font-bold text-dark-black">${escapeHtml(item.description || '')}</td>
+          <td class="py-2.5 px-3 text-ashy-blue">${item.hsn || ''}</td>
+          <td class="py-2.5 px-3 text-popup-label">${item.quantity || 0}</td>
+          <td class="py-2.5 px-3 text-popup-label">${formatAmount(item.rate ?? 0)}</td>
+          <td class="py-2.5 px-3 text-right font-semibold text-dark-black">${formatAmount(item.amount ?? 0)}</td>
         </tr>
       `).join('');
     }
 
-    setTxt('invoice-subtotal', `₹${inv.subtotal}`);
-    setTxt('invoice-cgst', `₹${inv.cgst}`);
-    setTxt('invoice-sgst', `₹${inv.sgst}`);
-    setTxt('invoice-grand-total', `₹${inv.total}`);
+    setTxt('invoice-subtotal', formatAmount(subtotal));
+    setTxt('invoice-cgst', formatAmount(gst / 2));
+    setTxt('invoice-sgst', formatAmount(gst / 2));
+    setTxt('invoice-grand-total', formatAmount(total));
 
     openModal('modal-invoice-preview');
   }
@@ -1506,11 +1022,11 @@
     if (tbody) {
       tbody.innerHTML = order.items.map(item => `
         <tr class="heading-14">
-          <td class="py-3 px-3 font-bold text-dark-black">${item.name}</td>
-          <td class="py-3 px-3 text-ashy-blue">${item.batch || 'B-4921'}</td>
-          <td class="py-3 px-3 text-ashy-blue">${item.expiry || '12/2026'}</td>
+          <td class="py-3 px-3 font-bold text-dark-black">${escapeHtml(item.name)}</td>
+          <td class="py-3 px-3 text-ashy-blue">${escapeHtml(item.batch || 'Not recorded')}</td>
+          <td class="py-3 px-3 text-ashy-blue">${escapeHtml(item.expiry || 'Not recorded')}</td>
           <td class="py-3 px-3 text-dark-black font-semibold">${item.qty}</td>
-          <td class="py-3 px-3 text-dark-green font-semibold">${item.stockLeft !== undefined ? item.stockLeft + ' in stock' : '45 in stock'}</td>
+          <td class="py-3 px-3 text-ashy-blue font-semibold">${item.stockLeft !== undefined ? item.stockLeft + ' in stock' : 'Not linked'}</td>
         </tr>
       `).join('');
     }
@@ -1525,12 +1041,7 @@
     state.activeOrder = order;
 
     setTxt('cancel-popup-subtitle', `${order.id} - ${order.customer.name}`);
-    const cd = order.cancellationDetails || {
-      cancelledAt: "22 Jul 2025 • 10:20 AM",
-      cancelledBy: "System / Customer",
-      reason: "Order was cancelled due to prescription clarification timeout.",
-      refundStatus: `Refund Pending - ₹${order.amount}.00 via UPI`
-    };
+    const cd = order.cancellationDetails || {};
 
     setTxt('cancel-popup-time', cd.cancelledAt);
     setTxt('cancel-popup-by', cd.cancelledBy);
@@ -1750,13 +1261,45 @@
     }
 
     const filterPrescription = document.getElementById('filter-prescription');
+    const rxFilterButton = document.getElementById('btn-rx-filter');
+    const setRxFilterButtonActive = active => {
+      if (!rxFilterButton) return;
+      rxFilterButton.setAttribute('aria-pressed', String(active));
+      rxFilterButton.classList.toggle('bg-main-blue', active);
+      rxFilterButton.classList.toggle('text-white', active);
+      rxFilterButton.classList.toggle('bg-alice-blue', !active);
+      rxFilterButton.classList.toggle('text-main-blue', !active);
+    };
     if (filterPrescription) {
       filterPrescription.addEventListener('change', function () {
         state.prescriptionFilter = this.value;
+        if (this.value !== 'pending') rxPreviousDateRange = null;
+        setRxFilterButtonActive(this.value === 'pending');
         state.currentPage = 1;
         renderOrdersTable();
       });
     }
+
+    rxFilterButton?.addEventListener('click', () => {
+      if (!filterPrescription) return;
+      const disabling = state.prescriptionFilter === 'pending';
+      if (disabling) {
+        filterPrescription.value = 'all';
+        if (rxPreviousDateRange) {
+          state.dateRange = rxPreviousDateRange;
+          rxPreviousDateRange = null;
+          setActiveDatePill(state.dateRange);
+          updateDateLabels();
+        }
+      } else {
+        rxPreviousDateRange = state.dateRange;
+        state.dateRange = 'all';
+        setActiveDatePill('all');
+        updateDateLabels();
+        filterPrescription.value = 'pending';
+      }
+      filterPrescription.dispatchEvent(new Event('change', { bubbles: true }));
+    });
 
     const filterSort = document.getElementById('filter-sort');
     if (filterSort) {
@@ -1808,16 +1351,32 @@
         state.prescriptionFilter = 'all';
         state.sortOrder = 'newest';
         state.needsAttentionOnly = false;
+        state.currentTab = 'all';
+        state.dateRange = 'today';
+        rxPreviousDateRange = null;
+        state.customFromDate = todayIso;
+        state.customToDate = todayIso;
         state.currentPage = 1;
 
         if (searchInput) searchInput.value = '';
         if (filterFulfilment) filterFulfilment.value = 'all';
         if (filterPayment) filterPayment.value = 'all';
         if (filterPrescription) filterPrescription.value = 'all';
+        setRxFilterButtonActive(false);
         if (filterSort) filterSort.value = 'newest';
         if (attentionToggle) attentionToggle.checked = false;
+        document.querySelectorAll('.order-tab-btn').forEach(button => {
+          const active = button.dataset.tab === 'all';
+          button.classList.toggle('border-main-blue', active);
+          button.classList.toggle('text-main-blue', active);
+          button.classList.toggle('border-transparent', !active);
+          button.classList.toggle('text-darkk-gray', !active);
+        });
 
         syncAllOrderCustomSelects();
+        setActiveDatePill('today');
+        updateDateLabels();
+        updateCounts();
         renderOrdersTable();
         notify('Filters reset to default.', 'info');
       });
@@ -1837,25 +1396,18 @@
             fromInput.max = toInput.value;
             toInput.min = fromInput.value;
           }
-          const includeRelated = document.getElementById('custom-include-related-records');
-          if (includeRelated) includeRelated.checked = state.includeRelatedRecords;
           openModal('modal-custom-date');
           return;
         }
 
         state.dateRange = range;
-        document.querySelectorAll('.date-filter-pill').forEach(p => {
-          p.classList.remove('bg-main-blue', 'text-white', 'border-transparent', 'hover:bg-main-blue');
-          p.classList.add('bg-white', 'text-darkk-gray', 'border-header-2');
-          p.classList.add('hover:bg-gray-50');
-        });
-        this.classList.remove('bg-white', 'text-darkk-gray', 'border-header-2', 'hover:bg-gray-50');
-        this.classList.add('bg-main-blue', 'text-white', 'border-transparent');
+        rxPreviousDateRange = null;
+        setActiveDatePill(range);
 
-        if (range === 'today') setTxt('selected-date-display', 'Selected date : 22 Jul 2025');
-        else if (range === 'yesterday') setTxt('selected-date-display', 'Selected date : 21 Jul 2025');
-        else if (range === 'last7') setTxt('selected-date-display', 'Selected date : 15 - 22 Jul 2025');
-
+        state.currentPage = 1;
+        updateDateLabels();
+        updateCounts();
+        renderOrdersTable();
         notify(`Date range changed to ${this.textContent.trim()}`, 'info');
       });
     });
@@ -1902,29 +1454,17 @@
         }
 
         state.dateRange = 'custom';
+        rxPreviousDateRange = null;
         state.customFromDate = fromVal;
         state.customToDate = toVal;
-        state.includeRelatedRecords = Boolean(document.getElementById('custom-include-related-records')?.checked);
-        document.querySelectorAll('.date-filter-pill').forEach(p => {
-          p.classList.remove('bg-main-blue', 'text-white', 'border-transparent', 'hover:bg-main-blue');
-          p.classList.add('bg-white', 'text-darkk-gray', 'border-header-2');
-          p.classList.add('hover:bg-gray-50');
-        });
+        setActiveDatePill('custom');
 
-        const customPill = document.querySelector('.date-filter-pill[data-range="custom"]');
-        if (customPill) {
-          customPill.classList.remove('bg-white', 'text-darkk-gray', 'border-header-2', 'hover:bg-gray-50');
-          customPill.classList.add('bg-main-blue', 'text-white', 'border-transparent');
-        }
-
-        const formatDate = (isoDate) => {
-          const [year, month, day] = isoDate.split('-');
-          return `${day}/${month}/${year}`;
-        };
-        setTxt('selected-date-display', `Selected date : ${formatDate(fromVal)} - ${formatDate(toVal)}`);
+        state.currentPage = 1;
+        updateDateLabels();
+        updateCounts();
         renderOrdersTable();
         closeModal('modal-custom-date');
-        notify(`Custom date filter applied: ${formatDate(fromVal)} to ${formatDate(toVal)}`, 'success');
+        notify(`Custom date filter applied: ${displayDate(fromVal)} to ${displayDate(toVal)}`, 'success');
       });
     }
 
@@ -1954,9 +1494,7 @@ if (moreToggle && moreMenu && moreWrapper) {
         moreToggle.setAttribute('aria-expanded', 'false');
 
         if (action === 'refresh') {
-            renderOrdersTable();
-            updateCounts();
-            notify('Orders refreshed successfully!', 'success');
+            loadOrders();
         }
 
         if (action === 'print') {
@@ -1964,7 +1502,7 @@ if (moreToggle && moreMenu && moreWrapper) {
         }
     });
 
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
         if (!moreWrapper.contains(e.target)) {
             moreMenu.classList.add('hidden');
             moreToggle.setAttribute('aria-expanded', 'false');
@@ -2040,7 +1578,7 @@ if (moreToggle && moreMenu && moreWrapper) {
     });
 
     // Delegated actions on document for dynamically rendered rows
-    document.addEventListener('click', function (e) {
+    document.addEventListener('click', async function (e) {
       const target = e.target;
       // Three-dot menu toggle (fixed-positioned so table overflow never clips it)
       const moreMenuBtn = target.closest('.action-more-menu-btn');
@@ -2125,25 +1663,33 @@ if (moreToggle && moreMenu && moreWrapper) {
         return;
       }
 
+      const fullRxBtn = target.closest('.action-view-full-rx');
+      if (fullRxBtn) {
+        const order = ordersList.find(o => o.id === fullRxBtn.getAttribute('data-id'));
+        const prescription = order?.prescriptionData;
+        if (typeof prescription !== 'string' || !/^(https?:\/\/|\/)/i.test(prescription.trim())) {
+          notify('A prescription file preview is not available for this order.', 'warning');
+          return;
+        }
+        try {
+          const url = new URL(prescription.trim(), window.location.origin);
+          if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            notify('This prescription file cannot be opened from the orders page.', 'warning');
+            return;
+          }
+          window.open(url.href, '_blank', 'noopener,noreferrer');
+        } catch (error) {
+          console.error('Unable to open prescription file', error);
+          notify('This prescription file cannot be opened from the orders page.', 'warning');
+        }
+        return;
+      }
+
       // Start Packing click
       const startPackingBtn = target.closest('.action-start-packing');
       if (startPackingBtn) {
         const orderId = startPackingBtn.getAttribute('data-id');
-        const order = ordersList.find(o => o.id === orderId);
-        if (order) {
-          order.status = 'Packing';
-          order.tab = 'packing';
-          order.statusBadgeClass = 'bg-blue-100 text-blue-800 border-blue-200';
-          order.activity.unshift({
-            title: "Packing started by pharmacy team",
-            time: "Just now",
-            status: "completed"
-          });
-          updateCounts();
-          renderOrdersTable();
-          notify(`Order ${order.id} moved to Packing queue.`, 'success');
-          closeModal('modal-order-details');
-        }
+        openPrepareOrderPopup(orderId);
         return;
       }
 
@@ -2228,120 +1774,85 @@ if (moreToggle && moreMenu && moreWrapper) {
     if (btnApproveRx) {
       btnApproveRx.addEventListener('click', function () {
         if (!state.activeOrder) return;
-        state.activeOrder.prescriptionStatus = 'Verified';
-        state.activeOrder.prescriptionBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-        state.activeOrder.needsAttention = false;
-        state.activeOrder.hasAlert = false;
-        state.activeOrder.activity.unshift({
-          title: "Prescription verified & approved by pharmacist",
-          time: "Just now",
-          status: "completed"
-        });
-
+        const order = state.activeOrder;
         closeModal('modal-review-prescription');
-        updateCounts();
-        renderOrdersTable();
-        notify(`Prescription for ${state.activeOrder.customer.name} approved & verified!`, 'success');
-
-        if (!document.getElementById('modal-order-details').classList.contains('hidden')) {
-          populateOrderDetails(state.activeOrder);
-        }
+        openPrepareOrderPopup(order.id);
+        notify('Prescription accepted. Complete the packing checklist to move the order to Ready.', 'success');
       });
     }
 
     // 2. Reject Prescription
     const btnRejectRx = document.getElementById('btn-reject-rx');
     if (btnRejectRx) {
-      btnRejectRx.addEventListener('click', function () {
+      btnRejectRx.addEventListener('click', async function () {
         if (!state.activeOrder) return;
-        state.activeOrder.prescriptionStatus = 'Clarification Needed';
-        state.activeOrder.activity.unshift({
-          title: "Prescription rejected - Clarification required",
-          time: "Just now",
-          status: "warning"
-        });
-        closeModal('modal-review-prescription');
-        renderOrdersTable();
-        notify(`Prescription marked as requiring clarification.`, 'warning');
+        const order = state.activeOrder;
+        if (!window.confirm('Rejecting this prescription will cancel the order. Continue?')) return;
+        if (await saveOrderStatus(order, 'cancel')) {
+          closeModal('modal-review-prescription');
+          closeModal('modal-order-details');
+          notify(`Order ${order.id} cancelled after prescription rejection.`, 'success');
+        }
       });
     }
 
     // 3. Complete Packing & Mark Ready
     const btnCompletePacking = document.getElementById('btn-complete-packing');
     if (btnCompletePacking) {
-      btnCompletePacking.addEventListener('click', function () {
+      btnCompletePacking.addEventListener('click', async function () {
         if (!state.activeOrder) return;
-        state.activeOrder.status = 'Ready';
-        state.activeOrder.tab = 'ready';
-        state.activeOrder.statusBadgeClass = 'bg-cyan-100 text-cyan-800 border-cyan-200';
-        state.activeOrder.activity.unshift({
-          title: "Order packing completed & marked Ready",
-          time: "Just now",
-          status: "completed"
+        const order = state.activeOrder;
+        const checks = [
+          'prepare-check-items',
+          'prepare-check-sealed',
+          'prepare-check-invoice',
+          ...order.items.map((_, index) => `prepare-item-check-${index}`)
+        ];
+        if (checks.some(id => !document.getElementById(id)?.checked)) {
+          notify('Complete every packing checklist item before marking the order ready.', 'warning');
+          return;
+        }
+        const quantitiesMatch = order.items.every((item, index) => {
+          const input = document.getElementById(`prepare-item-packed-${index}`);
+          return input && Number(input.value) === Number(item.qty);
         });
-
-        closeModal('modal-prepare-order');
-        closeModal('modal-order-details');
-        updateCounts();
-        renderOrdersTable();
-        notify(`Order ${state.activeOrder.id} packed and marked Ready for handover!`, 'success');
+        if (!quantitiesMatch) {
+          notify('Packed quantities must match the requested quantities.', 'warning');
+          return;
+        }
+        if (await saveOrderStatus(order, 'confirm')) {
+          closeModal('modal-prepare-order');
+          closeModal('modal-order-details');
+          notify(`Order ${order.id} packed and marked Ready for handover.`, 'success');
+        }
       });
     }
 
     // 5. Confirm Dispatch
     const btnConfirmDispatch = document.getElementById('btn-confirm-dispatch');
     if (btnConfirmDispatch) {
-      btnConfirmDispatch.addEventListener('click', function () {
+      btnConfirmDispatch.addEventListener('click', async function () {
         if (!state.activeOrder) return;
-        state.activeOrder.status = 'Out for Delivery';
-        state.activeOrder.tab = 'out_for_delivery';
-        state.activeOrder.statusBadgeClass = 'bg-purple-100 text-purple-800 border-purple-200';
-        state.activeOrder.activity.unshift({
-          title: "Package handed over to Dunzo Express rider Sunil Kumar",
-          time: "Just now",
-          status: "completed"
-        });
-
-        closeModal('modal-dispatch-order');
-        closeModal('modal-order-details');
-        updateCounts();
-        renderOrdersTable();
-        notify(`Order ${state.activeOrder.id} dispatched! Out for delivery with Dunzo Express.`, 'success');
+        const order = state.activeOrder;
+        if (await saveOrderStatus(order, 'ship')) {
+          closeModal('modal-dispatch-order');
+          closeModal('modal-order-details');
+          notify(`Order ${order.id} marked out for delivery.`, 'success');
+        }
       });
     }
 
     // 6. Complete Store Pickup Handover
     const btnHandoverPickup = document.getElementById('btn-handover-pickup');
     if (btnHandoverPickup) {
-      btnHandoverPickup.addEventListener('click', function () {
+      btnHandoverPickup.addEventListener('click', async function () {
         if (!state.activeOrder) return;
-        state.activeOrder.status = 'Collected';
-        state.activeOrder.tab = 'completed';
-        state.activeOrder.paymentStatus = 'Paid';
-        state.activeOrder.statusBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
-        state.activeOrder.activity.unshift({
-          title: "Order collected by customer Vijay Mehta. Payment verified.",
-          time: "Just now",
-          status: "completed"
-        });
-
-        closeModal('modal-confirm-pickup');
-        closeModal('modal-order-details');
-        updateCounts();
-        renderOrdersTable();
-        notify(`Store pickup verified! Order ${state.activeOrder.id} handed over to customer.`, 'success');
-      });
-    }
-
-    // 7. Process Refund in Cancellation Popup
-    const btnProcessRefund = document.getElementById('btn-process-refund');
-    if (btnProcessRefund) {
-      btnProcessRefund.addEventListener('click', function () {
-        if (!state.activeOrder) return;
-        state.activeOrder.paymentStatus = 'Refund Completed';
-        setTxt('cancel-popup-refund', 'Refund Completed - ₹260.00 transferred via UPI');
-        renderOrdersTable();
-        notify(`Refund of ₹${state.activeOrder.amount} processed successfully via UPI!`, 'success');
+        const order = state.activeOrder;
+        if (await saveOrderStatus(order, 'complete')) {
+          closeModal('modal-confirm-pickup');
+          closeModal('modal-order-details');
+          notify(`Order ${order.id} marked delivered.`, 'success');
+        }
       });
     }
 
@@ -2356,21 +1867,18 @@ if (moreToggle && moreMenu && moreWrapper) {
     // 9. Download Invoice PDF button
     const btnDownloadInvoicePdf = document.getElementById('btn-download-invoice-pdf');
     if (btnDownloadInvoicePdf) {
-      btnDownloadInvoicePdf.addEventListener('click', function () {
-        notify('Generating Invoice PDF download...', 'info');
-        setTimeout(() => {
-          notify('Invoice PDF downloaded successfully.', 'success');
-        }, 800);
-      });
+      btnDownloadInvoicePdf.addEventListener('click', () => window.print());
     }
 
-    // 10. Call Rider button
-    const btnCallRider = document.getElementById('btn-call-rider');
-    if (btnCallRider) {
-      btnCallRider.addEventListener('click', function () {
-        notify('Calling Delivery Partner (+91 98201 99123)...', 'info');
-      });
-    }
+    const manualRefresh = document.getElementById('btn-manual-refresh');
+    const autoRefresh = document.getElementById('auto-refresh-toggle');
+    const setAutoRefresh = () => {
+      if (autoRefreshHandle) window.clearInterval(autoRefreshHandle);
+      autoRefreshHandle = autoRefresh?.checked ? window.setInterval(loadOrders, 30000) : null;
+    };
+    manualRefresh?.addEventListener('click', () => loadOrders());
+    autoRefresh?.addEventListener('change', setAutoRefresh);
+    setAutoRefresh();
 
     // Escape key listener to close modals
     document.addEventListener('keydown', function (e) {
@@ -2386,10 +1894,9 @@ if (moreToggle && moreMenu && moreWrapper) {
 
   // Initial initialization
   document.addEventListener('DOMContentLoaded', function () {
-    updateCounts();
-    renderOrdersTable();
     initEvents();
+    updateDateLabels();
+    loadOrders();
   });
 
 })();
-

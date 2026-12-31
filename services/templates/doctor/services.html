@@ -44,29 +44,24 @@
                 <!-- LEFT: Banner -->
                 <div class="relative flex-1 min-h-[260px] lg:min-h-0">
                     <div class="hospital-banner relative overflow-hidden rounded-[8px] shadow-sm w-full h-full min-h-[260px]">
-                        <img src="{% static 'images/hospital-dashboard.jpg' %}" alt="Hospital Dashboard Banner"
+                        {% if doctor_banner_image_url %}
+                        <img src="{{ doctor_banner_image_url }}" alt="{{ doctor_banner_name|default:'Doctor' }} Clinic Banner"
+                             class="absolute inset-0 w-full h-full object-cover object-center" loading="lazy"
+                             onerror="this.onerror=null;this.src='{% static 'images/hospital-dashboard.jpg' %}';">
+                        {% else %}
+                        <img src="{% static 'images/hospital-dashboard.jpg' %}" alt="Clinic Banner Placeholder"
                              class="absolute inset-0 w-full h-full object-cover object-center" loading="lazy">
+                        {% endif %}
                         <div class="absolute inset-x-0 bottom-0 min-h-[98px] p-4 rounded-b-[8px] bg-black/20 backdrop-blur-[16px] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div class="flex flex-col gap-1 min-w-0 text-white">
                                 <div class="flex items-center gap-2">
                                     <span class="material-symbols-outlined !text-[20px] text-white shrink-0">home</span>
                                     <h2 class="text-[14px] md:text-[17px] font-semibold leading-tight truncate">
-                                        {% if doctor_profile.full_name %}
-                                            {{ doctor_profile.full_name }}
-                                        {% elif doctor_profile.first_name %}
-                                            DR. {{ doctor_profile.first_name }} {{ doctor_profile.last_name|default:"" }}
-                                        {% else %}
-                                            DR. Aarav Sharma
-                                        {% endif %}
+                                        {{ doctor_banner_name|default:"Doctor" }}{% if doctor_banner_clinic_name %} &middot; {{ doctor_banner_clinic_name }}{% endif %}
                                     </h2>
                                 </div>
                                 <p class="text-[14px] md:text-sm text-white/90 leading-snug">
-                                    {% if clinic_address %}
-                                        {{ clinic_address }}
-                                    {% else %}
-                                        221/A, 2nd Floor, Shanti Nagar Road, Sector 10, Andheri East,<br>
-                                        Mumbai, Maharashtra – 400093
-                                    {% endif %}
+                                    {{ doctor_banner_address|default:"Practice address not configured" }}
                                 </p>
                             </div>
                             {% comment %} <a href="/settings"

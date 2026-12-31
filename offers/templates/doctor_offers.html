@@ -187,6 +187,14 @@
               placeholder="Max budget / bid"
               class="w-36 rounded-lg border border-kyc-medium-gray bg-white px-3 py-2 text-sm text-dark-gray outline-none focus:border-shazam-blue"
             />
+            <button
+              id="offer-filter-reset"
+              type="button"
+              class="px-2 text-sm font-medium text-ashy-blue whitespace-nowrap cursor-pointer hover:text-shazam-blue hover:underline"
+            >
+              Reset Filters
+            </button>
+            </div>
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -2184,4 +2192,15 @@
 <script src="{% static 'js/sidebar.js' %}"></script>
 <script src="{% static 'js/doctor-offers.js' %}"></script>
 <script src="{% static 'js/auto-bid-settings.js' %}"></script>
+<style>
+  /* Open last-row dropdown upwards */
+  #offers-page tbody tr:last-child [data-row-menu] {
+      top: auto !important;
+      bottom: 100% !important;
+      margin-top: 0 !important;
+      margin-bottom: 6px !important;
+      z-index: 999 !important;
+  }
+</style>
+
 {% endblock %}

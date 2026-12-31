@@ -209,7 +209,7 @@
         setPmMenuOpen(false);
 
         if (pmTitle) {
-            pmTitle.textContent = pmEditing ? 'Edit payout method' : 'Add payout method';
+            pmTitle.textContent = pmEditing ? 'Edit payment method' : 'Add payment method';
         }
         if (pmHolder) { pmHolder.value = pmEditing ? (pmEditing.holder || '') : ''; }
         if (pmBank) { pmBank.value = pmEditing ? (pmEditing.bank || '') : ''; }

@@ -68,11 +68,23 @@ def payout_view(request):
         context["doctor_name"] = (
             doctor.full_name if doctor and doctor.full_name else "Doctor"
         )
-        context["clinic_name"] = (
-            doctor.clinic_name
-            if doctor and doctor.clinic_name
-            else "Independent practice"
-        )
+        primary_clinic_name = ""
+        if doctor:
+            extra_doc = {}
+            try:
+                extra_doc = django_settings.MONGO_DB["doctor_profile_settings"].find_one({"doctor_id": int(doctor.pk)}) or {}
+            except Exception:
+                extra_doc = {}
+            practice_locations = extra_doc.get("practice_locations") if isinstance(extra_doc.get("practice_locations"), list) else []
+            primary_loc = next(
+                (loc for loc in practice_locations if isinstance(loc, dict) and str(loc.get("badge") or "").strip().casefold() == "primary"),
+                next((loc for loc in practice_locations if isinstance(loc, dict)), None),
+            )
+            if primary_loc and str(primary_loc.get("name") or "").strip():
+                primary_clinic_name = str(primary_loc.get("name")).strip()
+            elif doctor.clinic_name and str(doctor.clinic_name).strip():
+                primary_clinic_name = str(doctor.clinic_name).strip()
+        context["clinic_name"] = primary_clinic_name
         return render(request, "doctor_payout.html", context)
     if user.user_type == "hospital":
         try:

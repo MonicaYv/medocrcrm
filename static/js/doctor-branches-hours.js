@@ -290,7 +290,10 @@
         document.getElementById('pl_name').value = loc.name || '';
         document.getElementById('pl_address').value = loc.address || '';
         document.getElementById('pl_pin').value = loc.pin || '';
-        document.getElementById('pl_full_address').value = loc.fullAddress || '';
+        var fullAddressEl = document.getElementById('pl_full_address');
+        if (fullAddressEl) {
+            fullAddressEl.value = loc.fullAddress || '';
+        }
         if (formTitle) { formTitle.textContent = 'Edit ' + entityLabel; }
         if (submitBtn) { submitBtn.textContent = 'Save Location'; }
         openModal('modal-practice-location');
@@ -307,14 +310,14 @@
         var editBtn = e.target.closest('.action-edit-location');
         if (editBtn) {
             var editId = editBtn.getAttribute('data-location-id');
-            var editLoc = locations.find(function (l) { return l.id === editId; });
+            var editLoc = locations.find(function (l) { return String(l.id) === String(editId); });
             if (editLoc) { openEditLocationModal(editLoc); }
             return;
         }
         var hoursBtn = e.target.closest('.action-open-hours');
         if (hoursBtn) {
             var hoursId = hoursBtn.getAttribute('data-location-id');
-            var hoursLoc = locations.find(function (l) { return l.id === hoursId; });
+            var hoursLoc = locations.find(function (l) { return String(l.id) === String(hoursId); });
             if (hoursLoc) { openOperatingHoursModal(hoursLoc); }
         }
     });
@@ -326,7 +329,9 @@
             var name = (document.getElementById('pl_name').value || '').trim();
             var address = (document.getElementById('pl_address').value || '').trim();
             var pin = (document.getElementById('pl_pin').value || '').trim();
-            var fullAddress = (document.getElementById('pl_full_address').value || '').trim();
+            var fullAddressEl = document.getElementById('pl_full_address');
+            var hasFullAddressInput = Boolean(fullAddressEl);
+            var fullAddress = hasFullAddressInput ? (fullAddressEl.value || '').trim() : '';
 
             if (!name || !address) {
                 if (formError) {
@@ -346,13 +351,13 @@
             var nextLocations = locations.map(function (item) { return Object.assign({}, item); });
             var successMsg;
             if (editingLocId) {
-                var idx = nextLocations.findIndex(function (l) { return l.id === editingLocId; });
+                var idx = nextLocations.findIndex(function (l) { return String(l.id) === String(editingLocId); });
                 if (idx !== -1) {
                     nextLocations[idx] = Object.assign({}, nextLocations[idx], {
                         name: name,
                         address: address,
                         pin: pin,
-                        fullAddress: fullAddress
+                        fullAddress: hasFullAddressInput ? fullAddress : (nextLocations[idx].fullAddress || '')
                     });
                 }
                 successMsg = entityLabel + ' "' + name + '" updated.';

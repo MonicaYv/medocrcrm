@@ -173,8 +173,8 @@
 
     var settingsApi = root.getAttribute('data-settings-api') || '/settings/api/doctor-settings/';
     var settingsUploadApi = root.getAttribute('data-settings-upload-api') || '/settings/api/doctor-settings/upload/';
-    var activeSessionsApi = root.getAttribute('data-active-sessions-url') || '/settings/api/active-sessions/';
-    var revokeActiveSessionApi = root.getAttribute('data-revoke-active-session-url') || '/settings/api/active-sessions/revoke/';
+    var activeSessionsApi = (root.getAttribute('data-active-sessions-url') || '').trim();
+    var revokeActiveSessionApi = (root.getAttribute('data-revoke-active-session-url') || '/settings/api/active-sessions/revoke/').trim();
     var documentPreviewTemplate = root.getAttribute('data-document-preview-template') || '/settings/api/doctor-settings/document/__PATH__';
     var csrfInput = $('input[name="csrfmiddlewaretoken"]', root) || $('input[name="csrfmiddlewaretoken"]');
     var csrfMeta = $('meta[name="csrf-token"]');
@@ -253,6 +253,7 @@
     }
 
     function loadDoctorSessions() {
+        if (!activeSessionsApi) { return Promise.resolve(); }
         var list = $('#active-session-list');
         if (list) { list.textContent = 'Loading active sessions...'; }
         return requestJson(activeSessionsApi, { method: 'GET' })
@@ -1603,5 +1604,7 @@
     loadSettings().catch(function (error) {
         toast(error.message, 'error');
     });
-    loadDoctorSessions();
+    if (activeSessionsApi) {
+        loadDoctorSessions();
+    }
 })();
