@@ -2217,6 +2217,55 @@ def _build_doctor_practice_locations_payload(extra_doc=None):
     return normalized if not err and normalized is not None else []
 
 
+def _build_lab_practice_locations_payload(lab, extra_doc=None):
+    """Return Lab practice locations, seeding the registered LabProfile address as Primary when empty."""
+    locations = _build_doctor_practice_locations_payload(extra_doc)
+    if locations or not lab:
+        return locations
+
+    name = str(lab.lab_name or lab.owner_name or "Primary Lab Location").strip()[:160]
+    raw_addr = str(lab.address or "").strip()
+    city_name = str(lab.city.name).strip() if getattr(lab, "city", None) and getattr(lab.city, "name", None) else ""
+    state_name = str(lab.state.name).strip() if getattr(lab, "state", None) and getattr(lab.state, "name", None) else ""
+
+    addr_parts = []
+    for part in (raw_addr, city_name, state_name):
+        if part and part.casefold() not in ", ".join(addr_parts).casefold():
+            addr_parts.append(part)
+    address = (", ".join(addr_parts) or "Address not specified")[:300]
+
+    raw_pin = re.sub(r"\D", "", str(lab.pincode or ""))
+    pin = raw_pin if len(raw_pin) == 6 else ""
+
+    default_loc = {
+        "id": "loc-registered-1",
+        "name": name,
+        "address": address,
+        "pin": pin,
+        "fullAddress": address[:500],
+        "badge": "Primary",
+        "hours": {
+            "wdOpen": True,
+            "wdSlot1From": "09:00",
+            "wdSlot1To": "13:00",
+            "wdSlot2From": "16:00",
+            "wdSlot2To": "20:00",
+            "sunOpen": False,
+            "sunFrom": "09:00",
+            "sunTo": "13:00",
+        },
+    }
+    try:
+        settings.MONGO_DB["lab_profile_settings"].update_one(
+            {"lab_id": int(lab.pk)},
+            {"$set": {"lab_id": int(lab.pk), "practice_locations": [default_loc]}},
+            upsert=True,
+        )
+    except Exception:
+        pass
+    return [default_loc]
+
+
 def _build_doctor_notifications_payload(user, extra_doc=None):
     extra = extra_doc if isinstance(extra_doc, dict) else {}
     notif_meta = extra.get("notifications") if isinstance(extra.get("notifications"), dict) else {}
@@ -2961,9 +3010,10 @@ def _get_lab_extra_profile(lab_id):
 LAB_DOCUMENT_FIELD_MAP = {
     "hospital_license": ("lab_certificate_path", "lab_certificate_virus_scanned", "certificate", "lab_certificate_number", "Lab License Document"),
     "admin_identity": ("identity_proof_aadhar_path", "identity_proof_aadhar_virus_scanned", "aadhar", "identity_proof_aadhar_number", "Admin Identity Proof"),
+    "gov_license": ("gov_license_path", "gov_license_virus_scanned", "license", "gov_license_number", "Government License Document"),
     "pan_document": ("identity_proof_pan_path", "identity_proof_pan_virus_scanned", "pan", "identity_proof_pan_number", "PAN Document"),
     "gst_document": (None, None, "gst", None, "GST Document"),
-    "hospital_image": (None, None, "lab_image", None, "Lab Image"),
+    "hospital_image": ("lab_photo_path", "lab_photo_virus_scanned", "lab_image", None, "Lab Image"),
 }
 
 
@@ -2995,7 +3045,10 @@ def _build_lab_documents_payload(lab, extra_doc=None):
         if path_field:
             path_val = str(getattr(lab, path_field, "") or "").strip()
             virus_scanned = bool(getattr(lab, scanned_field, False))
-            if meta_path and path_val and path_val != meta_path:
+            if not path_val and meta_path:
+                path_val = meta_path
+                virus_scanned = bool(meta.get("virus_scanned", True))
+            elif meta_path and path_val and path_val != meta_path:
                 abs_model_path = os.path.join(settings.MEDIA_ROOT, path_val.replace("/", os.sep).lstrip("\\/"))
                 abs_meta_path = os.path.join(settings.MEDIA_ROOT, meta_path.replace("/", os.sep).lstrip("\\/"))
                 if not os.path.isfile(abs_model_path) and os.path.isfile(abs_meta_path):
@@ -3004,7 +3057,7 @@ def _build_lab_documents_payload(lab, extra_doc=None):
         else:
             path_val = meta_path
             virus_scanned = bool(meta.get("virus_scanned", bool(path_val)))
-        number_val = str(getattr(lab, num_field, "") or "").strip() if num_field else str(meta.get("number") or extra.get("gst_number") or "").strip()
+        number_val = str(getattr(lab, num_field, "") or meta.get("number") or "").strip() if num_field else str(meta.get("number") or extra.get("gst_number") or "").strip()
         filename_val = str(meta.get("filename") or (os.path.basename(path_val) if path_val else "")).strip()
         status_val = str(meta.get("status") or "").strip()
         if not status_val:
@@ -3035,10 +3088,48 @@ def _build_lab_profile_payload(user, lab, extra_doc=None):
     else:
         display_phone = phone_val
     lab_services = []
+    seen_services = set()
     try:
-        lab_services = [str(name).strip() for name in lab.services.values_list("name", flat=True) if str(name or "").strip()]
+        for name in lab.services.values_list("name", flat=True):
+            clean = str(name or "").strip()
+            if clean and clean.casefold() not in seen_services:
+                seen_services.add(clean.casefold())
+                lab_services.append(clean)
     except Exception:
-        lab_services = []
+        pass
+    try:
+        from services.models import LabTestDetails
+        for name in LabTestDetails.objects.filter(lab=lab, status="active").values_list("name", flat=True):
+            clean = str(name or "").strip()
+            if clean and clean.casefold() not in seen_services:
+                seen_services.add(clean.casefold())
+                lab_services.append(clean)
+    except Exception:
+        pass
+    collection_methods = []
+    try:
+        from services.models import LabTestDetails
+        tests_qs = LabTestDetails.objects.filter(lab=lab, status="active")
+        if not tests_qs.exists():
+            tests_qs = LabTestDetails.objects.filter(lab=lab)
+        if tests_qs.filter(lab_visit=True).exists():
+            collection_methods.append("Lab Visit")
+        if tests_qs.filter(home_collection=True).exists():
+            collection_methods.append("Home Collection")
+    except Exception:
+        collection_methods = []
+
+    is_profile_verified = bool(
+        lab.is_verified or str(lab.verification_status or "").strip().lower() == "verified"
+    )
+    verified_items = []
+    if is_profile_verified:
+        if lab.lab_registration_number or extra.get("business_registration_ref"):
+            verified_items.append("Business Registration")
+        if lab.lab_certificate_path or lab.gov_license_path:
+            verified_items.append("Laboratory Registration")
+        if not verified_items:
+            verified_items.append("Business Registration")
     lab_hours = ""
     try:
         if lab.lab_timing:
@@ -3076,6 +3167,8 @@ def _build_lab_profile_payload(user, lab, extra_doc=None):
         "hospital_logo_path": lab.lab_photo_path or "",
         "specialization": extra.get("seller_category") or extra.get("specialization") or "",
         "hospital_service_tags": lab_services,
+        "collection_methods": collection_methods,
+        "verified_items": verified_items,
         "hospital_hours": lab_hours,
         "lab_description": extra.get("short_bio", ""),
         "hospital_description": extra.get("short_bio", ""),
@@ -3100,7 +3193,7 @@ def lab_settings_api(request):
         return JsonResponse({
             "success": True,
             "profile": _build_lab_profile_payload(user, lab, extra_doc),
-            "practice_locations": _build_doctor_practice_locations_payload(extra_doc),
+            "practice_locations": _build_lab_practice_locations_payload(lab, extra_doc),
             "documents": _build_lab_documents_payload(lab, extra_doc),
             "notifications": _build_doctor_notifications_payload(user, extra_doc),
             "policies": _get_lab_policies_payload(),

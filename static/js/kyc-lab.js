@@ -1671,6 +1671,16 @@ if (!facilityOtp || phoneOtpVerified !== "1") {
         timing
     );
 
+    const labServiceVal = getValue('[name="lab_service"]');
+    if (labServiceVal) {
+        formData.append("lab_service", labServiceVal);
+    }
+
+    const labFacilityVal = getValue('[name="lab_facility"]');
+    if (labFacilityVal) {
+        formData.append("lab_facility", labFacilityVal);
+    }
+
     formData.append(
         "referral_code",
         referral

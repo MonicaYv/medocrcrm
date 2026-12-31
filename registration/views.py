@@ -4802,6 +4802,17 @@ def lab_profile_verification(request):
         user_id=user.id
     ).first()
 
+    selected_lab_service_id = (
+        LabProfileServices.objects.filter(lab=lab_profile).values_list("service_id", flat=True).first()
+        if lab_profile
+        else None
+    )
+    selected_lab_facility_id = (
+        LabProfileFacilities.objects.filter(lab=lab_profile).values_list("facility_id", flat=True).first()
+        if lab_profile
+        else None
+    )
+
     contact_person = None if fresh_kyc_start else ContactPerson.objects.filter(
         profile_id=user.id,
         profile_type="lab"
@@ -4822,6 +4833,8 @@ def lab_profile_verification(request):
             "lab_services": lab_services,
             "lab_facilities": lab_facilities,
             "lab_profile": lab_profile,
+            "selected_lab_service_id": selected_lab_service_id,
+            "selected_lab_facility_id": selected_lab_facility_id,
             "contact_person": contact_person,
             "user_display_name": "" if fresh_kyc_start else user.email,
             "kyc_email": "" if fresh_kyc_start else user.email,
@@ -5087,6 +5100,28 @@ def save_lab_step_1(request):
         )
     except IntegrityError as exc:
         return handle_duplicate_kyc_error(exc, "Something went wrong while saving lab details.")
+
+    lab_service_id = request.POST.get("lab_service", "").strip()
+    if lab_service_id:
+        try:
+            selected_service = LabService.objects.get(id=lab_service_id)
+            LabProfileServices.objects.get_or_create(
+                lab=lab_profile,
+                service=selected_service,
+            )
+        except (LabService.DoesNotExist, ValueError):
+            pass
+
+    lab_facility_id = request.POST.get("lab_facility", "").strip()
+    if lab_facility_id:
+        try:
+            selected_facility = LabFacility.objects.get(id=lab_facility_id)
+            LabProfileFacilities.objects.get_or_create(
+                lab=lab_profile,
+                facility=selected_facility,
+            )
+        except (LabFacility.DoesNotExist, ValueError):
+            pass
 
     #======
     # RESPONSE

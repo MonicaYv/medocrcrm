@@ -119,6 +119,48 @@
         </div>
       </div>
 
+      <!-- Row: Government License Number & Document -->
+      <div data-doc-row="gov_license" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
+        <div class="min-w-0">
+          <p class="heading-20 font-semibold text-jet-black">Government License Number &amp; Document</p>
+          <p data-doc-number class="hidden heading-18 text-medium-gray font-normal mt-2"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4 self-start md:self-auto">
+          <div data-doc-status class="inline-flex items-center gap-1.5 text-slate-500 heading-12 font-normal whitespace-nowrap">
+            <span>Not added</span>
+          </div>
+          <div data-doc-filename class="border border-dashed border-azure-blue rounded-md px-4 py-1.5 heading-14 font-normal text-jet-black min-w-28.75 text-center">
+            Not added
+          </div>
+          <button
+            type="button"
+            data-doc-view
+            data-doc-title="Government License Document"
+            aria-label="View Government License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">visibility</span>
+          </button>
+          <button
+            type="button"
+            data-doc-upload
+            aria-label="Upload Government License Document"
+            class="w-9 h-9 rounded-md border border-slate-gray flex items-center justify-center text-dark-gray hover:bg-slate-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">upload</span>
+          </button>
+          <button
+            type="button"
+            data-doc-delete
+            aria-label="Delete Government License Document"
+            class="hidden w-9 h-9 rounded-md border border-rose-300 items-center justify-center text-rose-600 hover:bg-rose-50 cursor-pointer transition-colors"
+          >
+            <span class="material-symbols-outlined text-[19px]">delete</span>
+          </button>
+          <input type="file" data-doc-input accept=".jpg,.jpeg,.png,.pdf" class="sr-only" />
+        </div>
+      </div>
+
       <!-- Row 3: GST Number & Document -->
       <div data-doc-row="gst_document" class="flex flex-col md:flex-row md:items-center justify-between gap-3 py-3.5">
         <div class="min-w-0">

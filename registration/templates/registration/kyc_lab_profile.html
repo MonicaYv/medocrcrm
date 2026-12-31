@@ -432,7 +432,7 @@ Completion Center{% endblock %} {% block header %}
               <option value="" disabled selected>Services</option>
 
               {% for service in lab_services %}
-              <option value="{{ service.id }}">{{ service.name }}</option>
+              <option value="{{ service.id }}" {% if selected_lab_service_id == service.id %}selected{% endif %}>{{ service.name }}</option>
               {% endfor %}
             </select>
             <span
@@ -452,7 +452,7 @@ Completion Center{% endblock %} {% block header %}
               <option value="" disabled selected>Facilities</option>
 
               {% for facility in lab_facilities %}
-              <option value="{{ facility.id }}">{{ facility.name }}</option>
+              <option value="{{ facility.id }}" {% if selected_lab_facility_id == facility.id %}selected{% endif %}>{{ facility.name }}</option>
               {% endfor %}
             </select>
             <span
@@ -484,8 +484,7 @@ Completion Center{% endblock %} {% block header %}
 
               {% for timing in lab_times %}
               <option value="{{ timing.id }}">
-                {{ timing.open_time|time:"h:i A" }} - {{
-                timing.close_time|time:"h:i A" }}
+                {{ timing.open_time|time:"h:i A" }} - {{ timing.close_time|time:"h:i A" }}
               </option>
               {% endfor %}
             </select>

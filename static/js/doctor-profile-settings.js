@@ -297,7 +297,9 @@
     function fileUrl(path) {
         if (!path) { return ''; }
         if (/^(https?:|data:|blob:)/i.test(path)) { return path; }
-        var normalizedPath = String(path).replace(/\\/g, '/').replace(/^\/+/, '');
+        var raw = String(path).replace(/\\/g, '/');
+        if (raw.indexOf('/settings/api/') === 0 || raw.indexOf('/media/') === 0) { return raw; }
+        var normalizedPath = raw.replace(/^\/+/, '');
         return documentPreviewTemplate.replace('__PATH__', encodeURI(normalizedPath));
     }
 
@@ -591,8 +593,136 @@
         });
     }
 
+    function renderLabPreviewModal(profile) {
+        var displayName = profile.hospital_public_name || profile.full_name || 'Lab';
+        var previewName = $('#preview-name');
+        var previewLocation = $('#preview-location');
+        var previewDesc = $('#preview-description');
+        var previewHours = $('#preview-hours');
+        var collectionEl = $('#preview-collection-methods');
+        var verifiedEl = $('#preview-verified-items');
+        if (previewName) { previewName.textContent = displayName; }
+
+        var avatarEl = $('#preview-logo-avatar');
+        if (avatarEl) {
+            var logoPath = profile.hospital_logo_path ? String(profile.hospital_logo_path).trim() : '';
+            avatarEl.replaceChildren();
+            if (logoPath) {
+                var logoImg = document.createElement('img');
+                logoImg.src = fileUrl(logoPath);
+                logoImg.alt = displayName;
+                logoImg.className = 'w-full h-full object-cover rounded-full';
+                logoImg.addEventListener('error', function () {
+                    avatarEl.replaceChildren();
+                    avatarEl.textContent = logoInitials(displayName);
+                });
+                avatarEl.appendChild(logoImg);
+            } else {
+                avatarEl.textContent = logoInitials(displayName);
+            }
+        }
+
+        if (previewLocation) {
+            var shortLoc = [profile.address_area, profile.address_city].filter(Boolean).join(', ');
+            var fullLoc = shortLoc || [profile.address_line1, profile.address_line2, profile.address_state, profile.address_pin].filter(Boolean).join(', ');
+            if (fullLoc) {
+                previewLocation.textContent = fullLoc;
+                previewLocation.classList.remove('text-slate-400');
+            } else {
+                previewLocation.textContent = 'Location not provided';
+                previewLocation.classList.add('text-slate-400');
+            }
+        }
+
+        if (previewDesc) {
+            var desc = String(profile.hospital_description || profile.hospital_short_desc || '').trim();
+            previewDesc.textContent = desc || 'No description provided.';
+            previewDesc.classList.toggle('text-slate-400', !desc);
+        }
+
+        if (previewHours) {
+            previewHours.replaceChildren();
+            var locations = serverState && serverState.practice_locations;
+            var primaryLoc = Array.isArray(locations)
+                ? (locations.find(function (loc) { return loc && String(loc.badge || '').trim().toLowerCase() === 'primary'; }) || locations[0] || null)
+                : null;
+            if (primaryLoc && primaryLoc.hours) {
+                var h = primaryLoc.hours;
+                var wdLine = document.createElement('p');
+                if (h.wdOpen !== false) {
+                    var slot1 = to12HourSimple(h.wdSlot1From || '09:00') + '–' + to12HourSimple(h.wdSlot1To || '13:00');
+                    var slot2 = (h.wdSlot2From && h.wdSlot2To) ? (' | ' + to12HourSimple(h.wdSlot2From) + '–' + to12HourSimple(h.wdSlot2To)) : '';
+                    wdLine.textContent = 'Mon–Sat · ' + slot1 + slot2;
+                } else {
+                    wdLine.textContent = 'Mon–Sat · Closed';
+                }
+                var sunLine = document.createElement('p');
+                sunLine.textContent = h.sunOpen
+                    ? 'Sun · ' + to12HourSimple(h.sunFrom || '09:00') + '–' + to12HourSimple(h.sunTo || '13:00')
+                    : 'Sun · Closed';
+                previewHours.appendChild(wdLine);
+                previewHours.appendChild(sunLine);
+            } else if (profile.hospital_hours) {
+                var fallbackLine = document.createElement('p');
+                fallbackLine.textContent = String(profile.hospital_hours).trim();
+                previewHours.appendChild(fallbackLine);
+            } else {
+                var notConf = document.createElement('p');
+                notConf.className = 'text-slate-400';
+                notConf.textContent = 'Not configured';
+                previewHours.appendChild(notConf);
+            }
+        }
+
+        if (collectionEl) {
+            collectionEl.replaceChildren();
+            var methods = Array.isArray(profile.collection_methods) ? profile.collection_methods : [];
+            if (!methods.length) {
+                var noneMethod = document.createElement('span');
+                noneMethod.className = 'text-[14px] text-slate-400';
+                noneMethod.textContent = 'Not configured';
+                collectionEl.appendChild(noneMethod);
+            } else {
+                methods.forEach(function (m) {
+                    var pill = document.createElement('span');
+                    pill.className = 'st-pill blue px-[14px] py-[5px]';
+                    pill.textContent = m;
+                    collectionEl.appendChild(pill);
+                });
+            }
+        }
+
+        if (verifiedEl) {
+            verifiedEl.replaceChildren();
+            var verifiedList = Array.isArray(profile.verified_items) ? profile.verified_items : [];
+            if (!verifiedList.length) {
+                var pendingEl = document.createElement('p');
+                pendingEl.className = 'text-[14px] text-slate-400';
+                pendingEl.textContent = 'Verification pending';
+                verifiedEl.appendChild(pendingEl);
+            } else {
+                verifiedList.forEach(function (label) {
+                    var row = document.createElement('div');
+                    row.className = 'flex items-center gap-2 text-[14px] text-emerald-600 font-medium';
+                    var icon = document.createElement('span');
+                    icon.className = 'material-symbols-outlined text-[18px]';
+                    icon.textContent = 'check';
+                    var text = document.createElement('span');
+                    text.textContent = label;
+                    row.appendChild(icon);
+                    row.appendChild(text);
+                    verifiedEl.appendChild(row);
+                });
+            }
+        }
+    }
+
     function renderPreview(profile) {
         if (!profile) { return; }
+        if (settingsApi.indexOf('lab-settings') !== -1 && $('#modal-public-profile-preview')) {
+            renderLabPreviewModal(profile);
+            return;
+        }
         var join = function (keys) { return keys.map(function (key) { return profile[key] || ''; }).filter(Boolean).join(', '); };
         var displayName = profile.hospital_public_name || profile.full_name || 'Doctor';
         var previewName = $('#preview-name');
@@ -1051,6 +1181,15 @@
 
         var back = t.closest('[data-back-tab]');
         if (back) {
+            if (settingsApi.indexOf('lab-settings') !== -1) {
+                var mainProfileTarget = $('[data-edit-card="identity"]', root) || root;
+                if (mainProfileTarget && typeof mainProfileTarget.scrollIntoView === 'function') {
+                    mainProfileTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } else {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+                return;
+            }
             showSubview(back.getAttribute('data-back-subview') || 'main');
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
@@ -1329,11 +1468,18 @@
 
     var previewButton = $('#open-public-profile-preview');
     if (previewButton) {
+        var openPreviewView = function () {
+            if (settingsApi.indexOf('lab-settings') !== -1) {
+                openModal('modal-public-profile-preview');
+                return;
+            }
+            showSubview('public_preview');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
         previewButton.addEventListener('click', function () {
             if (serverState && serverState.profile) {
                 renderPreview(serverState.profile);
-                showSubview('public_preview');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                openPreviewView();
                 return;
             }
             if (previewButton.disabled) { return; }
@@ -1346,8 +1492,7 @@
                     if (serverState && serverState.profile) {
                         renderPreview(serverState.profile);
                     }
-                    showSubview('public_preview');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    openPreviewView();
                 })
                 .catch(function (error) {
                     toast(error.message || 'Could not load the public profile preview.', 'error');

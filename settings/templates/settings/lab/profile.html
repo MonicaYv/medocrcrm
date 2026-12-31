@@ -267,48 +267,44 @@
       </div>
   </div>
 
-  <!-- 1b: public preview -->
-  <div class="sub-view-screen hidden" data-view-name="public_preview">
-      <div class="st-card flex items-center gap-4">
-          <button type="button" data-back-tab="profile" data-back-subview="main" class="st-icon-btn" aria-label="Back"><span class="material-symbols-outlined text-[24px]">arrow_back</span></button>
-          <div>
-              <h2 class="text-[24px] font-bold">Public Profile Preview</h2>
-              <p class="st-sub">Patient-facing view of your laboratory profile.</p>
-          </div>
-      </div>
-      <div class="st-card space-y-6">
-          <div class="flex items-center gap-4 p-4 sm:p-5 bg-blue-50/60 rounded-2xl border border-blue-100">
-              <div id="preview-logo-avatar" class="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-[#007bff] text-white flex items-center justify-center shrink-0 overflow-hidden">
-                  <span class="material-symbols-outlined text-[36px]">science</span>
-              </div>
-              <div class="min-w-0">
-                  <div class="flex items-center gap-3 flex-wrap">
-                      <h3 id="preview-name" class="text-[24px] font-bold">Lab</h3>
-                      <span id="preview-status" class="st-pill gray">Hours not configured</span>
-                  </div>
-                  <p id="preview-qualification-spec" class="text-[14px] font-semibold text-primary-blue mt-0.5"></p>
-                  <p id="preview-description" class="text-[17px] font-medium text-slate-600 mt-1"></p>
-              </div>
-          </div>
-          <div class="st-grid-2">
-              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Location</p><p id="preview-location" class="font-bold text-[18px] mt-1"></p></div>
-              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Phone</p><p id="preview-phone" class="font-bold text-[18px] mt-1"></p></div>
-              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Email</p><p id="preview-email" class="font-bold text-[18px] mt-1 break-all"></p></div>
-              <div class="p-4 bg-slate-50 rounded-xl"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Website</p><p id="preview-website" class="font-bold text-[18px] text-[#007bff] mt-1 break-all"></p></div>
-              <div class="p-4 bg-slate-50 rounded-xl" style="grid-column:1/-1;"><p class="text-[15px] font-semibold text-slate-500 uppercase tracking-wider">Working Hours</p><p id="preview-hours" class="font-semibold text-[18px] mt-1"></p></div>
-          </div>
-          <div>
-              <h4 class="text-[20px] font-bold mb-3">Services Available</h4>
-              <div id="preview-services" class="flex flex-wrap gap-2.5" aria-live="polite">
-                  <span class="st-pill gray" style="padding:5px 16px;">No services available</span>
-              </div>
-          </div>
-          <div class="st-footer" style="border-top:1px solid #EDF1F5;padding-top:20px;">
-              <button type="button" data-back-tab="profile" data-back-subview="main" class="st-btn">Edit Profile</button>
-              <button type="button" data-action="share-profile" class="st-btn st-btn-primary">Share Profile</button>
-          </div>
-      </div>
-  </div>
+<!-- Public Profile Preview Modal -->
+<div id="modal-public-profile-preview" class="settings-modal-overlay hidden fixed inset-0 z-50 bg-black/60 items-center justify-center p-4">
+    <div class="st-modal !max-w-[560px] max-h-[92vh] flex flex-col">
+        <div class="st-modal-head" style="border-bottom:1px solid #EDF1F5;padding-bottom:14px;">
+            <div>
+                <h3>Public Profile Preview</h3>
+            </div>
+            <button type="button" data-close-modal="modal-public-profile-preview" aria-label="Close" class="st-close">
+                <span class="material-symbols-outlined text-[26px]">highlight_off</span>
+            </button>
+        </div>
+        <div class="st-modal-body space-y-5 min-h-0 flex-1 overflow-y-auto" style="padding-top:18px;">
+            <div class="flex items-center gap-4">
+                <div id="preview-logo-avatar" class="w-16 h-16 rounded-full bg-[#007bff] text-white font-bold text-[22px] flex items-center justify-center shrink-0 overflow-hidden">L</div>
+                <div class="min-w-0">
+                    <h3 id="preview-name" class="text-[20px] font-bold text-slate-900 truncate">Lab</h3>
+                    <p id="preview-location" class="text-[14px] text-slate-500 font-medium mt-0.5"></p>
+                </div>
+            </div>
+            <p id="preview-description" class="text-[15px] text-slate-600 leading-relaxed"></p>
+            <div>
+                <p class="text-[15px] font-bold text-slate-900 mb-2">Operating Hours</p>
+                <div id="preview-hours" class="space-y-1 text-[14px] text-slate-600"></div>
+            </div>
+            <div class="border-t border-slate-200 pt-4">
+                <p class="text-[15px] font-bold text-slate-900 mb-2.5">Collection Methods</p>
+                <div id="preview-collection-methods" class="flex flex-wrap gap-2" aria-live="polite"></div>
+            </div>
+            <div class="border-t border-slate-200 pt-4">
+                <p class="text-[15px] font-bold text-slate-900 mb-2.5">Verified</p>
+                <div id="preview-verified-items" class="flex flex-col gap-1.5" aria-live="polite"></div>
+            </div>
+            <div class="border-t border-slate-200 pt-3">
+                <p class="text-[13px] text-slate-400">This is how customers see your profile.</p>
+            </div>
+        </div>
+    </div>
+</div>
 </div>
 
 <!-- Upload logo -->
@@ -563,5 +559,5 @@
 {% block extra_js %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261231-active-sessions-guard"></script>
+<script src="{% static 'js/doctor-profile-settings.js' %}?v=20261231-lab-preview-modal-v2"></script>
 {% endblock %}
