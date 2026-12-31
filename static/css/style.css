@@ -9995,3 +9995,40 @@ body:has(.rw-page) :has(.rw-page),
       .sc-time { width: 25%; flex-shrink: 0; }
       .sc-cust { flex: 1; min-width: 0; }
       .sc-end { width: 25%; flex-shrink: 0; }
+
+
+      /* lab home page */
+       .overview-filter-bar .overview-filter-btn {
+    background-color: transparent;
+    color: #94A3B8;
+    border: none;
+  }
+
+  .overview-filter-bar .overview-filter-btn:hover:not(.active) {
+    color: #64748B;
+    background-color: #F8FAFC;
+  }
+
+  .overview-filter-bar .overview-filter-btn.active {
+    background-color: #EFF6FF;
+    color: #2563EB;
+    font-weight: 600;
+  }
+
+   @media (min-width:1500px){
+  .sched-row{
+    display:grid !important;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    column-gap:20px;
+  }
+  .sched-row.hidden{display:none !important;}
+  .sched-row > :nth-child(2){grid-column:2 / span 3;}
+  .sched-row > :nth-child(3){
+    grid-column:5;
+    justify-content:flex-start;
+    margin-left:0;
+  }
+}
+
+ .lh-split{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-items:stretch!important;}
+  @media (min-width:1024px){.lh-split{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr)!important;}}

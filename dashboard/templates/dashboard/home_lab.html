@@ -211,93 +211,6 @@
   </div>
 </div>
 
-<style>
-  .overview-filter-bar .overview-filter-btn {
-    background-color: transparent;
-    color: #94A3B8;
-    border: none;
-  }
-
-  .overview-filter-bar .overview-filter-btn:hover:not(.active) {
-    color: #64748B;
-    background-color: #F8FAFC;
-  }
-
-  .overview-filter-bar .overview-filter-btn.active {
-    background-color: #EFF6FF;
-    color: #2563EB;
-    font-weight: 600;
-  }
-</style>
-
-<script>
-(() => {
-  const section = document.getElementById('overview-section');
-  if (!section || section.dataset.overviewBound === '1') return;
-  section.dataset.overviewBound = '1';
-
-  const filterBar = section.querySelector('.overview-filter-bar');
-  const buttons = Array.from(section.querySelectorAll('.overview-filter-btn'));
-
-  const statsByFilter = {
-    today: {
-      collections: '7',
-      collectionsSub: '3 collectors available today',
-      visits: '5',
-      visitsSub: 'Andheri East · 7:00 AM–9:00 PM',
-      review: '1',
-      reviewSub: 'Reports requiring lab verification'
-    },
-    week: {
-      collections: '34',
-      collectionsSub: 'Last 7 days home collections',
-      visits: '28',
-      visitsSub: 'Last 7 days lab visits',
-      review: '6',
-      reviewSub: 'Reports pending verification'
-    },
-    month: {
-      collections: '142',
-      collectionsSub: 'This month home collections',
-      visits: '119',
-      visitsSub: 'This month lab visits',
-      review: '14',
-      reviewSub: 'Monthly verification queue'
-    }
-  };
-
-  function renderFilter(filter) {
-    const key = statsByFilter[filter] ? filter : 'today';
-    const data = statsByFilter[key];
-
-    filterBar.dataset.currentFilter = key;
-
-    buttons.forEach((btn) => {
-      const isActive = btn.dataset.filter === key;
-      btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    });
-
-    section.querySelector('[data-stat="collections"]').textContent = data.collections;
-    section.querySelector('[data-stat="collections-sub"]').textContent = data.collectionsSub;
-    section.querySelector('[data-stat="visits"]').textContent = data.visits;
-    section.querySelector('[data-stat="visits-sub"]').textContent = data.visitsSub;
-    section.querySelector('[data-stat="review"]').textContent = data.review;
-    section.querySelector('[data-stat="review-sub"]').textContent = data.reviewSub;
-  }
-
-  filterBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('.overview-filter-btn');
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    renderFilter(btn.dataset.filter);
-  });
-
-  renderFilter('today');
-})();
-</script>
-
     
    <!-- ===== Attention banner ===== -->
 <div class="flex flex-wrap items-center gap-3 rounded-xl border border-border-orange bg-light-border-orange px-5 py-3.5 text-dark-inky-blue">
@@ -322,10 +235,7 @@
 </div>
 
  <!-- ===== Schedule + Weekly performance ===== -->
-<style>
-  .lh-split{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:16px!important;align-items:stretch!important;}
-  @media (min-width:1024px){.lh-split{grid-template-columns:minmax(0,1.48fr) minmax(0,1fr)!important;}}
-</style>
+
 
 <div class="lh-split">
 
@@ -499,59 +409,6 @@
   </div>
 </div>
 
-<script>
-(() => {
-  const wrap = document.querySelector('.lh-split');
-  if (!wrap || wrap.dataset.scheduleBound === '1') return;
-  wrap.dataset.scheduleBound = '1';
-  const tabs = Array.from(wrap.querySelectorAll('.hs-tab'));
-  const rows = Array.from(wrap.querySelectorAll('.sched-row'));
-
-  rows.forEach((row) => {
-    const s = (row.dataset.status || '').toLowerCase();
-    row.dataset.status = /sample|collect/.test(s) ? 'sample'
-      : /process|progress/.test(s) ? 'processing'
-      : /complet|verif|done/.test(s) ? 'completed' : 'scheduled';
-  });
-
-  function apply(filter) {
-    let visible = 0;
-    rows.forEach((row) => {
-      const show = filter === 'all' || row.dataset.status === filter;
-      row.classList.toggle('hidden', !show);
-      if (show) visible += 1;
-    });
-    tabs.forEach((tab) => {
-      const on = tab.dataset.filter === filter;
-      ['active', 'font-semibold', 'border-shazam-blue', 'text-shazam-blue'].forEach((c) => tab.classList.toggle(c, on));
-      ['font-medium', 'border-transparent', 'text-ashy-blue'].forEach((c) => tab.classList.toggle(c, !on));
-      tab.querySelector('.tab-count').textContent =
-        rows.filter((r) => tab.dataset.filter === 'all' || r.dataset.status === tab.dataset.filter).length;
-    });
-    wrap.querySelector('#sched-empty').classList.toggle('hidden', visible > 0);
-    wrap.querySelector('#sched-showing-count').textContent = `Showing ${visible} of ${rows.length} orders`;
-  }
-
-  tabs.forEach((tab) => tab.addEventListener('click', () => apply(tab.dataset.filter)));
-  apply('all');
-})();
-</script>
-<style>
-  @media (min-width:1500px){
-  .sched-row{
-    display:grid !important;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    column-gap:20px;
-  }
-  .sched-row.hidden{display:none !important;}
-  .sched-row > :nth-child(2){grid-column:2 / span 3;}
-  .sched-row > :nth-child(3){
-    grid-column:5;
-    justify-content:flex-start;
-    margin-left:0;
-  }
-}
-</style>
    <!-- ===== Readiness + Insights ===== -->
 <div class="lh-split">
 
@@ -1616,4 +1473,109 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 })();
 </script>
+<script>
+(() => {
+  const section = document.getElementById('overview-section');
+  if (!section || section.dataset.overviewBound === '1') return;
+  section.dataset.overviewBound = '1';
+
+  const filterBar = section.querySelector('.overview-filter-bar');
+  const buttons = Array.from(section.querySelectorAll('.overview-filter-btn'));
+
+  const statsByFilter = {
+    today: {
+      collections: '7',
+      collectionsSub: '3 collectors available today',
+      visits: '5',
+      visitsSub: 'Andheri East · 7:00 AM–9:00 PM',
+      review: '1',
+      reviewSub: 'Reports requiring lab verification'
+    },
+    week: {
+      collections: '34',
+      collectionsSub: 'Last 7 days home collections',
+      visits: '28',
+      visitsSub: 'Last 7 days lab visits',
+      review: '6',
+      reviewSub: 'Reports pending verification'
+    },
+    month: {
+      collections: '142',
+      collectionsSub: 'This month home collections',
+      visits: '119',
+      visitsSub: 'This month lab visits',
+      review: '14',
+      reviewSub: 'Monthly verification queue'
+    }
+  };
+
+  function renderFilter(filter) {
+    const key = statsByFilter[filter] ? filter : 'today';
+    const data = statsByFilter[key];
+
+    filterBar.dataset.currentFilter = key;
+
+    buttons.forEach((btn) => {
+      const isActive = btn.dataset.filter === key;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    });
+
+    section.querySelector('[data-stat="collections"]').textContent = data.collections;
+    section.querySelector('[data-stat="collections-sub"]').textContent = data.collectionsSub;
+    section.querySelector('[data-stat="visits"]').textContent = data.visits;
+    section.querySelector('[data-stat="visits-sub"]').textContent = data.visitsSub;
+    section.querySelector('[data-stat="review"]').textContent = data.review;
+    section.querySelector('[data-stat="review-sub"]').textContent = data.reviewSub;
+  }
+
+  filterBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('.overview-filter-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    renderFilter(btn.dataset.filter);
+  });
+
+  renderFilter('today');
+})();
+</script>
+<script>
+(() => {
+  const wrap = document.querySelector('.lh-split');
+  if (!wrap || wrap.dataset.scheduleBound === '1') return;
+  wrap.dataset.scheduleBound = '1';
+  const tabs = Array.from(wrap.querySelectorAll('.hs-tab'));
+  const rows = Array.from(wrap.querySelectorAll('.sched-row'));
+
+  rows.forEach((row) => {
+    const s = (row.dataset.status || '').toLowerCase();
+    row.dataset.status = /sample|collect/.test(s) ? 'sample'
+      : /process|progress/.test(s) ? 'processing'
+      : /complet|verif|done/.test(s) ? 'completed' : 'scheduled';
+  });
+
+  function apply(filter) {
+    let visible = 0;
+    rows.forEach((row) => {
+      const show = filter === 'all' || row.dataset.status === filter;
+      row.classList.toggle('hidden', !show);
+      if (show) visible += 1;
+    });
+    tabs.forEach((tab) => {
+      const on = tab.dataset.filter === filter;
+      ['active', 'font-semibold', 'border-shazam-blue', 'text-shazam-blue'].forEach((c) => tab.classList.toggle(c, on));
+      ['font-medium', 'border-transparent', 'text-ashy-blue'].forEach((c) => tab.classList.toggle(c, !on));
+      tab.querySelector('.tab-count').textContent =
+        rows.filter((r) => tab.dataset.filter === 'all' || r.dataset.status === tab.dataset.filter).length;
+    });
+    wrap.querySelector('#sched-empty').classList.toggle('hidden', visible > 0);
+    wrap.querySelector('#sched-showing-count').textContent = `Showing ${visible} of ${rows.length} orders`;
+  }
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => apply(tab.dataset.filter)));
+  apply('all');
+})();
+</script>
+
 {% endblock %}

@@ -208,94 +208,6 @@
     </div>
 </div>
 
-<script>
-(() => {
-  const section = document.getElementById('overview-section');
-  const tabsWrap = document.getElementById('overview-tabs');
-  if (!section || !tabsWrap || tabsWrap.dataset.bound === '1') return;
-  tabsWrap.dataset.bound = '1';
-
-  const activeClasses = ['bg-report-eef5ff', 'text-shazam-blue'];
-  const inactiveClasses = ['text-ashy-blue', 'hover:bg-alice-blue', 'hover:text-dark-inky-blue'];
-
-  const fallbackStats = {
-    today: {
-      apptLabel: 'Today Appointments',
-      apptCount: '{{ total_appointments_today|default:"12" }}',
-      apptSub: '{{ appointments_sub|default:"5 Upcoming · 3 Checked In · 2 In Progress · 2 Completed" }}',
-      bidsCount: '{{ pending_requests_count|default:"8" }}',
-      bidsSub: '4 New · 2 Drafts · 2 Bids Submitted',
-      ordersCount: '{{ ongoing_orders_count|default:"11" }}',
-      ordersSub: 'Today'
-    },
-    week: {
-      apptLabel: 'Last 7 Days Appointments',
-      apptCount: '64',
-      apptSub: '18 Upcoming · 12 Checked In · 6 In Progress · 28 Completed',
-      bidsCount: '23',
-      bidsSub: '9 New · 4 Drafts · 10 Bids Submitted',
-      ordersCount: '42',
-      ordersSub: 'Last 7 Days'
-    },
-    month: {
-      apptLabel: 'This Month Appointments',
-      apptCount: '248',
-      apptSub: '44 Upcoming · 31 Checked In · 14 In Progress · 159 Completed',
-      bidsCount: '76',
-      bidsSub: '19 New · 11 Drafts · 46 Bids Submitted',
-      ordersCount: '163',
-      ordersSub: 'This Month'
-    }
-  };
-
-  function setActiveTab(filter) {
-    section.dataset.activeFilter = filter;
-    tabsWrap.querySelectorAll('.overview-tab').forEach((btn) => {
-      const isActive = btn.dataset.filter === filter;
-      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      activeClasses.forEach((cls) => btn.classList.toggle(cls, isActive));
-      inactiveClasses.forEach((cls) => btn.classList.toggle(cls, !isActive));
-    });
-
-    const stats = fallbackStats[filter] || fallbackStats.today;
-    document.getElementById('overview-appt-label').textContent = stats.apptLabel;
-    document.getElementById('overview-appt-count').textContent = stats.apptCount;
-    document.getElementById('overview-appt-sub').textContent = stats.apptSub;
-    document.getElementById('overview-bids-count').textContent = stats.bidsCount;
-    document.getElementById('overview-bids-sub').textContent = stats.bidsSub;
-    document.getElementById('overview-orders-count').textContent = stats.ordersCount;
-    document.getElementById('overview-orders-sub').textContent = stats.ordersSub;
-  }
-
-  tabsWrap.addEventListener('click', (e) => {
-    const tab = e.target.closest('.overview-tab');
-    if (!tab) return;
-    e.preventDefault();
-    const filter = tab.dataset.filter || 'today';
-    setActiveTab(filter);
-
-    const filterUrl = section.dataset.filterUrl;
-    if (filterUrl) {
-      const url = new URL(filterUrl, window.location.origin);
-      url.searchParams.set('date_filter', filter);
-      fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-        .then((res) => (res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null))
-        .then((data) => {
-          if (!data) return;
-          if (data.total_appointments !== undefined) document.getElementById('overview-appt-count').textContent = data.total_appointments;
-          if (data.appointments_sub) document.getElementById('overview-appt-sub').textContent = data.appointments_sub;
-          if (data.pending_requests_count !== undefined) document.getElementById('overview-bids-count').textContent = data.pending_requests_count;
-          if (data.bids_sub) document.getElementById('overview-bids-sub').textContent = data.bids_sub;
-          if (data.ongoing_orders_count !== undefined) document.getElementById('overview-orders-count').textContent = data.ongoing_orders_count;
-          if (data.date_filter_label) document.getElementById('overview-orders-sub').textContent = data.date_filter_label;
-        })
-        .catch(() => {});
-    }
-  });
-
-  setActiveTab(section.dataset.activeFilter || 'today');
-})();
-</script>
       {# ===================== SCHEDULED APPOINTMENTS + WEEK PERFORMANCE ===================== #}
 <div class="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,63fr)_minmax(0,37fr)] gap-6 items-stretch">
 
@@ -1263,5 +1175,94 @@ if (statusBadge) {
   });
 })();
 
+</script>
+
+<script>
+(() => {
+  const section = document.getElementById('overview-section');
+  const tabsWrap = document.getElementById('overview-tabs');
+  if (!section || !tabsWrap || tabsWrap.dataset.bound === '1') return;
+  tabsWrap.dataset.bound = '1';
+
+  const activeClasses = ['bg-report-eef5ff', 'text-shazam-blue'];
+  const inactiveClasses = ['text-ashy-blue', 'hover:bg-alice-blue', 'hover:text-dark-inky-blue'];
+
+  const fallbackStats = {
+    today: {
+      apptLabel: 'Today Appointments',
+      apptCount: '{{ total_appointments_today|default:"12" }}',
+      apptSub: '{{ appointments_sub|default:"5 Upcoming · 3 Checked In · 2 In Progress · 2 Completed" }}',
+      bidsCount: '{{ pending_requests_count|default:"8" }}',
+      bidsSub: '4 New · 2 Drafts · 2 Bids Submitted',
+      ordersCount: '{{ ongoing_orders_count|default:"11" }}',
+      ordersSub: 'Today'
+    },
+    week: {
+      apptLabel: 'Last 7 Days Appointments',
+      apptCount: '64',
+      apptSub: '18 Upcoming · 12 Checked In · 6 In Progress · 28 Completed',
+      bidsCount: '23',
+      bidsSub: '9 New · 4 Drafts · 10 Bids Submitted',
+      ordersCount: '42',
+      ordersSub: 'Last 7 Days'
+    },
+    month: {
+      apptLabel: 'This Month Appointments',
+      apptCount: '248',
+      apptSub: '44 Upcoming · 31 Checked In · 14 In Progress · 159 Completed',
+      bidsCount: '76',
+      bidsSub: '19 New · 11 Drafts · 46 Bids Submitted',
+      ordersCount: '163',
+      ordersSub: 'This Month'
+    }
+  };
+
+  function setActiveTab(filter) {
+    section.dataset.activeFilter = filter;
+    tabsWrap.querySelectorAll('.overview-tab').forEach((btn) => {
+      const isActive = btn.dataset.filter === filter;
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      activeClasses.forEach((cls) => btn.classList.toggle(cls, isActive));
+      inactiveClasses.forEach((cls) => btn.classList.toggle(cls, !isActive));
+    });
+
+    const stats = fallbackStats[filter] || fallbackStats.today;
+    document.getElementById('overview-appt-label').textContent = stats.apptLabel;
+    document.getElementById('overview-appt-count').textContent = stats.apptCount;
+    document.getElementById('overview-appt-sub').textContent = stats.apptSub;
+    document.getElementById('overview-bids-count').textContent = stats.bidsCount;
+    document.getElementById('overview-bids-sub').textContent = stats.bidsSub;
+    document.getElementById('overview-orders-count').textContent = stats.ordersCount;
+    document.getElementById('overview-orders-sub').textContent = stats.ordersSub;
+  }
+
+  tabsWrap.addEventListener('click', (e) => {
+    const tab = e.target.closest('.overview-tab');
+    if (!tab) return;
+    e.preventDefault();
+    const filter = tab.dataset.filter || 'today';
+    setActiveTab(filter);
+
+    const filterUrl = section.dataset.filterUrl;
+    if (filterUrl) {
+      const url = new URL(filterUrl, window.location.origin);
+      url.searchParams.set('date_filter', filter);
+      fetch(url.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then((res) => (res.ok && res.headers.get('content-type')?.includes('application/json') ? res.json() : null))
+        .then((data) => {
+          if (!data) return;
+          if (data.total_appointments !== undefined) document.getElementById('overview-appt-count').textContent = data.total_appointments;
+          if (data.appointments_sub) document.getElementById('overview-appt-sub').textContent = data.appointments_sub;
+          if (data.pending_requests_count !== undefined) document.getElementById('overview-bids-count').textContent = data.pending_requests_count;
+          if (data.bids_sub) document.getElementById('overview-bids-sub').textContent = data.bids_sub;
+          if (data.ongoing_orders_count !== undefined) document.getElementById('overview-orders-count').textContent = data.ongoing_orders_count;
+          if (data.date_filter_label) document.getElementById('overview-orders-sub').textContent = data.date_filter_label;
+        })
+        .catch(() => {});
+    }
+  });
+
+  setActiveTab(section.dataset.activeFilter || 'today');
+})();
 </script>
 {% endblock %}
