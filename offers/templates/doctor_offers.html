@@ -2184,4 +2184,15 @@
 <script src="{% static 'js/sidebar.js' %}"></script>
 <script src="{% static 'js/doctor-offers.js' %}"></script>
 <script src="{% static 'js/auto-bid-settings.js' %}"></script>
+<style>
+  /* Open last-row dropdown upwards */
+  #offers-page tbody tr:last-child [data-row-menu] {
+      top: auto !important;
+      bottom: 100% !important;
+      margin-top: 0 !important;
+      margin-bottom: 6px !important;
+      z-index: 999 !important;
+  }
+</style>
+
 {% endblock %}

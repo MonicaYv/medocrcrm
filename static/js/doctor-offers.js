@@ -179,7 +179,6 @@ document.addEventListener("DOMContentLoaded", () => {
     menu.classList.remove("hidden");
     trigger.setAttribute("aria-expanded", "true");
   }
-
   function actionDropdown(items) {
     const buttons = items.map(({ action, id, label, danger = false, disabled = false }) => `
       <button
