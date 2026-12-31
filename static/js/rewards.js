@@ -314,69 +314,69 @@
     chart.update();
   }
 
-  const menu = document.createElement('div');
-  menu.className = 'rw-menu hidden';
-  menu.setAttribute('role', 'menu');
-  [['1 Month', 1], ['1 Year', 12]].forEach(([label, months]) => {
-    const option = document.createElement('button');
-    option.type = 'button';
-    option.textContent = label;
-    option.dataset.months = months;
-    option.setAttribute('role', 'menuitemradio');
-    menu.appendChild(option);
-  });
-  page.appendChild(menu);
+  // const menu = document.createElement('div');
+  // menu.className = 'rw-menu hidden';
+  // menu.setAttribute('role', 'menu');
+  // [['1 Month', 1], ['1 Year', 12]].forEach(([label, months]) => {
+  //   const option = document.createElement('button');
+  //   option.type = 'button';
+  //   option.textContent = label;
+  //   option.dataset.months = months;
+  //   option.setAttribute('role', 'menuitemradio');
+  //   menu.appendChild(option);
+  // });
+  // page.appendChild(menu);
 
-  // Table rows are filtered by the date in the first column (DD/MM/YY)
-  const applyRange = (panel) => {
-    const name = panel.dataset.panel;
-    const months = Number(panel.dataset.months || 0);
-    const body = document.getElementById(`${name}Body`);
-    if (name !== 'history' && name !== 'claimed') {
-      // Chart, totals and coupons need backend data: listen for this event
-      document.dispatchEvent(new CustomEvent('rewards:filter', { detail: { panel: name, months } }));
-      return;
-    }
-    const from = new Date();
-    from.setMonth(from.getMonth() - months);
-    body.querySelectorAll('[data-row]').forEach((row) => {
-      const [, d, m, y] = row.cells[0].textContent.match(/(\d{2})\/(\d{2})\/(\d{2})/) || [];
-      row.classList.toggle('rw-out', Boolean(months && y && new Date(2000 + +y, m - 1, +d) < from));
-    });
-    const visible = body.querySelector('[data-row]:not(.hidden):not(.rw-out)');
-    document.getElementById(`${name}Empty`).classList.toggle('hidden', Boolean(visible));
-  };
+  // // Table rows are filtered by the date in the first column (DD/MM/YY)
+  // const applyRange = (panel) => {
+  //   const name = panel.dataset.panel;
+  //   const months = Number(panel.dataset.months || 0);
+  //   const body = document.getElementById(`${name}Body`);
+  //   if (name !== 'history' && name !== 'claimed') {
+  //     // Chart, totals and coupons need backend data: listen for this event
+  //     document.dispatchEvent(new CustomEvent('rewards:filter', { detail: { panel: name, months } }));
+  //     return;
+  //   }
+  //   const from = new Date();
+  //   from.setMonth(from.getMonth() - months);
+  //   body.querySelectorAll('[data-row]').forEach((row) => {
+  //     const [, d, m, y] = row.cells[0].textContent.match(/(\d{2})\/(\d{2})\/(\d{2})/) || [];
+  //     row.classList.toggle('rw-out', Boolean(months && y && new Date(2000 + +y, m - 1, +d) < from));
+  //   });
+  //   const visible = body.querySelector('[data-row]:not(.hidden):not(.rw-out)');
+  //   document.getElementById(`${name}Empty`).classList.toggle('hidden', Boolean(visible));
+  // };
 
-  let activePanel = null;
-  const close = () => menu.classList.add('hidden');
+  // let activePanel = null;
+  // const close = () => menu.classList.add('hidden');
 
-  page.querySelectorAll('button[aria-label="Filter"]').forEach((button) => {
-    button.addEventListener('click', (event) => {
-      event.stopPropagation();
-      activePanel = button.closest('[data-panel]');
-      const box = button.getBoundingClientRect();
-      menu.style.top = `${box.bottom + 4}px`;
-      menu.style.left = `${Math.max(8, box.right - 140)}px`;
-      [...menu.children].forEach((o) => o.setAttribute('aria-checked', String(o.dataset.months === activePanel.dataset.months)));
-      menu.classList.remove('hidden');
-    });
-  });
+  // page.querySelectorAll('button[aria-label="Filter"]').forEach((button) => {
+  //   button.addEventListener('click', (event) => {
+  //     event.stopPropagation();
+  //     activePanel = button.closest('[data-panel]');
+  //     const box = button.getBoundingClientRect();
+  //     menu.style.top = `${box.bottom + 4}px`;
+  //     menu.style.left = `${Math.max(8, box.right - 140)}px`;
+  //     [...menu.children].forEach((o) => o.setAttribute('aria-checked', String(o.dataset.months === activePanel.dataset.months)));
+  //     menu.classList.remove('hidden');
+  //   });
+  // });
 
-  menu.addEventListener('click', (event) => {
-    const option = event.target.closest('[data-months]');
-    if (!option || !activePanel) return;
-    // Picking the selected option again clears the filter
-    activePanel.dataset.months = activePanel.dataset.months === option.dataset.months ? '' : option.dataset.months;
-    applyRange(activePanel);
-  });
+  // menu.addEventListener('click', (event) => {
+  //   const option = event.target.closest('[data-months]');
+  //   if (!option || !activePanel) return;
+  //   // Picking the selected option again clears the filter
+  //   activePanel.dataset.months = activePanel.dataset.months === option.dataset.months ? '' : option.dataset.months;
+  //   applyRange(activePanel);
+  // });
 
-  // Keep the empty message right when searching with a date filter on
-  ['history', 'claimed'].forEach((name) => {
-    const search = document.getElementById(`${name}Search`);
-    search.addEventListener('input', () => applyRange(search.closest('[data-panel]')));
-  });
+  // // Keep the empty message right when searching with a date filter on
+  // ['history', 'claimed'].forEach((name) => {
+  //   const search = document.getElementById(`${name}Search`);
+  //   search.addEventListener('input', () => applyRange(search.closest('[data-panel]')));
+  // });
 
-  document.addEventListener('click', close);
-  document.addEventListener('scroll', close, true);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  // document.addEventListener('click', close);
+  // document.addEventListener('scroll', close, true);
+  // document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 })();
