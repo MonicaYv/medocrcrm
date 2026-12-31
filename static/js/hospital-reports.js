@@ -935,37 +935,31 @@
   $('#hrExGenerate').addEventListener('click', function () {
     var sections = $$('#hrSections input:checked').map(function (c) { return c.value; });
     if (!sections.length) { $('#hrExError').style.display = 'block'; return; }
+
     var f = $('#hrExFrom').value, t = $('#hrExTo').value;
     if (!f || !t) { toast('Select both export dates'); return; }
     if (f > t) { toast('From date cannot be after To date'); return; }
-    var printFrame = null;
-    if (exFormat === 'pdf') {
-      printFrame = document.createElement('iframe');
-      printFrame.title = 'Hospital report print view';
-      printFrame.setAttribute('aria-hidden', 'true');
-      printFrame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;border:0';
-      document.body.appendChild(printFrame);
-    }
-    var removePrintFrame = function () {
-      if (printFrame && printFrame.parentNode) printFrame.parentNode.removeChild(printFrame);
-      printFrame = null;
-    };
+
     var dateRange = { start: parseIso(f), end: parseIso(t), days: Math.round((parseIso(t) - parseIso(f)) / 864e5) + 1, label: 'Custom' };
     var period = f + ' to ' + t;
     var stamp = new Date().toLocaleString('en-IN');
     var base = exType.replace(/\s+/g, '_') + '_' + iso(new Date());
-    var generate = function (payload) {
+
+    var generate = async function (payload) {
       var source = normalizeReport(payload);
       var M = calc(source, dateRange);
       var selected = sections;
+
       if (exType === 'Earnings Statement') selected = sections.filter(function (section) { return section === 'kpi' || section === 'earnings'; });
       else if (exType === 'Patient Analytics') selected = sections.filter(function (section) { return section === 'kpi' || section === 'appointments' || section === 'patients'; });
+
       var tables = exportTables(M, source.exportRows, selected);
+
       if (!tables.length) {
-        removePrintFrame();
         toast('Select a section included in this report type.');
         return;
       }
+
       var html = '<h2>' + esc(exType) + '</h2><p>' + esc(HOSPITAL) + '<br>Period: ' + esc(period) + '<br>Generated: ' + esc(stamp) + '</p>' +
         tables.map(function (tb) {
           var colgroup = exFormat === 'xls'
@@ -974,6 +968,7 @@
               return '<col width="' + width + '" style="width:' + width + 'px">';
             }).join('') + '</colgroup>'
             : '';
+
           return '<h3>' + esc(tb.title) + '</h3><table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:12px">' +
             colgroup + '<tr>' +
             tb.head.map(function (head) {
@@ -988,46 +983,75 @@
               }).join('') + '</tr>';
             }).join('') + '</table>';
         }).join('');
+
       if (exFormat === 'csv') {
         var q = function (cell) { return '"' + safeSpreadsheetValue(cell).replace(/"/g, '""') + '"'; };
         var csv = [q(exType), q(HOSPITAL), q('Period: ' + period), q('Generated: ' + stamp), ''];
+
         tables.forEach(function (tb) {
-          csv.push(q(tb.title)); csv.push(tb.head.map(q).join(','));
+          csv.push(q(tb.title));
+          csv.push(tb.head.map(q).join(','));
           tb.rows.forEach(function (row) { csv.push(row.map(q).join(',')); });
           csv.push('');
         });
-        download(base + '.csv', csv.join('\r\n'), 'text/csv;charset=utf-8');
+
+        download(base + '.csv', '\uFEFF' + csv.join('\r\n'), 'text/csv;charset=utf-8');
+
       } else if (exFormat === 'xls') {
         download(base + '.xls', spreadsheetXml(tables, exType, HOSPITAL, period, stamp), 'application/vnd.ms-excel;charset=utf-8');
-      } else {
-        var printDocument = printFrame && printFrame.contentDocument;
-        var printWindow = printFrame && printFrame.contentWindow;
-        if (!printDocument || !printWindow || typeof printWindow.print !== 'function') {
-          removePrintFrame();
-          throw new Error('Unable to prepare the report for printing.');
+
+      } else if (exFormat === 'pdf') {
+        if (typeof html2pdf === 'undefined') {
+          throw new Error('PDF library not loaded. Please refresh the page.');
         }
-        printDocument.open();
-        printDocument.write('<html><head><title>' + esc(base) + '</title><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;margin-bottom:20px;page-break-inside:auto}tr{page-break-inside:avoid}h2,h3{color:#172b4d}</style></head><body>' + html + '</body></html>');
-        printDocument.close();
-        printWindow.addEventListener('afterprint', removePrintFrame, { once: true });
-        setTimeout(function () {
-          if (!printFrame || !printFrame.parentNode) return;
-          try {
-            printWindow.focus();
-            printWindow.print();
-          } catch (error) {
-            removePrintFrame();
-            toast('Unable to open the print dialog.');
+
+        var pdfContainer = document.createElement('div');
+        pdfContainer.innerHTML = '<div style="font-family:Arial,sans-serif;padding:24px;color:#172b4d;background:#ffffff">' + html + '</div>';
+        pdfContainer.style.cssText = 'position:absolute;left:-10000px;top:0;width:1100px;background:#ffffff;';
+
+        document.body.appendChild(pdfContainer);
+
+        try {
+          var options = {
+            margin: 10,
+            filename: base + '.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: '#ffffff',
+              scrollY: 0
+            },
+            jsPDF: {
+              unit: 'mm',
+              format: 'a4',
+              orientation: 'landscape'
+            },
+            pagebreak: {
+              mode: ['css', 'legacy'],
+              avoid: ['tr']
+            }
+          };
+
+          await html2pdf().set(options).from(pdfContainer).save();
+
+        } finally {
+          if (pdfContainer.parentNode) {
+            pdfContainer.parentNode.removeChild(pdfContainer);
           }
-        }, 300);
+        }
       }
+
       closeExport();
-      toast('Report generated');
+      toast('Report downloaded successfully');
     };
-    fetchReport({ filter: 'custom', start: f, end: t, includeRows: true }).then(generate).catch(function (error) {
-      removePrintFrame();
-      toast(error.message || 'Unable to generate report.');
-    });
+
+    fetchReport({ filter: 'custom', start: f, end: t, includeRows: true })
+      .then(generate)
+      .catch(function (error) {
+        console.error('Export error:', error);
+        toast(error.message || 'Unable to download report.');
+      });
   });
 
   /* ================= init ================= */
