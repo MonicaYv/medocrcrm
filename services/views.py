@@ -323,7 +323,9 @@ def services(request):
 
         hospital_profile = user.hospital_profile
         categories = HospitalCategory.objects.values("id", "name")
-        services = HospitalServiceDescription.objects.values("id", "description")
+        services = HospitalServiceDescription.objects.exclude(
+            description__iregex=r"^\s*(review now|ui test|review now ui test)\s*$"
+        ).values("id", "description")
         bed_rooms = HospitalBedRoom.objects.values("id", "name")
 
         service_cards = list(
@@ -1536,6 +1538,24 @@ def _bed_timestamp(value=None):
     return str(value)
 
 
+def _latest_bed_timestamp(saved_value, model_value):
+    values = [value for value in (saved_value, model_value) if value]
+    if not values:
+        return timezone.now()
+    def as_datetime(value):
+        if isinstance(value, datetime):
+            parsed = value
+        else:
+            try:
+                parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                return None
+        return timezone.make_aware(parsed, timezone.get_current_timezone()) if timezone.is_naive(parsed) else parsed
+    parsed_values = [(as_datetime(value), value) for value in values]
+    valid = [pair for pair in parsed_values if pair[0] is not None]
+    return max(valid, key=lambda pair: pair[0])[1] if valid else values[-1]
+
+
 def _bed_display_time(value):
     if not value:
         return "—"
@@ -1794,8 +1814,8 @@ def _build_hospital_bed_data(hospital, request, collection):
             "extra": float(saved.get("extra") or 0),
             "note": str(saved.get("note") or ""),
             "status": status,
-            "updated": _bed_display_time(saved.get("updated_at") or rate_card.updated_at),
-            "updated_at": _bed_timestamp(saved.get("updated_at") or rate_card.updated_at),
+            "updated": _bed_display_time(_latest_bed_timestamp(saved.get("updated_at"), rate_card.updated_at)),
+            "updated_at": _bed_timestamp(_latest_bed_timestamp(saved.get("updated_at"), rate_card.updated_at)),
             "patient": patient,
             "protected": bool(is_occupied and not assignment),
             "archived": not rate_card.is_active,
@@ -1958,7 +1978,7 @@ def _bed_record_from_rate_card(rate_card, saved=None):
         "maint_note": str(saved.get("maint_note") or ""),
         "patient": saved.get("patient"),
         "timeline": timeline,
-        "updated_at": saved.get("updated_at") or _bed_timestamp(rate_card.updated_at),
+        "updated_at": _bed_timestamp(_latest_bed_timestamp(saved.get("updated_at"), rate_card.updated_at)),
     }
 
 
@@ -2873,7 +2893,9 @@ def get_hospital_category_services(request):
     except HospitalCategory.DoesNotExist:
         return JsonResponse({"error": "Category not found"}, status=404)
     
-    services = HospitalServiceDescription.objects.all().values("id", "description")
+    services = HospitalServiceDescription.objects.exclude(
+        description__iregex=r"^\s*(review now|ui test|review now ui test)\s*$"
+    ).values("id", "description")
     
     return JsonResponse({
         "success": True,

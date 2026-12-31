@@ -2,6 +2,7 @@
 (function () {
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
+  var root = $("#earningsPage");
 
   var STATUS = {
     "Cleared": ["Cleared", "border-[#35AB52] bg-[#E9F7EF] text-[#35AB52]"],
@@ -9,26 +10,18 @@
     "Processing": ["Processing", "border-[#007BFF] bg-[#E5F2FF] text-[#007BFF]"],
     "Failed": ["Failed", "border-red-400 bg-red-50 text-red-600"]
   };
-  var SERVICES = ["Bloods Test", "Pathology test", "Health Services"];
+  var SERVICES = [];
 
   function row(id, date, test, desc, amount, status, patient) {
     return { id: id, date: new Date(date), test: test, desc: desc, amount: amount, status: status, patient: patient,
       type: desc.indexOf("Refund") === 0 ? "Refund" : desc.indexOf("Settlement") > -1 ? "Settlement" : "Earnings",
       booking: "BK-HSP-" + id.slice(-5).replace(/\D/g, "") };
   }
-  var PAY = "Online Payment received CBC", SET = "Provider Settlement completed", REF = "Refund Completed Thyroid Profile";
-  var TXN = [
-    row("TXN-29091", "2026-09-30T10:32", "Bloods Test", PAY, 450, "Cleared", "Rohan Mehta"),
-    row("TXN - 29092", "2025-09-25T15:10", "Pathology test", SET, 120000, "Pending clearance", "Anita Rao"),
-    row("TXN - 29092", "2025-09-25T12:10", "Pathology test", SET, 120000, "Pending clearance", "Suresh Patil"),
-    row("TXN - 29092", "2025-09-25T09:10", "Pathology test", SET, 120000, "Pending clearance", "Meera Joshi"),
-    row("TXN - 29093", "2026-09-28T16:00", "Health Services", REF, 120000, "Processing", "Vikram Shah"),
-    row("TXN-29091", "2026-09-30T09:00", "Bloods Test", PAY, 450, "Cleared", "Kavita Nair"),
-    row("TXN - 29093", "2026-09-28T11:00", "Health Services", REF, 120000, "Processing", "Imran Khan"),
-    row("TXN - 29093", "2026-09-28T09:00", "Health Services", REF, 120000, "Processing", "Pooja Desai")
-  ];
+  var TXN = [];
   var filter = { q: "", status: "", service: "" };
   var current = null;
+  var currentRange = "month";
+  var activeCustomRange = null;
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
@@ -68,6 +61,48 @@
     }).join("") || '<tr><td colspan="7" class="py-10">No transactions match. Change the search or reset the filters.</td></tr>';
   }
 
+  async function loadEarnings(range, customRange) {
+    var button = $("#erRefresh");
+    var icon = $("#erRefreshIcon");
+    if (button) button.disabled = true;
+    if (icon) icon.classList.add("animate-spin");
+    try {
+      customRange = customRange || (range === "custom" ? activeCustomRange : null);
+      var query = customRange
+        ? "start=" + encodeURIComponent(customRange.start) + "&end=" + encodeURIComponent(customRange.end)
+        : "range=" + encodeURIComponent(range || currentRange);
+      var response = await fetch(root.dataset.earningsUrl + "?" + query, {
+        credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" }
+      });
+      var payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Unable to refresh earnings.");
+      currentRange = range || currentRange;
+      activeCustomRange = customRange || null;
+      TXN = (payload.transactions || []).map(function (item) {
+        var date = new Date(item.ts);
+        var entry = row(item.id, date, item.service || "Lab Test", item.desc || item.type || "Lab booking", Number(item.amount || 0), item.status || "Pending", item.patient || "Patient");
+        entry.booking = item.booking || entry.booking;
+        entry.type = item.type || entry.type;
+        return entry;
+      });
+      SERVICES = Array.from(new Set(TXN.map(function (item) { return item.test; })));
+      options("#erServiceMenu", SERVICES.map(same));
+      var period = payload.range && payload.range.label;
+      if (period) $("#erPeriodLabel").textContent = period;
+      var name = payload.labName;
+      if (name) root.querySelector("h1").parentElement.querySelectorAll("p")[1].textContent = name;
+      render();
+      return true;
+    } catch (error) {
+      console.error("Lab earnings refresh failed:", error);
+      toast(error.message || "Unable to refresh earnings.");
+      return false;
+    } finally {
+      if (button) button.disabled = false;
+      if (icon) icon.classList.remove("animate-spin");
+    }
+  }
+
   /* ---------- dropdowns ---------- */
   function options(menu, list) {
     $(menu).innerHTML = list.map(function (o) {
@@ -82,8 +117,15 @@
 
   var ACTIONS = {
     erPeriodMenu: function (v) {
-      $("#erPeriodLabel").textContent = v === "This Month" ? "This Month · 1-29 Sep 2026" : v;
-      toast("Period set to " + v + ". Connect your backend to reload data.");
+      var ranges = { "This Month": "month", "Last 30 Days": "30", "Last 90 Days": "90" };
+      if (v === "This Financial Year") {
+        var now = new Date();
+        var start = new Date(now.getFullYear(), now.getMonth() >= 3 ? 3 : -9, 1);
+        var localDate = function (date) { return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0"); };
+        loadEarnings("custom", { start: localDate(start), end: localDate(now) });
+      } else {
+        loadEarnings(ranges[v] || "month");
+      }
     },
     erExportMenu: function (v) {
       if (v === "csv") download(visible(), "earnings-transactions.csv");
@@ -162,14 +204,11 @@
     render();
   });
   $("#erRefresh").addEventListener("click", function () {
-    var icon = $("#erRefreshIcon");
-    icon.classList.add("animate-spin");
-    render();
-    setTimeout(function () { icon.classList.remove("animate-spin"); toast("Data refreshed"); }, 700);
+    loadEarnings(currentRange).then(function (loaded) { if (loaded) toast("Data refreshed"); });
   });
   $("#erDownload").addEventListener("click", function () {
     if (current) download([current], current.id.replace(/\s/g, "") + ".csv");
   });
 
-  render();
+  loadEarnings(currentRange);
 })();

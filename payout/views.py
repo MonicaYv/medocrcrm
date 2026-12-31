@@ -96,6 +96,8 @@ def payout_view(request):
         )
         return render(request, "hospital_payout.html", context)
     if user.user_type == "lab":
+        lab = LabProfile.objects.filter(user=user).only("lab_name").first()
+        context["lab_name"] = lab.lab_name if lab and lab.lab_name else "Lab"
         return render(request, "lab_payout.html", context)
     return HttpResponseForbidden("Payouts are not available for this account type.")
 

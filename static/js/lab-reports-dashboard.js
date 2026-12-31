@@ -357,9 +357,9 @@
     renderTransactions(report.transactions || []);
     const viewName = state.view === "orders" ? "Order View" : state.view === "bids" ? "Bids View" : "Revenue view";
     setText("labReportViewValue", viewName);
-    byId("labRevenueViewContent").classList.toggle("hidden", state.view !== "revenue");
-    byId("labOrderViewContent").classList.toggle("hidden", state.view !== "orders");
-    byId("labBidsViewContent").classList.toggle("hidden", state.view !== "bids");
+    byId("labRevenueViewContent")?.classList.toggle("hidden", state.view !== "revenue");
+    byId("labOrderViewContent")?.classList.toggle("hidden", state.view !== "orders");
+    byId("labBidsViewContent")?.classList.toggle("hidden", state.view !== "bids");
     charts.forEach((chart) => chart.resize());
   }
 
@@ -460,7 +460,7 @@
   }
 
   function bindEvents() {
-    byId("labReportDateToggle").addEventListener("click", (event) => {
+    byId("labReportDateToggle")?.addEventListener("click", (event) => {
       event.stopPropagation();
       const menu = byId("labReportDatePopover");
       const wasClosed = menu.classList.contains("hidden");
@@ -481,7 +481,7 @@
       closeMenus();
       loadReport(false);
     }));
-    byId("labReportDateApply").addEventListener("click", () => {
+    byId("labReportDateApply")?.addEventListener("click", () => {
       const start = byId("labReportStartDate").value;
       const end = byId("labReportEndDate").value;
       if (!start || !end || start > end) {
@@ -497,7 +497,7 @@
       closeMenus();
       loadReport(false);
     });
-    byId("labReportDateCancel").addEventListener("click", closeMenus);
+    byId("labReportDateCancel")?.addEventListener("click", closeMenus);
 
     document.querySelectorAll(".lab-report-filter-toggle").forEach((toggle) => toggle.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -531,18 +531,18 @@
       loadReport(expandedTransactions);
     }));
 
-    byId("labReportCompare").addEventListener("change", (event) => {
+    byId("labReportCompare")?.addEventListener("change", (event) => {
       state.compare = event.target.checked;
       if (report) renderCharts();
     });
     byId("labReportRefresh")?.addEventListener("click", () => loadReport(expandedTransactions));
-    byId("labReportExportToggle").addEventListener("click", (event) => { event.stopPropagation(); openExport(); });
-    byId("closeLabReportExport").addEventListener("click", closeExport);
-    byId("cancelLabReportExport").addEventListener("click", closeExport);
-    byId("generateLabReportExport").addEventListener("click", () => {
+    byId("labReportExportToggle")?.addEventListener("click", (event) => { event.stopPropagation(); openExport(); });
+    byId("closeLabReportExport")?.addEventListener("click", closeExport);
+    byId("cancelLabReportExport")?.addEventListener("click", closeExport);
+    byId("generateLabReportExport")?.addEventListener("click", () => {
       generateExport().catch((error) => showError(error.message || "Unable to export the report."));
     });
-    byId("labReportExportModal").addEventListener("click", (event) => { if (event.target === event.currentTarget) closeExport(); });
+    byId("labReportExportModal")?.addEventListener("click", (event) => { if (event.target === event.currentTarget) closeExport(); });
 
     byId("labViewAllTransactions")?.addEventListener("click", async (event) => {
       expandedTransactions = !expandedTransactions;
@@ -563,8 +563,8 @@
 
   function initialize() {
     bindEvents();
-    byId("labReportStartDate").value = todayIso();
-    byId("labReportEndDate").value = todayIso();
+    if (byId("labReportStartDate")) byId("labReportStartDate").value = todayIso();
+    if (byId("labReportEndDate")) byId("labReportEndDate").value = todayIso();
     loadReport(false);
   }
 

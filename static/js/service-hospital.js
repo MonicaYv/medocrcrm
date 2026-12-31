@@ -103,7 +103,7 @@ function resetServiceCard($card) {
     $card.find(".category-dropdown-btn .selected-text").text("Select Category");
     $card.find(".service-dropdown-btn .selected-text").text("Select Service");
     renderCategoryOptions($card)
-    $card.find(".service-options").html(renderServiceOptions());
+    $card.find(".service-options").empty();
     $card.find(".price-input").val("");
 }
 function resetRoomCard($card) {

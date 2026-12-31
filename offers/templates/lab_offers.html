@@ -15,7 +15,7 @@
         data-collectors-url="{% url 'get_technicians' %}"
         data-cancel-url-template="{% url 'cancel_lab_bid' 0 %}"
         class="offers-bids bg-transparent relative text-dark-gray main-content h-full flex-1 flex flex-col gap-4 overflow-y-auto scroll p-2">
-        <nav class="flex items-center gap-2 py-4 text-breadcrumbs heading-12 font-normal" aria-label="Breadcrumb">
+        <nav class="flex items-center gap-2 py-1 text-breadcrumbs heading-12 font-normal" aria-label="Breadcrumb">
             <a href="{% url 'dashboard' %}" class="cursor-pointer hover:text-shazam-blue">Home</a>
             <span class="material-symbols-outlined mini-icon">arrow_forward_ios</span>
             <a href="{% url 'offers' %}" class="cursor-pointer text-dark-gray hover:text-shazam-blue">Offers &amp; Bids</a>
@@ -790,7 +790,7 @@
                 <div><h2 class="text-xl font-semibold text-dark-black">Auto Bid Settings</h2><p class="mt-1 text-sm text-ashy-blue">Configure eligibility, limits, and notifications for automatic bidding.</p></div>
                 <div class="flex items-center gap-3">
                   <span data-auto-bid-status class="inline-flex items-center gap-1.5 rounded-full border border-shazam-blue px-3 py-1.5 text-xs font-medium text-shazam-blue"><span class="h-1.5 w-1.5 rounded-full bg-shazam-blue"></span>Auto Bid is paused</span>
-                  <label class="relative inline-flex cursor-pointer items-center"><input type="checkbox" id="auto-bid-toggle" class="peer sr-only" aria-label="Enable Auto Bid"><span class="h-5 w-10 rounded-full bg-gray-300 transition peer-checked:bg-shazam-blue after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5"></span></label>
+                  <label class="relative inline-flex cursor-pointer items-center rounded-full"><input type="checkbox" id="auto-bid-toggle" class="peer sr-only" aria-label="Enable Auto Bid"><span class="relative block h-6 w-11 rounded-full bg-slate-300 transition-colors before:absolute before:left-1 before:top-1 before:h-4 before:w-4 before:rounded-full before:bg-white before:shadow-sm before:transition-transform peer-checked:bg-shazam-blue peer-checked:before:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-shazam-blue peer-focus-visible:ring-offset-2"></span></label>
                 </div>
               </section>
 

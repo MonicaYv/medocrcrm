@@ -1613,7 +1613,13 @@ def hospital_team_permission(request):
         context = get_common_context(request, user)
         context.update(get_base_context(user))
         context["sidebar_active"] = "team & permission"
-        context["lab_team_name"] = context.get("user_display_name") or context.get("email") or "Lab account"
+        lab_profile = LabProfile.objects.filter(user=user).only("owner_name", "lab_name").first()
+        context["lab_team_name"] = (
+            (lab_profile.owner_name if lab_profile else "")
+            or (lab_profile.lab_name if lab_profile else "")
+            or context.get("user_display_name")
+            or "Lab account"
+        )
         context["lab_team_email"] = user.email or "Not provided"
         context["lab_team_page"] = True
         return render(request, "settings/lab/team_permission.html", context)

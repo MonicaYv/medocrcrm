@@ -5,7 +5,7 @@
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<div id="earningsPage" class="font-['Nunito'] px-4 py-5 md:px-6 text-[#0F172A]">
+<div id="earningsPage" data-earnings-url="{% url 'lab_earnings_data' %}" class="font-['Nunito'] px-4 py-5 md:px-6 text-[#0F172A]">
   <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[12px] leading-[18px] font-medium text-[#6B7280]">
     <a href="/" class="cursor-pointer hover:text-[#007BFF] hover:underline">Home</a>
     <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
@@ -19,7 +19,7 @@
         Earnings
       </h1>
       <p class="text-[14px] leading-5 font-medium text-[#6B7280]">Review your lab earnings customer payments refunds and payment-provider settlements.</p>
-      <p class="text-[12px] leading-[18px] text-[#6B7280]">Sunrise Diagnostics</p>
+      <p class="text-[12px] leading-[18px] text-[#6B7280]">{{ lab_name|default:"Lab" }}</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3 mt-2">
