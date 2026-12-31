@@ -188,11 +188,42 @@ def pharmacy_order_notification(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender=PharmacyBidding)
 def pharmacy_bid_notification(sender, instance, created, **kwargs):
-    if created and instance.pharmacy.is_verified:
-        create_notification(instance.order.user, "New pharmacy bid", "A verified pharmacy submitted a bid for your medicine order.", "pharmacy_bid", instance.pk, preference_field="offer_notifications")
-    elif instance.pharmacy.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
-        status = str(instance.bid_status).replace("_", " ").title()
-        create_notification(instance.order.user, f"Pharmacy bid {status}", f"A pharmacy bid for your order is now {status.lower()}.", "pharmacy_bid_status", instance.pk, preference_field="offer_notifications")
+    try:
+        if created and instance.pharmacy.is_verified:
+            create_notification(instance.order.user, "New pharmacy bid", "A verified pharmacy submitted a bid for your medicine order.", "pharmacy_bid", instance.pk, preference_field="offer_notifications")
+        elif instance.pharmacy.is_verified and getattr(instance, "_previous_bid_status", None) != instance.bid_status:
+            status = str(instance.bid_status).replace("_", " ").title()
+            create_notification(instance.order.user, f"Pharmacy bid {status}", f"A pharmacy bid for your order is now {status.lower()}.", "pharmacy_bid_status", instance.pk, preference_field="offer_notifications")
+    except Exception:
+        logger.exception("Unable to notify the customer about pharmacy bid %s.", instance.pk)
+    if (
+        not created
+        and instance.is_auto_bid
+        and instance.bid_status == "accepted"
+        and getattr(instance, "_previous_bid_status", None) != instance.bid_status
+    ):
+        try:
+            from offers.models import PharmacyAutoBidSettings
+
+            settings_record = PharmacyAutoBidSettings.objects.filter(
+                pharmacy_id=instance.pharmacy_id
+            ).only("settings").first()
+            settings_data = settings_record.settings if settings_record else {}
+            notifications = settings_data.get("notifications", {})
+            if isinstance(notifications, dict) and notifications.get("notify_won") is True:
+                create_notification(
+                    instance.pharmacy.user,
+                    "Auto Bid accepted",
+                    f"Your automatic bid for order #{instance.order_id} was accepted.",
+                    "pharmacy_auto_bid_won",
+                    instance.pk,
+                    preference_field="offer_notifications",
+                )
+        except Exception:
+            logger.exception(
+                "Unable to notify pharmacy that Auto Bid %s was accepted.",
+                instance.pk,
+            )
 
 
 @receiver(pre_save, sender=PharmacyBidding)

@@ -2,38 +2,243 @@
 (function () {
   'use strict';
 
-  const SAMPLE = [
-    {id:'REQ-5501',time:'11:30 AM',name:'Monica Singh',loc:'Andheri East',km:1.2,ph:'98765-43-XXXX',note:'Deliver before evening.',med:'Crocin 500mg Tablet',sub:'Vitamin C 500mg',tags:[['Not Required',''],['Available','g']],meds:[{n:'Crocin 500mg',u:'Strip/10',q:2,p:60,ok:1},{n:'Vitamin C 500mg',u:'Strip/15',q:1,p:90,ok:1}],svc:'Home Delivery',budget:500,left:18,status:'Open',tab:'new',rx:'Not Required',timing:'Within 2 hr',stock:'Available'},
-    {id:'REQ-5502',time:'12:00 PM',name:'Gaurav Sharma',loc:'Borivali',km:6.4,ph:'9876-54-XXXX',note:'Please handle with care, urgent delivery needed.',med:'Metformin 500mg',sub:'Pantop 40mg',tags:[['Pending Review','a'],['Available','g']],meds:[{n:'Metformin 500mg',u:'Strip/10',q:2,p:120,ok:1},{n:'Pantop 40mg',u:'Strip/10',q:1,p:120,ok:1}],svc:'Home Delivery',budget:300,left:12,status:'Not Submitted',tab:'new',rx:'Pending Review',timing:'Within 1 hr',stock:'Available'},
-    {id:'REQ-5503',time:'12:10 PM',name:'Priya Sharma',loc:'Goregaon',km:4.1,ph:'9812-34-XXXX',note:'',med:'Amoxicillin 500mg',sub:'Prescribed Item',tags:[['Verified','g'],['Partial','a']],meds:[{n:'Amoxicillin 500mg',u:'Strip/10',q:1,p:210,ok:0}],svc:'Home Delivery',budget:450,left:8,status:'Open',tab:'new',rx:'Verified',timing:'Within 3 hr',stock:'Partial'},
-    {id:'REQ-5504',time:'11:00 AM',name:'Rajan Mehta',loc:'Andheri West',km:2.3,ph:'9875-12-XXXX',note:'',med:'Atorva 10mg',sub:'Ecosprin 75mg',tags:[['Verified','g'],['Available','g']],meds:[{n:'Atorva 10mg',u:'Strip/10',q:2,p:80,ok:1},{n:'Ecosprin 75mg',u:'Strip/10',q:2,p:30,ok:1}],svc:'Store Pickup',budget:220,left:34,status:'Open',tab:'new',rx:'Not Required',timing:'2–3 PM',stock:'Available'},
-    {id:'REQ-5505',time:'11:45 AM',name:'Anil Kumar',loc:'Jogeshwari',km:3.2,ph:'9900-11-XXXX',note:'',med:'Combiflam',sub:'Volini Gel 50g',tags:[['Verified','g'],['Available','g']],meds:[{n:'Combiflam',u:'Strip/20',q:1,p:45,ok:1},{n:'Volini Gel 50g',u:'Tube',q:1,p:160,ok:1}],svc:'Home Delivery',budget:250,left:47,status:'Not Submitted',tab:'new',rx:'Not Required',timing:'Within 2 hr',stock:'Available'},
-    {id:'BID-7101',time:'10:15 AM',name:'Rajan Mehta',loc:'Andheri West',km:2.3,ph:'9875-12-XXXX',note:'',med:'Atorva 10mg',sub:'Ecosprin 75mg',tags:[['Verified','g'],['Available','g']],meds:[{n:'Atorva 10mg',u:'Strip/10',q:2,p:80,ok:1}],svc:'Store Pickup',budget:220,bid:200,left:34,status:'Submitted',tab:'mine',rx:'Not Required',timing:'2–3 PM',stock:'Available'},
-    {id:'BID-7102',time:'10:40 AM',name:'Sanya Shah',loc:'Versova',km:3.8,ph:'9811-22-XXXX',note:'',med:'Insulin Glargine',sub:'Pen Needle',tags:[['Pending Review','a'],['Available','g']],meds:[{n:'Insulin Glargine',u:'Pen',q:1,p:780,ok:1}],svc:'Home Delivery',budget:850,bid:820,left:25,status:'Under Review',tab:'mine',rx:'Pending Review',timing:'Within 1 hr',stock:'Available'},
-    {id:'REQ-5506',time:'11:00 AM',name:'Pooja Sharma',loc:'Goregaon',km:4.1,ph:'9833-44-XXXX',note:'',med:'Crocin 500mg Tablet',sub:'Vitamin C 500mg',tags:[['Verified','g'],['Available','g']],meds:[{n:'Crocin 500mg Tablet',u:'Strip/10',q:2,p:180,ok:1}],svc:'Home Delivery',budget:500,bid:480,left:32,status:'In progress',orderStatus:'Preparing Order',acceptedAt:'22 Jul 2025, 10:45 AM',tab:'accepted',rx:'Verified',timing:'Within 45 min',stock:'Available'},
-    {id:'REQ-5507',time:'10:30 AM',name:'Sonal Kapoor',loc:'Andheri West',km:2.8,ph:'9844-55-XXXX',note:'',med:'Metformin 500mg',sub:'Glucophage 500mg',tags:[['Pending Review','a'],['Available','g']],meds:[{n:'Metformin 500mg',u:'Strip/10',q:2,p:140,ok:1}],svc:'Home Delivery',budget:300,bid:280,left:58,status:'Out for Delivery',orderStatus:'Out for Delivery',acceptedAt:'22 Jul 2025, 10:15 AM',tab:'accepted',rx:'Pending Review',timing:'Within 45 min',stock:'Available'},
-    {id:'REQ-5508',time:'10:00 AM',name:'Kavitha Nair',loc:'Chembur',km:8.2,ph:'9822-33-XXXX',note:'',med:'Cetirizine 10mg',sub:'Montair LC',tags:[['Verified','g'],['Available','g']],meds:[{n:'Cetirizine 10mg',u:'Strip/10',q:2,p:130,ok:1}],svc:'Home Delivery',budget:300,bid:340,left:95,status:'Rejected',reason:'Customer selected a lower-priced quote within the ₹300 budget.',tab:'rejected',rx:'Verified',timing:'Today',stock:'Available'},
-    {id:'REQ-5504-R',time:'11:00 AM',name:'Rajan Mehta',loc:'Andheri West',km:2.3,ph:'9875-12-XXXX',note:'',med:'Atorva 10mg',sub:'Ecosprin 75mg',tags:[['Verified','g'],['Available','g']],meds:[{n:'Atorva 10mg',u:'Strip/10',q:2,p:130,ok:1}],svc:'Store Pickup',budget:220,bid:260,left:34,status:'Rejected',reason:'Customer selected a lower-priced quote within the ₹220 budget.',tab:'rejected',rx:'Not Required',timing:'Today',stock:'Available'}
-  ];
+  let REQUESTS = [];
+  let AUTO_SETTINGS = {};
+  let autoToggleRevision = 0;
+  let autoTogglePending = false;
 
-  function loadData() {
+  function loadInitialData() {
     try {
       const d = JSON.parse(document.getElementById('requests-data').textContent);
-      if (Array.isArray(d) && d.length) {
-        return d.map((item) => (item.tab === 'completed' ? { ...item, tab: 'rejected', status: item.status || 'Rejected' } : item));
-      }
-    } catch (e) { /* use sample */ }
-    return SAMPLE;
+      if (Array.isArray(d)) REQUESTS = d;
+    } catch (e) {
+      REQUESTS = [];
+    }
   }
-  const REQUESTS = loadData();
 
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => [...document.querySelectorAll(s)];
+  const API_URL = $('#pharmacy-offers-page')?.dataset.apiUrl || '/offers/api/pharmacy/';
+  const LOCATION_API_URL = $('#pharmacy-offers-page')?.dataset.locationApiUrl || '';
   const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
   const initials = (n) => String(n || '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
   const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[c]);
+  const getCsrfToken = () => {
+    const match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+  };
+  async function readApiResponse(response) {
+    let data;
+    try {
+      data = JSON.parse(await response.text());
+    } catch {
+      throw new Error(`Server returned an unexpected response (HTTP ${response.status}). Check the server log.`);
+    }
+    if (!response.ok || data.success === false) {
+      throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
+    }
+    return data;
+  }
+  async function postApi(payload) {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken()
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify(payload)
+    });
+    return readApiResponse(response);
+  }
+  let currentLocationReady = false;
+  let locationRequestPromise = null;
+  let autoLocationAttempted = false;
+  let lastKnownGpsLocation = null;
+  let autoBidSubscriptionActive = false;
+  let subscriptionStatusLoaded = false;
+  function showGpsLocation(locationName = '', suffix = '') {
+    const label = $('#pharmacyLocationLabel');
+    if (!label) return;
+    label.classList.remove('hidden');
+    label.textContent = locationName
+      ? `GPS location · ${locationName}${suffix}`
+      : `GPS city unavailable${suffix}`;
+  }
+  async function saveCurrentGpsLocation(position) {
+    const latitude = position.coords.latitude;
+    const longitude = position.coords.longitude;
+    const response = await fetch(LOCATION_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken()
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({latitude, longitude})
+    });
+    const data = await readApiResponse(response);
+    lastKnownGpsLocation = {
+      locationName: data.location_name || '',
+    };
+    showGpsLocation(
+      data.location_name,
+      data.location_lookup_error ? ` · ${data.location_lookup_error}` : ''
+    );
+  }
+  function requestCurrentGpsLocation() {
+    if (locationRequestPromise) return locationRequestPromise;
+    const label = $('#pharmacyLocationLabel');
+    if (!navigator.geolocation || !LOCATION_API_URL) {
+      if (label) {
+        label.classList.remove('hidden');
+        label.textContent = 'Allow GPS access to enable Auto Bid.';
+      }
+      return Promise.resolve(false);
+    }
+    if (label) {
+      label.classList.remove('hidden');
+      label.textContent = 'Detecting current GPS location…';
+    }
+    locationRequestPromise = new Promise((resolve) => {
+      const finish = (success) => {
+        if (!success) currentLocationReady = false;
+        locationRequestPromise = null;
+        resolve(success);
+      };
+      try {
+        navigator.geolocation.getCurrentPosition(
+          async (position) => {
+            try {
+              await saveCurrentGpsLocation(position);
+              currentLocationReady = true;
+              finish(true);
+            } catch (error) {
+              if (label) label.textContent = 'Unable to save current GPS location.';
+              console.error('Unable to save the current pharmacy GPS location.', error);
+              finish(false);
+            }
+          },
+          (error) => {
+            if (label) {
+              label.textContent = lastKnownGpsLocation
+                ? `GPS access is required · saved location ${lastKnownGpsLocation.locationName}`
+                : 'Allow GPS access to enable Auto Bid.';
+            }
+            console.warn('Unable to read the current pharmacy GPS location.', error);
+            finish(false);
+          },
+          {enableHighAccuracy: true, timeout: 30000, maximumAge: 0}
+        );
+      } catch (error) {
+        if (label) label.textContent = 'Unable to request GPS access.';
+        console.error('Unable to request the current pharmacy GPS location.', error);
+        finish(false);
+      }
+    });
+    return locationRequestPromise;
+  }
+  function updateAutoBidSubscriptionUi() {
+    $$('.auto-toggle').forEach((toggle) => {
+      toggle.disabled = !subscriptionStatusLoaded || !autoBidSubscriptionActive || autoTogglePending;
+    });
+    const note = $('#autoBidSubscriptionNote');
+    if (note) note.classList.toggle('hidden', !subscriptionStatusLoaded || autoBidSubscriptionActive);
+  }
+  async function refreshData() {
+    const requestedToggleRevision = autoToggleRevision;
+    const toggleWasPending = autoTogglePending;
+    try {
+      const requestUrl = new URL(API_URL, window.location.href);
+      if (!currentLocationReady) requestUrl.searchParams.set('skip_auto_bid', '1');
+      const response = await fetch(requestUrl.toString(), { credentials: 'same-origin' });
+      const data = await readApiResponse(response);
+      REQUESTS = Array.isArray(data.requests) ? data.requests : [];
+      const preserveLocalToggle = toggleWasPending || autoTogglePending ||
+        requestedToggleRevision !== autoToggleRevision;
+      const receivedSettings = data.settings || {};
+      AUTO_SETTINGS = preserveLocalToggle
+        ? {...receivedSettings, enabled: Boolean(AUTO_SETTINGS.enabled)}
+        : receivedSettings;
+      autoBidSubscriptionActive = Boolean(data.auto_bid_subscription_active);
+      subscriptionStatusLoaded = true;
+      if (!autoBidSubscriptionActive) {
+        AUTO_SETTINGS = {...AUTO_SETTINGS, enabled: false};
+      }
+      updateAutoBidSubscriptionUi();
+      const autoBidEnabled = Boolean(AUTO_SETTINGS.enabled && autoBidSubscriptionActive);
+      setAuto(autoBidEnabled);
+      if (data.location_configured) {
+        lastKnownGpsLocation = {
+          locationName: data.location_name || '',
+        };
+        if (autoBidEnabled && currentLocationReady && !locationRequestPromise) {
+          showGpsLocation(
+            data.location_name,
+            data.location_lookup_error ? ` · ${data.location_lookup_error}` : ''
+          );
+        }
+      }
+      if ($('#abActivityText') && $('#abActivityHint')) {
+        if (!autoBidSubscriptionActive) {
+          $('#abActivityText').textContent = 'Subscription required.';
+          $('#abActivityHint').textContent = 'Auto Bid requires an active subscription that includes Auto Bid.';
+        } else if (!autoBidEnabled) {
+          $('#abActivityText').textContent = 'No auto-bid activity yet.';
+          $('#abActivityHint').textContent = 'Enable Auto Bid to get started.';
+        } else if (!currentLocationReady) {
+          $('#abActivityText').textContent = 'Detecting current GPS location.';
+          $('#abActivityHint').textContent = 'Auto Bid starts after the current location is saved.';
+        } else if (!data.location_configured) {
+          $('#abActivityText').textContent = 'Auto Bid is enabled.';
+          $('#abActivityHint').textContent = 'Allow GPS access to detect your current location.';
+        } else {
+          $('#abActivityText').textContent = 'Auto Bid is active.';
+          $('#abActivityHint').textContent = 'New requests are checked against your saved rules and active inventory.';
+        }
+      }
+      if (AUTO_SETTINGS.rules || AUTO_SETTINGS.notifications) {
+        const savedSettings = Object.assign({}, AUTO_SETTINGS.rules || {}, AUTO_SETTINGS.notifications || {});
+        $$('[data-auto-bid-setting]').forEach((input) => {
+          const value = savedSettings[input.dataset.autoBidSetting];
+          if (value === undefined || value === null) return;
+          if (input.type === 'checkbox') input.checked = Boolean(value);
+          else input.value = value;
+        });
+      } else if (Array.isArray(AUTO_SETTINGS.controls)) {
+        $$('#ab input').forEach((input, index) => {
+          const control = AUTO_SETTINGS.controls[index];
+          if (!control) return;
+          if (control.type === 'checkbox' && input.type === 'checkbox') input.checked = Boolean(control.checked);
+          if (control.type === 'number' && input.type === 'number') input.value = control.value;
+        });
+      }
+      render();
+      if (!autoBidEnabled) {
+        currentLocationReady = true;
+        autoLocationAttempted = false;
+      } else if (!currentLocationReady && !autoLocationAttempted) {
+        autoLocationAttempted = true;
+        requestCurrentGpsLocation().then((locationSaved) => {
+          if (locationSaved) {
+            refreshData();
+          } else {
+            persistAutoToggle(false, {silent: true}).then(() => {
+              const label = $('#pharmacyLocationLabel');
+              if (label) {
+                label.classList.remove('hidden');
+                label.textContent = 'Allow GPS access to use Auto Bid.';
+              }
+            });
+          }
+        });
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
   const setFlex = (el, on) => {
     if (!el) return;
     el.classList.toggle('hidden', !on);
@@ -54,6 +259,7 @@
     'In progress': 'bg-light-mint-green text-kyc-green',
     'Out for Delivery': 'bg-alice-blue1 text-shazam-blue',
     'Rejected': 'bg-soft-pink text-strong-red',
+    'Expired': 'bg-soft-pink text-strong-red',
     'Withdrawn': 'bg-soft-pink text-strong-red',
     'Won': 'bg-light-mint-green text-kyc-green'
   };
@@ -181,6 +387,9 @@
   function render() {
     const all = visible();
     const total = all.length;
+    const expiring = REQUESTS.filter((r) => r.tab === 'new' && r.left > 0 && r.left <= 15).length;
+    if ($('#expText')) $('#expText').textContent = `${expiring} request${expiring === 1 ? '' : 's'} expire within 15 minutes.`;
+    if ($('#expAlert') && tab === 'new') $('#expAlert').classList.toggle('hidden', expiring === 0);
     const pageCount = Math.max(1, Math.ceil(total / pageState.size));
     pageState.page = Math.min(Math.max(1, pageState.page), pageCount);
     const start = (pageState.page - 1) * pageState.size;
@@ -263,32 +472,140 @@
   $('#pgPrev')?.addEventListener('click', () => { if (pageState.page > 1) { pageState.page -= 1; render(); } });
   $('#pgNext')?.addEventListener('click', () => { pageState.page += 1; render(); });
 
-  $('#exportBtn').onclick = () => {
-    const rows = [['ID', 'Customer', 'Medicines', 'Service', 'Budget', 'Status'], ...visible().map((r) => [r.id, r.name, r.med, r.svc, r.budget, r.status])];
+  const closeExportMenu = () => {
+    $('#exportMenu').classList.add('hidden');
+    $('#exportBtn').setAttribute('aria-expanded', 'false');
+  };
+  $('#exportBtn').addEventListener('click', () => {
+    const menu = $('#exportMenu');
+    const isOpen = menu.classList.toggle('hidden') === false;
+    $('#exportBtn').setAttribute('aria-expanded', String(isOpen));
+  });
+  $('#exportCsvBtn').addEventListener('click', () => {
+    closeExportMenu();
+    const rows = [['ID', 'Customer', 'Medicines', 'Service', 'Budget', 'Status'], ...visible().map((r) => [r.id, r.name, `${r.med}${r.sub ? `, ${r.sub}` : ''}`, r.svc, r.budget, r.status])];
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' }));
+    const url = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(',')).join('\n')], { type: 'text/csv' }));
+    a.href = url;
     a.download = 'pharmacy-offers-bids.csv';
     a.click();
-  };
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $('#exportPdfBtn').addEventListener('click', () => {
+    closeExportMenu();
+    const records = visible();
+    const dateSuffix = new Date().toISOString().slice(0, 10);
+    const tableRows = records.map((r) => {
+      const values = [
+        r.id,
+        r.name,
+        `${r.med}${r.sub ? `, ${r.sub}` : ''}`,
+        r.svc,
+        inr(r.budget),
+        r.status
+      ];
+      return `<tr>${values.map((value) => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`;
+    }).join('');
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Allow pop-ups to print or save this export as PDF.');
+      return;
+    }
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Pharmacy Offers &amp; Bids</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px Arial,sans-serif;padding:24px;color:#172033}h1{font-size:22px;margin:0 0 8px}p{font-size:12px;margin:0 0 16px;color:#526174}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#eaf4ff}thead{display:table-header-group}tr{page-break-inside:avoid}@media print{body{padding:0}}</style></head><body><h1>Pharmacy Offers &amp; Bids</h1><p>${records.length} records · Exported ${escapeHtml(dateSuffix)}</p><table><thead><tr>${['Request', 'Customer', 'Medicines', 'Fulfilment', 'Budget', 'Status'].map((value) => `<th>${value}</th>`).join('')}</tr></thead><tbody>${tableRows || '<tr><td colspan="6">No records to export.</td></tr>'}</tbody></table><script>window.onload=function(){window.focus();window.print();};</script></body></html>`);
+    printWindow.document.close();
+  });
 
   /* ---------- Auto bid ---------- */
   function setAuto(on) {
     $$('.auto-toggle').forEach((t) => { t.checked = on; });
-    $('#abBody').classList.toggle('opacity-50', !on);
-    $('#abBody').classList.toggle('pointer-events-none', !on);
-    $('#abPill').textContent = on ? '• Auto Bid is active' : '• Auto Bid is paused';
-    $('#abPill').classList.toggle('border-kyc-green', on);
-    $('#abPill').classList.toggle('text-kyc-green', on);
-    $('#abPill').classList.toggle('border-shazam-blue', !on);
-    $('#abPill').classList.toggle('text-shazam-blue', !on);
+    $('#abBody')?.classList.toggle('opacity-50', !on);
+    $('#abBody')?.classList.toggle('pointer-events-none', !on);
+    const pill = $('#abPill');
+    if (pill) {
+      pill.textContent = on
+        ? '• Auto Bid is active'
+        : autoBidSubscriptionActive ? '• Auto Bid is off' : '• Subscription required';
+      pill.classList.toggle('border-kyc-green', on);
+      pill.classList.toggle('text-kyc-green', on);
+      pill.classList.toggle('border-shazam-blue', !on);
+      pill.classList.toggle('text-shazam-blue', !on);
+    }
+    if (!on) $('#pharmacyLocationLabel')?.classList.add('hidden');
   }
-  $$('.auto-toggle').forEach((t) => t.addEventListener('change', () => setAuto(t.checked)));
-  $('#abSave').onclick = (e) => {
+  async function persistAutoToggle(enabled, {silent = false} = {}) {
+    const previousEnabled = Boolean(AUTO_SETTINGS.enabled);
+    if (enabled && !autoBidSubscriptionActive) {
+      setAuto(previousEnabled);
+      if (!silent) alert('An active subscription that includes Auto Bid is required.');
+      return;
+    }
+    autoToggleRevision += 1;
+    autoTogglePending = true;
+    $$('.auto-toggle').forEach((toggle) => { toggle.disabled = true; });
+    setAuto(enabled);
+    try {
+      if (enabled) {
+        autoLocationAttempted = true;
+        currentLocationReady = false;
+        const locationSaved = await requestCurrentGpsLocation();
+        if (!locationSaved) {
+          AUTO_SETTINGS = {...AUTO_SETTINGS, enabled: previousEnabled};
+          currentLocationReady = !previousEnabled;
+          setAuto(previousEnabled);
+          if (!silent) alert('Allow GPS access to enable Auto Bid.');
+          return;
+        }
+      } else {
+        currentLocationReady = true;
+        autoLocationAttempted = false;
+      }
+      const data = await postApi({action: 'toggle', enabled});
+      AUTO_SETTINGS = data.settings || {...AUTO_SETTINGS, enabled};
+      setAuto(Boolean(AUTO_SETTINGS.enabled && autoBidSubscriptionActive));
+      await refreshData();
+    } catch (error) {
+      AUTO_SETTINGS = {...AUTO_SETTINGS, enabled: previousEnabled};
+      currentLocationReady = !previousEnabled;
+      setAuto(previousEnabled);
+      console.error('Unable to save Auto Bid state.', error);
+      if (!silent) alert(error.message);
+    } finally {
+      autoTogglePending = false;
+      updateAutoBidSubscriptionUi();
+    }
+  }
+  $$('.auto-toggle').forEach((t) => t.addEventListener('change', () => {
+    persistAutoToggle(t.checked);
+  }));
+  $('#abSave').onclick = async (e) => {
     const b = e.currentTarget;
-    b.textContent = 'Saved ✓';
-    setTimeout(() => { b.textContent = 'Save Settings'; }, 1400);
+    const rules = {};
+    const notifications = {};
+    $$('[data-auto-bid-setting]').forEach((input) => {
+      const key = input.dataset.autoBidSetting;
+      const value = input.type === 'checkbox' ? input.checked : Number(input.value);
+      (key.startsWith('notify_') ? notifications : rules)[key] = value;
+    });
+    const settings = {
+      enabled: $$('.auto-toggle')[0]?.checked || false,
+      rules,
+      notifications
+    };
+    b.disabled = true;
+    try {
+      const data = await postApi({action: 'settings', settings});
+      AUTO_SETTINGS = data.settings || settings;
+      b.textContent = 'Saved ✓';
+    } catch (error) {
+      b.textContent = 'Save failed';
+      console.error(error);
+    } finally {
+      setTimeout(() => { b.textContent = 'Save Settings'; b.disabled = false; }, 1400);
+    }
   };
-  $('#abDiscard')?.addEventListener('click', () => setAuto(false));
+  $('#abDiscard')?.addEventListener('click', () => {
+    refreshData();
+  });
   $('#abTest')?.addEventListener('click', () => setTab('new'));
   setAuto(false);
 
@@ -297,9 +614,10 @@
   const closeM = () => $$('.offers-modal-overlay').forEach((o) => setFlex(o, false));
   document.addEventListener('click', (e) => {
     if (!e.target.closest('[data-row-actions]')) closeAllMenus();
+    if (!e.target.closest('[data-export-menu]')) closeExportMenu();
     if (e.target.classList.contains('offers-modal-overlay') || e.target.closest('[data-close]')) closeM();
   });
-  document.addEventListener('keydown', (e) => e.key === 'Escape' && (closeM(), closeAllMenus()));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && (closeM(), closeAllMenus(), closeExportMenu()));
   const byId = (id) => REQUESTS.find((r) => r.id === id);
   const tel = () => { if (cur?.ph) window.location.href = 'tel:' + cur.ph.replace(/[^\d]/g, ''); };
 
@@ -349,12 +667,12 @@
       return showReq();
     }
     if (b.dataset.a === 'update') {
-      const nextStep = acceptedProgressStep(cur);
-      if (nextStep < ORDER_STAGES.length) {
-        cur.orderStatus = ORDER_STAGES[nextStep];
-        cur.status = cur.orderStatus === 'Delivered' ? 'Won' : cur.orderStatus;
-        render();
-      }
+      postApi({action: 'update_status', order_id: cur.order_id})
+        .then((data) => {
+          REQUESTS = data.requests || REQUESTS;
+          render();
+        })
+        .catch((error) => alert(error.message));
       return;
     }
     ({ bid: startBid, wd: openWithdraw, call: tel })[b.dataset.a]();
@@ -427,13 +745,18 @@
     updateButton.textContent = updateButton.disabled ? 'Delivered' : 'Update Status';
     updateButton.classList.toggle('opacity-50', updateButton.disabled);
     updateButton.classList.toggle('cursor-not-allowed', updateButton.disabled);
-    updateButton.onclick = () => {
+    updateButton.onclick = async () => {
       const nextStep = acceptedProgressStep(cur);
       if (nextStep < ORDER_STAGES.length) {
-        cur.orderStatus = ORDER_STAGES[nextStep];
-        cur.status = cur.orderStatus === 'Delivered' ? 'Won' : cur.orderStatus;
-        showAcceptedOrder();
-        render();
+        try {
+          const data = await postApi({action: 'update_status', order_id: cur.order_id});
+          REQUESTS = data.requests || REQUESTS;
+          cur = REQUESTS.find((request) => request.order_id === cur.order_id && request.tab === 'accepted') || cur;
+          if (cur) showAcceptedOrder();
+          render();
+        } catch (error) {
+          alert(error.message);
+        }
       }
     };
     openM('#mAcceptedOrder');
@@ -539,18 +862,52 @@
   $('#mBid').addEventListener('input', calc);
   $('#bConfirm').onchange = showStep;
   $('#bBack').onclick = () => (step === 1 ? closeM() : (step--, showStep()));
-  $('#bNext').onclick = () => {
+  $('#bNext').onclick = async () => {
     if (step < 3) { step++; showStep(); return; }
-    Object.assign(cur, { status: 'Submitted', tab: 'mine', bid: totals().tot });
-    closeM();
-    render();
+    const total = totals();
+    $('#bNext').disabled = true;
+    try {
+      const data = await postApi({
+        action: 'submit',
+        order_id: cur.order_id,
+        bid_amount: total.tot,
+        delivery_time: 45,
+        remarks: $('#bNote').value
+      });
+      REQUESTS = data.requests || REQUESTS;
+      closeM();
+      setTab('mine');
+      render();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      $('#bNext').disabled = false;
+    }
   };
 
-  $('#wGo').onclick = () => {
-    Object.assign(cur, { status: 'Withdrawn', tab: 'mine' });
-    closeM();
-    render();
+  $('#wGo').onclick = async () => {
+    const reason = document.querySelector('input[name="wr"]:checked')?.parentElement?.textContent?.trim() || '';
+    $('#wGo').disabled = true;
+    try {
+      const data = await postApi({
+        action: 'withdraw',
+        bid_id: cur.bid_id,
+        reason
+      });
+      REQUESTS = data.requests || REQUESTS;
+      closeM();
+      render();
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      $('#wGo').disabled = false;
+    }
   };
 
+  loadInitialData();
   setTab('new');
+  refreshData();
+  window.setInterval(() => {
+    if (!document.hidden) refreshData();
+  }, 15000);
 })();
