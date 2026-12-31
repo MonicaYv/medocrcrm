@@ -3,7 +3,8 @@
 {% block title %}Pharmacy Seller - Orders{% endblock %}
 
 {% block content %}
-<div class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+<div id="orders-page" data-orders-api="{% url 'orders_api' %}" data-status-url-template="{% url 'update_order_status' 0 'confirm' %}" data-invoice-url-template="{% url 'order_invoice' 0 %}" class="main-content scroll relative flex-1 flex flex-col gap-5 min-h-full px-5 py-4">
+    {% csrf_token %}
 
     <!-- Breadcrumbs -->
     <div class="flex items-center gap-2 text-breadcrumbs heading-12 font-normal">
@@ -24,27 +25,31 @@
                 <span>Orders</span>
             </h1>
             <p class="heading-14 text-ashy-blue font-medium">Manage confirmed medicine orders, prescriptions, packing and delivery</p>
-            <p class="heading-14 text-ashy-blue font-medium mt-1">Tuesday, 22 July 2025</p>
+            <p class="heading-14 text-ashy-blue font-medium mt-1" id="orders-current-date">{{ today|date:"l, d F Y" }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-3 self-end md:self-center">
             <!-- Location pill -->
             <div class="hidden sm:flex items-center gap-1.5 heading-12 text-darkk-gray font-normal">
                 <span class="material-symbols-outlined mini-icon">location_on</span>
-                <span>Andheri East, Mumbai</span>
+                <span>{% if pharmacy_profile %}{{ pharmacy_profile.city.name|default:pharmacy_profile.company_name }}{% else %}Pharmacy{% endif %}{% if pharmacy_profile.state %}, {{ pharmacy_profile.state.name }}{% endif %}</span>
             </div>
 
             <!-- Auto refresh toggle -->
             <div class="flex items-center gap-2.5 heading-12 text-darkk-gray">
-                <label for="auto-refresh-toggle" class="cursor-pointer select-none whitespace-nowrap">Auto Bid</label>
+                <label for="auto-refresh-toggle" class="cursor-pointer select-none whitespace-nowrap">Auto Refresh</label>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                    <input type="checkbox" id="auto-refresh-toggle" class="sr-only peer" checked aria-label="Auto Bid">
+                    <input type="checkbox" id="auto-refresh-toggle" class="sr-only peer" checked aria-label="Auto Refresh">
                     <div class="relative w-11 h-6 shrink-0 rounded-full bg-popup-border3 transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-main-blue peer-focus-visible:outline-offset-2 peer-checked:bg-main-blue after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-popup-border2 after:bg-white after:shadow-xs after:transition-transform after:duration-200 peer-checked:after:translate-x-5 peer-checked:after:border-white"></div>
                 </label>
             </div>
 
-            <div class="w-7.75 h-6.5 rounded-full bg-alice-blue heading-12 font-normal text-main-blue flex items-center justify-center">
+            <button type="button" id="btn-manual-refresh" class="h-9 w-9 rounded-lg border border-header-2 bg-white text-main-blue hover:bg-slim-white3" title="Refresh orders" aria-label="Refresh orders">
+                <span class="material-symbols-outlined">refresh</span>
+            </button>
+
+            <button type="button" id="btn-rx-filter" aria-pressed="false" title="Show orders with prescriptions pending review" class="w-7.75 h-6.5 rounded-full bg-alice-blue heading-12 font-normal text-main-blue flex items-center justify-center hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-main-blue">
                 Rx
-            </div>
+            </button>
 
             <!-- Export Button (Always visible on all tabs) -->
             <button type="button" class="btn-open-export inline-flex items-center gap-1.5 px-3 py-2 heading-12 font-normal text-main-blue border border-main-blue rounded-[10px] transition cursor-pointer">
@@ -57,6 +62,9 @@
     <!-- DATE RANGE SELECTION PILLS (Always visible on all tabs) -->
     <div class="flex flex-wrap items-center justify-between gap-3 py-3">
         <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="date-filter-pill px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer text-darkk-gray border border-header-2 hover:bg-gray-50" data-range="all">
+                All Dates
+            </button>
             <button type="button" class="date-filter-pill px-4 py-2 heading-14 font-normal rounded-full transition cursor-pointer bg-main-blue text-white border-transparent" data-range="today">
                 Today
             </button>
@@ -73,7 +81,7 @@
         </div>
 
         <div class="heading-14 text-darkk-gray font-medium" id="selected-date-display">
-            Selected date : 22 Jul 2025
+            Selected date : {{ today|date:"d M Y" }}
         </div>
     </div>
 
@@ -112,10 +120,6 @@
             <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="pending">
                 <span>Pending</span>
                 <span id="tab-count-pending" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">3</span>
-            </button>
-            <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="packing">
-                <span>Packing</span>
-                <span id="tab-count-packing" class="px-1.5 py-0.5 rounded-full text-[13px] bg-gray-100 text-gray-600 font-bold">2</span>
             </button>
             <button type="button" class="order-tab-btn flex h-12 w-32 shrink-0 items-center justify-center gap-1.5 border-b-2 border-transparent text-darkk-gray font-semibold text-sm sm:text-base whitespace-nowrap cursor-pointer transition" data-tab="ready">
                 <span>Ready</span>
@@ -180,7 +184,7 @@
                     <option value="paid">Paid</option>
                     <option value="cod">COD</option>
                     <option value="pickup">Pay at Pickup</option>
-                    <option value="refund">Refund Pending</option>
+                    <option value="pending">Pending</option>
                 </select>
                 <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
                         class="flex h-10 w-full sm:w-auto items-center justify-between gap-2.5 rounded-lg border border-header-2 bg-white px-3.5 heading-14 font-medium text-popup-label hover:bg-slim-white3 focus:outline-none focus:border-main-blue transition cursor-pointer">
@@ -197,7 +201,6 @@
                     <option value="all">Prescription: All</option>
                     <option value="verified">Verified</option>
                     <option value="pending">Pending Review</option>
-                    <option value="clarification">Clarification Needed</option>
                     <option value="not_required">Not Required</option>
                 </select>
                 <button type="button" data-order-select-trigger aria-haspopup="listbox" aria-expanded="false"
@@ -338,12 +341,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Optional related-record filter -->
-        <label for="custom-include-related-records" class="flex items-center gap-2 mt-3 heading-12 font-normal text-ashy-blue leading-tight cursor-pointer select-none">
-            <span class="material-symbols-outlined balance-icon">info</span>
-            <span>Filters lab test records, patient admissions, and orders.</span>
-        </label>
 
         <!-- Action Buttons -->
         <div class="flex items-center justify-center gap-2 mt-4 pt-2">
@@ -544,7 +541,7 @@
                 <div class="rounded-2xl border border-popup-border3 bg-white overflow-hidden">
                     <div class="flex items-center justify-between px-4 py-3.5 bg-white">
                         <span class="heading-14 font-bold text-dark-black">Order Items</span>
-                        <span class="heading-14 font-bold text-dark-black" id="details-items-total">₹260</span>
+                        <span class="heading-14 font-bold text-dark-black" id="details-items-total">260.00</span>
                     </div>
                     <div class="overflow-x-auto px-3 pb-2">
                         <table class="w-full min-w-[440px] border-collapse text-left">
@@ -588,19 +585,19 @@
                 <div class="rounded-2xl border border-popup-border3 bg-white p-4 space-y-2.5">
                     <div class="flex justify-between heading-14 text-ashy-blue">
                         <span>Items subtotal</span>
-                        <span class="font-semibold text-dark-black" id="details-pay-subtotal">₹240</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-subtotal">240.00</span>
                     </div>
                     <div class="flex justify-between heading-14 text-ashy-blue">
                         <span>Delivery</span>
-                        <span class="font-semibold text-dark-black" id="details-pay-delivery">₹20</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-delivery">20.00</span>
                     </div>
                     <div class="flex justify-between heading-14 text-ashy-blue">
                         <span>Tax (GST)</span>
-                        <span class="font-semibold text-dark-black" id="details-pay-tax">₹0</span>
+                        <span class="font-semibold text-dark-black" id="details-pay-tax">0.00</span>
                     </div>
                     <div class="flex justify-between heading-14 font-bold text-dark-black pt-2.5 border-t border-white2">
                         <span>Order total</span>
-                        <span id="details-pay-total">₹260</span>
+                        <span id="details-pay-total">260.00</span>
                     </div>
                 </div>
 
@@ -737,13 +734,13 @@
         <!-- Footer -->
         <div class="px-6 py-4 border-t border-white2 flex flex-wrap items-center justify-end gap-3 bg-white shrink-0">
             <button type="button" id="btn-reject-rx" class="h-10 px-5 heading-14 font-semibold text-dark-red bg-light-red/40 border border-soft-coral rounded-lg hover:bg-light-red transition cursor-pointer">
-                Reject Rx
+                Reject &amp; Cancel Order
             </button>
             <button type="button" data-close-modal="modal-review-prescription" class="h-10 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
-                Ask Clarification
+                Close
             </button>
             <button type="button" id="btn-approve-rx" class="h-10 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
-                Accept Prescription
+                Accept &amp; Continue to Packing
             </button>
         </div>
     </div>
@@ -817,7 +814,7 @@
 
             <!-- Info Banner -->
             <div class="rounded-xl border border-popup-border3 bg-alice-blue px-4 py-3 heading-12 font-medium text-main-blue">
-                Save Progress moves the order into Packing. Mark Ready requires every item and packaging check.
+                Confirm each requested item, seal the package, and include the invoice before marking the order ready.
             </div>
         </div>
 
@@ -936,7 +933,7 @@
                     <p class="text-ashy-blue">Time of Pickup: <strong class="text-dark-black" id="pickup-popup-slot">Today 1:15 PM</strong></p>
                 </div>
                 <div class="sm:text-right space-y-1">
-                    <p class="text-ashy-blue">Amount: <strong class="text-dark-black font-bold" id="pickup-popup-amount">₹200</strong></p>
+                    <p class="text-ashy-blue">Amount: <strong class="text-dark-black font-bold" id="pickup-popup-amount">200.00</strong></p>
                     <p class="text-ashy-blue font-mono">Code: <strong class="text-main-blue font-bold">8419</strong></p>
                 </div>
             </div>
@@ -1061,8 +1058,8 @@
 
         <!-- Footer -->
         <div class="px-6 py-4 border-t border-white2 flex items-center justify-end gap-3 bg-white shrink-0">
-            <button type="button" id="btn-call-rider" class="h-10 px-5 heading-14 font-semibold text-main-blue bg-alice-blue border border-popup-border3 rounded-lg hover:bg-popup-blue/40 transition cursor-pointer">
-                Call Rider
+            <button type="button" id="btn-call-rider" disabled title="Rider contact is not available for this order" class="h-10 px-5 heading-14 font-semibold text-ashy-blue bg-slim-gray4 border border-popup-border2 rounded-lg cursor-not-allowed">
+                Rider Contact Unavailable
             </button>
             <button type="button" data-close-modal="modal-track-delivery" class="h-10 min-w-28 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
                 Close
@@ -1128,19 +1125,19 @@
                 <div class="w-56 space-y-1.5 heading-14 rounded-2xl border border-popup-border3 bg-slim-white3 p-3.5">
                     <div class="flex justify-between text-ashy-blue">
                         <span>Subtotal:</span>
-                        <span class="font-semibold text-dark-black" id="invoice-subtotal">₹380.00</span>
+                        <span class="font-semibold text-dark-black" id="invoice-subtotal">380.00</span>
                     </div>
                     <div class="flex justify-between text-ashy-blue heading-12">
                         <span>CGST (2.5%):</span>
-                        <span id="invoice-cgst">₹9.50</span>
+                        <span id="invoice-cgst">9.50</span>
                     </div>
                     <div class="flex justify-between text-ashy-blue heading-12">
                         <span>SGST (2.5%):</span>
-                        <span id="invoice-sgst">₹9.50</span>
+                        <span id="invoice-sgst">9.50</span>
                     </div>
                     <div class="flex justify-between font-bold heading-14 text-dark-black pt-2 border-t border-white2">
                         <span>Grand Total:</span>
-                        <span class="text-main-blue" id="invoice-grand-total">₹380.00</span>
+                        <span class="text-main-blue" id="invoice-grand-total">380.00</span>
                     </div>
                 </div>
             </div>
@@ -1152,7 +1149,7 @@
                 Print
             </button>
             <button type="button" id="btn-download-invoice-pdf" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
-                Download PDF
+                Print / Save as PDF
             </button>
         </div>
     </div>
@@ -1236,7 +1233,7 @@
             <div class="p-4 bg-white border border-popup-border3 rounded-2xl heading-14 text-ashy-blue space-y-2">
                 <p>Cancelled At: <strong class="text-dark-black" id="cancel-popup-time">22 Jul 2025 • 10:20 AM</strong></p>
                 <p>Cancelled By: <strong class="text-dark-black" id="cancel-popup-by">System / Customer</strong></p>
-                <p id="cancel-popup-refund" class="text-dark-orange font-semibold">Refund Pending: ₹260.00 via UPI</p>
+                <p id="cancel-popup-refund" class="text-dark-orange font-semibold">Refund Pending: 260.00 via UPI</p>
             </div>
         </div>
 
@@ -1245,8 +1242,8 @@
             <button type="button" data-close-modal="modal-cancellation-details" class="h-10 min-w-28 px-5 heading-14 font-semibold text-ashy-blue bg-white border border-popup-border2 rounded-lg hover:bg-slim-gray4 transition cursor-pointer">
                 Close
             </button>
-            <button type="button" id="btn-process-refund" class="h-10 min-w-36 px-6 heading-14 font-semibold text-white bg-main-blue rounded-lg hover:opacity-95 transition shadow-blue-box cursor-pointer">
-                Process Refund
+            <button type="button" disabled title="Refunds are managed by the payment provider" class="h-10 min-w-36 px-6 heading-14 font-semibold text-ashy-blue bg-slim-gray4 border border-popup-border2 rounded-lg cursor-not-allowed">
+                Refund Managed Externally
             </button>
         </div>
     </div>
@@ -1254,5 +1251,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/orders_workflow.js' %}?v=20261208-custom-date-calendar-nav"></script>
+<script src="{% static 'js/orders_workflow.js' %}?v=20261231-pharmacy-order-filters"></script>
 {% endblock %}
